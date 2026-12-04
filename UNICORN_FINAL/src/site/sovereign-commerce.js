@@ -2199,7 +2199,11 @@ ${require('./live-inspect-bootstrap').scriptTag().replace('<script>', `<script${
       }
       showDoublePay();
       setAltMsg('Redirecting securely to PayPal checkout…');
-      window.location.assign(res.j.approveHref);
+      if (typeof window.location.assign === 'function') {
+        window.location.assign(res.j.approveHref);
+      } else {
+        window.open(res.j.approveHref, '_blank', 'noopener,noreferrer');
+      }
     }).catch(function(e){
       showPaypalFail('PayPal error', String(e&&e.message||e)+' — Bitcoin invoice still works.');
       setAltMsg('PayPal error: '+(e&&e.message||e)+' — Bitcoin invoice still works');
