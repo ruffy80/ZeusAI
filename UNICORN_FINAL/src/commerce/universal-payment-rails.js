@@ -15,7 +15,7 @@
 const CHOOSER_LABEL = 'Buy → choose payment';
 const RESERVE_LABEL = 'Reserve → choose payment';
 
-const VIRTUAL_PREFIXES = ['dropship:', 'ds:', 'social-tip:', 'tip:'];
+const VIRTUAL_PREFIXES = ['dropship:', 'ds:', 'social-tip:', 'tip:', 'academy:'];
 
 function isVirtualSku(serviceId) {
   const id = String(serviceId || '').trim().toLowerCase();
@@ -156,6 +156,15 @@ function assessVirtualBuyability(serviceId, itemOrOpts) {
       buyable: true,
       reason: 'social_tip',
       ctaLabel: 'Tip → choose payment',
+      ctaHref: chooserHref(serviceId),
+    };
+  }
+  if (v.prefix === 'academy') {
+    return {
+      mode: 'checkout',
+      buyable: true,
+      reason: 'academy_subscription',
+      ctaLabel: 'Enroll → choose payment',
       ctaHref: chooserHref(serviceId),
     };
   }

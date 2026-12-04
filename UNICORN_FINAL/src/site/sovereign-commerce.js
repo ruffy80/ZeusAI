@@ -748,15 +748,16 @@ async function resolveService(ctx, serviceId) {
         : null;
       const title = (ctx && ctx._virtualTitle)
         || (parsed && parsed.prefix === 'dropship' ? ('Dropship · ' + (parsed.id || 'product'))
-          : (parsed && (parsed.prefix === 'social-tip' || parsed.prefix === 'tip')
-            ? ('Social tip · ' + (parsed.id || 'creator'))
-            : (parsed && parsed.prefix === 'custom' ? 'Custom order' : serviceId)));
+          : (parsed && parsed.prefix === 'academy' ? ('ZeusAI Verifiable Academy · ' + (parsed.id || 'membership'))
+            : (parsed && (parsed.prefix === 'social-tip' || parsed.prefix === 'tip')
+              ? ('Social tip · ' + (parsed.id || 'creator'))
+              : (parsed && parsed.prefix === 'custom' ? 'Custom order' : serviceId))));
       const price = (Number.isFinite(amountOverride) && amountOverride > 0)
         ? amountOverride
         : 0;
       if (!(price > 0)) return null;
       let demoOnly = false;
-      let dispatchable = parsed && (parsed.prefix === 'social-tip' || parsed.prefix === 'tip') ? true : undefined;
+      let dispatchable = parsed && (parsed.prefix === 'social-tip' || parsed.prefix === 'tip' || parsed.prefix === 'academy') ? true : undefined;
       let type = parsed && parsed.prefix === 'dropship' ? 'physical' : 'digital';
       if (parsed && (parsed.prefix === 'dropship' || parsed.prefix === 'ds')) {
         try {

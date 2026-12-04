@@ -129,6 +129,18 @@ async function main() {
     const evoStatus = academy.getEvolutionStatus();
     assert.strictEqual(evoStatus.evolutionCyclesLogged, 1);
 
+    // 10. All 4 Payment Rails (BTC, PayPal, Card, NOWPayments) via universal-payment-rails virtual SKU
+    const upr = require('../src/commerce/universal-payment-rails');
+    assert.strictEqual(upr.isVirtualSku('academy:pro-annual'), true);
+    const vBuy = upr.assessVirtualBuyability('academy:pro-annual');
+    assert.strictEqual(vBuy.buyable, true);
+    assert.strictEqual(vBuy.mode, 'checkout');
+    assert.ok(teamAnnual.paymentRails && teamAnnual.paymentRails.btc.includes('rail=btc'));
+    assert.ok(teamAnnual.paymentRails.paypal.includes('rail=paypal'));
+    assert.ok(teamAnnual.paymentRails.card.includes('rail=card'));
+    assert.ok(teamAnnual.paymentRails.nowpayments.includes('rail=nowpayments'));
+    assert.ok(html.includes('rail=btc') && html.includes('rail=paypal') && html.includes('rail=card') && html.includes('rail=nowpayments'));
+
     console.log('✅ verifiable-academy: all tests passed');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

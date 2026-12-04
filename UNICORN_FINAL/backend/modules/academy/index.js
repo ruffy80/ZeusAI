@@ -220,9 +220,13 @@ async function createSubscription({ tier, email, billing = 'monthly', seats = 1,
 
   try { evolution.recordTelemetry({ event: 'subscribe_intent' }); } catch (_) {}
 
+  const academySku = `academy:${tierDef.id}-${cleanBilling}${cleanSeats > 1 ? ('-' + cleanSeats + 'seats') : ''}`;
+  const checkoutBase = `${DOMAIN}/checkout/?plan=${encodeURIComponent(academySku)}&amount=${encodeURIComponent(String(totalUsd))}&email=${encodeURIComponent(cleanEmail)}`;
+
   return {
     ok: true,
     subscriptionId: subId,
+    sku: academySku,
     tier: tierDef.id,
     tierName: tierDef.name,
     billing: cleanBilling,
@@ -236,8 +240,17 @@ async function createSubscription({ tier, email, billing = 'monthly', seats = 1,
     btcAddress: BTC_ADDRESS,
     bitcoinUri: amountBtc > 0 ? `bitcoin:${BTC_ADDRESS}?amount=${amountBtc}&label=ZeusAI-Academy-${tierDef.id}-${cleanBilling}` : null,
     accessToken,
-    checkoutUrl: totalUsd > 0 ? `${DOMAIN}/checkout/?plan=instant-website-audit&amount=${totalUsd}&email=${encodeURIComponent(cleanEmail)}&rail=btc` : `${DOMAIN}/academy`,
-    paypalCheckoutUrl: totalUsd > 0 ? `${DOMAIN}/checkout/?plan=instant-website-audit&amount=${totalUsd}&email=${encodeURIComponent(cleanEmail)}&rail=paypal` : `${DOMAIN}/academy`,
+    paymentRails: totalUsd > 0 ? {
+      btc: `${checkoutBase}&rail=btc`,
+      paypal: `${checkoutBase}&rail=paypal`,
+      card: `${checkoutBase}&rail=card`,
+      nowpayments: `${checkoutBase}&rail=nowpayments`,
+    } : null,
+    checkoutUrl: totalUsd > 0 ? `${checkoutBase}&rail=btc` : `${DOMAIN}/academy`,
+    btcCheckoutUrl: totalUsd > 0 ? `${checkoutBase}&rail=btc` : `${DOMAIN}/academy`,
+    paypalCheckoutUrl: totalUsd > 0 ? `${checkoutBase}&rail=paypal` : `${DOMAIN}/academy`,
+    cardCheckoutUrl: totalUsd > 0 ? `${checkoutBase}&rail=card` : `${DOMAIN}/academy`,
+    nowpaymentsCheckoutUrl: totalUsd > 0 ? `${checkoutBase}&rail=nowpayments` : `${DOMAIN}/academy`,
     disclaimer: lessons.LEGAL_DISCLAIMER,
   };
 }
