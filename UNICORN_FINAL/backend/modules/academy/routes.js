@@ -129,6 +129,37 @@ function mount(app) {
     return sendJson(res, 200, cert);
   });
 
+  app.get('/api/academy/lesson/:campus/:lessonId', (req, res) => {
+    const token = extractBearerToken(req);
+    const sub = academy.verifySubscriptionToken(token);
+    const out = academy.getFullSignedLesson(req.params && req.params.campus, req.params && req.params.lessonId, { authorized: Boolean(sub) });
+    return sendJson(res, out.ok ? 200 : (out.status || 400), out);
+  });
+
+  app.get('/api/academy/member/status', (req, res) => {
+    const token = extractBearerToken(req);
+    const out = academy.getMemberStatus(token);
+    return sendJson(res, out.ok ? 200 : 401, out);
+  });
+
+  app.post('/api/academy/thesis/notarize', async (req, res) => {
+    try {
+      const body = await readJsonBody(req);
+      const out = academy.notarizeTradeThesis({
+        author: body.author,
+        asset: body.asset,
+        direction: body.direction,
+        entry: body.entry,
+        stop: body.stop,
+        target: body.target,
+        rationale: body.rationale,
+      });
+      return sendJson(res, out.ok ? 200 : 400, out);
+    } catch (e) {
+      return sendJson(res, 500, { ok: false, error: String(e && e.message || e) });
+    }
+  });
+
   app.get('/api/academy/lessons/:campus', (req, res) => {
     const token = extractBearerToken(req);
     const sub = academy.verifySubscriptionToken(token);
@@ -234,6 +265,39 @@ function handleRawHttp(req, res, urlPath) {
     const cert = academy.getCertificate(id);
     if (!cert) sendJson(res, 404, { ok: false, error: 'certificate_not_found' });
     else sendJson(res, 200, cert);
+    return true;
+  }
+  if (urlPath === '/api/academy/member/status') {
+    const token = extractBearerToken(req);
+    const out = academy.getMemberStatus(token);
+    sendJson(res, out.ok ? 200 : 401, out);
+    return true;
+  }
+  if (urlPath === '/api/academy/thesis/notarize' && req.method === 'POST') {
+    readJsonBody(req)
+      .then((body) => {
+        const out = academy.notarizeTradeThesis({
+          author: body.author,
+          asset: body.asset,
+          direction: body.direction,
+          entry: body.entry,
+          stop: body.stop,
+          target: body.target,
+          rationale: body.rationale,
+        });
+        sendJson(res, out.ok ? 200 : 400, out);
+      })
+      .catch((e) => sendJson(res, 500, { ok: false, error: String(e && e.message || e) }));
+    return true;
+  }
+  if (urlPath.startsWith('/api/academy/lesson/')) {
+    const parts = urlPath.slice('/api/academy/lesson/'.length).replace(/\/+$/, '').split('/');
+    const campus = decodeURIComponent(parts[0] || '');
+    const lessonId = decodeURIComponent(parts[1] || '');
+    const token = extractBearerToken(req);
+    const sub = academy.verifySubscriptionToken(token);
+    const out = academy.getFullSignedLesson(campus, lessonId, { authorized: Boolean(sub) });
+    sendJson(res, out.ok ? 200 : (out.status || 400), out);
     return true;
   }
   if (urlPath.startsWith('/api/academy/lessons/')) {

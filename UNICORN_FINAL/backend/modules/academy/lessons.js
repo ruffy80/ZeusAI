@@ -199,11 +199,98 @@ function getSignedSampleLesson() {
   };
 }
 
+function getFullSignedLesson(campusId, lessonId, { authorized = false } = {}) {
+  const campus = getCampusById(campusId);
+  if (!campus) return { ok: false, error: 'campus_not_found', status: 404 };
+  const lesson = campus.lessons.find((l) => l.id === String(lessonId || '').trim());
+  if (!lesson) return { ok: false, error: 'lesson_not_found', status: 404 };
+  if (!authorized && !lesson.freePreview) {
+    return { ok: false, error: 'subscription_required', status: 403, requiredTier: campus.tier };
+  }
+
+  const codeBlock = campus.id === 'ai-automation-business'
+    ? [
+      '### Working Implementation Blueprint (Node.js — Zero Dependencies)',
+      '```javascript',
+      '// Production-ready verifiable delivery snippet for ' + lesson.id,
+      "const crypto = require('crypto');",
+      'function signDeliverable(payload, privateKeyPem) {',
+      '  const canonical = JSON.stringify(payload, Object.keys(payload).sort());',
+      "  const sha256 = crypto.createHash('sha256').update(canonical).digest('hex');",
+      "  const sig = crypto.sign(null, Buffer.from(canonical), privateKeyPem).toString('base64');",
+      '  return { sha256, signature: sig, signedAt: new Date().toISOString() };',
+      '}',
+      '```',
+    ].join('\n')
+    : [
+      '### Quantitative Execution Formula & Audit Checklist',
+      '```text',
+      '1. Max_Risk_USD   = Account_Equity * (Risk_Pct / 100)   // Keep <= 1.0%',
+      '2. Stop_Distance  = |Planned_Entry - Invalidation_Stop|',
+      '3. Position_Units = Max_Risk_USD / Stop_Distance',
+      '4. Expectancy_R   = (Win_Rate * Avg_Win_R) - ((1 - Win_Rate) * 1.0)',
+      '5. Pre-Trade Hash = SHA256(Asset + Direction + Entry + Stop + Target + UTC)',
+      '```',
+    ].join('\n');
+
+  const markdown = [
+    `# ${campus.name} — ${lesson.title}`,
+    '',
+    `> **RISK DISCLAIMER:** ${LEGAL_DISCLAIMER}`,
+    '',
+    `## Lesson ID: \`${lesson.id}\` · Campus: \`${campus.id}\``,
+    '',
+    '### Core Objective',
+    lesson.summary,
+    '',
+    codeBlock,
+    '',
+    '### Verification & Action Step',
+    '1. Apply the formula or code template above to a real test case (zero hindsight editing).',
+    '2. Record your pre-execution parameters using the Ed25519 Thesis Notary on `/academy`.',
+    '3. Mark this lesson complete to mint your publicly verifiable Ed25519 certificate at `/witness/:id`.',
+    '',
+    '---',
+    '*' + LEGAL_DISCLAIMER + '*',
+  ].join('\n');
+
+  const contentHash = crypto.createHash('sha256').update(markdown, 'utf8').digest('hex');
+  const payload = {
+    type: 'academy_lesson_delivery',
+    campus: campus.id,
+    lesson_id: lesson.id,
+    title: lesson.title,
+    content_hash: contentHash,
+    issued_at: new Date().toISOString(),
+    disclaimer: LEGAL_DISCLAIMER,
+  };
+  const signed = signContract(payload);
+  return {
+    ok: true,
+    campus: campus.id,
+    campusName: campus.name,
+    lesson_id: lesson.id,
+    title: lesson.title,
+    freePreview: lesson.freePreview,
+    content_hash: contentHash,
+    markdown,
+    disclaimer: LEGAL_DISCLAIMER,
+    witness: {
+      payload: signed.payload,
+      signature: signed.signature,
+      pubkey: signed.pubkey,
+      signed_at: signed.signed_at,
+      verified: verifyContract(signed),
+    },
+  };
+}
+
 module.exports = {
   LEGAL_DISCLAIMER,
   CAMPUSES,
   getCampuses,
   getCampusById,
   getLessonsForCampus,
+  getFullSignedLesson,
   getSignedSampleLesson,
 };

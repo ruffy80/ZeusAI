@@ -1335,6 +1335,12 @@ function markOrderPaidFromProvider(orderId, proof) {
       mock: false,
     });
     if (issued && issued.referralCode) order.referralCode = issued.referralCode;
+    if (String(order.serviceId || '').toLowerCase().startsWith('academy:')) {
+      try {
+        const acadGrant = require('../../backend/modules/academy').activateFromCommerceOrder(order);
+        if (acadGrant && acadGrant.ok) order.academyGrant = acadGrant;
+      } catch (_) {}
+    }
     persistOrder(order);
   } catch (err) {
     console.warn('[commercial] order referral failed', err && err.message);

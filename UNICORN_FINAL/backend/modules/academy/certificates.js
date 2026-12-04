@@ -210,10 +210,89 @@ function getLeaderboard() {
   }
 }
 
+function notarizeTradeThesis({ author = 'anonymous', asset, direction, entry, stop, target = '', rationale = '' }) {
+  const cleanAsset = String(asset || '').trim().toUpperCase().slice(0, 32);
+  const cleanDir = /^(long|short|neutral)$/i.test(String(direction || '').trim())
+    ? String(direction).trim().toUpperCase()
+    : 'LONG';
+  const cleanEntry = Number(entry);
+  const cleanStop = Number(stop);
+  if (!cleanAsset || !Number.isFinite(cleanEntry) || !Number.isFinite(cleanStop) || cleanEntry <= 0 || cleanStop <= 0 || cleanEntry === cleanStop) {
+    return { ok: false, error: 'valid_asset_entry_and_stop_required' };
+  }
+
+  const notarizedAt = new Date().toISOString();
+  const cleanAuthor = String(author || 'trader').trim().replace(/[^a-zA-Z0-9._@-]/g, '').slice(0, 48) || 'trader';
+  const cleanTarget = Number.isFinite(Number(target)) && Number(target) > 0 ? Number(target) : null;
+  const cleanRationale = String(rationale || '').trim().slice(0, 400);
+  const riskPctDistance = Number(((Math.abs(cleanEntry - cleanStop) / cleanEntry) * 100).toFixed(2));
+  const rrRatio = cleanTarget ? Number((Math.abs(cleanTarget - cleanEntry) / Math.abs(cleanEntry - cleanStop)).toFixed(2)) : null;
+
+  const contentHash = crypto
+    .createHash('sha256')
+    .update(`${cleanAuthor}|${cleanAsset}|${cleanDir}|${cleanEntry}|${cleanStop}|${cleanTarget || ''}|${cleanRationale}|${notarizedAt}`, 'utf8')
+    .digest('hex');
+
+  const id = 'thesis_' + contentHash.slice(0, 16);
+  const payload = {
+    type: 'academy_pretrade_thesis_notary',
+    thesis_id: id,
+    author: cleanAuthor,
+    asset: cleanAsset,
+    direction: cleanDir,
+    planned_entry: cleanEntry,
+    invalidation_stop: cleanStop,
+    target_price: cleanTarget,
+    stop_distance_pct: riskPctDistance,
+    reward_to_risk_ratio: rrRatio,
+    rationale_sha256: crypto.createHash('sha256').update(cleanRationale, 'utf8').digest('hex'),
+    content_hash: contentHash,
+    notarized_at: notarizedAt,
+    not_financial_advice: true,
+    disclaimer: LEGAL_DISCLAIMER,
+  };
+
+  const signed = signContract(payload);
+  const db = openWitnessDb();
+  try {
+    db.prepare(`INSERT OR REPLACE INTO witness_contracts
+      (id, query_text, clicks, impressions, offer_id, shelf_price_btc, shelf_price_usd,
+       delivery_file_hash, delivery_file_url, gsc_date, signed_at, signature, pubkey, contract_json)
+      VALUES (?, ?, 0, 0, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(
+        id,
+        `thesis:${cleanAsset}:${cleanDir}:${id}`,
+        'academy-thesis-notary',
+        contentHash,
+        `/witness/${id}`,
+        notarizedAt.slice(0, 10),
+        signed.signed_at,
+        signed.signature,
+        signed.pubkey,
+        JSON.stringify(payload)
+      );
+  } finally {
+    db.close();
+  }
+
+  return {
+    ok: true,
+    id,
+    witness_url: `/witness/${id}`,
+    payload,
+    signature: signed.signature,
+    pubkey: signed.pubkey,
+    signed_at: signed.signed_at,
+    verified: verifyContract(signed),
+    disclaimer: LEGAL_DISCLAIMER,
+  };
+}
+
 module.exports = {
   issueCertificate,
   getCertificate,
   getLeaderboard,
+  notarizeTradeThesis,
   verifyCertificate: verifyContract,
   publicKeyBase64,
 };
