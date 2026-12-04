@@ -1,0 +1,103 @@
+'use strict';
+
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+async function main() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zeusai-academy-test-'));
+  process.env.NODE_ENV = 'test';
+  process.env.SNM_STATE_DIR = dir;
+  process.env.WITNESS_DB = path.join(dir, 'witness.sqlite');
+  process.env.ACADEMY_DB = path.join(dir, 'academy.sqlite');
+
+  try {
+    const academy = require('../backend/modules/academy');
+    const witnessContracts = require('../backend/modules/witness/contracts');
+    const academyPage = require('../src/site/academy-page');
+
+    // 1. Signed sample lesson
+    const sample = academy.getSignedSampleLesson();
+    assert.strictEqual(sample.ok, true);
+    assert.ok(sample.markdown.includes('Deterministic Position Sizing'));
+    assert.ok(sample.markdown.includes('not financial advice'));
+    assert.strictEqual(sample.witness.verified, true);
+    assert.strictEqual(academy.verifyCertificate(sample.witness), true);
+
+    // 2. Honest empty leaderboard
+    const lb0 = academy.getLeaderboard();
+    assert.strictEqual(lb0.ok, true);
+    assert.strictEqual(lb0.total_certificates_issued, 0);
+    assert.strictEqual(lb0.honest_empty_message, '0 certificates issued — be the first.');
+
+    // 3. Honest missing certificate
+    assert.strictEqual(academy.getCertificate('test-id-missing'), null);
+
+    // 4. Full subscription -> confirmation -> lesson access -> signed certificate -> witness_contracts
+    const sub = await academy.createSubscription({ tier: 'starter', email: 'student@example.com' });
+    assert.strictEqual(sub.ok, true);
+    assert.strictEqual(sub.status, 'pending');
+    assert.strictEqual(sub.amountUsd, 29);
+    assert.ok(sub.amountBtc > 0);
+    assert.ok(sub.btcAddress.startsWith('bc1'));
+
+    const confirmed = academy.confirmSubscription(sub.subscriptionId);
+    assert.strictEqual(confirmed.ok, true);
+    assert.strictEqual(confirmed.status, 'active');
+
+    const unlocked = academy.getLessonsForCampus('crypto-trading-fundamentals', {
+      authorized: Boolean(academy.verifySubscriptionToken(sub.accessToken)),
+    });
+    assert.strictEqual(unlocked.ok, true);
+    assert.strictEqual(unlocked.authorized, true);
+    assert.strictEqual(unlocked.lessons.length, 10);
+    assert.strictEqual(unlocked.lessons.every((l) => !l.locked), true);
+
+    const cert = academy.completeLesson({
+      accessToken: sub.accessToken,
+      campus: 'crypto-trading-fundamentals',
+      lessonId: 'ctf-01',
+    });
+    assert.strictEqual(cert.ok, true);
+    assert.strictEqual(cert.verified, true);
+    assert.ok(cert.certificate_url.startsWith('/witness/acad_'));
+
+    // Verify stored in witness_contracts & retrievable via getCertificate + verifyCertificate
+    const fetchedCert = academy.getCertificate(cert.id);
+    assert.strictEqual(fetchedCert.ok, true);
+    assert.strictEqual(fetchedCert.verified, true);
+    assert.strictEqual(academy.verifyCertificate(fetchedCert), true);
+
+    const witnessRec = witnessContracts.getWitness(cert.id);
+    assert.ok(witnessRec && witnessRec.id === cert.id);
+
+    // Leaderboard now shows 1 real certificate
+    const lb1 = academy.getLeaderboard();
+    assert.strictEqual(lb1.total_certificates_issued, 1);
+
+    // 5. Educational signals clearly marked not financial advice + signed
+    const sigs = await academy.getEducationalSignals();
+    assert.strictEqual(sigs.ok, true);
+    assert.strictEqual(sigs.label, 'AI-generated, not financial advice');
+    assert.strictEqual(sigs.witness.verified, true);
+
+    // 6. Public /academy HTML page checks
+    const html = academyPage.renderAcademyPageHtml();
+    assert.ok(html.includes('Learn trading and AI business. Every lesson signed. Every result verifiable. No guru, no promises — just proof.'));
+    assert.ok(html.includes('$99/mo'));
+    assert.ok(html.includes('$1,995 one-time'));
+    assert.ok(html.includes('$797-$2,997'));
+    assert.ok(html.includes('$29/mo'));
+    assert.ok(html.includes('This is educational content, not financial advice.'));
+
+    console.log('✅ verifiable-academy: all tests passed');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
