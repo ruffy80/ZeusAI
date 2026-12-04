@@ -288,11 +288,72 @@ function notarizeTradeThesis({ author = 'anonymous', asset, direction, entry, st
   };
 }
 
+function submitProofOfExecution({ handle, campus, artifactUrl, summary = '' }) {
+  const cleanHandle = String(handle || '').trim().replace(/[^a-zA-Z0-9._@-]/g, '').slice(0, 48);
+  const cleanCampus = String(campus || '').trim().slice(0, 64);
+  const cleanUrl = String(artifactUrl || '').trim().slice(0, 300);
+  if (!cleanHandle || !cleanCampus || !/^https?:\/\/[^\s]+$/i.test(cleanUrl)) {
+    return { ok: false, error: 'valid_handle_campus_and_https_artifact_url_required' };
+  }
+  const cleanSummary = String(summary || '').trim().slice(0, 400);
+  const submittedAt = new Date().toISOString();
+  const contentHash = crypto
+    .createHash('sha256')
+    .update(`${cleanHandle}|${cleanCampus}|${cleanUrl}|${cleanSummary}|${submittedAt}`, 'utf8')
+    .digest('hex');
+  const id = 'exec_' + contentHash.slice(0, 16);
+  const payload = {
+    type: 'academy_proof_of_execution',
+    credential_id: id,
+    builder_handle: cleanHandle,
+    campus: cleanCampus,
+    artifact_url: cleanUrl,
+    summary_sha256: crypto.createHash('sha256').update(cleanSummary, 'utf8').digest('hex'),
+    content_hash: contentHash,
+    submitted_at: submittedAt,
+    disclaimer: LEGAL_DISCLAIMER,
+  };
+  const signed = signContract(payload);
+  const db = openWitnessDb();
+  try {
+    db.prepare(`INSERT OR REPLACE INTO witness_contracts
+      (id, query_text, clicks, impressions, offer_id, shelf_price_btc, shelf_price_usd,
+       delivery_file_hash, delivery_file_url, gsc_date, signed_at, signature, pubkey, contract_json)
+      VALUES (?, ?, 0, 0, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(
+        id,
+        `exec:${cleanCampus}:${cleanHandle}:${id}`,
+        `academy-exec-${cleanCampus}`,
+        contentHash,
+        `/witness/${id}`,
+        submittedAt.slice(0, 10),
+        signed.signed_at,
+        signed.signature,
+        signed.pubkey,
+        JSON.stringify(payload)
+      );
+  } finally {
+    db.close();
+  }
+  return {
+    ok: true,
+    id,
+    witness_url: `/witness/${id}`,
+    payload,
+    signature: signed.signature,
+    pubkey: signed.pubkey,
+    signed_at: signed.signed_at,
+    verified: verifyContract(signed),
+    disclaimer: LEGAL_DISCLAIMER,
+  };
+}
+
 module.exports = {
   issueCertificate,
   getCertificate,
   getLeaderboard,
   notarizeTradeThesis,
+  submitProofOfExecution,
   verifyCertificate: verifyContract,
   publicKeyBase64,
 };

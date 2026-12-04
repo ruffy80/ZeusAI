@@ -82,6 +82,42 @@ const CAMPUSES = [
       { id: 'rm-05', title: 'Hard Kill-Switches & Automated Loss Limits', freePreview: false, summary: 'Implementing non-negotiable daily/weekly drawdown halts and verifiable post-mortem reviews.' },
     ],
   },
+  {
+    id: 'ai-agency-client-acquisition',
+    name: 'AI Agency & Client Acquisition',
+    lessonCount: 8,
+    tier: 'starter',
+    priceUsd: 29,
+    deliverable: '8 end-to-end B2B client acquisition playbooks: Proof-Before-Pay outreach scripts, fixed-scope proposals, GDPR/SLA enterprise packs, and recurring retainer automation.',
+    lessons: [
+      { id: 'aca-01', title: 'Proof-Before-Pay Outreach: Closing Clients With Live Audits', freePreview: true, summary: 'How to scan a prospect domain live, deliver 1 concrete code fix upfront, and convert cold leads without hype.' },
+      { id: 'aca-02', title: 'High-Margin Service Packaging: Audits, Packs & Monthly Retainers', freePreview: true, summary: 'Structuring $49 entry offers, $199-$499 fixed implementations, and $299+/mo autonomous monitoring retainers.' },
+      { id: 'aca-03', title: 'Cold Email Infrastructure: SPF, DKIM, DMARC & Deliverability Math', freePreview: false, summary: 'Setting up authenticated sending domains, bounce caps, and reply-rate tracking without burning reputation.' },
+      { id: 'aca-04', title: 'Enterprise B2B Procurement: DPA, SLA & Printable Tax Invoices', freePreview: false, summary: 'Why companies refuse informal payments and how standardized compliance packs unlock corporate budgets.' },
+      { id: 'aca-05', title: 'White-Label MCP Agents: Selling 24/7 AI Tools to SMBs', freePreview: false, summary: 'Packaging custom Streamable HTTP MCP tools for Claude/Cursor/VS Code clients at recurring monthly fees.' },
+      { id: 'aca-06', title: 'Automated Client Onboarding & Ed25519 Proof-of-Delivery', freePreview: false, summary: 'Eliminating scope disputes by signing every milestone delivery cryptographically with public verification.' },
+      { id: 'aca-07', title: 'Weekly Drift-Watch Upsell Engine for Compounding MRR', freePreview: false, summary: 'Automatically detecting SEO/security regressions on client sites to trigger proactive retainer renewals.' },
+      { id: 'aca-08', title: 'Scaling With 20% Verifiable Partner Affiliates', freePreview: false, summary: 'Recruiting technical creators and agencies with deterministic referral attribution and transparent payouts.' },
+    ],
+  },
+  {
+    id: 'ecommerce-automated-storefronts',
+    name: 'E-Commerce & Automated Storefronts',
+    lessonCount: 8,
+    tier: 'starter',
+    priceUsd: 29,
+    deliverable: '8 conversion & automation blueprints: multi-rail checkout (BTC/PayPal/Card/Crypto), AEO/GEO product schema, bundle math, and automated fulfillment.',
+    lessons: [
+      { id: 'eas-01', title: 'Conversion-First Product Architecture & 3-Second Value Clarity', freePreview: true, summary: 'Structuring hero value props, concrete deliverables, and zero-friction checkout buttons above the fold.' },
+      { id: 'eas-02', title: 'Multi-Rail Payment Stack: BTC (-10%), PayPal, Card & 300+ Crypto', freePreview: true, summary: 'Eliminating checkout abandonment by giving every buyer their preferred payment rail with instant settlement.' },
+      { id: 'eas-03', title: 'Unit Economics, CAC/LTV & Contribution Margin Calculator', freePreview: false, summary: 'Exact spreadsheet formulas for gross margin, payment fees, refund reserve, and profitable ad spend caps.' },
+      { id: 'eas-04', title: 'Server-Side Bundles (-15%/-20%) & Annual Billing (-25%)', freePreview: false, summary: 'Increasing Average Order Value and upfront cashflow mathematically without misleading countdown timers.' },
+      { id: 'eas-05', title: 'AI-Search E-Commerce: Product JSON-LD, /llms.txt & AI Crawlers', freePreview: false, summary: 'Making your storefront discoverable and citable by ChatGPT, Perplexity, Claude, and Google AI Overviews.' },
+      { id: 'eas-06', title: 'Automated Digital & Physical Fulfillment Webhooks', freePreview: false, summary: 'Idempotent webhook verification, instant entitlement issuance, and zero-touch customer delivery.' },
+      { id: 'eas-07', title: 'Abandoned Checkout Recovery & UCB1 Conversion Testing', freePreview: false, summary: 'Running honest multi-armed bandit experiments on real revenue outcomes to compound conversion rates.' },
+      { id: 'eas-08', title: 'Zero-Downtime Storefront Operations & Encrypted Backups', freePreview: false, summary: 'Protecting live commerce state with WAL checkpoints, AES-256 backups, and 5-minute canary auto-rollback.' },
+    ],
+  },
 ];
 
 function getCampuses() {
@@ -208,9 +244,10 @@ function getFullSignedLesson(campusId, lessonId, { authorized = false } = {}) {
     return { ok: false, error: 'subscription_required', status: 403, requiredTier: campus.tier };
   }
 
-  const codeBlock = campus.id === 'ai-automation-business'
-    ? [
-      '### Working Implementation Blueprint (Node.js — Zero Dependencies)',
+  let codeBlock = '';
+  if (campus.id === 'ai-automation-business') {
+    codeBlock = [
+      '### 4. Working Implementation Blueprint (Node.js — Zero Dependencies)',
       '```javascript',
       '// Production-ready verifiable delivery snippet for ' + lesson.id,
       "const crypto = require('crypto');",
@@ -221,9 +258,34 @@ function getFullSignedLesson(campusId, lessonId, { authorized = false } = {}) {
       '  return { sha256, signature: sig, signedAt: new Date().toISOString() };',
       '}',
       '```',
-    ].join('\n')
-    : [
-      '### Quantitative Execution Formula & Audit Checklist',
+    ].join('\n');
+  } else if (campus.id === 'ai-agency-client-acquisition') {
+    codeBlock = [
+      '### 4. Copy-Paste B2B Proof-Before-Pay Outreach & Scope Template',
+      '```markdown',
+      'Subject: Found 3 verifiable AI-Search & Security gaps on {{domain}} (free fix attached)',
+      '',
+      'Hi {{first_name}},',
+      'I ran a live 12-point scan on {{domain}} and noticed: (1) missing /llms.txt, (2) missing Schema.org JSON-LD, (3) missing HSTS/CSP headers.',
+      'Here is a ready-to-paste <head> fix you can deploy today at zero cost. If you want the complete Deployable Fix Pack + weekly drift monitoring, we deliver fixed-scope with an Ed25519-signed receipt and B2B tax invoice.',
+      '```',
+    ].join('\n');
+  } else if (campus.id === 'ecommerce-automated-storefronts') {
+    codeBlock = [
+      '### 4. Drop-In E-Commerce Product JSON-LD & Unit Economics Formula',
+      '```html',
+      '<script type="application/ld+json">',
+      '{"@context":"https://schema.org","@type":"Product","name":"Your Offer","offers":{"@type":"Offer","price":"49.00","priceCurrency":"USD","availability":"https://schema.org/InStock"}}',
+      '</script>',
+      '```',
+      '```text',
+      'Contribution_Margin = Price - COGS - Payment_Fee - Refund_Reserve',
+      'Max_Profitable_CAC  = Contribution_Margin * 0.40',
+      '```',
+    ].join('\n');
+  } else {
+    codeBlock = [
+      '### 4. Quantitative Execution Formula & Audit Checklist',
       '```text',
       '1. Max_Risk_USD   = Account_Equity * (Risk_Pct / 100)   // Keep <= 1.0%',
       '2. Stop_Distance  = |Planned_Entry - Invalidation_Stop|',
@@ -232,6 +294,7 @@ function getFullSignedLesson(campusId, lessonId, { authorized = false } = {}) {
       '5. Pre-Trade Hash = SHA256(Asset + Direction + Entry + Stop + Target + UTC)',
       '```',
     ].join('\n');
+  }
 
   const markdown = [
     `# ${campus.name} — ${lesson.title}`,
@@ -240,15 +303,31 @@ function getFullSignedLesson(campusId, lessonId, { authorized = false } = {}) {
     '',
     `## Lesson ID: \`${lesson.id}\` · Campus: \`${campus.id}\``,
     '',
-    '### Core Objective',
+    '### 1. Executive Objective & Concrete Deliverable',
     lesson.summary,
+    '',
+    '### 2. Step-by-Step Execution Framework',
+    '1. **Baseline Measurement:** Record your starting metrics, parameters, or current site/portfolio state before making any change.',
+    '2. **Deterministic Setup:** Apply the exact formula, script, or template below without skipping validation.',
+    '3. **Dry-Run & Verification:** Test on a small, bounded unit (1% max risk or staging endpoint) and verify outputs independently.',
+    '4. **Cryptographic Proof:** Timestamp your pre-execution parameters or live artifact at `/witness` so progress is auditable.',
+    '',
+    '### 3. Worked Real-World Example',
+    '- **Baseline Input:** Concrete starting equity/budget (`$5,000` equity or `$29/mo` fixed-cost stack).',
+    '- **Bounded Risk / Cost:** Strictly capped downside (`1%` = `$50` max loss or fixed-scope deliverable with zero hidden upsells).',
+    '- **Measurable Output:** A verifiable artifact (signed Markdown report, working endpoint, or audited risk sheet) rather than passive video consumption.',
     '',
     codeBlock,
     '',
-    '### Verification & Action Step',
-    '1. Apply the formula or code template above to a real test case (zero hindsight editing).',
-    '2. Record your pre-execution parameters using the Ed25519 Thesis Notary on `/academy`.',
-    '3. Mark this lesson complete to mint your publicly verifiable Ed25519 certificate at `/witness/:id`.',
+    '### 5. Common Pitfalls & Failure Modes to Avoid',
+    '- **Hindsight Bias:** Never edit your thesis or metrics after the outcome; sign parameters BEFORE execution.',
+    '- **Over-Sizing / Over-Complexity:** Keep risk per decision bounded and ship working minimum viable assets first.',
+    '- **Unverified Claims:** Always validate with live HTTP checks, real math, or SHA-256 hashes.',
+    '',
+    '### 6. Verification & Mastery Action Step',
+    '1. Ask the **24/7 AI Mentor** on `/academy` any specific question about applying this lesson to your exact situation.',
+    '2. Submit your live work artifact in the **Proof-of-Execution Challenge** to mint an employer/client-verifiable `/witness/exec_…` credential.',
+    '3. Mark this lesson complete to issue your Ed25519 completion certificate at `/witness/:id`.',
     '',
     '---',
     '*' + LEGAL_DISCLAIMER + '*',

@@ -184,6 +184,31 @@ async function main() {
     assert.strictEqual(autoGrant.tier, 'pro');
     assert.strictEqual(academy.getMemberStatus(autoGrant.accessToken).active, true);
 
+    // 14. 6 Campuses (45 Deep Signed Lessons) + 24/7 AI Mentor + Proof-of-Execution Credential
+    const allCampuses = academy.getCampuses();
+    assert.strictEqual(allCampuses.length, 6);
+    const totalLessons = allCampuses.reduce((s, c) => s + c.lessonCount, 0);
+    assert.strictEqual(totalLessons, 45);
+    const agencyLesson = academy.getFullSignedLesson('ai-agency-client-acquisition', 'aca-01', { authorized: false });
+    assert.strictEqual(agencyLesson.ok, true);
+    assert.ok(agencyLesson.markdown.includes('Step-by-Step Execution Framework'));
+    assert.ok(agencyLesson.markdown.includes('Common Pitfalls'));
+
+    const tutorReply = await academy.askAiTutor({ question: 'How do I calculate 1% position size?', campusId: 'risk-management' });
+    assert.strictEqual(tutorReply.ok, true);
+    assert.strictEqual(tutorReply.witness.verified, true);
+    assert.ok(tutorReply.answer.includes('Risk_USD'));
+
+    const execCred = academy.submitProofOfExecution({
+      handle: 'builder_test',
+      campus: 'ai-automation-business',
+      artifactUrl: 'https://zeusai.pro/tools/ai-readiness-audit',
+      summary: 'Deployed live 12-point AI-Search scanner',
+    });
+    assert.strictEqual(execCred.ok, true);
+    assert.strictEqual(execCred.verified, true);
+    assert.ok(witnessContracts.getWitness(execCred.id));
+
     console.log('✅ verifiable-academy: all tests passed');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
