@@ -18,6 +18,11 @@ const PROTOCOL = 'SEO/1.0';
  */
 const MARKETING_PAGES = Object.freeze([
   { path: '/', changefreq: 'weekly', priority: '1.0', source: 'shell' },
+  { path: '/tools/ai-readiness-audit', changefreq: 'weekly', priority: '0.95', source: 'shell' },
+  { path: '/tools/llms-txt-validator', changefreq: 'weekly', priority: '0.9', source: 'shell' },
+  { path: '/tools/robots-txt-checker', changefreq: 'weekly', priority: '0.9', source: 'shell' },
+  { path: '/tools/schema-jsonld-checker', changefreq: 'weekly', priority: '0.9', source: 'shell' },
+  { path: '/tools/llm-cost-calculator', changefreq: 'weekly', priority: '0.9', source: 'shell' },
   { path: '/about', changefreq: 'monthly', priority: '0.8', source: 'shell' },
   { path: '/pricing', changefreq: 'weekly', priority: '0.9', source: 'shell' },
   { path: '/contact', changefreq: 'monthly', priority: '0.8', source: 'shell' },
@@ -397,7 +402,9 @@ function robotsTxt(base) {
   const b = normalizeBase(base);
   const block = ['User-agent: *', 'Allow: /'].concat(ROBOTS_DISALLOW_LINES);
   const google = ['User-agent: Googlebot', 'Allow: /'].concat(ROBOTS_DISALLOW_LINES);
-  return block.concat([''], google, [
+  const aiBots = ['OAI-SearchBot', 'GPTBot', 'PerplexityBot', 'ClaudeBot', 'Google-Extended']
+    .reduce((acc, bot) => acc.concat(['', 'User-agent: ' + bot, 'Allow: /'], ROBOTS_DISALLOW_LINES), []);
+  return block.concat([''], google, aiBots, [
     '',
     'Sitemap: ' + b + '/sitemap.xml',
     'Sitemap: ' + b + '/seo/sitemap-services.xml',

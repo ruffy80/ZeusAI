@@ -596,6 +596,14 @@ async function handle(req, res, ctx) {
       `- [JSON Feed](${OWNER.domain}/feed.json)`,
       `- [Sitemap](${OWNER.domain}/sitemap.xml)`,
       '',
+      '## Free Interactive Tools (Live, Zero Signup)',
+      `- 12-Point Website AI-Search, SEO & Security Audit: ${OWNER.domain}/tools/ai-readiness-audit`,
+      `- /llms.txt Validator & AI Citation Checker: ${OWNER.domain}/tools/llms-txt-validator`,
+      `- AI Crawler robots.txt Checker (GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot): ${OWNER.domain}/tools/robots-txt-checker`,
+      `- Schema.org JSON-LD & OpenGraph Checker: ${OWNER.domain}/tools/schema-jsonld-checker`,
+      `- Multi-LLM API Cost Calculator: ${OWNER.domain}/tools/llm-cost-calculator`,
+      `- Permanent Public Audit Reports: ${OWNER.domain}/audit/<domain>`,
+      '',
       '## Commerce endpoints (for AI agents)',
       `- Human buy: ${OWNER.domain}/buy`,
       `- Checkout (BTC/PayPal/NOWPayments): ${OWNER.domain}/checkout`,
@@ -922,6 +930,29 @@ async function handle(req, res, ctx) {
   }
 
   // ── UMAP/1.0 — Live MCP JSON-RPC 2.0 + Google A2A Agent Card ─────────────
+  if ((urlPath === '/api/mcp' || urlPath === '/mcp') && (req.method === 'GET' || req.method === 'OPTIONS')) {
+    const umap = require('../../backend/modules/universal-mcp-a2a-mesh');
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type, MCP-Protocol-Version, Authorization',
+      });
+      res.end();
+      return true;
+    }
+    const body = JSON.stringify(umap.getServerCard(), null, 2);
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Access-Control-Allow-Origin': '*',
+      'MCP-Protocol-Version': umap.mcpVersion || '2025-03-26',
+      'Cache-Control': 'public, max-age=300',
+    });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
   if ((urlPath === '/api/mcp' || urlPath === '/mcp') && req.method === 'POST') {
     let raw = '';
     req.on('data', (chunk) => { if (raw.length < 65536) raw += chunk; });
@@ -1308,6 +1339,34 @@ async function handle(req, res, ctx) {
       });
     });
     return true;
+  }
+
+  if (urlPath.startsWith('/tools/')) {
+    const slug = urlPath.slice(7).replace(/\/+$/, '');
+    const hub = require('./revenue-tools-hub');
+    const html = hub.renderToolPageHtml(slug);
+    if (html) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+      res.end(html);
+      recordMetric(urlPath, 200, html.length);
+      return true;
+    }
+  }
+
+  if (urlPath.startsWith('/audit/')) {
+    const domain = decodeURIComponent(urlPath.slice(7).replace(/\/+$/, ''));
+    const hub = require('./revenue-tools-hub');
+    const acme = require('../../backend/modules/autonomous-client-magnet');
+    const rec = acme && typeof acme.getPersistedAudit === 'function' ? acme.getPersistedAudit(domain) : null;
+    const out = hub.renderPublicAuditReportHtml(domain, rec);
+    if (out && out.html) {
+      const headers = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' };
+      if (!out.indexed) headers['X-Robots-Tag'] = 'noindex, follow';
+      res.writeHead(200, headers);
+      res.end(out.html);
+      recordMetric(urlPath, 200, out.html.length);
+      return true;
+    }
   }
 
   // ── B2B Tax Invoices, GDPR DPA/SLA & 1-Line Viral Embed Widget ───────────

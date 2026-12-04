@@ -4018,6 +4018,7 @@ function hydrateCheckout(){
     set('coAmount', usd);
     set('coAmountPP', usd);
     set('coAmountNP', usd);
+    set('coAmountCard', usd);
     const sum = document.getElementById('sumAmount');
     if (sum) sum.textContent = '$' + Number(usd).toLocaleString('en-US', { maximumFractionDigits: 2 });
     const buyAmt = document.getElementById('checkoutBuyingAmount');
@@ -4038,6 +4039,7 @@ function hydrateCheckout(){
   set('coPlan', plan);
   set('coPlanPP', plan);
   set('coPlanNP', plan);
+  set('coPlanCard', plan);
   if (amount != null) syncAmounts(amount);
   // Critical: reveal PayPal / NOWPayments chips on this page.
   hydratePaymentRails().then(function () {
@@ -4058,6 +4060,7 @@ function hydrateCheckout(){
       set('coEmail', rememberedEmail);
       set('coEmailPP', rememberedEmail);
       set('coEmailNP', rememberedEmail);
+      set('coEmailCard', rememberedEmail);
     }
   } catch (_) {}
   const sumP = $('#sumPlan'); if (sumP) sumP.textContent = plan;
@@ -4201,7 +4204,14 @@ function hydrateCheckout(){
       return;
     }
     if (auditUrlMissing(pl)) {
-      toast('Enter the public website URL. The scan runs after payment.', 'err');
+      toast('Enter the public website URL to scan — focusing the URL field now.', 'err');
+      try {
+        const urlInput = document.querySelector('[data-order-input="url"]');
+        if (urlInput) {
+          urlInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          urlInput.focus();
+        }
+      } catch (_) {}
       return;
     }
     try { if (email) localStorage.setItem('u_email', email); } catch (_) {}
@@ -4295,14 +4305,8 @@ function hydrateCheckout(){
         });
         if (pp && pp.approveHref) {
           try { localStorage.setItem('u_preferred_rail', 'paypal'); } catch (_) {}
-          toast(pp.buyerHint || 'PayPal: use a buyer account or guest checkout (not the ZeusAI merchant login)', 'ok');
-          // Prefer a new tab so a sticky merchant PayPal session is easier to escape.
-          try {
-            const w = window.open(pp.approveHref, '_blank', 'noopener,noreferrer');
-            if (!w) window.location.href = pp.approveHref;
-          } catch (_) {
-            window.location.href = pp.approveHref;
-          }
+          toast('Redirecting securely to PayPal checkout…', 'ok');
+          window.location.assign(pp.approveHref);
           return;
         }
         const fo = pp && pp.failover;

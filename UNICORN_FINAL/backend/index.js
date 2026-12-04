@@ -7010,6 +7010,36 @@ app.get('/api/arre/bandit', (req, res) => {
   }
 });
 
+app.get('/tools/:slug', (req, res, next) => {
+  try {
+    const hub = require('../src/site/revenue-tools-hub');
+    const html = hub.renderToolPageHtml(req.params && req.params.slug);
+    if (!html) return next();
+    res.set('Content-Type', 'text/html; charset=utf-8');
+    res.set('Cache-Control', 'public, max-age=300');
+    return res.send(html);
+  } catch (_) {
+    return next();
+  }
+});
+
+app.get('/audit/:domain', (req, res, next) => {
+  try {
+    const hub = require('../src/site/revenue-tools-hub');
+    const acme = require('./modules/autonomous-client-magnet');
+    const domain = req.params && req.params.domain || '';
+    const rec = acme && typeof acme.getPersistedAudit === 'function' ? acme.getPersistedAudit(domain) : null;
+    const out = hub.renderPublicAuditReportHtml(domain, rec);
+    if (!out || !out.html) return next();
+    res.set('Content-Type', 'text/html; charset=utf-8');
+    res.set('Cache-Control', 'public, max-age=300');
+    if (!out.indexed) res.set('X-Robots-Tag', 'noindex, follow');
+    return res.send(out.html);
+  } catch (_) {
+    return next();
+  }
+});
+
 app.get('/embed/zeus-audit.js', (req, res) => {
   try {
     const b2b = require('../src/site/enterprise-b2b-and-embed');

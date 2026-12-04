@@ -347,6 +347,72 @@ function render(opts) {
   const plan = failed.length
     ? failed.map((id, index) => (index + 1) + '. Fix ' + id + ' on ' + scanResult.finalUrl + '.')
     : ['1. The six checks passed on the fetched page. No extra fix was invented.'];
+  const safeUrl = scanResult.finalUrl || urlLine;
+  const safeHost = (() => { try { return new URL(safeUrl).hostname; } catch (_) { return seed || 'your-domain.com'; } })();
+  const safeOrigin = (() => { try { return new URL(safeUrl).origin; } catch (_) { return 'https://' + safeHost; } })();
+  const safeTitle = scanResult.title || (safeHost + ' — Official Website');
+  const safeDesc = scanResult.description || ('Official website and services for ' + safeHost + '.');
+  const deployableFixPack = [
+    '',
+    '## Deployable AI-Search & Security Fix Pack (Copy-Paste Ready)',
+    '',
+    '### 1. Drop-In `/llms.txt` (Place at `' + safeOrigin + '/llms.txt`)',
+    '```markdown',
+    '# ' + safeTitle,
+    '> ' + safeDesc,
+    '',
+    '## Canonical URL',
+    '- ' + safeUrl,
+    '- Sitemap: ' + safeOrigin + '/sitemap.xml',
+    '```',
+    '',
+    '### 2. AI-Search Ready `/robots.txt` (Allows Google, ChatGPT, Perplexity & Claude)',
+    '```txt',
+    'User-agent: *',
+    'Allow: /',
+    '',
+    'User-agent: OAI-SearchBot',
+    'Allow: /',
+    '',
+    'User-agent: GPTBot',
+    'Allow: /',
+    '',
+    'User-agent: PerplexityBot',
+    'Allow: /',
+    '',
+    'User-agent: ClaudeBot',
+    'Allow: /',
+    '',
+    'Sitemap: ' + safeOrigin + '/sitemap.xml',
+    '```',
+    '',
+    '### 3. Drop-In `<head>` SEO, Canonical, OpenGraph & Schema.org JSON-LD',
+    '```html',
+    '<link rel="canonical" href="' + safeUrl + '" />',
+    '<meta name="description" content="' + safeDesc.replace(/"/g, '&quot;') + '" />',
+    '<meta property="og:title" content="' + safeTitle.replace(/"/g, '&quot;') + '" />',
+    '<meta property="og:description" content="' + safeDesc.replace(/"/g, '&quot;') + '" />',
+    '<meta property="og:url" content="' + safeUrl + '" />',
+    '<script type="application/ld+json">',
+    JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: safeTitle,
+      url: safeUrl,
+      description: safeDesc,
+    }, null, 2),
+    '</script>',
+    '```',
+    '',
+    '### 4. Production Security Headers (Nginx / Cloudflare `_headers` / Vercel)',
+    '```nginx',
+    'add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;',
+    'add_header X-Content-Type-Options "nosniff" always;',
+    'add_header X-Frame-Options "SAMEORIGIN" always;',
+    'add_header Referrer-Policy "strict-origin-when-cross-origin" always;',
+    '```',
+  ].join('\n');
+
   return [
     '## Scorecard',
     'Subject: ' + seed,
@@ -379,6 +445,7 @@ function render(opts) {
     '',
     '## 30-day fix plan',
     plan.join('\n'),
+    deployableFixPack,
   ].join('\n') + require('./paid-measure-carry').carrySection();
 }
 
