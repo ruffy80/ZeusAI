@@ -178,8 +178,8 @@ function renderAcademyPageHtml() {
       <p class="sub">The first education platform where every certificate and every delivery is cryptographically signed. Verify it yourself at <code>/witness.json</code> or inspect public proofs at <a href="/witness">/witness</a>.</p>
       <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
         <button id="btnSampleLesson" type="button" class="btn btn-green">${esc(activeVar.ctaLabel)}</button>
-        <a class="btn" href="#proof-quiz">Pass 2-Min Quiz → Free Ed25519 Certificate</a>
-        <a class="btn btn-ghost" href="#campuses">Explore 4 Campuses</a>
+        <a class="btn" href="#ai-tutor">Ask 24/7 AI Mentor</a>
+        <a class="btn btn-ghost" href="#campuses">Explore 6 Campuses (45 Lessons)</a>
         <a class="btn btn-ghost" href="#comparison">Compare vs Gurus</a>
       </div>
       <div id="sampleOut" class="modal-box"></div>
@@ -190,9 +190,26 @@ function renderAcademyPageHtml() {
     </div>
 
     <section id="campuses">
-      <h2>Campuses — Concrete Deliverables, Zero Fluff</h2>
+      <h2>6 Complete Campuses — 45 Deep Step-by-Step Signed Playbooks</h2>
       <div class="grid-2">${campusCardsHtml}</div>
       <div id="campusDrawer" class="modal-box"></div>
+    </section>
+
+    <section id="ai-tutor" style="margin-top:36px">
+      <h2>🤖 24/7 Interactive AI Mentor &amp; Curriculum Tutor (Ed25519 Signed)</h2>
+      <div class="card">
+        <p class="muted" style="margin-top:0">Static guru videos can't answer your exact question at 3 AM. Ask ZeusAI's 24/7 AI Mentor about any of our 6 campuses and receive a structured, Ed25519-signed educational answer in seconds.</p>
+        <form id="aiTutorForm" style="display:grid;gap:10px">
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <select id="tutorCampus" class="inp" style="max-width:300px">
+              ${campuses.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}
+            </select>
+            <input id="tutorQuestion" class="inp" style="flex:1;min-width:240px" required placeholder="Ask anything (e.g. How do I size a 1% risk trade or close an AI agency client?)" />
+            <button type="submit" class="btn btn-green">Ask AI Mentor →</button>
+          </div>
+        </form>
+        <div id="aiTutorOut" style="margin-top:14px"></div>
+      </div>
     </section>
 
     <section id="proof" style="margin-top:36px">
@@ -245,6 +262,25 @@ function renderAcademyPageHtml() {
           <div style="margin-top:14px"><button type="submit" class="btn btn-green">Notarize Pre-Trade Thesis with Ed25519 →</button></div>
         </form>
         <div id="thesisNotaryOut" style="margin-top:14px"></div>
+      </div>
+    </section>
+
+    <section id="proof-challenge" style="margin-top:36px">
+      <h2>🏆 Proof-of-Execution Challenge → Public Employer/Client Credential</h2>
+      <div class="card">
+        <p class="muted" style="margin-top:0">Don't just claim you learned — prove you shipped. Submit a real live URL, GitHub repo, or deployed storefront from any campus and ZeusAI mints a permanent, employer-verifiable Ed25519 Proof-of-Execution credential at <code>/witness/exec_…</code>.</p>
+        <form id="execChallengeForm" style="display:grid;gap:10px">
+          <div class="grid-4">
+            <label>Builder Handle<input id="ecHandle" class="inp" required placeholder="alex_builder" /></label>
+            <label>Campus<select id="ecCampus" class="inp">${campuses.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></label>
+            <label style="grid-column:span 2">Live Artifact / GitHub URL (https://...)<input id="ecUrl" class="inp" type="url" required placeholder="https://github.com/your-handle/project" /></label>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <input id="ecSummary" class="inp" style="flex:1;min-width:240px" placeholder="Brief summary of what you built or verified" />
+            <button type="submit" class="btn">Mint Proof-of-Execution Credential →</button>
+          </div>
+        </form>
+        <div id="execChallengeOut" style="margin-top:14px"></div>
       </div>
     </section>
 
@@ -802,6 +838,54 @@ function renderAcademyPageHtml() {
           out.innerHTML = '<div class="pill" style="background:rgba(16,185,129,.2);color:#6ee7b7">✓ Partner Enrolled (' + d.commissionPct + '% commission · ' + d.friendDiscountPct + '% friend discount)</div>'
             + '<pre style="margin-top:8px">' + escH(d.referralUrl) + '</pre>';
         }).catch(function(){ out.textContent = 'Network error.'; });
+      });
+    }
+    // 10. 24/7 Interactive AI Mentor
+    var tutorForm = document.getElementById('aiTutorForm');
+    if (tutorForm) {
+      tutorForm.addEventListener('submit', function(ev){
+        ev.preventDefault();
+        var q = document.getElementById('tutorQuestion').value.trim();
+        var c = document.getElementById('tutorCampus').value;
+        var out = document.getElementById('aiTutorOut');
+        if (!q) return;
+        out.innerHTML = '<div class="muted">Consulting 24/7 AI Mentor &amp; signing response with Ed25519…</div>';
+        fetch('/api/academy/tutor', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: q, campus: c })
+        }).then(function(r){ return r.json(); }).then(function(d){
+          if (!d || !d.ok) { out.innerHTML = '<span style="color:#fca5a5">' + escH(d && d.error || 'Could not answer') + '</span>'; return; }
+          out.innerHTML = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">'
+            + '<span class="pill" style="background:rgba(16,185,129,.2);color:#6ee7b7">✓ Ed25519 Verified: ' + String(d.witness && d.witness.verified) + '</span>'
+            + '<span class="pill">' + escH(d.campusName) + ' · ' + escH(d.engine) + '</span></div>'
+            + '<pre>' + escH(d.answer) + '</pre>'
+            + '<div class="muted" style="font-size:12px;margin-top:6px">' + escH(d.disclaimer) + '</div>';
+        }).catch(function(){ out.textContent = 'Network error — retry.'; });
+      });
+    }
+
+    // 11. Proof-of-Execution Challenge
+    var ecForm = document.getElementById('execChallengeForm');
+    if (ecForm) {
+      ecForm.addEventListener('submit', function(ev){
+        ev.preventDefault();
+        var out = document.getElementById('execChallengeOut');
+        out.innerHTML = '<div class="muted">Hashing artifact &amp; signing Ed25519 Proof-of-Execution…</div>';
+        fetch('/api/academy/challenge/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            handle: document.getElementById('ecHandle').value.trim(),
+            campus: document.getElementById('ecCampus').value,
+            artifactUrl: document.getElementById('ecUrl').value.trim(),
+            summary: document.getElementById('ecSummary').value.trim()
+          })
+        }).then(function(r){ return r.json(); }).then(function(d){
+          if (!d || !d.ok) { out.innerHTML = '<span style="color:#fca5a5">' + escH(d && d.error || 'Provide a valid handle and https:// URL') + '</span>'; return; }
+          out.innerHTML = '<div class="pill" style="background:rgba(16,185,129,.2);color:#6ee7b7">✓ Proof-of-Execution Credential Minted (' + escH(d.id) + ')</div>'
+            + '<p style="margin-top:8px"><a class="btn btn-green" href="' + escH(d.witness_url) + '">Verify Public Credential at ' + escH(d.witness_url) + ' →</a></p>';
+        }).catch(function(){ out.textContent = 'Network error — retry.'; });
       });
     }
   })();

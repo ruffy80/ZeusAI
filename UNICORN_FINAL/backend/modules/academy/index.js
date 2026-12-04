@@ -14,6 +14,7 @@ const lessons = require('./lessons');
 const certificates = require('./certificates');
 const signals = require('./signals');
 const evolution = require('./evolution');
+const tutor = require('./tutor');
 
 const BTC_ADDRESS = (process.env.BTC_WALLET_ADDRESS || process.env.LEGAL_OWNER_BTC || 'bc1q4f7e66z87mdfj56kz0dj5hvcnpmh0qh4wuv22e').trim();
 const DOMAIN = (process.env.PUBLIC_APP_URL || 'https://zeusai.pro').replace(/^['"]|['"]$/g, '').replace(/\/+$/, '');
@@ -54,12 +55,19 @@ const BASE_TIERS = [
     interval: 'month',
     summary: 'All campuses, AI signals, templates, priority support',
     features: [
-      'All 4 campuses unlocked (29 signed lessons)',
+      'All 6 campuses unlocked (45 deep signed lessons)',
+      '24/7 Interactive AI Mentor + Ed25519 signed answers',
       'AI-generated educational signals (not financial advice)',
-      'Production Node.js & Python automation templates',
-      'Priority support + signed certificates',
+      'Production Node.js, B2B agency & e-commerce templates',
     ],
-    campusesIncluded: ['crypto-trading-fundamentals', 'ai-automation-business', 'defi-onchain-analysis', 'risk-management'],
+    campusesIncluded: [
+      'crypto-trading-fundamentals',
+      'ai-automation-business',
+      'defi-onchain-analysis',
+      'risk-management',
+      'ai-agency-client-acquisition',
+      'ecommerce-automated-storefronts',
+    ],
   },
   {
     id: 'enterprise',
@@ -374,6 +382,8 @@ module.exports = {
   getCertificate: certificates.getCertificate,
   getLeaderboard: certificates.getLeaderboard,
   notarizeTradeThesis: certificates.notarizeTradeThesis,
+  submitProofOfExecution: certificates.submitProofOfExecution,
+  askAiTutor: tutor.askAiTutor,
   verifyCertificate: certificates.verifyCertificate,
   getEducationalSignals: async () => {
     const rate = await getLiveBtcRateUsd();

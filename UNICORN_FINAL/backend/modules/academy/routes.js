@@ -142,6 +142,31 @@ function mount(app) {
     return sendJson(res, out.ok ? 200 : 401, out);
   });
 
+  app.post('/api/academy/tutor', async (req, res) => {
+    try {
+      const body = await readJsonBody(req);
+      const out = await academy.askAiTutor({ question: body.question, campusId: body.campus || body.campusId });
+      return sendJson(res, out.ok ? 200 : 400, out);
+    } catch (e) {
+      return sendJson(res, 500, { ok: false, error: String(e && e.message || e) });
+    }
+  });
+
+  app.post('/api/academy/challenge/submit', async (req, res) => {
+    try {
+      const body = await readJsonBody(req);
+      const out = academy.submitProofOfExecution({
+        handle: body.handle,
+        campus: body.campus,
+        artifactUrl: body.artifactUrl,
+        summary: body.summary,
+      });
+      return sendJson(res, out.ok ? 200 : 400, out);
+    } catch (e) {
+      return sendJson(res, 500, { ok: false, error: String(e && e.message || e) });
+    }
+  });
+
   app.post('/api/academy/thesis/notarize', async (req, res) => {
     try {
       const body = await readJsonBody(req);
@@ -271,6 +296,27 @@ function handleRawHttp(req, res, urlPath) {
     const token = extractBearerToken(req);
     const out = academy.getMemberStatus(token);
     sendJson(res, out.ok ? 200 : 401, out);
+    return true;
+  }
+  if (urlPath === '/api/academy/tutor' && req.method === 'POST') {
+    readJsonBody(req)
+      .then((body) => academy.askAiTutor({ question: body.question, campusId: body.campus || body.campusId }))
+      .then((out) => sendJson(res, out.ok ? 200 : 400, out))
+      .catch((e) => sendJson(res, 500, { ok: false, error: String(e && e.message || e) }));
+    return true;
+  }
+  if (urlPath === '/api/academy/challenge/submit' && req.method === 'POST') {
+    readJsonBody(req)
+      .then((body) => {
+        const out = academy.submitProofOfExecution({
+          handle: body.handle,
+          campus: body.campus,
+          artifactUrl: body.artifactUrl,
+          summary: body.summary,
+        });
+        sendJson(res, out.ok ? 200 : 400, out);
+      })
+      .catch((e) => sendJson(res, 500, { ok: false, error: String(e && e.message || e) }));
     return true;
   }
   if (urlPath === '/api/academy/thesis/notarize' && req.method === 'POST') {
