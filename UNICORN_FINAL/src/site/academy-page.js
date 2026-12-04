@@ -157,7 +157,17 @@ function renderAcademyPageHtml() {
       <a href="/tools/ai-readiness-audit">Free Tools</a>
       <a href="/witness">Witness Proofs</a>
       <a href="/pricing">Platform Pricing</a>
-      <a class="btn" style="padding:8px 14px;font-size:13px" href="#pricing">Subscribe with BTC →</a>
+      <span id="academyAuthGuest" style="display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <a class="btn btn-ghost" style="padding:7px 12px;font-size:13px" href="/login">Log in</a>
+        <a class="btn btn-green" style="padding:7px 12px;font-size:13px" href="/signup">Create Account</a>
+      </span>
+      <span id="academyAuthUser" style="display:none;gap:8px;align-items:center;flex-wrap:wrap">
+        <span id="academyUserEmail" class="pill" style="background:rgba(16,185,129,.2);color:#6ee7b7"></span>
+        <a class="btn btn-ghost" style="padding:7px 12px;font-size:13px" href="/account">My Account</a>
+        <a class="btn btn-ghost" style="padding:7px 12px;font-size:13px" href="/dashboard">Dashboard</a>
+        <button id="academyLogoutBtn" type="button" class="btn btn-ghost" style="padding:7px 10px;font-size:12.5px">Log out</button>
+      </span>
+      <a class="btn" style="padding:8px 14px;font-size:13px" href="#pricing">Subscribe →</a>
     </nav>
   </header>
 
@@ -339,6 +349,57 @@ function renderAcademyPageHtml() {
     function escH(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
     // 1. Live BTC pricing hydration
+    // 0. Unified ZeusAI Personal Account & Session Hydration (same auth system as /account, /login, /signup, /dashboard)
+    var signedInEmail = '';
+    function applyAccountUi(email) {
+      signedInEmail = String(email || '').trim();
+      var gEl = document.getElementById('academyAuthGuest');
+      var uEl = document.getElementById('academyAuthUser');
+      var eEl = document.getElementById('academyUserEmail');
+      if (signedInEmail) {
+        if (gEl) gEl.style.display = 'none';
+        if (uEl) uEl.style.display = 'inline-flex';
+        if (eEl) eEl.textContent = '👤 ' + signedInEmail;
+        var pqE = document.getElementById('pqEmail');
+        if (pqE && !pqE.value) pqE.value = signedInEmail;
+      } else {
+        if (gEl) gEl.style.display = 'inline-flex';
+        if (uEl) uEl.style.display = 'none';
+      }
+    }
+    (function hydrateSiteAccount(){
+      var tok = '';
+      var remembered = '';
+      try {
+        tok = localStorage.getItem('u_token') || localStorage.getItem('customer_token') || '';
+        remembered = localStorage.getItem('u_email') || '';
+      } catch (_) {}
+      var hdrs = tok ? { Authorization: 'Bearer ' + tok } : {};
+      fetch('/api/customer/me', { credentials: 'same-origin', headers: hdrs, cache: 'no-store' })
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(d){
+          var em = (d && ((d.user && d.user.email) || (d.customer && d.customer.email) || d.email)) || '';
+          if (em) {
+            try { localStorage.setItem('u_email', em); } catch (_) {}
+            applyAccountUi(em);
+          } else if (remembered && tok) {
+            applyAccountUi(remembered);
+          } else {
+            applyAccountUi('');
+          }
+        }).catch(function(){
+          if (remembered && tok) applyAccountUi(remembered);
+        });
+      var outBtn = document.getElementById('academyLogoutBtn');
+      if (outBtn) {
+        outBtn.addEventListener('click', function(){
+          fetch('/api/customer/logout', { method: 'POST', credentials: 'same-origin' }).catch(function(){});
+          try { localStorage.removeItem('u_token'); localStorage.removeItem('customer_token'); } catch (_) {}
+          applyAccountUi('');
+        });
+      }
+    })();
+
     var activeVariant = (document.querySelector('[data-bandit-variant]') || {}).getAttribute ? document.querySelector('[data-bandit-variant]').getAttribute('data-bandit-variant') : 'proof_first_sample';
     var urlParams = new URLSearchParams(window.location.search || '');
     var refCode = (urlParams.get('ref') || '').trim();
@@ -451,7 +512,7 @@ function renderAcademyPageHtml() {
         subDrawer.innerHTML =
           '<h3 style="margin-top:0">Activate ' + escH(tier.toUpperCase()) + ' Tier</h3>'
           + '<form id="subConfirmForm" style="display:flex;gap:10px;flex-wrap:wrap">'
-          + '<input id="subEmail" class="inp" type="email" required placeholder="your@email.com (for your signed certificates)" style="flex:1;min-width:220px" />'
+          + '<input id="subEmail" class="inp" type="email" required value="' + escH(signedInEmail) + '" placeholder="your@email.com (for your signed certificates)" style="flex:1;min-width:220px" />'
           + '<button class="btn btn-green" type="submit">Generate BTC Payment Invoice →</button>'
           + '</form><div id="subResult" style="margin-top:12px"></div>';
         subDrawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });

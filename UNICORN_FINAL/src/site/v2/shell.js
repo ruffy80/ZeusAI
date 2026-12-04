@@ -950,11 +950,12 @@ function navBar(route) {
   <span class="nav-toggle-bar"></span><span class="nav-toggle-bar"></span><span class="nav-toggle-bar"></span>
 </button>
 <div class="nav-links" id="nav-links">
-${L('/', 'Home')}${L('/products', 'Products')}${L('/services', 'Marketplace')}${L('/enterprise', 'Enterprise')}${L('/pricing', 'Pricing')}${L('/trust', 'Trust &amp; Security')}${L('/docs', 'Developers')}${L('/account', 'Account')}
+${L('/', 'Home')}<a href="/academy">Academy</a>${L('/products', 'Products')}${L('/services', 'Marketplace')}${L('/enterprise', 'Enterprise')}${L('/pricing', 'Pricing')}${L('/trust', 'Trust &amp; Security')}${L('/docs', 'Developers')}${L('/account', 'Account')}
 <a href="/buy" data-link hidden aria-hidden="true" tabindex="-1">Buy AI Service</a>
 <div class="nav-more" data-nav-more hidden aria-hidden="true">
   <button type="button" class="nav-more-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="nav-more-menu" data-nav-more-btn hidden tabindex="-1">More</button>
   <div class="nav-more-menu" id="nav-more-menu" role="menu" data-nav-more-menu hidden aria-hidden="true">
+    <a href="/academy">Verifiable Academy 🎓</a>
     ${L('/social-network', 'ZeusAI Social ⚡')}
     ${L('/innovations', 'Innovation map')}
     ${L('/solutions/model-routing', 'Model Routing')}
@@ -2704,6 +2705,18 @@ ${_zaccBanner}
         <span>Prompt</span><span>→</span><span style="color:#00ffa3;font-weight:700">Zeus Router</span><span>→</span><span>Groq · DeepSeek · Claude</span>
       </div>
       <a href="#concierge" class="hero-exec-cta" style="text-decoration:none">💬 Ask Zeus Omniscient AI →</a>
+      <div id="heroAcademyRightCard" style="margin-top:14px;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,rgba(16,185,129,.18),rgba(138,92,255,.16));border:1px solid rgba(16,185,129,.52)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+          <span style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#6ee7b7">🎓 VERIFIABLE ACADEMY · LIVE</span>
+          <span style="font-size:11px;color:#fde68a;font-weight:700">From $29/mo</span>
+        </div>
+        <div style="font-size:14px;font-weight:700;color:#fff;margin-bottom:4px">Proof-Based Trading &amp; AI Business</div>
+        <div style="font-size:12px;color:var(--ink-dim);line-height:1.45;margin-bottom:10px">Ed25519-signed lessons &amp; certificates · Free sample &amp; 2-min risk quiz · BTC · PayPal · Card · NOWPayments.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a href="/academy" class="btn btn-primary" style="flex:1;padding:8px 12px;font-size:12.5px;font-weight:800;text-align:center;text-decoration:none;background:linear-gradient(135deg,#10b981,#00d4ff);color:#04120c">Enter Academy →</a>
+          <a href="/account" data-link class="btn btn-ghost" style="padding:8px 10px;font-size:12px;text-decoration:none">Account / Login</a>
+        </div>
+      </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:var(--ink-dim)">
         <span>Explore all 86+ services &amp; 760+ Unicorn modules</span>
         <a href="/services" data-link style="color:#00ffa3;font-weight:600">Browse catalog →</a>

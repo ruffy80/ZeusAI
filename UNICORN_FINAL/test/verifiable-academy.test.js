@@ -141,6 +141,10 @@ async function main() {
     assert.ok(teamAnnual.paymentRails.nowpayments.includes('rail=nowpayments'));
     assert.ok(html.includes('rail=btc') && html.includes('rail=paypal') && html.includes('rail=card') && html.includes('rail=nowpayments'));
 
+    // 11. Unified Site Account Integration (/login, /signup, /account, /dashboard, /api/customer/me)
+    assert.ok(html.includes('href="/login"') && html.includes('href="/signup"') && html.includes('href="/account"') && html.includes('href="/dashboard"'));
+    assert.ok(html.includes('/api/customer/me') && html.includes('/api/customer/logout'));
+
     console.log('✅ verifiable-academy: all tests passed');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
