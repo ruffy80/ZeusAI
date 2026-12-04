@@ -145,6 +145,12 @@ async function main() {
     assert.ok(html.includes('href="/login"') && html.includes('href="/signup"') && html.includes('href="/account"') && html.includes('href="/dashboard"'));
     assert.ok(html.includes('/api/customer/me') && html.includes('/api/customer/logout'));
 
+    // 12. Trusted Types CSP regression guard (required by require-trusted-types-for 'script')
+    assert.ok(html.includes("trustedTypes.createPolicy('default'"), 'academy-page must register default Trusted Types policy');
+    const toolsHub = require('../src/site/revenue-tools-hub');
+    const toolHtml = toolsHub.renderToolPageHtml('ai-readiness-audit');
+    assert.ok(toolHtml.includes("trustedTypes.createPolicy('default'"), 'revenue-tools-hub must register default Trusted Types policy');
+
     console.log('✅ verifiable-academy: all tests passed');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
