@@ -4305,8 +4305,12 @@ function hydrateCheckout(){
         });
         if (pp && pp.approveHref) {
           try { localStorage.setItem('u_preferred_rail', 'paypal'); } catch (_) {}
-          toast('Redirecting securely to PayPal checkout…', 'ok');
-          window.location.assign(pp.approveHref);
+          toast(pp.buyerHint || 'Redirecting securely to PayPal checkout…', 'ok');
+          if (typeof window.location.assign === 'function') {
+            window.location.assign(pp.approveHref);
+          } else {
+            window.open(pp.approveHref, '_blank', 'noopener,noreferrer');
+          }
           return;
         }
         const fo = pp && pp.failover;
