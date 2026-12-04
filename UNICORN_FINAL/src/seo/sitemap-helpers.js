@@ -26,6 +26,14 @@ const MARKETING_PAGES = Object.freeze([
   { path: '/solutions/autonomous-agents', changefreq: 'weekly', priority: '0.9', source: 'shell' },
 ]);
 
+const TOOL_HUB_PAGES = Object.freeze([
+  { path: '/tools/ai-readiness-audit', changefreq: 'weekly', priority: '0.95', source: 'shell' },
+  { path: '/tools/llms-txt-validator', changefreq: 'weekly', priority: '0.9', source: 'shell' },
+  { path: '/tools/robots-txt-checker', changefreq: 'weekly', priority: '0.9', source: 'shell' },
+  { path: '/tools/schema-jsonld-checker', changefreq: 'weekly', priority: '0.9', source: 'shell' },
+  { path: '/tools/llm-cost-calculator', changefreq: 'weekly', priority: '0.9', source: 'shell' },
+]);
+
 /** Exact paths and prefixes that must never appear in a public sitemap. */
 const BLOCKED_EXACT = new Set([
   '/status',
@@ -393,13 +401,26 @@ function serviceUrlset(base) {
   return buildUrlsetXml(base, entries);
 }
 
+function toolsUrlset(base) {
+  const entries = TOOL_HUB_PAGES.map((entry) => ({
+    path: entry.path,
+    lastmod: lastmodForEntry(entry),
+    changefreq: entry.changefreq,
+    priority: entry.priority,
+  }));
+  return buildUrlsetXml(base, entries);
+}
+
 function robotsTxt(base) {
   const b = normalizeBase(base);
   const block = ['User-agent: *', 'Allow: /'].concat(ROBOTS_DISALLOW_LINES);
   const google = ['User-agent: Googlebot', 'Allow: /'].concat(ROBOTS_DISALLOW_LINES);
-  return block.concat([''], google, [
+  const aiBots = ['OAI-SearchBot', 'GPTBot', 'PerplexityBot', 'ClaudeBot', 'Google-Extended']
+    .reduce((acc, bot) => acc.concat(['', 'User-agent: ' + bot, 'Allow: /'], ROBOTS_DISALLOW_LINES), []);
+  return block.concat([''], google, aiBots, [
     '',
     'Sitemap: ' + b + '/sitemap.xml',
+    'Sitemap: ' + b + '/sitemap-tools.xml',
     'Sitemap: ' + b + '/seo/sitemap-services.xml',
     'Sitemap: ' + b + '/sitemap-authority.xml',
     'Sitemap: ' + b + '/sitemap-geo.xml',
@@ -410,6 +431,7 @@ function robotsTxt(base) {
 module.exports = {
   PROTOCOL,
   MARKETING_PAGES,
+  TOOL_HUB_PAGES,
   ROBOTS_DISALLOW,
   ROBOTS_DISALLOW_LINES,
   normalizeBase,
@@ -426,5 +448,6 @@ module.exports = {
   corePublicPaths,
   marketingUrlset,
   serviceUrlset,
+  toolsUrlset,
   robotsTxt,
 };

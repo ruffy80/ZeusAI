@@ -1818,11 +1818,10 @@ a{color:var(--acc)}
     var paypal=methods.some(function(m){return String((m&&m.id)||'').toLowerCase()==='paypal'&&m.active!==false&&m.settleReady!==false;});
     var nowp=methods.some(function(m){return String((m&&m.id)||'').toLowerCase()==='nowpayments'&&m.active!==false&&m.settleReady!==false;});
     var email=!!(j&&j.emailConfigured);
-    set('arkPaypal', paypal ? 'armed · Orders API' : 'idle · needs PAYPAL_CLIENT_ID/SECRET');
-    set('arkNow', nowp ? 'armed · hosted invoice' : 'idle · needs NOWPAYMENTS_API_KEY');
-    set('arkEmail', email ? 'armed · recovery can email buyers' : 'idle · needs RESEND/BREVO/SMTP');
-    set('arkNote', 'Every order can be paid with Bitcoin, PayPal, card, or NOWPayments.'
-      +(paypal?' PayPal is live.':'')+(nowp?' NOWPayments is live.':'')+(email?' Email is armed.':''));
+    set('arkPaypal', paypal ? 'Live · PayPal Checkout' : 'Temporarily unavailable — use Bitcoin (-10%) or Card');
+    set('arkNow', nowp ? 'Live · Card & 300+ Crypto' : 'Temporarily unavailable — use Bitcoin (-10%)');
+    set('arkEmail', email ? 'Instant download + email receipt' : 'Instant download on this page');
+    set('arkNote', 'Instant delivery unlocks automatically on this page as soon as payment clears.');
   }).catch(function(){
     set('arkPaypal','unknown'); set('arkNow','unknown'); set('arkEmail','unknown');
   });
@@ -2199,13 +2198,8 @@ ${require('./live-inspect-bootstrap').scriptTag().replace('<script>', `<script${
         return;
       }
       showDoublePay();
-      setAltMsg((res.j.buyerHint||'Use a buyer PayPal account / guest checkout')+' · Redirecting…');
-      // Open PayPal in a new tab when possible so a sticky merchant session is easier to escape.
-      try {
-        var w=window.open(res.j.approveHref,'_blank','noopener,noreferrer');
-        if(!w){ window.location.href = res.j.approveHref; }
-        else { setAltMsg('PayPal opened in a new tab. If PayPal says you are the seller, log out there or use Bitcoin / card-crypto here.'); }
-      } catch(_){ window.location.href = res.j.approveHref; }
+      setAltMsg('Redirecting securely to PayPal checkout…');
+      window.location.assign(res.j.approveHref);
     }).catch(function(e){
       showPaypalFail('PayPal error', String(e&&e.message||e)+' — Bitcoin invoice still works.');
       setAltMsg('PayPal error: '+(e&&e.message||e)+' — Bitcoin invoice still works');

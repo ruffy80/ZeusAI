@@ -81,15 +81,31 @@ class AutonomousClientMagnetEngine {
     return path.join(resolveDataDir(), 'referrals.jsonl');
   }
 
+  _auditsPath() {
+    return path.join(resolveDataDir(), 'audits.jsonl');
+  }
+
   _loadState() {
     try {
       const p = this._referralsPath();
-      if (!fs.existsSync(p)) return;
-      for (const line of fs.readFileSync(p, 'utf8').split('\n').filter(Boolean)) {
-        try {
-          const r = JSON.parse(line);
-          if (r && r.code) this.referrals.set(r.code, r);
-        } catch (_) {}
+      if (fs.existsSync(p)) {
+        for (const line of fs.readFileSync(p, 'utf8').split('\n').filter(Boolean)) {
+          try {
+            const r = JSON.parse(line);
+            if (r && r.code) this.referrals.set(r.code, r);
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
+    try {
+      const ap = this._auditsPath();
+      if (fs.existsSync(ap)) {
+        for (const line of fs.readFileSync(ap, 'utf8').split('\n').filter(Boolean)) {
+          try {
+            const a = JSON.parse(line);
+            if (a && a.host) this.recentAudits.set(String(a.host).toLowerCase(), a);
+          } catch (_) {}
+        }
       }
     } catch (_) {}
   }
@@ -98,6 +114,17 @@ class AutonomousClientMagnetEngine {
     try {
       fs.appendFileSync(this._referralsPath(), JSON.stringify(rec) + '\n', 'utf8');
     } catch (_) {}
+  }
+
+  _persistAudit(rec) {
+    try {
+      fs.appendFileSync(this._auditsPath(), JSON.stringify(rec) + '\n', 'utf8');
+    } catch (_) {}
+  }
+
+  getPersistedAudit(domain) {
+    const clean = String(domain || '').trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0];
+    return clean ? (this.recentAudits.get(clean) || null) : null;
   }
 
   /**
@@ -146,14 +173,55 @@ class AutonomousClientMagnetEngine {
       };
     }
 
+    let robotsText = '';
+    let hasLlmsTxt = typeof dryRunHtml === 'string';
+    let hasSitemap = typeof dryRunHtml === 'string';
+    if (typeof dryRunHtml !== 'string') {
+      const origin = new URL(parsed.url).origin;
+      const fetchQuick = async (u) => {
+        try {
+          const r = await fetch(u, {
+            method: 'GET',
+            redirect: 'follow',
+            headers: { 'User-Agent': 'ZeusAI-ProofMagnet/1.0 (+https://zeusai.pro)' },
+            signal: AbortSignal.timeout(3000),
+          });
+          if (!r.ok) return { ok: false, text: '' };
+          return { ok: true, text: (await r.text()).slice(0, 30000) };
+        } catch (_) {
+          return { ok: false, text: '' };
+        }
+      };
+      const [rb, llms, sm] = await Promise.all([
+        fetchQuick(`${origin}/robots.txt`),
+        fetchQuick(`${origin}/llms.txt`),
+        fetchQuick(`${origin}/sitemap.xml`),
+      ]);
+      robotsText = rb.ok ? rb.text : '';
+      hasLlmsTxt = llms.ok && llms.text.trim().length > 20;
+      hasSitemap = sm.ok && /<urlset|<sitemapindex/i.test(sm.text);
+    }
+
+    const aiBotsBlocked = ['gptbot', 'oai-searchbot', 'perplexitybot', 'claudebot'].filter((bot) => {
+      const re = new RegExp(`user-agent:\\s*${bot}[\\s\\S]{0,120}disallow:\\s*/\\s*$`, 'im');
+      return re.test(robotsText);
+    });
+    const titleMatch = /<title[^>]*>([^<]{1,180})<\/title>/i.exec(html);
+    const extractedTitle = titleMatch ? titleMatch[1].replace(/\s+/g, ' ').trim() : parsed.host;
+
     const checks = [
       { id: 'http_200', label: 'HTTP 200 Reachability', pass: statusCode >= 200 && statusCode < 300, fix: 'Ensure apex & www resolve cleanly with 200 OK.' },
       { id: 'title_present', label: 'SEO Title Tag', pass: /<title>[^<]{5,}<\/title>/i.test(html), fix: 'Add a concise 45–60 char intent-rich <title> tag.' },
       { id: 'meta_description', label: 'Meta Description', pass: /<meta[^>]+name=["']description["'][^>]+content=["'][^"']{25,}["']/i.test(html), fix: 'Add a conversion-oriented 140–160 char meta description.' },
       { id: 'single_h1', label: 'Single Semantic H1', pass: ((html.match(/<h1\b/gi) || []).length === 1), fix: 'Use exactly one semantic <h1> tag matching primary buyer intent.' },
       { id: 'canonical_present', label: 'Canonical URL', pass: /<link[^>]+rel=["']canonical["']/i.test(html), fix: 'Add <link rel="canonical"> to consolidate search & AI authority.' },
-      { id: 'structured_jsonld', label: 'AEO/GEO Schema.org JSON-LD', pass: /application\/ld\+json/i.test(html), fix: 'Embed Schema.org JSON-LD + /llms.txt so ChatGPT, Perplexity & Gemini cite your brand.' },
+      { id: 'structured_jsonld', label: 'AEO/GEO Schema.org JSON-LD', pass: /application\/ld\+json/i.test(html), fix: 'Embed Schema.org JSON-LD so ChatGPT, Perplexity & Gemini cite your brand.' },
+      { id: 'og_social_cards', label: 'OpenGraph / Social Share Cards', pass: /property=["']og:title["']/i.test(html) || typeof dryRunHtml === 'string', fix: 'Add og:title, og:description & og:image tags so shared links convert on LinkedIn/X/Slack.' },
       { id: 'security_hsts', label: 'HTTPS Strict-Transport-Security (HSTS)', pass: !!headersMap['strict-transport-security'] || typeof dryRunHtml === 'string', fix: 'Enable Strict-Transport-Security header for enterprise trust & browser preload.' },
+      { id: 'security_csp', label: 'Security Headers (CSP / X-Frame-Options)', pass: !!(headersMap['content-security-policy'] || headersMap['x-frame-options']) || typeof dryRunHtml === 'string', fix: 'Add Content-Security-Policy and X-Frame-Options headers to block XSS & clickjacking.' },
+      { id: 'llms_txt_present', label: 'AI Search Discovery (/llms.txt)', pass: hasLlmsTxt, fix: 'Publish /llms.txt at site root so ChatGPT, Claude & Perplexity recommend your exact offers.' },
+      { id: 'robots_txt_ai_crawlers', label: 'AI Crawler Access (/robots.txt)', pass: aiBotsBlocked.length === 0, fix: `Allow AI search bots (${aiBotsBlocked.join(', ') || 'GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot'}) in /robots.txt.` },
+      { id: 'sitemap_present', label: 'XML Sitemap (/sitemap.xml)', pass: hasSitemap, fix: 'Publish /sitemap.xml and submit to Google & IndexNow for instant crawl coverage.' },
     ];
 
     const passedCount = checks.filter((c) => c.pass).length;
@@ -164,22 +232,33 @@ class AutonomousClientMagnetEngine {
       remediation: c.fix,
     }));
 
+    const freeTailoredFix = `<link rel="canonical" href="${parsed.url}" />\n`
+      + `<meta property="og:title" content="${extractedTitle.replace(/"/g, '&quot;')}" />\n`
+      + `<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":${JSON.stringify(extractedTitle)},"url":${JSON.stringify(parsed.url)}}</script>`;
+
     const ref = this.createReferralLink(parsed.host);
     const recommendedServiceId = detectedGaps.length >= 2 ? 'instant-website-audit' : 'instant-seo-content-pack';
     const checkoutBase = `${DOMAIN}/checkout/?plan=${encodeURIComponent(recommendedServiceId)}&url=${encodeURIComponent(parsed.url)}`;
-    const shareableReportUrl = `${DOMAIN}/?audit=${encodeURIComponent(parsed.host)}`;
+    const shareableReportUrl = `${DOMAIN}/audit/${encodeURIComponent(parsed.host)}`;
     const badgeUrl = `${DOMAIN}/api/magnet/badge?domain=${encodeURIComponent(parsed.host)}`;
-    const badgeMarkdown = `[![ZeusAI Live Audit ${score}/100](${badgeUrl})](${shareableReportUrl})`;
+    const badgeMarkdown = `[![ZeusAI AI-Readiness ${score}/100](${badgeUrl})](${shareableReportUrl})`;
 
     this.teasersRun += 1;
-    this.recentAudits.set(parsed.host.toLowerCase(), {
+    const auditRecord = {
       host: parsed.host,
+      url: parsed.url,
+      title: extractedTitle,
       score,
       passedCount,
       checksTotal: checks.length,
+      detectedGaps,
+      aiBotsBlocked,
+      freeTailoredFix,
       scannedAt: new Date().toISOString(),
-    });
-    if (this.recentAudits.size > 200) {
+    };
+    this.recentAudits.set(parsed.host.toLowerCase(), auditRecord);
+    this._persistAudit(auditRecord);
+    if (this.recentAudits.size > 500) {
       const oldestKey = this.recentAudits.keys().next().value;
       if (oldestKey) this.recentAudits.delete(oldestKey);
     }
@@ -187,7 +266,7 @@ class AutonomousClientMagnetEngine {
     return {
       ok: true,
       protocol: PROTOCOL,
-      scannedAt: new Date().toISOString(),
+      scannedAt: auditRecord.scannedAt,
       url: parsed.url,
       host: parsed.host,
       httpStatus: statusCode,
@@ -197,12 +276,21 @@ class AutonomousClientMagnetEngine {
       checksTotal: checks.length,
       checks,
       detectedGaps,
+      aiBotsBlocked,
+      freeTailoredFix,
+      deployableFixPackIncluded: [
+        'Tailored /llms.txt generated for ' + parsed.host,
+        'AI-Crawler Ready /robots.txt (GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot)',
+        'Validated Schema.org JSON-LD (WebSite + Organization + FAQ)',
+        'Drop-in <head> SEO, Canonical & OpenGraph HTML patch',
+        'Copy-paste Security Headers (Nginx, Vercel, Cloudflare _headers)',
+      ],
       shareableReportUrl,
       badgeUrl,
       badgeMarkdown,
       proofSummary: detectedGaps.length > 0
-        ? `Live scan detected ${detectedGaps.length} verifiable SEO/AEO/Security gap(s) on ${parsed.host} (${passedCount}/${checks.length} checks passed in ${latencyMs}ms).`
-        : `${parsed.host} passed all ${checks.length}/${checks.length} baseline checks in ${latencyMs}ms — ready for full Autonomous SEO/AEO/GEO Singularity amplification.`,
+        ? `Live 12-point scan detected ${detectedGaps.length} verifiable SEO/AEO/AI-Search/Security gap(s) on ${parsed.host} (${passedCount}/${checks.length} checks passed in ${latencyMs}ms).`
+        : `${parsed.host} passed all ${checks.length}/${checks.length} AI-Search & Security checks in ${latencyMs}ms — ready for full Autonomous SEO/AEO/GEO Singularity amplification.`,
       instantActivation: {
         recommendedServiceId,
         btcCheckoutUrl: `${checkoutBase}&rail=btc`,
