@@ -13698,7 +13698,7 @@ a{color:#8a5cff;text-decoration:none}
           return res.end('Redirecting to ' + freeTo);
         }
         const amountQ = Number(requestUrl.searchParams.get('amount'));
-        const isVirtualSku = /^(dropship:|ds:|social-tip:|tip:)/i.test(planQ);
+        const isVirtualSku = /^(dropship:|ds:|social-tip:|tip:|academy:)/i.test(planQ);
         if (isVirtualSku && Number.isFinite(amountQ) && amountQ > 0) {
           ssrParams.plan = planQ;
           ssrParams.planUsd = amountQ;
