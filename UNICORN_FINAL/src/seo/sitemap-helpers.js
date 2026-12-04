@@ -27,6 +27,7 @@ const MARKETING_PAGES = Object.freeze([
 ]);
 
 const TOOL_HUB_PAGES = Object.freeze([
+  { path: '/academy', changefreq: 'weekly', priority: '0.95', source: 'shell' },
   { path: '/tools/ai-readiness-audit', changefreq: 'weekly', priority: '0.95', source: 'shell' },
   { path: '/tools/llms-txt-validator', changefreq: 'weekly', priority: '0.9', source: 'shell' },
   { path: '/tools/robots-txt-checker', changefreq: 'weekly', priority: '0.9', source: 'shell' },

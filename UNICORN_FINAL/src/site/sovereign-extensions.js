@@ -597,6 +597,7 @@ async function handle(req, res, ctx) {
       `- [Sitemap](${OWNER.domain}/sitemap.xml)`,
       '',
       '## Free Interactive Tools (Live, Zero Signup)',
+      `- Verifiable Academy (Ed25519 Signed Lessons & Certificates): ${OWNER.domain}/academy`,
       `- 12-Point Website AI-Search, SEO & Security Audit: ${OWNER.domain}/tools/ai-readiness-audit`,
       `- /llms.txt Validator & AI Citation Checker: ${OWNER.domain}/tools/llms-txt-validator`,
       `- AI Crawler robots.txt Checker (GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot): ${OWNER.domain}/tools/robots-txt-checker`,
@@ -1339,6 +1340,23 @@ async function handle(req, res, ctx) {
       });
     });
     return true;
+  }
+
+  if (urlPath === '/academy' || urlPath === '/academy/') {
+    const academyPage = require('./academy-page');
+    const html = academyPage.renderAcademyPageHtml();
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+    res.end(html);
+    recordMetric(urlPath, 200, html.length);
+    return true;
+  }
+
+  if (urlPath.startsWith('/api/academy')) {
+    const academyRoutes = require('../../backend/modules/academy/routes');
+    if (academyRoutes.handleRawHttp(req, res, urlPath)) {
+      recordMetric(urlPath, 200, 0);
+      return true;
+    }
   }
 
   if (urlPath === '/sitemap-tools.xml') {

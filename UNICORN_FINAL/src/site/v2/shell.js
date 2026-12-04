@@ -2714,6 +2714,26 @@ ${_zaccBanner}
 ${authorityDesk.homeDoorsHtml()}
 ${_homeFeaturedServices()}
 ${require('./four-products').homeSection()}
+<section id="homeAcademySection" class="card" style="margin:48px 0 0;padding:32px;background:linear-gradient(135deg,rgba(16,185,129,.16),rgba(138,92,255,.14));border:1px solid rgba(16,185,129,.48);border-radius:18px">
+  <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between">
+    <div style="flex:1;min-width:280px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+        <span class="hero-eyebrow" style="background:linear-gradient(135deg,#10b981,#00d4ff);color:#04120c;font-weight:800;padding:5px 12px;border-radius:999px;font-size:11px;letter-spacing:.08em">🎓 PROOF-BASED EDUCATION · LIVE</span>
+        <span style="font-size:12px;color:#6ee7b7;font-family:var(--mono)">Ed25519 Signed Lessons &amp; Certificates · From $29/mo</span>
+      </div>
+      <h2 style="margin:0 0 10px;font-size:clamp(24px,3.2vw,38px);line-height:1.15">ZeusAI Verifiable Academy <span class="grad">— Proof, Not Guru Promises</span></h2>
+      <p style="margin:0 0 14px;color:var(--ink-dim);font-size:15px;line-height:1.6;max-width:700px">
+        Learn crypto trading math, AI business automation, DeFi on-chain analysis, and risk management. Every lesson, AI educational signal, and completion certificate is signed with Ed25519 and publicly verifiable at /witness. Free signed sample lesson — no credit card.
+      </p>
+      <p style="margin:0 0 18px;color:#fde68a;font-size:12.5px">Educational content only, not financial advice. Trading involves risk of loss; no financial outcomes are guaranteed.</p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+        <a class="btn btn-primary" href="/academy" style="padding:10px 20px;font-size:14px;font-weight:700">Enter Verifiable Academy →</a>
+        <a class="btn btn-ghost" href="/academy#pricing" style="padding:10px 18px;font-size:14px">Compare vs Gurus ($29/mo)</a>
+        <a class="btn btn-ghost" href="/academy#calculator" style="padding:10px 18px;font-size:14px">Free Risk Calculator</a>
+      </div>
+    </div>
+  </div>
+</section>
 <section id="homeSocialSection" class="card" style="margin:48px 0 0;padding:32px;background:linear-gradient(135deg,rgba(138,92,255,.16),rgba(0,212,255,.09));border:1px solid rgba(138,92,255,.45);border-radius:18px">
   <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between">
     <div style="flex:1;min-width:280px">

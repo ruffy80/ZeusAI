@@ -7010,6 +7010,23 @@ app.get('/api/arre/bandit', (req, res) => {
   }
 });
 
+try {
+  require('./modules/academy/routes').mount(app);
+} catch (e) {
+  console.warn('[academy] route mount skipped:', e && e.message);
+}
+
+app.get(['/academy', '/academy/'], (req, res) => {
+  try {
+    const academyPage = require('../src/site/academy-page');
+    res.set('Content-Type', 'text/html; charset=utf-8');
+    res.set('Cache-Control', 'no-cache');
+    return res.send(academyPage.renderAcademyPageHtml());
+  } catch (e) {
+    return res.status(500).send('Academy temporarily unavailable');
+  }
+});
+
 app.get('/tools/:slug', (req, res, next) => {
   try {
     const hub = require('../src/site/revenue-tools-hub');
