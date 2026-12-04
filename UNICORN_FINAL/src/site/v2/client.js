@@ -4215,8 +4215,8 @@ function hydrateCheckout(){
       return;
     }
     try { if (email) localStorage.setItem('u_email', email); } catch (_) {}
-    // Virtual SKUs (dropship:… / social-tip:…) need the quoted amountUsd.
-    const isVirtual = /^(dropship:|ds:|social-tip:|tip:)/i.test(pl);
+    // Virtual SKUs (dropship:… / social-tip:… / academy:…) need the quoted amountUsd.
+    const isVirtual = /^(dropship:|ds:|social-tip:|tip:|academy:)/i.test(pl);
     let amountUsd = null;
     if (isVirtual) {
       amountUsd = Number(($('#coAmount') || {}).value || 0)

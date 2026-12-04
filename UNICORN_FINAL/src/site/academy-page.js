@@ -37,7 +37,10 @@ function renderAcademyPageHtml() {
     return `<div style="padding:12px;border-radius:10px;background:#0b0a1a;border:1px solid rgba(255,255,255,.1);margin-bottom:10px"><strong>${idx + 1}. ${esc(q.question)}</strong><div style="margin-top:6px;font-size:13.5px">${opts}</div></div>`;
   }).join('');
 
-  const campusCardsHtml = campuses.map((c) => `
+  const campusCardsHtml = campuses.map((c) => {
+    const sku = `academy:${c.id}`;
+    const baseCo = `/checkout/?plan=${encodeURIComponent(sku)}&amount=${encodeURIComponent(String(c.priceUsd))}`;
+    return `
     <article class="card campus-card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
         <span class="pill">${c.lessonCount} Signed Lessons</span>
@@ -45,12 +48,32 @@ function renderAcademyPageHtml() {
       </div>
       <h3 style="margin:6px 0 8px;font-size:20px">${esc(c.name)}</h3>
       <p class="muted" style="font-size:14px;margin:0 0 14px">${esc(c.deliverable)}</p>
-      <button type="button" class="btn btn-ghost" data-view-campus="${esc(c.id)}" style="width:100%">View campus →</button>
-    </article>`).join('');
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <button type="button" class="btn btn-ghost" data-view-campus="${esc(c.id)}" style="flex:1;min-width:130px">View campus →</button>
+      </div>
+      <div class="rail-row" aria-label="Payment options for ${esc(c.name)}">
+        <a class="rail-btn rail-btc" href="${baseCo}&rail=btc">₿ BTC</a>
+        <a class="rail-btn rail-pp" href="${baseCo}&rail=paypal">PayPal</a>
+        <a class="rail-btn rail-card" href="${baseCo}&rail=card">💳 Card</a>
+        <a class="rail-btn rail-np" href="${baseCo}&rail=nowpayments">NOWPayments</a>
+      </div>
+    </article>`;
+  }).join('');
 
   const tierCardsHtml = tiers.map((t) => {
     const isPopular = t.id === 'pro';
     const feats = t.features.map((f) => `<li>${esc(f)}</li>`).join('');
+    const sku = `academy:${t.id}`;
+    const baseCo = `/checkout/?plan=${encodeURIComponent(sku)}&amount=${encodeURIComponent(String(t.priceUsd))}`;
+    const paidRailsHtml = t.priceUsd === 0
+      ? `<button type="button" class="btn" data-subscribe-tier="free" style="width:100%;margin-top:auto">Start Free →</button>`
+      : `<button type="button" class="btn ${isPopular ? 'btn-green' : ''}" data-subscribe-tier="${esc(t.id)}" style="width:100%;margin-top:auto">Subscribe (BTC · PayPal · Card · Crypto) →</button>
+         <div class="rail-row" style="margin-top:8px" data-tier-rails="${esc(t.id)}">
+           <a class="rail-btn rail-btc" data-rail-link="btc" href="${baseCo}&rail=btc">₿ BTC</a>
+           <a class="rail-btn rail-pp" data-rail-link="paypal" href="${baseCo}&rail=paypal">PayPal</a>
+           <a class="rail-btn rail-card" data-rail-link="card" href="${baseCo}&rail=card">💳 Card</a>
+           <a class="rail-btn rail-np" data-rail-link="nowpayments" href="${baseCo}&rail=nowpayments">NOWPayments</a>
+         </div>`;
     return `
     <article class="card tier-card${isPopular ? ' tier-pop' : ''}">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
@@ -61,7 +84,7 @@ function renderAcademyPageHtml() {
       <div class="muted" style="font-size:13px;min-height:20px" data-tier-btc="${esc(t.id)}">${t.priceUsd === 0 ? 'No credit card required' : 'Live BTC rate loading…'}</div>
       <p class="muted" style="font-size:14px;margin:10px 0">${esc(t.summary)}</p>
       <ul class="feat-list">${feats}</ul>
-      <button type="button" class="btn ${isPopular ? 'btn-green' : ''}" data-subscribe-tier="${esc(t.id)}" style="width:100%;margin-top:auto">${t.priceUsd === 0 ? 'Start Free →' : 'Subscribe with BTC →'}</button>
+      ${paidRailsHtml}
     </article>`;
   }).join('');
 
@@ -120,6 +143,10 @@ function renderAcademyPageHtml() {
     pre{background:#090818;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:14px;overflow:auto;font-size:12.5px;color:#dbeafe;white-space:pre-wrap;word-break:break-word}
     .inp{padding:11px 13px;border-radius:9px;border:1px solid rgba(255,255,255,.2);background:#171530;color:#fff;font-size:14px;width:100%}
     .modal-box{display:none;margin-top:18px;border:1px solid #00d4ff;background:#0d0c1f;border-radius:14px;padding:20px}
+    .rail-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    .rail-btn{padding:7px 8px;border-radius:8px;font-size:12px;font-weight:700;text-align:center;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#eef2ff;display:block}
+    .rail-btn:hover{text-decoration:none;border-color:#00d4ff;background:rgba(0,212,255,.14)}
+    .rail-btc{border-color:rgba(245,158,11,.45);color:#fde68a}.rail-pp{border-color:rgba(59,130,246,.45);color:#93c5fd}.rail-card{border-color:rgba(16,185,129,.45);color:#6ee7b7}.rail-np{border-color:rgba(138,92,255,.45);color:#ddd6fe}
   </style>
 </head>
 <body>
@@ -341,6 +368,14 @@ function renderAcademyPageHtml() {
         var btcEst = pricingData.btcRateUsd > 0 ? (totalUsd / pricingData.btcRateUsd).toFixed(6) : t.btcAmount;
         if (pEl) pEl.textContent = '$' + totalUsd.toLocaleString('en-US') + (billingMode === 'annual' ? '/yr' : '/mo');
         if (bEl) bEl.textContent = btcEst + ' BTC ' + (billingMode === 'annual' ? '(save 25% · ' + teamSeats + ' seat' + (teamSeats > 1 ? 's' : '') + ')' : '(live BTC $' + Number(pricingData.btcRateUsd).toLocaleString('en-US') + ')');
+        var railWrap = document.querySelector('[data-tier-rails="' + t.id + '"]');
+        if (railWrap) {
+          var dynSku = 'academy:' + t.id + '-' + billingMode + (teamSeats > 1 ? ('-' + teamSeats + 'seats') : '');
+          var baseHref = '/checkout/?plan=' + encodeURIComponent(dynSku) + '&amount=' + encodeURIComponent(String(totalUsd)) + (refCode ? ('&ref=' + encodeURIComponent(refCode)) : '');
+          railWrap.querySelectorAll('[data-rail-link]').forEach(function(a){
+            a.href = baseHref + '&rail=' + encodeURIComponent(a.getAttribute('data-rail-link'));
+          });
+        }
       });
     }
     var btnM = document.getElementById('billMonthlyBtn');
@@ -440,10 +475,14 @@ function renderAcademyPageHtml() {
             var disc = (d.discountsApplied && d.discountsApplied.length) ? ('<div class="muted" style="font-size:12.5px;margin-bottom:6px">Discounts applied: ' + escH(d.discountsApplied.join(' + ')) + '</div>') : '';
             resEl.innerHTML = '<div class="pill">Subscription Pending Payment (' + escH(d.subscriptionId) + ')</div>'
               + disc
-              + '<p>Send exactly <strong>' + d.amountBtc + ' BTC</strong> ($' + d.amountUsd + ' · ' + escH(d.billing) + ' · ' + d.seats + ' seat' + (d.seats > 1 ? 's' : '') + ' at $' + Number(d.btcRateUsd).toLocaleString('en-US') + '/BTC) to:</p>'
+              + '<p>Total: <strong>$' + d.amountUsd + '</strong> (' + d.amountBtc + ' BTC · ' + escH(d.billing) + ' · ' + d.seats + ' seat' + (d.seats > 1 ? 's' : '') + ' at $' + Number(d.btcRateUsd).toLocaleString('en-US') + '/BTC). Choose any payment method:</p>'
+              + '<p style="display:flex;gap:8px;flex-wrap:wrap">'
+              + '<a class="btn btn-green" href="' + escH(d.btcCheckoutUrl || d.checkoutUrl) + '">₿ Pay with Bitcoin</a>'
+              + '<a class="btn" href="' + escH(d.paypalCheckoutUrl) + '">Pay with PayPal</a>'
+              + '<a class="btn" href="' + escH(d.cardCheckoutUrl) + '">💳 Pay with Card</a>'
+              + '<a class="btn btn-ghost" href="' + escH(d.nowpaymentsCheckoutUrl) + '">🪙 NOWPayments (300+ Crypto)</a>'
+              + '<a class="btn btn-ghost" href="' + escH(d.bitcoinUri) + '">Direct BTC Wallet URI ₿</a></p>'
               + '<pre>' + escH(d.btcAddress) + '</pre>'
-              + '<p style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn-green" href="' + escH(d.bitcoinUri) + '">Open in Bitcoin Wallet ₿</a>'
-              + '<a class="btn btn-ghost" href="' + escH(d.paypalCheckoutUrl) + '">Pay via PayPal / Card / Crypto →</a></p>'
               + '<p class="muted" style="font-size:12.5px">Save your access token for lesson &amp; certificate API access once confirmed: <code>' + escH(d.accessToken) + '</code></p>';
           }).catch(function(){ resEl.textContent = 'Network error — please retry.'; });
         });
