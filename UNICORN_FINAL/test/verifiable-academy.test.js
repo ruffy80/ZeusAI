@@ -151,6 +151,39 @@ async function main() {
     const toolHtml = toolsHub.renderToolPageHtml('ai-readiness-audit');
     assert.ok(toolHtml.includes("trustedTypes.createPolicy('default'"), 'revenue-tools-hub must register default Trusted Types policy');
 
+    // 13. Full Signed Lesson Delivery + Ed25519 Pre-Trade Thesis Notary + Auto-Fulfillment from Commerce Order
+    const fullLesson = academy.getFullSignedLesson('crypto-trading-fundamentals', 'ctf-01', { authorized: false });
+    assert.strictEqual(fullLesson.ok, true);
+    assert.strictEqual(fullLesson.witness.verified, true);
+    assert.ok(fullLesson.markdown.includes('Quantitative Execution Formula'));
+    const lockedLesson = academy.getFullSignedLesson('crypto-trading-fundamentals', 'ctf-09', { authorized: false });
+    assert.strictEqual(lockedLesson.ok, false);
+    assert.strictEqual(lockedLesson.status, 403);
+
+    const thesis = academy.notarizeTradeThesis({
+      author: 'quant_test',
+      asset: 'BTC/USD',
+      direction: 'LONG',
+      entry: 50000,
+      stop: 48000,
+      target: 56000,
+      rationale: '1% risk limit test',
+    });
+    assert.strictEqual(thesis.ok, true);
+    assert.strictEqual(thesis.verified, true);
+    assert.strictEqual(thesis.payload.reward_to_risk_ratio, 3);
+    assert.ok(witnessContracts.getWitness(thesis.id));
+
+    const autoGrant = academy.activateFromCommerceOrder({
+      orderId: 'ord_test_acad_1',
+      serviceId: 'academy:pro-annual',
+      amountUsd: 891,
+      buyer: { email: 'paid-buyer@example.com' },
+    });
+    assert.strictEqual(autoGrant.ok, true);
+    assert.strictEqual(autoGrant.tier, 'pro');
+    assert.strictEqual(academy.getMemberStatus(autoGrant.accessToken).active, true);
+
     console.log('✅ verifiable-academy: all tests passed');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

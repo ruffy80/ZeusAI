@@ -217,6 +217,34 @@ function renderAcademyPageHtml() {
           <label>Invalidation Stop ($)<input id="rkStp" class="inp" type="number" value="95" min="0.0001" step="0.01" /></label>
         </div>
         <div id="rkOut" style="margin-top:16px;padding:14px;border-radius:10px;background:#0b0a1a;border:1px solid rgba(16,185,129,.35);font-size:15px"></div>
+        <hr style="border:0;border-top:1px solid rgba(255,255,255,.08);margin:20px 0" />
+        <h3 style="margin:0 0 8px">Expectancy &amp; Drawdown Recovery Math</h3>
+        <div class="grid-4">
+          <label>Win Rate (%)<input id="exWin" class="inp" type="number" value="45" min="5" max="95" /></label>
+          <label>Avg Payoff (R-Multiple)<input id="exPay" class="inp" type="number" value="2.2" min="0.2" max="10" step="0.1" /></label>
+          <label>Simulated Drawdown (%)<input id="exDd" class="inp" type="number" value="25" min="1" max="90" /></label>
+          <div style="display:flex;align-items:flex-end"><div id="exOut" class="muted" style="font-size:13.5px;padding:10px;border-radius:9px;background:#0b0a1a;border:1px solid rgba(138,92,255,.3);width:100%"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="thesis-notary" style="margin-top:36px">
+      <h2>🔐 World-First: Ed25519 Pre-Trade Thesis Time-Capsule Notary (Free)</h2>
+      <div class="card">
+        <p class="muted" style="margin-top:0">Fake gurus delete losing calls. Prove your market hypothesis <strong>before</strong> it happens: ZeusAI hashes and signs your setup with Ed25519 and publishes a tamper-proof timestamp at <code>/witness/thesis_…</code>. Educational journaling only — not financial advice.</p>
+        <form id="thesisNotaryForm">
+          <div class="grid-4">
+            <label>Your Handle<input id="tnAuthor" class="inp" required placeholder="alex_quant" value="trader" /></label>
+            <label>Asset<input id="tnAsset" class="inp" required placeholder="BTC/USD" value="BTC/USD" /></label>
+            <label>Direction<select id="tnDir" class="inp"><option value="LONG">LONG</option><option value="SHORT">SHORT</option><option value="NEUTRAL">NEUTRAL</option></select></label>
+            <label>Planned Entry ($)<input id="tnEntry" class="inp" type="number" step="0.01" required value="50000" /></label>
+            <label>Invalidation Stop ($)<input id="tnStop" class="inp" type="number" step="0.01" required value="48000" /></label>
+            <label>Target Price ($)<input id="tnTarget" class="inp" type="number" step="0.01" value="56000" /></label>
+            <label style="grid-column:span 2">Thesis Rationale (SHA-256 hashed)<input id="tnRat" class="inp" placeholder="e.g. Volatility compression + 1% risk limit" /></label>
+          </div>
+          <div style="margin-top:14px"><button type="submit" class="btn btn-green">Notarize Pre-Trade Thesis with Ed25519 →</button></div>
+        </form>
+        <div id="thesisNotaryOut" style="margin-top:14px"></div>
       </div>
     </section>
 
@@ -489,24 +517,49 @@ function renderAcademyPageHtml() {
       });
     }
 
-    // 3. View campus lessons
+    // 3. View campus lessons + Full Signed Lesson Reader
     var drawer = document.getElementById('campusDrawer');
     document.querySelectorAll('[data-view-campus]').forEach(function(btn){
       btn.addEventListener('click', function(){
         var cid = btn.getAttribute('data-view-campus');
+        var savedTok = '';
+        try { savedTok = localStorage.getItem('zeus_academy_token') || ''; } catch (_) {}
         drawer.style.display = 'block';
         drawer.innerHTML = '<div class="muted">Loading campus syllabus…</div>';
-        fetch('/api/academy/lessons/' + encodeURIComponent(cid)).then(function(r){ return r.json(); }).then(function(d){
+        fetch('/api/academy/lessons/' + encodeURIComponent(cid) + (savedTok ? ('?token=' + encodeURIComponent(savedTok)) : '')).then(function(r){ return r.json(); }).then(function(d){
           if (!d || !d.ok) { drawer.textContent = 'Campus not found.'; return; }
           var rows = (d.lessons || []).map(function(l, idx){
-            return '<li style="margin-bottom:8px"><strong>' + (idx + 1) + '. ' + escH(l.title) + '</strong> '
-              + (l.locked ? '<span class="pill">Locked (Subscriber)</span>' : '<span class="pill" style="background:rgba(16,185,129,.2);color:#6ee7b7">Free Preview</span>')
-              + '<div class="muted" style="font-size:13px">' + escH(l.summary) + '</div></li>';
+            var readBtn = l.locked
+              ? '<span class="pill">Locked (Subscriber)</span>'
+              : '<span class="pill" style="background:rgba(16,185,129,.2);color:#6ee7b7">Unlocked</span> <button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px;margin-left:6px" data-read-lesson="' + escH(l.id) + '" data-read-campus="' + escH(d.campus.id) + '">Read Signed Lesson →</button>';
+            return '<li style="margin-bottom:10px"><strong>' + (idx + 1) + '. ' + escH(l.title) + '</strong> ' + readBtn
+              + '<div class="muted" style="font-size:13px;margin-top:3px">' + escH(l.summary) + '</div></li>';
           }).join('');
           drawer.innerHTML = '<h3 style="margin-top:0">' + escH(d.campus.name) + ' (' + d.campus.lessonCount + ' Lessons)</h3>'
             + '<div class="disclaimer" style="margin:10px 0">' + escH(d.disclaimer) + '</div>'
             + '<ol style="padding-left:18px;margin:10px 0">' + rows + '</ol>'
-            + '<a class="btn btn-green" href="#pricing">Unlock Full Campus &amp; Ed25519 Certificates →</a>';
+            + '<div id="lessonReaderBox" style="margin-top:14px"></div>'
+            + '<a class="btn btn-green" href="#pricing" style="margin-top:10px">Unlock Full Campus &amp; Ed25519 Certificates →</a>';
+          drawer.querySelectorAll('[data-read-lesson]').forEach(function(rb){
+            rb.addEventListener('click', function(){
+              var lid = rb.getAttribute('data-read-lesson');
+              var lcid = rb.getAttribute('data-read-campus');
+              var rbox = document.getElementById('lessonReaderBox');
+              rbox.innerHTML = '<div class="muted">Loading &amp; signing full lesson with Ed25519…</div>';
+              fetch('/api/academy/lesson/' + encodeURIComponent(lcid) + '/' + encodeURIComponent(lid) + (savedTok ? ('?token=' + encodeURIComponent(savedTok)) : ''))
+                .then(function(r){ return r.json(); })
+                .then(function(ld){
+                  if (!ld || !ld.ok) { rbox.textContent = 'Subscription required to read this lesson.'; return; }
+                  var blob = new Blob([ld.markdown || ''], { type: 'text/markdown;charset=utf-8' });
+                  var dl = URL.createObjectURL(blob);
+                  rbox.innerHTML = '<div style="padding:14px;border-radius:12px;background:#0b0a1a;border:1px solid rgba(16,185,129,.4)">'
+                    + '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">'
+                    + '<span class="pill" style="background:rgba(16,185,129,.2);color:#6ee7b7">✓ Ed25519 Lesson Verified: ' + String(ld.witness && ld.witness.verified) + '</span>'
+                    + '<a class="btn btn-green" style="padding:6px 12px;font-size:12.5px" href="' + dl + '" download="' + escH(ld.lesson_id) + '-signed.md">Download Signed Lesson (.md) ↓</a>'
+                    + '</div><pre>' + escH(ld.markdown) + '</pre></div>';
+                }).catch(function(){ rbox.textContent = 'Network error loading lesson.'; });
+            });
+          });
           drawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }).catch(function(){ drawer.textContent = 'Unable to load campus.'; });
       });
@@ -619,6 +672,49 @@ function renderAcademyPageHtml() {
     }
     ['rkEq','rkPct','rkEnt','rkStp'].forEach(function(id){ document.getElementById(id).addEventListener('input', calcRisk); });
     calcRisk();
+
+    // 5b. Expectancy & Drawdown Recovery Math
+    function calcExpectancy(){
+      var win = Math.min(95, Math.max(1, Number(document.getElementById('exWin').value || 45))) / 100;
+      var pay = Math.max(0.1, Number(document.getElementById('exPay').value || 2.2));
+      var dd = Math.min(95, Math.max(1, Number(document.getElementById('exDd').value || 25))) / 100;
+      var expR = (win * pay) - ((1 - win) * 1);
+      var recPct = (dd / (1 - dd)) * 100;
+      var el = document.getElementById('exOut');
+      if (el) el.innerHTML = '<strong>Expectancy:</strong> ' + (expR >= 0 ? '+' : '') + expR.toFixed(2) + 'R / trade · <strong>Gain needed to recover ' + Math.round(dd * 100) + '% DD:</strong> +' + recPct.toFixed(1) + '%';
+    }
+    ['exWin','exPay','exDd'].forEach(function(id){ var el = document.getElementById(id); if (el) el.addEventListener('input', calcExpectancy); });
+    calcExpectancy();
+
+    // 5c. Ed25519 Pre-Trade Thesis Time-Capsule Notary
+    var tnForm = document.getElementById('thesisNotaryForm');
+    if (tnForm) {
+      tnForm.addEventListener('submit', function(ev){
+        ev.preventDefault();
+        var out = document.getElementById('thesisNotaryOut');
+        out.innerHTML = '<div class="muted">Hashing &amp; signing pre-trade thesis with Ed25519…</div>';
+        fetch('/api/academy/thesis/notarize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            author: document.getElementById('tnAuthor').value.trim(),
+            asset: document.getElementById('tnAsset').value.trim(),
+            direction: document.getElementById('tnDir').value,
+            entry: Number(document.getElementById('tnEntry').value),
+            stop: Number(document.getElementById('tnStop').value),
+            target: Number(document.getElementById('tnTarget').value || 0),
+            rationale: document.getElementById('tnRat').value.trim()
+          })
+        }).then(function(r){ return r.json(); }).then(function(d){
+          if (!d || !d.ok) { out.innerHTML = '<span style="color:#fca5a5">' + escH(d && d.error || 'Enter valid Entry != Stop') + '</span>'; return; }
+          var xTxt = 'I just notarized my pre-trade thesis (' + d.payload.asset + ' ' + d.payload.direction + ', R:R ' + (d.payload.reward_to_risk_ratio || '-') + ') with Ed25519 on ZeusAI Academy: https://zeusai.pro' + d.witness_url;
+          out.innerHTML = '<div class="pill" style="background:rgba(16,185,129,.2);color:#6ee7b7">✓ Pre-Trade Thesis Notarized &amp; Ed25519 Verified (' + escH(d.id) + ')</div>'
+            + '<div class="muted" style="font-size:12.5px;margin:8px 0">Stop Distance: ' + d.payload.stop_distance_pct + '% · Reward/Risk: ' + (d.payload.reward_to_risk_ratio || 'n/a') + 'R · SHA-256: <code>' + escH(d.payload.content_hash.slice(0, 24)) + '…</code></div>'
+            + '<p style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn-green" href="' + escH(d.witness_url) + '">Open Public Proof at ' + escH(d.witness_url) + ' →</a>'
+            + '<a class="btn btn-ghost" target="_blank" rel="noopener noreferrer" href="https://twitter.com/intent/tweet?text=' + encodeURIComponent(xTxt) + '">Share Proof on X →</a></p>';
+        }).catch(function(){ out.textContent = 'Network error — retry.'; });
+      });
+    }
 
     // 6. Signed Educational Signals
     var sigBtn = document.getElementById('btnLoadSignals');

@@ -319,6 +319,47 @@ if (process.env.NODE_ENV !== 'test') {
   if (typeof timer.unref === 'function') timer.unref();
 }
 
+function activateFromCommerceOrder(order) {
+  const svcId = String((order && (order.serviceId || order.plan)) || '').trim().toLowerCase();
+  if (!svcId.startsWith('academy:')) return { ok: false, skipped: true };
+  const email = String((order && order.buyer && order.buyer.email) || (order && order.email) || `order-${order.orderId || 'member'}@zeusai.pro`).trim().toLowerCase();
+  const suffix = svcId.slice('academy:'.length);
+  const tier = suffix.startsWith('enterprise') ? 'enterprise'
+    : (suffix.startsWith('pro') || suffix.startsWith('defi')) ? 'pro'
+      : 'starter';
+  const amountUsd = Number((order && (order.amountUsd || order.amount_usd || order.usd)) || 29);
+  const subId = 'acad_ord_' + String((order && order.orderId) || crypto.randomBytes(6).toString('hex')).replace(/[^a-zA-Z0-9_-]/g, '');
+  const accessToken = 'acad_tok_' + crypto.createHash('sha256').update(`${subId}|${email}|zeusai-academy-grant`).digest('hex').slice(0, 32);
+  const nowIso = new Date().toISOString();
+
+  const db = openSubDb();
+  try {
+    db.prepare(`INSERT OR REPLACE INTO academy_subscriptions
+      (id, email, tier, status, amount_usd, amount_btc, btc_address, access_token, created_at, activated_at)
+      VALUES (?, ?, ?, 'active', ?, 0, ?, ?, ?, ?)`)
+      .run(subId, email, tier, amountUsd, BTC_ADDRESS, accessToken, nowIso, nowIso);
+  } finally {
+    db.close();
+  }
+  try { evolution.recordTelemetry({ event: 'paid_conversion', revenueUsd: amountUsd }); } catch (_) {}
+  return { ok: true, subscriptionId: subId, tier, status: 'active', accessToken, academyUrl: `${DOMAIN}/academy` };
+}
+
+function getMemberStatus(accessToken) {
+  const sub = verifySubscriptionToken(accessToken);
+  if (!sub) return { ok: false, active: false, error: 'inactive_or_invalid_token' };
+  const tierDef = BASE_TIERS.find((t) => t.id === sub.tier) || BASE_TIERS[0];
+  return {
+    ok: true,
+    active: true,
+    subscriptionId: sub.id,
+    tier: sub.tier,
+    tierName: tierDef.name,
+    campusesUnlocked: tierDef.campusesIncluded,
+    activatedAt: sub.activated_at || sub.created_at,
+  };
+}
+
 module.exports = {
   LEGAL_DISCLAIMER: lessons.LEGAL_DISCLAIMER,
   BTC_ADDRESS,
@@ -327,10 +368,12 @@ module.exports = {
   getCampuses: lessons.getCampuses,
   getCampusById: lessons.getCampusById,
   getLessonsForCampus: lessons.getLessonsForCampus,
+  getFullSignedLesson: lessons.getFullSignedLesson,
   getSignedSampleLesson: lessons.getSignedSampleLesson,
   issueCertificate: certificates.issueCertificate,
   getCertificate: certificates.getCertificate,
   getLeaderboard: certificates.getLeaderboard,
+  notarizeTradeThesis: certificates.notarizeTradeThesis,
   verifyCertificate: certificates.verifyCertificate,
   getEducationalSignals: async () => {
     const rate = await getLiveBtcRateUsd();
@@ -340,6 +383,8 @@ module.exports = {
   getLivePricing,
   createSubscription,
   confirmSubscription,
+  activateFromCommerceOrder,
+  getMemberStatus,
   verifySubscriptionToken,
   completeLesson,
   selectWinningVariant: evolution.selectWinningVariant,
