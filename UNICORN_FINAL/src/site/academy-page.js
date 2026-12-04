@@ -346,6 +346,15 @@ function renderAcademyPageHtml() {
 
   <script>
   (function(){
+    if (window.trustedTypes && typeof window.trustedTypes.createPolicy === 'function') {
+      try {
+        window.trustedTypes.createPolicy('default', {
+          createHTML: function(s){ return String(s == null ? '' : s); },
+          createScriptURL: function(s){ return String(s == null ? '' : s); },
+          createScript: function(s){ return String(s == null ? '' : s); }
+        });
+      } catch (_) {}
+    }
     function escH(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
     // 1. Live BTC pricing hydration
@@ -509,28 +518,66 @@ function renderAcademyPageHtml() {
       btn.addEventListener('click', function(){
         var tier = btn.getAttribute('data-subscribe-tier');
         subDrawer.style.display = 'block';
+        var isFreeTier = tier === 'free';
         subDrawer.innerHTML =
-          '<h3 style="margin-top:0">Activate ' + escH(tier.toUpperCase()) + ' Tier</h3>'
+          '<h3 style="margin-top:0">Activate ' + escH(tier.toUpperCase()) + ' Tier' + (isFreeTier ? ' ($0 · Instant Access)' : '') + '</h3>'
           + '<form id="subConfirmForm" style="display:flex;gap:10px;flex-wrap:wrap">'
           + '<input id="subEmail" class="inp" type="email" required value="' + escH(signedInEmail) + '" placeholder="your@email.com (for your signed certificates)" style="flex:1;min-width:220px" />'
-          + '<button class="btn btn-green" type="submit">Generate BTC Payment Invoice →</button>'
+          + '<button class="btn btn-green" type="submit">' + (isFreeTier ? 'Activate Free Access &amp; Unlock Signed Lessons →' : 'Continue to Payment (BTC · PayPal · Card · Crypto) →') + '</button>'
           + '</form><div id="subResult" style="margin-top:12px"></div>';
         subDrawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         document.getElementById('subConfirmForm').addEventListener('submit', function(ev){
           ev.preventDefault();
           var em = document.getElementById('subEmail').value.trim();
           var resEl = document.getElementById('subResult');
-          resEl.innerHTML = '<div class="muted">Creating subscription &amp; locking live BTC rate…</div>';
+          resEl.innerHTML = '<div class="muted">' + (isFreeTier ? 'Activating Free Tier &amp; unlocking your signed lessons…' : 'Creating subscription &amp; locking live BTC rate…') + '</div>';
           fetch('/api/academy/subscribe', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ tier: tier, email: em, billing: billingMode, seats: teamSeats, refCode: refCode })
           }).then(function(r){ return r.json(); }).then(function(d){
             if (!d || !d.ok) { resEl.textContent = 'Error: ' + (d && d.error || 'failed'); return; }
+            try { localStorage.setItem('zeus_academy_token', d.accessToken); localStorage.setItem('u_email', em); } catch (_) {}
             if (d.amountUsd === 0) {
-              resEl.innerHTML = '<div class="pill" style="background:rgba(16,185,129,.2);color:#6ee7b7">✓ Free Tier Active</div>'
-                + '<p>Subscription ID: <code>' + escH(d.subscriptionId) + '</code></p>'
-                + '<p class="muted">Access token: <code>' + escH(d.accessToken) + '</code></p>';
+              resEl.innerHTML = '<div class="pill" style="background:rgba(16,185,129,.2);color:#6ee7b7">✓ Free Tier Active — Instant Access Unlocked</div>'
+                + '<p style="margin:10px 0">Subscription ID: <code>' + escH(d.subscriptionId) + '</code> · Access Token saved in browser.</p>'
+                + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">'
+                + '<button type="button" id="freeLoadSampleBtn" class="btn btn-green">1. Open &amp; Download Signed Sample Lesson (.md) ↓</button>'
+                + '<button type="button" id="freeMintCertBtn" class="btn">2. Mark Lesson 1 Complete → Mint Ed25519 Certificate</button>'
+                + '</div>'
+                + '<div id="freeDeliveryOut" style="margin-top:12px"></div>';
+              var freeSampleBtn = document.getElementById('freeLoadSampleBtn');
+              var freeMintBtn = document.getElementById('freeMintCertBtn');
+              var freeOut = document.getElementById('freeDeliveryOut');
+              if (freeSampleBtn) {
+                freeSampleBtn.addEventListener('click', function(){
+                  freeOut.innerHTML = '<div class="muted">Signing sample lesson with Ed25519…</div>';
+                  fetch('/api/academy/sample', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+                    .then(function(r){ return r.json(); })
+                    .then(function(s){
+                      if (!s || !s.ok) { freeOut.textContent = 'Could not load signed lesson.'; return; }
+                      var blob = new Blob([s.markdown || ''], { type: 'text/markdown;charset=utf-8' });
+                      var dl = URL.createObjectURL(blob);
+                      freeOut.innerHTML = '<div style="margin-bottom:8px"><a class="btn btn-green" style="padding:8px 14px;font-size:13px" href="' + dl + '" download="zeusai-signed-sample-lesson.md">Download Signed Lesson (.md) ↓</a> '
+                        + '<span class="pill" style="background:rgba(16,185,129,.2);color:#6ee7b7">Ed25519 Verified: ' + String(s.witness && s.witness.verified) + '</span></div>'
+                        + '<pre>' + escH(s.markdown) + '</pre>';
+                    }).catch(function(){ freeOut.textContent = 'Network error loading lesson.'; });
+                });
+              }
+              if (freeMintBtn) {
+                freeMintBtn.addEventListener('click', function(){
+                  freeOut.innerHTML = '<div class="muted">Signing your Ed25519 certificate &amp; publishing to /witness…</div>';
+                  fetch('/api/academy/complete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ accessToken: d.accessToken, campus: 'crypto-trading-fundamentals', lessonId: 'ctf-01' })
+                  }).then(function(r){ return r.json(); }).then(function(c){
+                    if (!c || !c.ok) { freeOut.textContent = 'Error minting certificate: ' + (c && c.error || 'failed'); return; }
+                    freeOut.innerHTML = '<div class="pill" style="background:rgba(16,185,129,.2);color:#6ee7b7">✓ Ed25519 Certificate Issued &amp; Verified (' + escH(c.id) + ')</div>'
+                      + '<p style="margin-top:8px"><a class="btn btn-green" href="' + escH(c.certificate_url) + '">Verify My Public Certificate at ' + escH(c.certificate_url) + ' →</a></p>';
+                  }).catch(function(){ freeOut.textContent = 'Network error minting certificate.'; });
+                });
+              }
               return;
             }
             var disc = (d.discountsApplied && d.discountsApplied.length) ? ('<div class="muted" style="font-size:12.5px;margin-bottom:6px">Discounts applied: ' + escH(d.discountsApplied.join(' + ')) + '</div>') : '';

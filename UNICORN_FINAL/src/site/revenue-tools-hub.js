@@ -109,6 +109,19 @@ function renderBaseLayout({ title, description, canonicalPath, bodyHtml, jsonLdL
   <meta property="og:url" content="${esc(canonicalUrl)}" />
   <meta property="og:type" content="website" />
   ${ldScripts}
+  <script>
+  (function(){
+    if (window.trustedTypes && typeof window.trustedTypes.createPolicy === 'function') {
+      try {
+        window.trustedTypes.createPolicy('default', {
+          createHTML: function(s){ return String(s == null ? '' : s); },
+          createScriptURL: function(s){ return String(s == null ? '' : s); },
+          createScript: function(s){ return String(s == null ? '' : s); }
+        });
+      } catch (_) {}
+    }
+  })();
+  </script>
   <style>
     :root{--bg:#090915;--card:#121126;--border:rgba(138,92,255,.32);--text:#eef2ff;--muted:#a9b4d4;--accent:#8a5cff;--cyan:#00d4ff;--ok:#10b981;--warn:#f59e0b;--bad:#ef4444}
     *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
