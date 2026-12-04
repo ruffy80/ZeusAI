@@ -13,6 +13,7 @@ const path = require('path');
 const lessons = require('./lessons');
 const certificates = require('./certificates');
 const signals = require('./signals');
+const evolution = require('./evolution');
 
 const BTC_ADDRESS = (process.env.BTC_WALLET_ADDRESS || process.env.LEGAL_OWNER_BTC || 'bc1q4f7e66z87mdfj56kz0dj5hvcnpmh0qh4wuv22e').trim();
 const DOMAIN = (process.env.PUBLIC_APP_URL || 'https://zeusai.pro').replace(/^['"]|['"]$/g, '').replace(/\/+$/, '');
@@ -110,18 +111,31 @@ function usdToBtc(usd, btcRateUsd) {
 
 async function getLivePricing() {
   const rate = await getLiveBtcRateUsd();
-  const tiers = BASE_TIERS.map((t) => ({
-    ...t,
-    btcAmount: usdToBtc(t.priceUsd, rate.usd),
-    btcRateUsd: Number(rate.usd.toFixed(2)),
-    btcRateSource: rate.source,
-    btcAddress: BTC_ADDRESS,
-  }));
+  const tiers = BASE_TIERS.map((t) => {
+    const annualUsd = t.priceUsd > 0 ? Math.round(t.priceUsd * 12 * 0.75) : 0; // -25% annual
+    const annualSavingsUsd = t.priceUsd > 0 ? (t.priceUsd * 12) - annualUsd : 0;
+    return {
+      ...t,
+      btcAmount: usdToBtc(t.priceUsd, rate.usd),
+      annualUsd,
+      annualMonthlyEquivalentUsd: t.priceUsd > 0 ? Number((annualUsd / 12).toFixed(2)) : 0,
+      annualSavingsUsd,
+      annualBtcAmount: usdToBtc(annualUsd, rate.usd),
+      btcRateUsd: Number(rate.usd.toFixed(2)),
+      btcRateSource: rate.source,
+      btcAddress: BTC_ADDRESS,
+    };
+  });
   return {
     ok: true,
     btcRateUsd: Number(rate.usd.toFixed(2)),
     btcRateSource: rate.source,
     btcAddress: BTC_ADDRESS,
+    annualDiscountPct: 25,
+    teamVolumeDiscountPct: 20,
+    teamVolumeMinSeats: 10,
+    affiliateFriendDiscountPct: 10,
+    affiliateCommissionPct: 20,
     tiers,
     disclaimer: lessons.LEGAL_DISCLAIMER,
   };
@@ -151,21 +165,37 @@ function openSubDb() {
   return db;
 }
 
-async function createSubscription({ tier, email }) {
+async function createSubscription({ tier, email, billing = 'monthly', seats = 1, refCode = '' }) {
   const cleanTier = String(tier || '').trim().toLowerCase();
   const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanBilling = String(billing || 'monthly').trim().toLowerCase() === 'annual' ? 'annual' : 'monthly';
+  const cleanSeats = Math.max(1, Math.min(250, Math.floor(Number(seats || 1) || 1)));
   const tierDef = BASE_TIERS.find((t) => t.id === cleanTier);
   if (!tierDef) return { ok: false, error: 'invalid_tier', validTiers: BASE_TIERS.map((t) => t.id) };
   if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
     return { ok: false, error: 'valid_email_required' };
   }
 
+  let unitUsd = cleanBilling === 'annual' ? Math.round(tierDef.priceUsd * 12 * 0.75) : tierDef.priceUsd;
+  let totalUsd = unitUsd * cleanSeats;
+  const discountsApplied = [];
+  if (cleanBilling === 'annual' && tierDef.priceUsd > 0) discountsApplied.push('25% Annual Billing');
+  if (cleanSeats >= 10 && totalUsd > 0) {
+    totalUsd = Number((totalUsd * 0.80).toFixed(2));
+    discountsApplied.push('20% Team Volume (10+ seats)');
+  }
+  const aff = refCode ? evolution.getAffiliate(refCode) : null;
+  if (aff && totalUsd > 0) {
+    totalUsd = Number((totalUsd * 0.90).toFixed(2));
+    discountsApplied.push(`10% Partner Referral (${aff.code})`);
+  }
+
   const rate = await getLiveBtcRateUsd();
-  const amountBtc = usdToBtc(tierDef.priceUsd, rate.usd);
+  const amountBtc = usdToBtc(totalUsd, rate.usd);
   const subId = 'acad_sub_' + crypto.randomBytes(8).toString('hex');
   const accessToken = 'acad_tok_' + crypto.randomBytes(16).toString('hex');
   const nowIso = new Date().toISOString();
-  const initialStatus = tierDef.priceUsd === 0 ? 'active' : 'pending';
+  const initialStatus = totalUsd === 0 ? 'active' : 'pending';
 
   const db = openSubDb();
   try {
@@ -177,7 +207,7 @@ async function createSubscription({ tier, email }) {
         cleanEmail,
         tierDef.id,
         initialStatus,
-        tierDef.priceUsd,
+        totalUsd,
         amountBtc,
         BTC_ADDRESS,
         accessToken,
@@ -188,19 +218,26 @@ async function createSubscription({ tier, email }) {
     db.close();
   }
 
+  try { evolution.recordTelemetry({ event: 'subscribe_intent' }); } catch (_) {}
+
   return {
     ok: true,
     subscriptionId: subId,
     tier: tierDef.id,
     tierName: tierDef.name,
+    billing: cleanBilling,
+    seats: cleanSeats,
+    discountsApplied,
+    affiliateCode: aff ? aff.code : null,
     status: initialStatus,
-    amountUsd: tierDef.priceUsd,
+    amountUsd: totalUsd,
     amountBtc,
     btcRateUsd: Number(rate.usd.toFixed(2)),
     btcAddress: BTC_ADDRESS,
-    bitcoinUri: amountBtc > 0 ? `bitcoin:${BTC_ADDRESS}?amount=${amountBtc}&label=ZeusAI-Academy-${tierDef.id}` : null,
+    bitcoinUri: amountBtc > 0 ? `bitcoin:${BTC_ADDRESS}?amount=${amountBtc}&label=ZeusAI-Academy-${tierDef.id}-${cleanBilling}` : null,
     accessToken,
-    checkoutUrl: tierDef.priceUsd > 0 ? `${DOMAIN}/checkout/?plan=instant-website-audit&amount=${tierDef.priceUsd}&email=${encodeURIComponent(cleanEmail)}&rail=btc` : `${DOMAIN}/academy`,
+    checkoutUrl: totalUsd > 0 ? `${DOMAIN}/checkout/?plan=instant-website-audit&amount=${totalUsd}&email=${encodeURIComponent(cleanEmail)}&rail=btc` : `${DOMAIN}/academy`,
+    paypalCheckoutUrl: totalUsd > 0 ? `${DOMAIN}/checkout/?plan=instant-website-audit&amount=${totalUsd}&email=${encodeURIComponent(cleanEmail)}&rail=paypal` : `${DOMAIN}/academy`,
     disclaimer: lessons.LEGAL_DISCLAIMER,
   };
 }
@@ -256,10 +293,24 @@ function completeLesson({ accessToken, campus, lessonId }) {
   });
 }
 
+async function runAutonomousEvolutionCycle() {
+  const rate = await getLiveBtcRateUsd();
+  return evolution.runEvolutionCycle({ btcRateUsd: rate.usd });
+}
+
+// Autonomous background self-evolution heartbeat (every 6h, non-blocking unref)
+if (process.env.NODE_ENV !== 'test') {
+  const timer = setInterval(() => {
+    runAutonomousEvolutionCycle().catch(() => {});
+  }, 6 * 3600 * 1000);
+  if (typeof timer.unref === 'function') timer.unref();
+}
+
 module.exports = {
   LEGAL_DISCLAIMER: lessons.LEGAL_DISCLAIMER,
   BTC_ADDRESS,
   BASE_TIERS,
+  PROOF_QUIZ: evolution.PROOF_QUIZ,
   getCampuses: lessons.getCampuses,
   getCampusById: lessons.getCampusById,
   getLessonsForCampus: lessons.getLessonsForCampus,
@@ -278,4 +329,10 @@ module.exports = {
   confirmSubscription,
   verifySubscriptionToken,
   completeLesson,
+  selectWinningVariant: evolution.selectWinningVariant,
+  recordTelemetry: evolution.recordTelemetry,
+  enrollAffiliate: evolution.enrollAffiliate,
+  verifyProofQuizAndIssueBadge: evolution.verifyProofQuizAndIssueBadge,
+  runAutonomousEvolutionCycle,
+  getEvolutionStatus: evolution.getEvolutionStatus,
 };

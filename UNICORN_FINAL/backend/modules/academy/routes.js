@@ -57,7 +57,55 @@ function mount(app) {
   app.post('/api/academy/subscribe', async (req, res) => {
     try {
       const body = await readJsonBody(req);
-      const out = await academy.createSubscription({ tier: body.tier, email: body.email });
+      const out = await academy.createSubscription({
+        tier: body.tier,
+        email: body.email,
+        billing: body.billing,
+        seats: body.seats,
+        refCode: body.refCode || body.ref,
+      });
+      return sendJson(res, out.ok ? 200 : 400, out);
+    } catch (e) {
+      return sendJson(res, 500, { ok: false, error: String(e && e.message || e) });
+    }
+  });
+
+  app.get('/api/academy/evolution', (req, res) => {
+    return sendJson(res, 200, academy.getEvolutionStatus());
+  });
+
+  app.post('/api/academy/evolution/cycle', async (req, res) => {
+    try {
+      return sendJson(res, 200, await academy.runAutonomousEvolutionCycle());
+    } catch (e) {
+      return sendJson(res, 500, { ok: false, error: String(e && e.message || e) });
+    }
+  });
+
+  app.post('/api/academy/telemetry', async (req, res) => {
+    try {
+      const body = await readJsonBody(req);
+      const out = academy.recordTelemetry({ variantId: body.variantId, event: body.event, revenueUsd: body.revenueUsd });
+      return sendJson(res, out.ok ? 200 : 400, out);
+    } catch (e) {
+      return sendJson(res, 500, { ok: false, error: String(e && e.message || e) });
+    }
+  });
+
+  app.post('/api/academy/affiliate/enroll', async (req, res) => {
+    try {
+      const body = await readJsonBody(req);
+      const out = academy.enrollAffiliate({ handle: body.handle, payoutBtc: body.payoutBtc });
+      return sendJson(res, out.ok ? 200 : 400, out);
+    } catch (e) {
+      return sendJson(res, 500, { ok: false, error: String(e && e.message || e) });
+    }
+  });
+
+  app.post('/api/academy/quiz/verify', async (req, res) => {
+    try {
+      const body = await readJsonBody(req);
+      const out = academy.verifyProofQuizAndIssueBadge({ email: body.email, answers: body.answers });
       return sendJson(res, out.ok ? 200 : 400, out);
     } catch (e) {
       return sendJson(res, 500, { ok: false, error: String(e && e.message || e) });
@@ -123,8 +171,51 @@ function handleRawHttp(req, res, urlPath) {
   }
   if (urlPath === '/api/academy/subscribe' && req.method === 'POST') {
     readJsonBody(req)
-      .then((body) => academy.createSubscription({ tier: body.tier, email: body.email }))
+      .then((body) => academy.createSubscription({
+        tier: body.tier,
+        email: body.email,
+        billing: body.billing,
+        seats: body.seats,
+        refCode: body.refCode || body.ref,
+      }))
       .then((out) => sendJson(res, out.ok ? 200 : 400, out))
+      .catch((e) => sendJson(res, 500, { ok: false, error: String(e && e.message || e) }));
+    return true;
+  }
+  if (urlPath === '/api/academy/evolution') {
+    sendJson(res, 200, academy.getEvolutionStatus());
+    return true;
+  }
+  if (urlPath === '/api/academy/evolution/cycle' && req.method === 'POST') {
+    academy.runAutonomousEvolutionCycle()
+      .then((out) => sendJson(res, 200, out))
+      .catch((e) => sendJson(res, 500, { ok: false, error: String(e && e.message || e) }));
+    return true;
+  }
+  if (urlPath === '/api/academy/telemetry' && req.method === 'POST') {
+    readJsonBody(req)
+      .then((body) => {
+        const out = academy.recordTelemetry({ variantId: body.variantId, event: body.event, revenueUsd: body.revenueUsd });
+        sendJson(res, out.ok ? 200 : 400, out);
+      })
+      .catch((e) => sendJson(res, 500, { ok: false, error: String(e && e.message || e) }));
+    return true;
+  }
+  if (urlPath === '/api/academy/affiliate/enroll' && req.method === 'POST') {
+    readJsonBody(req)
+      .then((body) => {
+        const out = academy.enrollAffiliate({ handle: body.handle, payoutBtc: body.payoutBtc });
+        sendJson(res, out.ok ? 200 : 400, out);
+      })
+      .catch((e) => sendJson(res, 500, { ok: false, error: String(e && e.message || e) }));
+    return true;
+  }
+  if (urlPath === '/api/academy/quiz/verify' && req.method === 'POST') {
+    readJsonBody(req)
+      .then((body) => {
+        const out = academy.verifyProofQuizAndIssueBadge({ email: body.email, answers: body.answers });
+        sendJson(res, out.ok ? 200 : 400, out);
+      })
       .catch((e) => sendJson(res, 500, { ok: false, error: String(e && e.message || e) }));
     return true;
   }
