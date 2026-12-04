@@ -1341,6 +1341,15 @@ async function handle(req, res, ctx) {
     return true;
   }
 
+  if (urlPath === '/sitemap-tools.xml') {
+    const seo = require('../seo/sitemap-helpers');
+    const xml = seo.toolsUrlset(OWNER.domain);
+    res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=600' });
+    res.end(xml);
+    recordMetric(urlPath, 200, xml.length);
+    return true;
+  }
+
   if (urlPath.startsWith('/tools/')) {
     const slug = urlPath.slice(7).replace(/\/+$/, '');
     const hub = require('./revenue-tools-hub');

@@ -94,12 +94,15 @@ function _saveState() {
 function urlsToSubmit() {
   const seo = require('../../src/seo/sitemap-helpers');
   const core = seo.corePublicPaths();
+  const tools = (Array.isArray(seo.TOOL_HUB_PAGES) ? seo.TOOL_HUB_PAGES : [])
+    .map((e) => e && e.path)
+    .filter(Boolean);
   const services = (typeof seo.publicServiceEntries === 'function' ? seo.publicServiceEntries() : [])
     .map((e) => e && e.path)
     .filter(Boolean);
   const seen = new Set();
   const merged = [];
-  for (const p of core.concat(services)) {
+  for (const p of core.concat(tools, services)) {
     if (!p || seen.has(p)) continue;
     seen.add(p);
     merged.push(APP_URL + p);
