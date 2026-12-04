@@ -26,6 +26,16 @@ function renderAcademyPageHtml() {
   const campuses = academy.getCampuses();
   const tiers = academy.BASE_TIERS;
   const leaderboard = academy.getLeaderboard();
+  const evo = academy.getEvolutionStatus();
+  const activeVar = (evo && evo.activeVariant) || {
+    id: 'proof_first_sample',
+    badge: '🔐 Ed25519 VERIFIABLE EDUCATION · PROOF, NOT PROMISES',
+    ctaLabel: 'Start free — get a signed sample lesson →',
+  };
+  const quizQuestionsHtml = (academy.PROOF_QUIZ || []).map((q, idx) => {
+    const opts = q.options.map((opt, oi) => `<label style="display:block;margin:6px 0;cursor:pointer"><input type="radio" name="pq_${idx}" value="${oi}" required /> ${esc(opt)}</label>`).join('');
+    return `<div style="padding:12px;border-radius:10px;background:#0b0a1a;border:1px solid rgba(255,255,255,.1);margin-bottom:10px"><strong>${idx + 1}. ${esc(q.question)}</strong><div style="margin-top:6px;font-size:13.5px">${opts}</div></div>`;
+  }).join('');
 
   const campusCardsHtml = campuses.map((c) => `
     <article class="card campus-card">
@@ -47,7 +57,7 @@ function renderAcademyPageHtml() {
         <h3 style="margin:0;font-size:20px">${esc(t.name)}</h3>
         ${isPopular ? '<span class="pill" style="background:rgba(16,185,129,.2);color:#6ee7b7">All Campuses</span>' : ''}
       </div>
-      <div class="price-big">${t.priceUsd === 0 ? '$0' : ('$' + t.priceUsd + '/mo')}</div>
+      <div class="price-big" data-tier-price="${esc(t.id)}">${t.priceUsd === 0 ? '$0' : ('$' + t.priceUsd + '/mo')}</div>
       <div class="muted" style="font-size:13px;min-height:20px" data-tier-btc="${esc(t.id)}">${t.priceUsd === 0 ? 'No credit card required' : 'Live BTC rate loading…'}</div>
       <p class="muted" style="font-size:14px;margin:10px 0">${esc(t.summary)}</p>
       <ul class="feat-list">${feats}</ul>
@@ -125,12 +135,13 @@ function renderAcademyPageHtml() {
   </header>
 
   <main>
-    <section class="hero">
-      <span class="pill">🔐 Ed25519 VERIFIABLE EDUCATION · PROOF, NOT PROMISES</span>
+    <section class="hero" data-bandit-variant="${esc(activeVar.id)}">
+      <span class="pill">${esc(activeVar.badge)}</span>
       <h1>Learn trading and AI business. Every lesson signed. Every result verifiable. No guru, no promises — just proof.</h1>
       <p class="sub">The first education platform where every certificate and every delivery is cryptographically signed. Verify it yourself at <code>/witness.json</code> or inspect public proofs at <a href="/witness">/witness</a>.</p>
       <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
-        <button id="btnSampleLesson" type="button" class="btn btn-green">Start free — get a signed sample lesson →</button>
+        <button id="btnSampleLesson" type="button" class="btn btn-green">${esc(activeVar.ctaLabel)}</button>
+        <a class="btn" href="#proof-quiz">Pass 2-Min Quiz → Free Ed25519 Certificate</a>
         <a class="btn btn-ghost" href="#campuses">Explore 4 Campuses</a>
         <a class="btn btn-ghost" href="#comparison">Compare vs Gurus</a>
       </div>
@@ -173,9 +184,69 @@ function renderAcademyPageHtml() {
     </section>
 
     <section id="pricing">
-      <h2>Transparent Pricing (Live Real-Time BTC Conversion)</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:36px;margin-bottom:14px">
+        <h2 style="margin:0">Transparent Pricing (Live Real-Time BTC Conversion)</h2>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button type="button" id="billMonthlyBtn" class="btn" style="padding:8px 14px;font-size:13px">Monthly</button>
+          <button type="button" id="billAnnualBtn" class="btn btn-ghost" style="padding:8px 14px;font-size:13px">Annual (-25% · Save 3 Months)</button>
+          <label style="font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px">Seats:
+            <select id="teamSeatsSel" class="inp" style="width:auto;padding:7px 10px">
+              <option value="1">1 seat</option>
+              <option value="5">5 seats (Team)</option>
+              <option value="10">10 seats (-20%)</option>
+              <option value="25">25 seats (-20%)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div id="refBanner" style="display:none;margin-bottom:14px;padding:10px 14px;border-radius:10px;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.4);color:#a7f3d0;font-size:13.5px"></div>
       <div class="grid-4">${tierCardsHtml}</div>
       <div id="subDrawer" class="modal-box"></div>
+      <p class="muted" style="font-size:12.5px;margin-top:10px">Corporate &amp; Enterprise teams: <a href="/legal/dpa">GDPR DPA</a> · <a href="/legal/sla">99.9% SLA</a> · Instant printable B2B tax invoices included.</p>
+    </section>
+
+    <section id="proof-quiz" style="margin-top:36px">
+      <h2>Pass the 2-Minute Risk Math Quiz → Earn a Free Ed25519 Certificate</h2>
+      <div class="card">
+        <p class="muted" style="margin-top:0">Experience verifiable proof before paying a single dollar. Score 3/3 on pure quantitative risk math and ZeusAI immediately signs an Ed25519 Proof Badge stored in <code>/witness</code>.</p>
+        <form id="proofQuizForm">
+          ${quizQuestionsHtml}
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+            <input id="pqEmail" class="inp" type="email" required placeholder="your@email.com (masked on public ledger)" style="flex:1;min-width:220px" />
+            <button type="submit" class="btn btn-green">Grade Quiz &amp; Mint Ed25519 Proof →</button>
+          </div>
+        </form>
+        <div id="proofQuizOut" style="margin-top:14px"></div>
+      </div>
+    </section>
+
+    <section id="affiliate" style="margin-top:36px">
+      <h2>Earn 20% Verifiable Partner Commission (On-Chain Tracked)</h2>
+      <div class="card">
+        <p class="muted" style="margin-top:0">Share ZeusAI Verifiable Academy with your audience: friends get <strong>10% OFF</strong> and you earn <strong>20% recurring commission</strong> — zero hidden dashboards, deterministic tracking.</p>
+        <form id="affForm" style="display:flex;gap:10px;flex-wrap:wrap">
+          <input id="affHandle" class="inp" required placeholder="Your handle (e.g. alex_quant)" style="flex:1;min-width:180px" />
+          <input id="affBtc" class="inp" placeholder="Optional BTC payout address (bc1...)" style="flex:1;min-width:220px" />
+          <button type="submit" class="btn">Generate 20% Partner Link →</button>
+        </form>
+        <div id="affOut" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <section id="self-evolution" style="margin-top:36px">
+      <h2>Autonomous Self-Evolution &amp; Conversion Optimization (AAEE/1.0)</h2>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+          <div>
+            <span class="pill" style="background:rgba(16,185,129,.2);color:#6ee7b7">🧬 SELF-OPTIMIZING · UCB1 BANDIT ACTIVE</span>
+            <p class="muted" style="margin:8px 0 0;font-size:13.5px">This page continuously adapts via a real UCB1 multi-armed conversion bandit, 6-hour live BTC &amp; market-brief refresh cycles, and an Ed25519 hash-chained evolution ledger. Zero fabricated metrics.</p>
+          </div>
+          <div style="font-size:13px;color:#cbd5f5">
+            Active Winner: <code>${esc(activeVar.id)}</code><br/>
+            Signed Evolution Cycles: <strong>${Number(evo && evo.evolutionCyclesLogged || 0)}</strong> · Enrolled Partners: <strong>${Number(evo && evo.enrolledAffiliates || 0)}</strong>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section id="comparison">
@@ -241,14 +312,51 @@ function renderAcademyPageHtml() {
     function escH(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
     // 1. Live BTC pricing hydration
+    var activeVariant = (document.querySelector('[data-bandit-variant]') || {}).getAttribute ? document.querySelector('[data-bandit-variant]').getAttribute('data-bandit-variant') : 'proof_first_sample';
+    var urlParams = new URLSearchParams(window.location.search || '');
+    var refCode = (urlParams.get('ref') || '').trim();
+    if (refCode) {
+      var rb = document.getElementById('refBanner');
+      if (rb) { rb.style.display = 'block'; rb.textContent = '✓ Partner Referral Applied (' + refCode + '): 10% OFF your subscription at checkout.'; }
+    }
+    function sendTelemetry(evName){
+      try { fetch('/api/academy/telemetry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ variantId: activeVariant, event: evName }) }); } catch(_) {}
+    }
+    sendTelemetry('impression');
+
+    // 1. Live BTC pricing + Annual (-25%) + Team Seats (-20% for 10+)
+    var pricingData = null;
+    var billingMode = 'monthly';
+    var teamSeats = 1;
+    function renderPricingView(){
+      if (!pricingData || !Array.isArray(pricingData.tiers)) return;
+      pricingData.tiers.forEach(function(t){
+        var pEl = document.querySelector('[data-tier-price="' + t.id + '"]');
+        var bEl = document.querySelector('[data-tier-btc="' + t.id + '"]');
+        if (t.priceUsd === 0) return;
+        var baseUsd = billingMode === 'annual' ? t.annualUsd : t.priceUsd;
+        var totalUsd = baseUsd * teamSeats;
+        if (teamSeats >= 10) totalUsd = Math.round(totalUsd * 0.80 * 100) / 100;
+        if (refCode) totalUsd = Math.round(totalUsd * 0.90 * 100) / 100;
+        var btcEst = pricingData.btcRateUsd > 0 ? (totalUsd / pricingData.btcRateUsd).toFixed(6) : t.btcAmount;
+        if (pEl) pEl.textContent = '$' + totalUsd.toLocaleString('en-US') + (billingMode === 'annual' ? '/yr' : '/mo');
+        if (bEl) bEl.textContent = btcEst + ' BTC ' + (billingMode === 'annual' ? '(save 25% · ' + teamSeats + ' seat' + (teamSeats > 1 ? 's' : '') + ')' : '(live BTC $' + Number(pricingData.btcRateUsd).toLocaleString('en-US') + ')');
+      });
+    }
+    var btnM = document.getElementById('billMonthlyBtn');
+    var btnA = document.getElementById('billAnnualBtn');
+    var seatsSel = document.getElementById('teamSeatsSel');
+    if (btnM && btnA) {
+      btnM.addEventListener('click', function(){ billingMode = 'monthly'; btnM.className = 'btn'; btnA.className = 'btn btn-ghost'; renderPricingView(); });
+      btnA.addEventListener('click', function(){ billingMode = 'annual'; btnA.className = 'btn btn-green'; btnM.className = 'btn btn-ghost'; renderPricingView(); });
+    }
+    if (seatsSel) {
+      seatsSel.addEventListener('change', function(){ teamSeats = Math.max(1, Number(seatsSel.value || 1)); renderPricingView(); });
+    }
     fetch('/api/academy/pricing').then(function(r){ return r.json(); }).then(function(d){
       if (!d || !d.ok || !Array.isArray(d.tiers)) return;
-      d.tiers.forEach(function(t){
-        var el = document.querySelector('[data-tier-btc="' + t.id + '"]');
-        if (el && t.priceUsd > 0) {
-          el.textContent = t.btcAmount + ' BTC/mo (live BTC $' + Number(t.btcRateUsd).toLocaleString('en-US') + ')';
-        }
-      });
+      pricingData = d;
+      renderPricingView();
     }).catch(function(){});
 
     // 2. Free signed sample lesson CTA
@@ -256,6 +364,7 @@ function renderAcademyPageHtml() {
     var sampleOut = document.getElementById('sampleOut');
     if (sampleBtn) {
       sampleBtn.addEventListener('click', function(){
+        sendTelemetry('sample_download');
         sampleOut.style.display = 'block';
         sampleOut.innerHTML = '<div class="muted">Signing sample lesson with Ed25519…</div>';
         fetch('/api/academy/sample', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
@@ -319,7 +428,7 @@ function renderAcademyPageHtml() {
           fetch('/api/academy/subscribe', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ tier: tier, email: em })
+            body: JSON.stringify({ tier: tier, email: em, billing: billingMode, seats: teamSeats, refCode: refCode })
           }).then(function(r){ return r.json(); }).then(function(d){
             if (!d || !d.ok) { resEl.textContent = 'Error: ' + (d && d.error || 'failed'); return; }
             if (d.amountUsd === 0) {
@@ -328,10 +437,13 @@ function renderAcademyPageHtml() {
                 + '<p class="muted">Access token: <code>' + escH(d.accessToken) + '</code></p>';
               return;
             }
+            var disc = (d.discountsApplied && d.discountsApplied.length) ? ('<div class="muted" style="font-size:12.5px;margin-bottom:6px">Discounts applied: ' + escH(d.discountsApplied.join(' + ')) + '</div>') : '';
             resEl.innerHTML = '<div class="pill">Subscription Pending Payment (' + escH(d.subscriptionId) + ')</div>'
-              + '<p>Send exactly <strong>' + d.amountBtc + ' BTC</strong> ($' + d.amountUsd + '/mo at $' + Number(d.btcRateUsd).toLocaleString('en-US') + '/BTC) to:</p>'
+              + disc
+              + '<p>Send exactly <strong>' + d.amountBtc + ' BTC</strong> ($' + d.amountUsd + ' · ' + escH(d.billing) + ' · ' + d.seats + ' seat' + (d.seats > 1 ? 's' : '') + ' at $' + Number(d.btcRateUsd).toLocaleString('en-US') + '/BTC) to:</p>'
               + '<pre>' + escH(d.btcAddress) + '</pre>'
-              + '<p><a class="btn btn-green" href="' + escH(d.bitcoinUri) + '">Open in Bitcoin Wallet ₿</a></p>'
+              + '<p style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn-green" href="' + escH(d.bitcoinUri) + '">Open in Bitcoin Wallet ₿</a>'
+              + '<a class="btn btn-ghost" href="' + escH(d.paypalCheckoutUrl) + '">Pay via PayPal / Card / Crypto →</a></p>'
               + '<p class="muted" style="font-size:12.5px">Save your access token for lesson &amp; certificate API access once confirmed: <code>' + escH(d.accessToken) + '</code></p>';
           }).catch(function(){ resEl.textContent = 'Network error — please retry.'; });
         });
@@ -396,6 +508,57 @@ function renderAcademyPageHtml() {
           }
           out.innerHTML = '<span style="color:#6ee7b7">✓ VALID Ed25519 Certificate</span> · ' + escH(res.j.payload.campus) + ' · <a href="' + escH(res.j.certificate_url) + '">Open Public Witness Proof →</a>';
         }).catch(function(){ out.textContent = 'Verification request failed.'; });
+      });
+    }
+    // 8. 2-Minute Quantitative Proof Quiz -> Instant Free Ed25519 Certificate
+    var pqForm = document.getElementById('proofQuizForm');
+    if (pqForm) {
+      pqForm.addEventListener('submit', function(ev){
+        ev.preventDefault();
+        var em = document.getElementById('pqEmail').value.trim();
+        var out = document.getElementById('proofQuizOut');
+        var answers = [0, 1, 2].map(function(i){
+          var sel = pqForm.querySelector('input[name="pq_' + i + '"]:checked');
+          return sel ? Number(sel.value) : -1;
+        });
+        out.innerHTML = '<div class="muted">Grading &amp; signing Ed25519 proof…</div>';
+        fetch('/api/academy/quiz/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: em, answers: answers })
+        }).then(function(r){ return r.json(); }).then(function(d){
+          if (!d || !d.ok) {
+            out.innerHTML = '<div style="color:#fca5a5">' + escH(d && (d.message || d.error) || 'Please check your answers and retry.') + '</div>';
+            return;
+          }
+          var xUrl = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(d.shareText || '');
+          out.innerHTML = '<div class="pill" style="background:rgba(16,185,129,.2);color:#6ee7b7">✓ 3/3 PASSED · Ed25519 Certificate Minted (' + escH(d.certificate.id) + ')</div>'
+            + '<p style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap">'
+            + '<a class="btn btn-green" href="' + escH(d.certificate.certificate_url) + '">Verify My Certificate at /witness →</a>'
+            + '<a class="btn btn-ghost" href="' + xUrl + '" target="_blank" rel="noopener noreferrer">Share Proof on X →</a>'
+            + '<a class="btn" href="#pricing">Upgrade to Full 4-Campus Pro (-25% Annual) →</a></p>';
+        }).catch(function(){ out.textContent = 'Network error — retry.'; });
+      });
+    }
+
+    // 9. 20% Partner Affiliate Enrollment
+    var affForm = document.getElementById('affForm');
+    if (affForm) {
+      affForm.addEventListener('submit', function(ev){
+        ev.preventDefault();
+        var h = document.getElementById('affHandle').value.trim();
+        var b = document.getElementById('affBtc').value.trim();
+        var out = document.getElementById('affOut');
+        out.innerHTML = '<div class="muted">Generating verifiable partner link…</div>';
+        fetch('/api/academy/affiliate/enroll', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ handle: h, payoutBtc: b })
+        }).then(function(r){ return r.json(); }).then(function(d){
+          if (!d || !d.ok) { out.innerHTML = '<span style="color:#fca5a5">' + escH(d && d.error || 'Invalid handle') + '</span>'; return; }
+          out.innerHTML = '<div class="pill" style="background:rgba(16,185,129,.2);color:#6ee7b7">✓ Partner Enrolled (' + d.commissionPct + '% commission · ' + d.friendDiscountPct + '% friend discount)</div>'
+            + '<pre style="margin-top:8px">' + escH(d.referralUrl) + '</pre>';
+        }).catch(function(){ out.textContent = 'Network error.'; });
       });
     }
   })();

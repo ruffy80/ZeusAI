@@ -91,6 +91,44 @@ async function main() {
     assert.ok(html.includes('$29/mo'));
     assert.ok(html.includes('This is educational content, not financial advice.'));
 
+    // 7. Annual (-25%) + Team Volume (-20% for 10+ seats) + 20% Affiliate Partner (-10% friend discount)
+    const aff = academy.enrollAffiliate({ handle: 'quant_partner', payoutBtc: 'bc1q4f7e66z87mdfj56kz0dj5hvcnpmh0qh4wuv22e' });
+    assert.strictEqual(aff.ok, true);
+    assert.strictEqual(aff.commissionPct, 20);
+    assert.strictEqual(aff.friendDiscountPct, 10);
+    assert.ok(aff.referralUrl.includes('?ref=acad_'));
+
+    const teamAnnual = await academy.createSubscription({
+      tier: 'pro',
+      email: 'team@enterprise.com',
+      billing: 'annual',
+      seats: 10,
+      refCode: aff.code,
+    });
+    assert.strictEqual(teamAnnual.ok, true);
+    assert.strictEqual(teamAnnual.billing, 'annual');
+    assert.strictEqual(teamAnnual.seats, 10);
+    assert.strictEqual(teamAnnual.discountsApplied.length, 3);
+    assert.ok(teamAnnual.amountUsd < 99 * 12 * 10);
+
+    // 8. 2-Minute Proof Quiz -> Instant Ed25519 Certificate
+    const badQuiz = academy.verifyProofQuizAndIssueBadge({ email: 'quiz@example.com', answers: [0, 0, 0] });
+    assert.strictEqual(badQuiz.ok, false);
+    const passQuiz = academy.verifyProofQuizAndIssueBadge({ email: 'quiz@example.com', answers: [1, 2, 1] });
+    assert.strictEqual(passQuiz.ok, true);
+    assert.strictEqual(passQuiz.certificate.verified, true);
+    assert.strictEqual(academy.getLeaderboard().total_certificates_issued, 2);
+
+    // 9. AAEE/1.0 Autonomous Self-Evolution Engine & UCB1 Bandit
+    academy.recordTelemetry({ variantId: 'guru_price_contrast', event: 'impression' });
+    academy.recordTelemetry({ variantId: 'guru_price_contrast', event: 'paid_conversion', revenueUsd: 891 });
+    const cycle = await academy.runAutonomousEvolutionCycle();
+    assert.strictEqual(cycle.ok, true);
+    assert.strictEqual(cycle.verified, true);
+    assert.strictEqual(cycle.payload.active_variant, 'guru_price_contrast');
+    const evoStatus = academy.getEvolutionStatus();
+    assert.strictEqual(evoStatus.evolutionCyclesLogged, 1);
+
     console.log('✅ verifiable-academy: all tests passed');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
