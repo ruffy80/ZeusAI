@@ -93,18 +93,8 @@ function _saveState() {
 /** Same public set as /sitemap.xml. Internal and system routes stay out. */
 function urlsToSubmit() {
   const seo = require('../../src/seo/sitemap-helpers');
-  const core = seo.corePublicPaths();
-  const tools = (Array.isArray(seo.TOOL_HUB_PAGES) ? seo.TOOL_HUB_PAGES : [])
-    .map((e) => e && e.path)
-    .filter(Boolean);
-  const seen = new Set();
-  const merged = [];
-  for (const p of core.concat(tools)) {
-    if (!p || seen.has(p)) continue;
-    seen.add(p);
-    merged.push(APP_URL + p);
-  }
-  return merged
+  return seo.corePublicPaths()
+    .map((p) => APP_URL + p)
     .filter((u) => u.indexOf('/checkout') === -1 && u.indexOf('/for/') === -1 && u.indexOf('/api/') === -1)
     .slice(0, MAX_URLS);
 }
