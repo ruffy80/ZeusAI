@@ -27,6 +27,8 @@ const state = {
     aspe: { intervalMs: 30 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
     arre: { intervalMs: 60 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
     aoso: { intervalMs: 10 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
+    acre: { intervalMs: 10 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
+    aode: { intervalMs: 24 * 60 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
   },
 };
 
@@ -76,6 +78,16 @@ async function runLoopTick(name) {
       const aoso = require('./autonomous-organism-orchestrator');
       if (aoso && typeof aoso.runOrganismHeartbeat === 'function') {
         await Promise.resolve(aoso.runOrganismHeartbeat());
+      }
+    } else if (name === 'acre') {
+      const acre = require('./abandoned-checkout-recovery');
+      if (acre && typeof acre.runRecoverySweep === 'function') {
+        await Promise.resolve(acre.runRecoverySweep());
+      }
+    } else if (name === 'aode') {
+      const aode = require('./autonomous-organic-distribution');
+      if (aode && typeof aode.pushIndexNow === 'function') {
+        await Promise.resolve(aode.pushIndexNow());
       }
     }
     slot.lastOk = true;

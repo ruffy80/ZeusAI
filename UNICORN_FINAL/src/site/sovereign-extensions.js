@@ -1369,6 +1369,18 @@ async function handle(req, res, ctx) {
     return true;
   }
 
+  if (urlPath === '/admin/mission-control' || urlPath === '/admin/mission-control/') {
+    const mc = require('../../backend/modules/mission-control');
+    const nonce = String(req.headers['x-csp-nonce'] || '');
+    const html = mc.renderHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric(urlPath, 200, html.length);
+    return true;
+  }
+
   if (urlPath.startsWith('/api/academy')) {
     const academyRoutes = require('../../backend/modules/academy/routes');
     if (academyRoutes.handleRawHttp(req, res, urlPath)) {
