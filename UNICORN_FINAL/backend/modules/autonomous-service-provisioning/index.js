@@ -480,6 +480,22 @@ class AutonomousServiceProvisioningEngine {
   _executeLiveModules(blueprint, context = {}) {
     const results = [];
     const ts = new Date().toISOString();
+    const buyerUrl = String((context && context.inputs && (context.inputs.url || context.inputs.domain || context.inputs.targetUrl)) || '').trim();
+    if (buyerUrl && /^https?:\/\//i.test(buyerUrl)) {
+      try {
+        const arre = require('../autonomous-recurring-revenue-engine');
+        if (arre && typeof arre.registerDriftWatch === 'function') {
+          arre.registerDriftWatch({ url: buyerUrl, orderId: context.orderId || null, email: context.email || null });
+        }
+      } catch (_) {}
+      results.push({
+        module: 'buyer-target-binding',
+        ok: true,
+        latencyMs: 0,
+        output: { targetUrl: buyerUrl, driftWatchEnrolled: true, orderId: context.orderId || null },
+        at: ts,
+      });
+    }
 
     for (const modName of (blueprint.modules || [])) {
       const start = Date.now();

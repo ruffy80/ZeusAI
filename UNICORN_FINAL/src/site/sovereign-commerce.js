@@ -2137,7 +2137,7 @@ ${require('./live-inspect-bootstrap').scriptTag().replace('<script>', `<script${
   var copyDetailsBtn = document.getElementById('copyDetailsBtn');
   if (copyDetailsBtn) {
     copyDetailsBtn.addEventListener('click', function() {
-      var fullDetails = 'Address: ' + ADDR + '\nAmount: ' + BTC_AMT + ' BTC (' + SATS + ' sats)\nURI: ' + URI;
+      var fullDetails = 'Address: ' + ADDR + '\\nAmount: ' + BTC_AMT + ' BTC (' + SATS + ' sats)\\nURI: ' + URI;
       copy(fullDetails, copyDetailsBtn);
       if (walletFeedback) {
         walletFeedback.style.display = 'block';

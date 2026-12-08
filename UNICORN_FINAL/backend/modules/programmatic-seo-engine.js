@@ -82,7 +82,7 @@ function _buildFaqLd(v) {
 function renderLandingHtml(slug, opts) {
   const v = getVertical(slug);
   if (!v) return null;
-  const baseUrl = String((opts && opts.baseUrl) || 'https://zeusai-unicorn.com').replace(/\/+$/, '');
+  const baseUrl = String((opts && opts.baseUrl) || 'https://zeusai.pro').replace(/\/+$/, '');
   const ldProduct = _buildJsonLd(v, baseUrl);
   const ldFaq = _buildFaqLd(v);
   const ldBreadcrumb = {
@@ -99,7 +99,7 @@ function renderLandingHtml(slug, opts) {
 <meta charset="utf-8">
 <title>${_esc(v.title)} — architecture pack — ZeusAI</title>
 <meta name="description" content="${_esc(v.title)} — architecture pack focused on ${_esc(v.kpi)}. Payment issues the file. It does not install an operating system.">
-<meta name="robots" content="noindex, nofollow">
+<meta name="robots" content="index, follow">
 <link rel="canonical" href="${baseUrl}/vertical/${v.id}">
 <meta property="og:title" content="${_esc(v.title)} — ZeusAI architecture pack">
 <meta property="og:description" content="Industry architecture brief focused on ${_esc(v.kpi)}. The brief downloads now.">
