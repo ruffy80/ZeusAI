@@ -1381,6 +1381,18 @@ async function handle(req, res, ctx) {
     return true;
   }
 
+  if (urlPath === '/marketplace/unicorn' || urlPath === '/marketplace/unicorn/') {
+    const mp = require('./unicorn-marketplace-page');
+    const nonce = String(req.headers['x-csp-nonce'] || '');
+    const html = mp.renderMarketplaceHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric(urlPath, 200, html.length);
+    return true;
+  }
+
   if (urlPath.startsWith('/api/academy')) {
     const academyRoutes = require('../../backend/modules/academy/routes');
     if (academyRoutes.handleRawHttp(req, res, urlPath)) {

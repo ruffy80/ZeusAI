@@ -6696,6 +6696,30 @@ app.get('/api/ecosystem/synaptic-bridge', (req, res) => {
   }
 });
 
+app.post('/api/ecosystem/quote-bundle', express.json({ limit: '16kb' }), (req, res) => {
+  try {
+    const usc = require('./modules/unicorn-sovereign-catalog');
+    const out = usc.quoteAutonomousBundle((req.body && req.body.skus) || []);
+    res.set('Cache-Control', 'no-store');
+    res.status(out.ok ? 200 : 400).json(out);
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
+app.get(['/marketplace/unicorn', '/marketplace/unicorn/'], (req, res) => {
+  try {
+    const mp = require('../src/site/unicorn-marketplace-page');
+    const nonce = String(req.headers['x-csp-nonce'] || '');
+    if (nonce) res.set('X-CSP-Nonce', nonce);
+    res.set('Cache-Control', 'no-cache');
+    res.set('Content-Type', 'text/html; charset=utf-8');
+    res.send(mp.renderMarketplaceHtml(nonce));
+  } catch (e) {
+    res.status(500).send('Unicorn Marketplace unavailable');
+  }
+});
+
 app.get(['/api/v1/public/models', '/api/public/models'], (req, res) => {
   res.set('Cache-Control', 'public, max-age=300');
   res.json({
