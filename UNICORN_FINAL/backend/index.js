@@ -6829,6 +6829,75 @@ app.get(['/api/organism/singularity-matrix', '/.well-known/singularity-matrix.js
   }
 });
 
+// AODE/1.0 — Zero-Key Organic Distribution (IndexNow + JSON Feed 1.1)
+app.get('/api/distribution/feed.json', (req, res) => {
+  try {
+    const aode = require('./modules/autonomous-organic-distribution');
+    res.set('Cache-Control', 'public, max-age=300');
+    res.set('Content-Type', 'application/feed+json; charset=utf-8');
+    res.json(aode.buildJsonFeed());
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
+app.get('/api/distribution/status', (req, res) => {
+  try {
+    const aode = require('./modules/autonomous-organic-distribution');
+    res.set('Cache-Control', 'no-store');
+    res.json(aode.getStatus());
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
+app.post('/api/admin/distribution/push-now', adminTokenMiddleware, async (req, res) => {
+  try {
+    const aode = require('./modules/autonomous-organic-distribution');
+    const out = await aode.pushIndexNow();
+    res.set('Cache-Control', 'no-store');
+    res.json(out);
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
+// ACRE/1.0 — Abandoned-Cart Recovery Sweep
+app.post('/api/admin/recovery/sweep-now', adminTokenMiddleware, async (req, res) => {
+  try {
+    const acre = require('./modules/abandoned-checkout-recovery');
+    const out = await acre.runRecoverySweep();
+    res.set('Cache-Control', 'no-store');
+    res.json(out);
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
+// MC/1.0 — Real-Truth Executive Mission Control
+app.get('/api/admin/mission-control', adminTokenMiddleware, (req, res) => {
+  try {
+    const mc = require('./modules/mission-control');
+    res.set('Cache-Control', 'no-store');
+    res.json(mc.getSnapshot());
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
+app.get('/admin/mission-control', (req, res) => {
+  try {
+    const mc = require('./modules/mission-control');
+    const nonce = String(req.headers['x-csp-nonce'] || '');
+    if (nonce) res.set('X-CSP-Nonce', nonce);
+    res.set('Cache-Control', 'no-store');
+    res.set('Content-Type', 'text/html; charset=utf-8');
+    res.send(mc.renderHtml(nonce));
+  } catch (e) {
+    res.status(500).send('Mission Control unavailable');
+  }
+});
+
 // ============================================================================
 // AOSO/1.0 — 6-AGENT AUTONOMOUS SOVEREIGN LIVING ORGANISM & BUNDLE QUOTE API
 // ============================================================================
