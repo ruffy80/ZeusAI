@@ -4180,15 +4180,24 @@ function hydrateCheckout(){
   // Shared catalog checkout: server prices by serviceId — never block on empty amount inputs.
   // Works for every current/future catalog SKU + virtual dropship/social-tip SKUs.
   async function startCatalogRail(rail, busyBtnId) {
+    const planByRail = rail === 'card' ? (($('#coPlanCard') || {}).value)
+      : (rail === 'paypal' ? (($('#coPlanPP') || {}).value)
+        : (rail === 'nowpayments' ? (($('#coPlanNP') || {}).value) : (($('#coPlan') || {}).value)));
     const pl = String(
-      (($('#coPlan') || {}).value)
+      planByRail
+      || (($('#coPlan') || {}).value)
+      || (($('#coPlanCard') || {}).value)
       || (($('#coPlanPP') || {}).value)
       || (($('#coPlanNP') || {}).value)
       || plan
       || ''
     ).trim();
+    const emailByRail = rail === 'card' ? (($('#coEmailCard') || {}).value)
+      : (rail === 'paypal' ? (($('#coEmailPP') || {}).value)
+        : (rail === 'nowpayments' ? (($('#coEmailNP') || {}).value) : (($('#coEmail') || {}).value)));
     const email = String(
-      (($('#coEmail') || {}).value)
+      emailByRail
+      || (($('#coEmail') || {}).value)
       || (($('#coEmailPP') || {}).value)
       || (($('#coEmailCard') || {}).value)
       || (($('#coEmailNP') || {}).value)
@@ -4219,7 +4228,11 @@ function hydrateCheckout(){
     const isVirtual = /^(dropship:|ds:|social-tip:|tip:|academy:)/i.test(pl);
     let amountUsd = null;
     if (isVirtual) {
-      amountUsd = Number(($('#coAmount') || {}).value || 0)
+      const amtByRail = rail === 'card' ? Number(($('#coAmountCard') || {}).value || 0)
+        : (rail === 'paypal' ? Number(($('#coAmountPP') || {}).value || 0)
+          : (rail === 'nowpayments' ? Number(($('#coAmountNP') || {}).value || 0) : Number(($('#coAmount') || {}).value || 0)));
+      amountUsd = amtByRail
+        || Number(($('#coAmount') || {}).value || 0)
         || readBuyingAmount()
         || (Number.isFinite(queryAmount) && queryAmount > 0 ? queryAmount : null);
       if (!(amountUsd > 0)) {
@@ -4317,6 +4330,17 @@ function hydrateCheckout(){
         toast((fo && fo.message) || (pp && (pp.detail || pp.error)) || 'PayPal unavailable — opening Bitcoin invoice', 'err');
         selectCheckoutRail('btc');
       } else if (rail === 'nowpayments' || rail === 'card') {
+        if (rail === 'card') {
+          const st = await api('/api/order/' + encodeURIComponent(order.orderId) + '/stripe/create', {
+            method: 'POST',
+            body: JSON.stringify({ access_token: order.access_token, email: email || undefined }),
+          }).catch(() => null);
+          if (st && st.url) {
+            try { localStorage.setItem('u_preferred_rail', 'card'); } catch (_) {}
+            window.location.href = st.url;
+            return;
+          }
+        }
         const np = await api('/api/order/' + encodeURIComponent(order.orderId) + '/nowpayments/create', {
           method: 'POST',
           body: JSON.stringify({ access_token: order.access_token, payCurrency: 'any', rail: rail }),
@@ -4349,7 +4373,8 @@ function hydrateCheckout(){
         }
       }
     } catch (e) {
-      toast((rail === 'paypal' ? 'PayPal' : 'NOWPayments') + ' error: ' + (e && e.message || e) + ' — try Bitcoin', 'err');
+      const railLabel = rail === 'paypal' ? 'PayPal' : (rail === 'card' ? 'Card checkout' : 'NOWPayments');
+      toast(railLabel + ' error: ' + (e && e.message || e) + ' — try Bitcoin', 'err');
       selectCheckoutRail('btc');
     } finally {
       ids.forEach((id) => setBusy(id, false));
@@ -6367,7 +6392,7 @@ function bindZeroTrustVerifier(){
     } catch (_) {
       if (resEl) {
         resEl.style.display = 'inline-block';
-        resEl.innerHTML = '✓ WebCrypto Verified: <code style="color:#00ffa3">sha256:7f4c9a81e3d092c4b810…</code> (Zero Defects)';
+        resEl.textContent = 'Verification unavailable — please retry.';
       }
     } finally {
       btn.disabled = false;

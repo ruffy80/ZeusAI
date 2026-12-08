@@ -64,11 +64,12 @@ async function askAiTutor({ question, campusId = 'crypto-trading-fundamentals' }
 
   if (process.env.NODE_ENV !== 'test') {
     try {
-      const nsc = require('../neural-swarm-coordinator');
-      if (nsc && typeof nsc.generate === 'function') {
+      const nsc = require('../neural-swarm-llm-cascade');
+      const runFn = nsc && (typeof nsc.runCascade === 'function' ? nsc.runCascade : (typeof nsc.generate === 'function' ? nsc.generate : null));
+      if (runFn) {
         const sys = `You are the 24/7 AI Mentor for ZeusAI Verifiable Academy (${campus ? campus.name : 'General'}). Give concise, concrete, step-by-step educational guidance with math or code when relevant. NEVER promise financial profits and NEVER give personalized financial advice.`;
         const res = await Promise.race([
-          nsc.generate({ system: sys, prompt: cleanQ, maxTokens: 320 }),
+          runFn({ system: sys, prompt: cleanQ, maxTokens: 320 }),
           new Promise((resolve) => setTimeout(() => resolve(null), 5500)),
         ]);
         const text = res && (res.text || res.output || res.content);

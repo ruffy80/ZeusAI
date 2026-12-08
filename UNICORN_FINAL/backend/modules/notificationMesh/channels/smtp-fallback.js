@@ -17,7 +17,7 @@ async function send(signedNotification) {
   const payload = signedNotification && signedNotification.payload ? signedNotification.payload : {};
   const to = payload.email;
   if (!to) return false;
-  const mailer = require('../../../backend/email');
+  const mailer = require('../../../email');
   const text = payload.text || [
     'type: ' + (payload.type || ''),
     'order: ' + (payload.orderId || ''),

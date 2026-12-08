@@ -1051,20 +1051,23 @@ function createExpressRouter() {
   router.post('/webhook/stripe', (req, res) => {
     try {
       const sig     = req.headers['stripe-signature'];
-      const secret  = process.env.STRIPE_WEBHOOK_SECRET;
+      const secret  = String(process.env.STRIPE_WEBHOOK_SECRET || '').trim();
       let event;
 
-      if (secret && sig) {
-        // Verify signature when secret is configured / Verifică semnătura când secretul este configurat
-        const payload = req.body; // Buffer when express.raw is used
-        const hmac = crypto
-          .createHmac('sha256', secret)
-          .update(Buffer.isBuffer(payload) ? payload : Buffer.from(JSON.stringify(payload)))
-          .digest('hex');
-        const expectedSig = `v1=${hmac}`;
-        const sigV1Part   = (sig || '').split(',').find(p => p.startsWith('v1='));
-        if (sigV1Part && !crypto.timingSafeEqual(Buffer.from(sigV1Part), Buffer.from(expectedSig))) {
-          return res.status(400).json({ error: 'Invalid Stripe signature' });
+      if (!secret) {
+        return res.status(401).json({ error: 'Stripe webhook secret not configured' });
+      }
+      if (!sig) {
+        return res.status(401).json({ error: 'Missing stripe-signature header' });
+      }
+      {
+        const alt = require('../../src/commerce/alt-rails-os');
+        const payload = Buffer.isBuffer(req.body) ? req.body : Buffer.from(JSON.stringify(req.body || {}), 'utf8');
+        const check = typeof alt.verifyStripeWebhookSignature === 'function'
+          ? alt.verifyStripeWebhookSignature(payload, sig, secret)
+          : { ok: false, error: 'verifier_unavailable' };
+        if (!check.ok) {
+          return res.status(401).json({ error: check.error || 'Invalid Stripe signature' });
         }
       }
 

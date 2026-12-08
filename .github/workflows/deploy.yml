@@ -972,7 +972,7 @@ jobs:
           CRON
           chmod 0644 /etc/cron.d/unicorn-health-bot
           cat > /etc/logrotate.d/unicorn-transactions <<'ROTATE'
-            /var/log/unicorn-transactions.log /var/log/unicorn-health-bot.log /var/log/unicorn-autoheal-min.log /var/log/alignment-monitor.log /var/log/unicorn-retention.log /var/www/unicorn/shared/logs/*.log {
+          /var/log/alignment-monitor.log /var/www/unicorn/shared/logs/*.log {
               daily
               rotate 30
               size 100M

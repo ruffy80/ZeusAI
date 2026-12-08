@@ -444,7 +444,7 @@ function renderAcademyPageHtml() {
       var tok = '';
       var remembered = '';
       try {
-        tok = localStorage.getItem('u_token') || localStorage.getItem('customer_token') || '';
+        tok = localStorage.getItem('u_cust_token') || localStorage.getItem('u_token') || localStorage.getItem('customer_token') || localStorage.getItem('zeus_cryptoauth_token') || '';
         remembered = localStorage.getItem('u_email') || '';
       } catch (_) {}
       var hdrs = tok ? { Authorization: 'Bearer ' + tok } : {};
@@ -467,7 +467,12 @@ function renderAcademyPageHtml() {
       if (outBtn) {
         outBtn.addEventListener('click', function(){
           fetch('/api/customer/logout', { method: 'POST', credentials: 'same-origin' }).catch(function(){});
-          try { localStorage.removeItem('u_token'); localStorage.removeItem('customer_token'); } catch (_) {}
+          try {
+            localStorage.removeItem('u_cust_token');
+            localStorage.removeItem('u_token');
+            localStorage.removeItem('customer_token');
+            localStorage.removeItem('zeus_cryptoauth_token');
+          } catch (_) {}
           applyAccountUi('');
         });
       }
@@ -475,6 +480,17 @@ function renderAcademyPageHtml() {
 
     var activeVariant = (document.querySelector('[data-bandit-variant]') || {}).getAttribute ? document.querySelector('[data-bandit-variant]').getAttribute('data-bandit-variant') : 'proof_first_sample';
     var urlParams = new URLSearchParams(window.location.search || '');
+    var incomingAcademyTok = (urlParams.get('academy_token') || '').trim();
+    if (incomingAcademyTok) {
+      try {
+        localStorage.setItem('zeus_academy_token', incomingAcademyTok);
+        if (window.history && window.history.replaceState) {
+          urlParams.delete('academy_token');
+          var cleanQs = urlParams.toString();
+          window.history.replaceState({}, '', window.location.pathname + (cleanQs ? '?' + cleanQs : '') + window.location.hash);
+        }
+      } catch (_) {}
+    }
     var refCode = (urlParams.get('ref') || '').trim();
     if (refCode) {
       var rb = document.getElementById('refBanner');

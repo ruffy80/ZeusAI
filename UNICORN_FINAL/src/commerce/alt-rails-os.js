@@ -6,6 +6,9 @@
  * BTC remains the primary rail; these are optional armed add-ons.
  */
 
+const crypto = require('crypto');
+const https = require('https');
+
 const PROTOCOL = 'AROS/1.0';
 
 function _paypalClientId() {
@@ -32,6 +35,66 @@ function isNowPaymentsIpnArmed() {
   if (!key || key.length < 8) return false;
   if (/^your_|^changeme$|^placeholder|^skip$/i.test(key)) return false;
   return true;
+}
+function _stripeSecretKey() {
+  return String(process.env.STRIPE_SECRET_KEY || '').trim();
+}
+function _stripeWebhookSecret() {
+  return String(process.env.STRIPE_WEBHOOK_SECRET || '').trim();
+}
+function isStripeArmed() {
+  const key = _stripeSecretKey();
+  if (!key || key.length < 16) return false;
+  if (/^your_|^changeme$|^placeholder|^skip$|^xxx|^sk_(test|live)_xxx/i.test(key)) return false;
+  return /^(?:sk|rk)_(?:test|live)_/i.test(key);
+}
+function isStripeWebhookArmed() {
+  const secret = _stripeWebhookSecret();
+  if (!secret || secret.length < 8) return false;
+  if (/^your_|^changeme$|^placeholder|^skip$|^xxx|^whsec_xxx/i.test(secret)) return false;
+  return true;
+}
+function isStripeSettleReady() {
+  return isStripeArmed() && isStripeWebhookArmed();
+}
+function verifyStripeWebhookSignature(rawBodyBuf, sigHeader, secret, opts) {
+  const sec = String(secret || _stripeWebhookSecret() || '').trim();
+  if (!sec || sec.length < 8) return { ok: false, error: 'stripe_webhook_secret_not_configured' };
+  const header = String(sigHeader || '').trim();
+  if (!header) return { ok: false, error: 'missing_stripe_signature' };
+  const rawBuf = Buffer.isBuffer(rawBodyBuf) ? rawBodyBuf : Buffer.from(String(rawBodyBuf || ''), 'utf8');
+  let ts = 0;
+  const v1List = [];
+  for (const part of header.split(',')) {
+    const eq = part.indexOf('=');
+    if (eq <= 0) continue;
+    const k = part.slice(0, eq).trim();
+    const v = part.slice(eq + 1).trim();
+    if (k === 't') ts = Number(v);
+    else if (k === 'v1' && v) v1List.push(v);
+  }
+  if (!Number.isFinite(ts) || ts <= 0 || v1List.length === 0) {
+    return { ok: false, error: 'malformed_stripe_signature' };
+  }
+  const toleranceSec = Math.max(60, Number((opts && opts.toleranceSec) || process.env.STRIPE_WEBHOOK_TOLERANCE_SEC || 300));
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (Math.abs(nowSec - ts) > toleranceSec) {
+    return { ok: false, error: 'stripe_signature_timestamp_expired', timestamp: ts };
+  }
+  const signedPayload = Buffer.concat([Buffer.from(String(ts) + '.', 'utf8'), rawBuf]);
+  const expectedHex = crypto.createHmac('sha256', sec).update(signedPayload).digest('hex');
+  const expectedBuf = Buffer.from(expectedHex, 'utf8');
+  const matched = v1List.some((sigHex) => {
+    const candBuf = Buffer.from(String(sigHex || '').toLowerCase(), 'utf8');
+    if (candBuf.length !== expectedBuf.length) return false;
+    try {
+      return crypto.timingSafeEqual(candBuf, expectedBuf);
+    } catch (_) {
+      return false;
+    }
+  });
+  if (!matched) return { ok: false, error: 'invalid_stripe_signature' };
+  return { ok: true, timestamp: ts };
 }
 
 function paypalEnv() {
@@ -293,6 +356,85 @@ async function createNowPaymentsInvoiceForSovereign(order, opts) {
   };
 }
 
+async function createStripeCheckoutSessionForSovereign(order, opts) {
+  if (!order || !order.orderId) throw new Error('order_required');
+  if (!isStripeArmed()) throw new Error('stripe_not_configured');
+  const amount = Number(order.subtotal_fiat || 0);
+  if (!(amount > 0)) throw new Error('invalid_amount');
+  const unitAmount = Math.round(amount * 100);
+  if (unitAmount < 50) throw new Error('stripe_amount_below_minimum');
+  const base = String(process.env.PUBLIC_APP_URL || process.env.APP_BASE_URL || 'https://zeusai.pro').replace(/\/$/, '');
+  const currency = String(order.currency || 'USD').trim().toLowerCase();
+  const params = new URLSearchParams();
+  params.set('mode', 'payment');
+  params.set('payment_method_types[0]', 'card');
+  params.set('success_url', base + '/checkout/' + encodeURIComponent(order.orderId) + '?stripe=success&session_id={CHECKOUT_SESSION_ID}');
+  params.set('cancel_url', base + '/checkout/' + encodeURIComponent(order.orderId) + '?stripe=cancel');
+  params.set('client_reference_id', String(order.orderId));
+  params.set('metadata[orderId]', String(order.orderId));
+  params.set('metadata[serviceId]', String(order.serviceId || ''));
+  params.set('metadata[rail]', 'card');
+  const buyerEmail = String((order.buyer && order.buyer.email) || (opts && opts.email) || '').trim();
+  if (buyerEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail)) {
+    params.set('customer_email', buyerEmail);
+  }
+  params.set('line_items[0][quantity]', '1');
+  params.set('line_items[0][price_data][currency]', currency);
+  params.set('line_items[0][price_data][unit_amount]', String(unitAmount));
+  params.set('line_items[0][price_data][product_data][name]', String(order.serviceName || order.serviceId || 'ZeusAI Service').slice(0, 120));
+
+  const bodyStr = params.toString();
+  const apiKey = _stripeSecretKey();
+  const reqFn = (opts && typeof opts.httpsRequest === 'function') ? opts.httpsRequest : https.request;
+
+  const parsed = await new Promise((resolve, reject) => {
+    const req = reqFn({
+      hostname: 'api.stripe.com',
+      port: 443,
+      path: '/v1/checkout/sessions',
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + apiKey,
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Content-Length': Buffer.byteLength(bodyStr),
+        'User-Agent': 'ZeusAI-SovereignCommerce/1.0',
+      },
+      timeout: 15000,
+    }, (res) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c)));
+      res.on('end', () => {
+        const raw = Buffer.concat(chunks).toString('utf8');
+        let json = null;
+        try { json = JSON.parse(raw); } catch (_) { json = null; }
+        resolve({ status: res.statusCode || 500, json, raw });
+      });
+    });
+    req.on('timeout', () => {
+      req.destroy(new Error('stripe_request_timeout'));
+    });
+    req.on('error', (err) => reject(err));
+    req.write(bodyStr);
+    req.end();
+  });
+
+  if (parsed.status < 200 || parsed.status >= 300 || !parsed.json || !parsed.json.id || !parsed.json.url) {
+    const detail = (parsed.json && parsed.json.error && (parsed.json.error.message || parsed.json.error.code))
+      || ('stripe_http_' + parsed.status);
+    throw new Error(String(detail).slice(0, 200));
+  }
+  return {
+    ok: true,
+    protocol: PROTOCOL,
+    provider: 'stripe',
+    sessionId: parsed.json.id,
+    url: parsed.json.url,
+    paymentStatus: parsed.json.payment_status || 'unpaid',
+    orderId: order.orderId,
+    webhookArmed: isStripeWebhookArmed(),
+  };
+}
+
 function getStatus() {
   return {
     ok: true,
@@ -302,6 +444,9 @@ function getStatus() {
     paypalEnv: paypalEnv(),
     nowpaymentsArmed: isNowPaymentsArmed(),
     nowpaymentsIpnArmed: isNowPaymentsIpnArmed(),
+    stripeArmed: isStripeArmed(),
+    stripeWebhookArmed: isStripeWebhookArmed(),
+    stripeSettleReady: isStripeSettleReady(),
     honesty: 'Optional rails; BTC direct remains primary settle path.',
   };
 }
@@ -311,6 +456,11 @@ module.exports = {
   isPaypalArmed,
   isNowPaymentsArmed,
   isNowPaymentsIpnArmed,
+  isStripeArmed,
+  isStripeWebhookArmed,
+  isStripeSettleReady,
+  verifyStripeWebhookSignature,
+  createStripeCheckoutSessionForSovereign,
   paypalEnv,
   classifyPaypalBuyerError,
   createPaypalOrderForSovereign,

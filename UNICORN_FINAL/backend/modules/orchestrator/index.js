@@ -30,7 +30,7 @@ function ensureDir(dir) {
 
 function sendSnmAlert(kind, message, meta = {}) {
   try {
-    const snm = require('../snm');
+    const snm = require('../notificationMesh');
     if (snm && typeof snm.critical === 'function') {
       snm.critical(kind, typeof message === 'string' ? message : JSON.stringify(message), meta);
     }

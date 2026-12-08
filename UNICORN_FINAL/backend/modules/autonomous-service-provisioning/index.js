@@ -662,7 +662,8 @@ class AutonomousServiceProvisioningEngine {
       });
     }
     const workspaceId = 'ws_' + crypto.createHash('sha256').update(orderId + '|' + serviceId).digest('hex').slice(0, 14);
-    const apiKeyToken = 'zai_auto_' + crypto.createHash('sha256').update(orderId + '|' + workspaceId + '|zeus-aspe').digest('hex').slice(0, 28);
+    const aspeSecret = String(process.env.ASPE_TOKEN_SECRET || process.env.JWT_SECRET || process.env.ADMIN_TOKEN || '').trim() || crypto.randomBytes(24).toString('hex');
+    const apiKeyToken = 'zai_auto_' + crypto.createHmac('sha256', aspeSecret).update(orderId + '|' + workspaceId + '|zeus-aspe').digest('hex').slice(0, 28);
     const nowIso = new Date().toISOString();
 
     const initialExecution = this._executeLiveModules(blueprint, {
