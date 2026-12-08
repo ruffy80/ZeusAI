@@ -618,11 +618,69 @@ function allocateUniqueAmount(baseSats) {
 // ── Body reader ─────────────────────────────────────────────────────────────
 function readBody(req, maxBytes = 64 * 1024) {
   return new Promise((resolve) => {
-    let data = '';
-    req.on('data', (c) => { data += c; if (data.length > maxBytes) req.destroy(); });
-    req.on('end', () => { try { resolve(JSON.parse(data || '{}')); } catch { resolve({}); } });
-    req.on('error', () => resolve({}));
+    let settled = false;
+    let total = 0;
+    const chunks = [];
+    const done = (val) => {
+      if (settled) return;
+      settled = true;
+      resolve(val);
+    };
+    req.on('data', (c) => {
+      const buf = Buffer.isBuffer(c) ? c : Buffer.from(String(c), 'utf8');
+      total += buf.length;
+      if (total > maxBytes) {
+        done({ _tooLarge: true });
+        try { req.destroy(); } catch (_) {}
+        return;
+      }
+      chunks.push(buf);
+    });
+    req.on('end', () => {
+      try { done(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); } catch { done({}); }
+    });
+    req.on('aborted', () => done({}));
+    req.on('close', () => done({}));
+    req.on('error', () => done({}));
   });
+}
+function readRawBody(req, maxBytes = 256 * 1024) {
+  return new Promise((resolve) => {
+    let settled = false;
+    let total = 0;
+    const chunks = [];
+    const done = (val) => {
+      if (settled) return;
+      settled = true;
+      resolve(val);
+    };
+    req.on('data', (c) => {
+      const buf = Buffer.isBuffer(c) ? c : Buffer.from(String(c), 'utf8');
+      total += buf.length;
+      if (total > maxBytes) {
+        done({ ok: false, tooLarge: true, buf: Buffer.alloc(0) });
+        try { req.destroy(); } catch (_) {}
+        return;
+      }
+      chunks.push(buf);
+    });
+    req.on('end', () => done({ ok: true, buf: Buffer.concat(chunks) }));
+    req.on('aborted', () => done({ ok: false, aborted: true, buf: Buffer.alloc(0) }));
+    req.on('close', () => done({ ok: false, closed: true, buf: Buffer.alloc(0) }));
+    req.on('error', () => done({ ok: false, error: true, buf: Buffer.alloc(0) }));
+  });
+}
+const SEEN_STRIPE_EVENTS = new Set();
+function _recordRailTelemetry(railId, ok, latencyMs, detail) {
+  try {
+    const asri = require('../../backend/modules/autonomous-runtime-immunity');
+    if (asri && typeof asri.recordRailProbe === 'function') {
+      asri.recordRailProbe(railId, { ok: !!ok, latencyMs: Number(latencyMs || 0), detail: String(detail || '') });
+    }
+    if (!ok && asri && typeof asri.recordFriction === 'function') {
+      asri.recordFriction({ route: '/api/order/' + railId, statusCode: 502, latencyMs: Number(latencyMs || 0), category: 'checkout', detail: String(detail || '') });
+    }
+  } catch (_) {}
 }
 function sendJson(res, code, obj, extraHeaders = {}) {
   const body = JSON.stringify(obj);
@@ -752,9 +810,17 @@ async function resolveService(ctx, serviceId) {
             : (parsed && (parsed.prefix === 'social-tip' || parsed.prefix === 'tip')
               ? ('Social tip · ' + (parsed.id || 'creator'))
               : (parsed && parsed.prefix === 'custom' ? 'Custom order' : serviceId))));
-      const price = (Number.isFinite(amountOverride) && amountOverride > 0)
+      let price = (Number.isFinite(amountOverride) && amountOverride > 0)
         ? amountOverride
         : 0;
+      if (!(price > 0) && parsed && parsed.prefix === 'academy') {
+        const subKey = String(parsed.id || '').toLowerCase();
+        if (subKey.startsWith('enterprise')) price = subKey.includes('annual') ? 2691 : 299;
+        else if (subKey.startsWith('pro')) price = subKey.includes('annual') ? 891 : 99;
+        else if (subKey.startsWith('starter')) price = subKey.includes('annual') ? 261 : 29;
+        else if (subKey.startsWith('team')) price = 199;
+        else price = 29;
+      }
       if (!(price > 0)) return null;
       let demoOnly = false;
       let dispatchable = parsed && (parsed.prefix === 'social-tip' || parsed.prefix === 'tip' || parsed.prefix === 'academy') ? true : undefined;
@@ -1341,6 +1407,18 @@ function markOrderPaidFromProvider(orderId, proof) {
         if (acadGrant && acadGrant.ok) order.academyGrant = acadGrant;
       } catch (_) {}
     }
+    try {
+      const arre = require('../../backend/modules/autonomous-recurring-revenue-engine');
+      if (arre && typeof arre.recordRealConversionOutcome === 'function') {
+        arre.recordRealConversionOutcome({
+          variantId: (order.meta && order.meta.conversionVariantId) || 'default',
+          confirmedRevenueUsd: Number(order.subtotal_fiat || 0),
+          serviceId: order.serviceId,
+          orderId: order.orderId,
+          rail: provider,
+        });
+      }
+    } catch (_) {}
     persistOrder(order);
   } catch (err) {
     console.warn('[commercial] order referral failed', err && err.message);
@@ -1812,6 +1890,7 @@ a{color:var(--acc)}
 <div class="card" id="armedRailsContinuum" data-ark="1.0">
   <p style="margin:0 0 8px"><b>Armed Rails Continuum</b> <span class="k">— live settle / notify status</span></p>
   <div class="row"><span class="k">BTC</span><span class="v" id="arkBtc">armed · primary</span></div>
+  <div class="row"><span class="k">Card / Wallets</span><span class="v" id="arkCard">checking…</span></div>
   <div class="row"><span class="k">PayPal</span><span class="v" id="arkPaypal">checking…</span></div>
   <div class="row"><span class="k">NOWPayments</span><span class="v" id="arkNow">checking…</span></div>
   <div class="row"><span class="k">Email recovery</span><span class="v" id="arkEmail">checking…</span></div>
@@ -1819,18 +1898,21 @@ a{color:var(--acc)}
 </div>
 <script${nonceAttr}>
 (function(){
+  try{if(window.trustedTypes&&window.trustedTypes.createPolicy&&!window.trustedTypes.defaultPolicy){window.trustedTypes.createPolicy('default',{createHTML:function(s){return String(s);},createScriptURL:function(s){return String(s);},createScript:function(s){return String(s);}});}}catch(_){}
   function set(id,t){var el=document.getElementById(id);if(el)el.textContent=t;}
   fetch('/api/payment/methods',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
     var methods=(j&&j.methods)||[];
+    var card=methods.some(function(m){var id=String((m&&m.id)||'').toLowerCase();return (id==='card'||id==='stripe')&&m.active!==false&&m.settleReady!==false;});
     var paypal=methods.some(function(m){return String((m&&m.id)||'').toLowerCase()==='paypal'&&m.active!==false&&m.settleReady!==false;});
     var nowp=methods.some(function(m){return String((m&&m.id)||'').toLowerCase()==='nowpayments'&&m.active!==false&&m.settleReady!==false;});
     var email=!!(j&&j.emailConfigured);
+    set('arkCard', card ? 'Live · Stripe (Card · Apple Pay · Google Pay)' : (nowp ? 'Live · Card invoice via NOWPayments' : 'Bitcoin (-10%) or PayPal'));
     set('arkPaypal', paypal ? 'Live · PayPal Checkout' : 'Temporarily unavailable — use Bitcoin (-10%) or Card');
     set('arkNow', nowp ? 'Live · Card & 300+ Crypto' : 'Temporarily unavailable — use Bitcoin (-10%)');
     set('arkEmail', email ? 'Instant download + email receipt' : 'Instant download on this page');
     set('arkNote', 'Instant delivery unlocks automatically on this page as soon as payment clears.');
   }).catch(function(){
-    set('arkPaypal','unknown'); set('arkNow','unknown'); set('arkEmail','unknown');
+    set('arkCard','unknown'); set('arkPaypal','unknown'); set('arkNow','unknown'); set('arkEmail','unknown');
   });
 })();
 </script>
@@ -2223,7 +2305,23 @@ ${require('./live-inspect-bootstrap').scriptTag().replace('<script>', `<script${
   var paypalFailNow=document.getElementById('paypalFailNow');
   if(paypalFailNow){paypalFailNow.addEventListener('click',function(){ var b=document.getElementById('payNowBtn'); if(b) b.click(); });}
   var payCardBtn=document.getElementById('payCardBtn');
-  if(payCardBtn){payCardBtn.addEventListener('click',function(){ var b=document.getElementById('payNowBtn'); if(b) b.click(); });}
+  if(payCardBtn){payCardBtn.addEventListener('click',function(){
+    setAltMsg('Opening secure Card / Apple Pay checkout…');
+    fetch('/api/order/'+encodeURIComponent(ORDER_ID)+'/stripe/create',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ access_token: TOK })
+    }).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});}).then(function(res){
+      if(res.ok && res.j && res.j.url){
+        showDoublePay();
+        setAltMsg('Redirecting to secure Card / Apple Pay checkout…');
+        window.location.href = res.j.url;
+        return;
+      }
+      var b=document.getElementById('payNowBtn'); if(b) b.click();
+    }).catch(function(){
+      var b=document.getElementById('payNowBtn'); if(b) b.click();
+    });
+  });}
   var payNowBtn=document.getElementById('payNowBtn');
   if(payNowBtn){payNowBtn.addEventListener('click',function(){
     setAltMsg('Creating NOWPayments invoice…');
@@ -2278,6 +2376,13 @@ ${require('./live-inspect-bootstrap').scriptTag().replace('<script>', `<script${
         'Nothing was charged. If PayPal said you are logged into the seller account: log out of PayPal (or use a private window) and retry with a buyer account — or pay instantly with Bitcoin / card-crypto on this invoice.'
       );
       setAltMsg('PayPal cancelled — Bitcoin and card/crypto still work on this order.');
+    } else if(qs.get('stripe')==='success'){
+      setAltMsg('Card payment received — confirming activation…');
+      var _sTicks=0;
+      var _sTimer=setInterval(function(){ _sTicks++; poll(); if(_sTicks>=12) clearInterval(_sTimer); }, 1000);
+      poll();
+    } else if(qs.get('stripe')==='cancel'){
+      showPaypalFail('Card payment cancelled', 'Nothing was charged. Pay with Bitcoin (-10%), PayPal, or retry Card below.');
     } else if(qs.get('np')==='success'){
       setAltMsg('NOWPayments return received — waiting for IPN settle…');
     } else if(qs.get('np')==='cancel'){
@@ -2486,7 +2591,10 @@ async function handle(req, res, ctx) {
       }
       return true;
     }
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Unicorn-Commerce': '1' });
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Unicorn-Commerce': '1' };
+    const nonceOut = (ctx && ctx.nonce) || String(req.headers['x-csp-nonce'] || '');
+    if (nonceOut) hdrs['X-CSP-Nonce'] = nonceOut;
+    res.writeHead(200, hdrs);
     res.end(html);
     _fireFunnel('checkout_open', { serviceId: order.serviceId, value: order.subtotal_fiat });
     _metricInc('checkout_open');
@@ -2743,6 +2851,179 @@ async function handle(req, res, ctx) {
     }
   }
 
+  // --- /api/order/:orderId/stripe/create — native Stripe Checkout (Card · Apple Pay · Google Pay)
+  const mStripeCreate = url.match(/^\/api\/order\/([a-zA-Z0-9_-]{6,64})\/stripe\/create$/);
+  if (mStripeCreate && req.method === 'POST') {
+    const t0 = Date.now();
+    const order = ORDERS.get(mStripeCreate[1]);
+    if (!order) return sendJson(res, 404, { error: 'order_not_found' }), true;
+    if (order.status !== 'pending') {
+      return sendJson(res, 409, { error: 'order_not_pending', status: order.status }), true;
+    }
+    const body = await readBody(req);
+    const tok = String((body && body.access_token) || req.headers['x-order-token'] || '');
+    if (!tok || !timingSafeEqStr(tok, String(order.access_token || ''))) {
+      return sendJson(res, 401, { error: 'unauthorized' }), true;
+    }
+    const alt = require('../commerce/alt-rails-os');
+    if (!alt.isStripeSettleReady()) {
+      const reason = !alt.isStripeArmed() ? 'missing_secret_key' : 'missing_webhook_secret';
+      let failover = null;
+      try { failover = require('../commerce/payment-innovation-os').failoverPlan('stripe'); } catch (_) {}
+      return sendJson(res, 503, {
+        error: 'stripe_not_configured',
+        reason,
+        fallbackRail: alt.isNowPaymentsArmed() ? 'nowpayments' : 'btc',
+        failover,
+      }), true;
+    }
+    try {
+      const created = await alt.createStripeCheckoutSessionForSovereign(order, {
+        email: (body && body.email) || (order.buyer && order.buyer.email) || null,
+        httpsRequest: ctx && ctx._stripeHttpsRequest,
+      });
+      order.meta = Object.assign({}, order.meta || {}, {
+        stripeSessionId: created.sessionId,
+        stripeCheckoutUrl: created.url,
+        stripeStatus: created.paymentStatus,
+        selectedRail: 'card',
+        settlementProvider: 'stripe',
+      });
+      try {
+        require('../commerce/invoice-attribution').stampOpen(order, {
+          requestedRail: 'card',
+          provider: 'stripe',
+          transactionId: created.sessionId,
+          paymentStatus: 'waiting',
+        });
+      } catch (_) {}
+      persistOrder(order);
+      _recordRailTelemetry('stripe-gateway', true, Date.now() - t0, 'session_created');
+      return sendJson(res, 200, {
+        ok: true,
+        provider: 'stripe',
+        sessionId: created.sessionId,
+        url: created.url,
+        orderId: order.orderId,
+      }), true;
+    } catch (e) {
+      const detail = String(e && e.message || e).slice(0, 200);
+      _recordRailTelemetry('stripe-gateway', false, Date.now() - t0, detail);
+      let failover = null;
+      try { failover = require('../commerce/payment-innovation-os').failoverPlan('stripe'); } catch (_) {}
+      return sendJson(res, 502, { error: 'stripe_create_failed', detail, failover }), true;
+    }
+  }
+
+  // --- /api/webhooks/stripe — unified HMAC-SHA256 verified Stripe webhook (sovereign + portal)
+  if (url === '/api/webhooks/stripe' && req.method === 'POST') {
+    const rawRes = await readRawBody(req, 256 * 1024);
+    if (!rawRes.ok) {
+      return sendJson(res, rawRes.tooLarge ? 413 : 400, { error: rawRes.tooLarge ? 'payload_too_large' : 'body_read_failed' }), true;
+    }
+    const alt = require('../commerce/alt-rails-os');
+    const secret = String(process.env.STRIPE_WEBHOOK_SECRET || '').trim();
+    const allowInsecure = process.env.UNICORN_WEBHOOKS_INSECURE === '1' && process.env.NODE_ENV !== 'production';
+    if (secret) {
+      const sigCheck = alt.verifyStripeWebhookSignature(rawRes.buf, req.headers['stripe-signature'], secret);
+      if (!sigCheck.ok) {
+        return sendJson(res, 401, { error: sigCheck.error || 'invalid_stripe_signature' }), true;
+      }
+    } else if (!allowInsecure) {
+      return sendJson(res, 401, { error: 'stripe_webhook_secret_not_configured' }), true;
+    }
+    let evt = null;
+    try { evt = JSON.parse(rawRes.buf.toString('utf8') || '{}'); } catch (_) {
+      return sendJson(res, 400, { error: 'invalid_json' }), true;
+    }
+    const evtId = String((evt && evt.id) || '');
+    if (evtId) {
+      if (SEEN_STRIPE_EVENTS.has(evtId)) {
+        return sendJson(res, 200, { received: true, ok: true, duplicate: true, eventId: evtId }), true;
+      }
+      SEEN_STRIPE_EVENTS.add(evtId);
+      if (SEEN_STRIPE_EVENTS.size > 2000) {
+        const first = SEEN_STRIPE_EVENTS.values().next().value;
+        SEEN_STRIPE_EVENTS.delete(first);
+      }
+    }
+    const evtType = String((evt && evt.type) || '');
+    const obj = (evt && evt.data && evt.data.object) || {};
+    const meta = (obj && obj.metadata) || {};
+    let orderId = String(obj.client_reference_id || meta.orderId || '').trim();
+    let order = orderId ? ORDERS.get(orderId) : null;
+    if (!order) {
+      const sessId = String(obj.id || '').trim();
+      const piId = String(obj.payment_intent || obj.id || '').trim();
+      for (const cand of ORDERS.values()) {
+        if ((sessId && cand.meta && cand.meta.stripeSessionId === sessId)
+          || (piId && cand.meta && cand.meta.stripePaymentIntentId === piId)) {
+          order = cand;
+          orderId = cand.orderId;
+          break;
+        }
+      }
+    }
+    if (evtType === 'checkout.session.completed' || evtType === 'checkout.session.async_payment_succeeded') {
+      if (String(obj.payment_status || '').toLowerCase() !== 'paid') {
+        return sendJson(res, 200, { received: true, ok: true, pending: true, payment_status: obj.payment_status || null }), true;
+      }
+      if (order) {
+        const expectedUsd = Number(order.subtotal_fiat || 0);
+        const receivedUsd = obj.amount_total != null ? Number(obj.amount_total) / 100 : null;
+        if (receivedUsd != null && Number.isFinite(receivedUsd) && expectedUsd > 0 && Math.abs(receivedUsd - expectedUsd) > 0.05) {
+          return sendJson(res, 402, { error: 'provider_amount_mismatch', expectedAmountUsd: expectedUsd, receivedAmountUsd: receivedUsd }), true;
+        }
+        if (obj.currency && String(obj.currency).toUpperCase() !== String(order.currency || 'USD').toUpperCase()) {
+          return sendJson(res, 402, { error: 'provider_currency_mismatch', expectedCurrency: String(order.currency || 'USD').toUpperCase() }), true;
+        }
+        const stripeEmail = String((obj.customer_details && obj.customer_details.email) || obj.customer_email || '').trim().toLowerCase();
+        if (stripeEmail && (!order.buyer || !order.buyer.email)) {
+          order.buyer = Object.assign({}, order.buyer || {}, { email: stripeEmail });
+        }
+        order.meta = Object.assign({}, order.meta || {}, {
+          stripeSessionId: obj.id || (order.meta && order.meta.stripeSessionId) || null,
+          stripePaymentIntentId: obj.payment_intent || null,
+          stripeEventId: evtId || null,
+        });
+        const settled = markOrderPaidFromProvider(order.orderId, {
+          provider: 'stripe',
+          providerRef: obj.payment_intent || obj.id || evtId,
+          confirmations: 1,
+          meta: {
+            stripeSessionId: obj.id || null,
+            stripePaymentIntentId: obj.payment_intent || null,
+            stripeEventId: evtId || null,
+          },
+        });
+        return sendJson(res, 200, { received: true, ok: !!settled.ok, orderId: order.orderId, status: settled.status || order.status }), true;
+      }
+      if (orderId && ctx && typeof ctx.onPortalStripeSettle === 'function') {
+        try {
+          await ctx.onPortalStripeSettle({ orderId, txRef: 'stripe:' + (obj.id || obj.payment_intent || evtId) });
+        } catch (_) {}
+        return sendJson(res, 200, { received: true, ok: true, orderId, portal: true }), true;
+      }
+      return sendJson(res, 200, { received: true, ok: true, unmatched: true }), true;
+    }
+    if (evtType === 'charge.refunded' || evtType === 'charge.dispute.created') {
+      if (order) {
+        const revoked = revokeOrderFromProvider(order.orderId, {
+          provider: 'stripe',
+          providerRef: obj.payment_intent || obj.id || evtId,
+          reason: evtType,
+        });
+        return sendJson(res, 200, { received: true, ok: !!revoked.ok, revoked: true, orderId: order.orderId }), true;
+      }
+      return sendJson(res, 200, { received: true, ok: true, unmatched: true }), true;
+    }
+    if ((evtType === 'checkout.session.expired' || evtType === 'checkout.session.async_payment_failed') && order) {
+      order.meta = Object.assign({}, order.meta || {}, { stripeStatus: evtType });
+      persistOrder(order);
+    }
+    return sendJson(res, 200, { received: true, ok: true, eventType: evtType }), true;
+  }
+
   // --- /api/order/:orderId/provider-settle — internal webhook bridge (PayPal IPN / NOW IPN)
   const mProviderSettle = url.match(/^\/api\/order\/([a-zA-Z0-9_-]{6,64})\/provider-settle$/);
   if (mProviderSettle && req.method === 'POST') {
@@ -2868,6 +3149,11 @@ async function handle(req, res, ctx) {
       payment_exception: latestPaymentExceptionForOrder(order.orderId),
       tx_seen: !!(order.tx_seen || (order.txids && order.txids.length)),
       entitlement_id: order.entitlement_id || null,
+      academy_grant: order.status === 'paid' && order.academyGrant ? {
+        tier: order.academyGrant.tier,
+        accessToken: order.academyGrant.accessToken,
+        academyUrl: '/academy?academy_token=' + encodeURIComponent(order.academyGrant.accessToken || ''),
+      } : null,
       referral_code: order.status === 'paid' ? (order.referralCode || null) : null,
       referral_url: order.status === 'paid' && order.referralCode ? ('/?ref=' + order.referralCode) : null,
       bip21: order.bip21,

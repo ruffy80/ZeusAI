@@ -1608,7 +1608,7 @@ function globalChrome(N) {
           ev.preventDefault();
           var rawUrl = (magnetUrl.value || '').trim();
           if (!rawUrl) { magnetUrl.focus(); return; }
-          if (!/^https?:\/\//i.test(rawUrl)) rawUrl = 'https://' + rawUrl;
+          if (!/^https?:\\/\\//i.test(rawUrl)) rawUrl = 'https://' + rawUrl;
           magnetRes.hidden = false;
           while (magnetRes.firstChild) magnetRes.removeChild(magnetRes.firstChild);
           var loading = document.createElement('div');

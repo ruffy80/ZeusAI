@@ -705,7 +705,7 @@ try {
 } catch (e) { console.warn('[rum-beacons:backend] not loaded:', e && e.message); }
 
 // POST /api/track — lightweight pageview/event analytics beacon (called by frontend)
-app.post('/api/track', (req, res) => {
+app.post('/api/track', express.json({ limit: '4kb', type: ['application/json', 'text/plain'] }), (req, res) => {
   try {
     const { event = 'pageview', route = '/', ref = '' } = req.body || {};
     if (__backendRumBeacons && typeof __backendRumBeacons.ingest === 'function') {
@@ -2128,7 +2128,9 @@ console.log('[UNICORN] Pentru debug rapid: dacă backend nu pornește, verifică
 
 // Raw body buffers needed for webhook signature verification
 app.use('/api/payment/webhook/stripe', express.raw({ type: 'application/json' }));
+app.use('/api/webhooks/stripe', express.raw({ type: 'application/json' }));
 app.use('/webhooks/stripe', express.raw({ type: 'application/json' }));
+app.use('/api/github/webhook', express.raw({ type: 'application/json' }));
 app.use('/api/payment/webhook/paypal', express.raw({ type: 'application/json' }));
 app.use('/api/payment/nowpayments/webhook', express.raw({ type: 'application/json' }));
 
@@ -6615,6 +6617,95 @@ app.post('/api/evolution/recall', express.json({ limit: '8kb' }), (req, res) => 
 // ============================================================================
 // UMAP/1.0 — LIVE MCP (JSON-RPC 2.0), GOOGLE A2A AGENT CARD & OPENAPI 3.1
 // ============================================================================
+app.options(['/api/mcp', '/mcp'], (req, res) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  res.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.set('Access-Control-Allow-Headers', 'Content-Type, MCP-Protocol-Version, Authorization');
+  res.status(204).end();
+});
+
+app.get(['/api/mcp', '/mcp'], (req, res) => {
+  try {
+    const umap = require('./modules/universal-mcp-a2a-mesh');
+    res.set('Access-Control-Allow-Origin', '*');
+    res.set('MCP-Protocol-Version', umap.mcpVersion || '2025-03-26');
+    res.set('Cache-Control', 'public, max-age=300');
+    return res.json(typeof umap.getServerCard === 'function' ? umap.getServerCard() : umap.getStatus());
+  } catch (e) {
+    return res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
+app.get('/.well-known/glama.json', (req, res) => {
+  res.set('Cache-Control', 'public, max-age=3600');
+  res.json({
+    $schema: 'https://glama.ai/mcp/schemas/server.json',
+    name: 'zeusai-sovereign-mcp',
+    description: 'ZeusAI Sovereign Autonomous Platform — live 12-point AI-readiness audits, Ed25519 cryptographic witness proofs, multi-rail commerce & Verifiable Academy.',
+    endpoint: 'https://zeusai.pro/api/mcp',
+    homepage: 'https://zeusai.pro',
+    maintainers: [{ name: 'ZeusAI', url: 'https://zeusai.pro' }],
+  });
+});
+
+app.get('/favicon.ico', (req, res) => {
+  res.set('Cache-Control', 'public, max-age=86400');
+  res.set('Content-Type', 'image/svg+xml');
+  res.status(200).send('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#070a13"/><path d="M18 4L8 18h7l-1 10 10-14h-7l1-10z" fill="#00ffa3"/></svg>');
+});
+
+app.get(['/api/v1/catalog', '/api/v1/pricing', '/api/pricing'], (req, res) => {
+  try {
+    const catalog = require('../src/commerce/money-catalog');
+    const items = typeof catalog.list === 'function' ? catalog.list() : (Array.isArray(catalog.CATALOG) ? catalog.CATALOG : []);
+    res.set('Cache-Control', 'public, max-age=300');
+    return res.json({
+      ok: true,
+      currency: 'USD',
+      count: items.length,
+      checkoutUrl: 'https://zeusai.pro/checkout/',
+      academyUrl: 'https://zeusai.pro/academy',
+      rails: ['btc-direct', 'paypal', 'stripe', 'nowpayments'],
+      items: items.slice(0, 100).map((it) => ({
+        id: it.id,
+        title: it.title || it.name,
+        priceUsd: Number(it.priceUSD || it.price || 0),
+        tier: it.tier || 'standard',
+        group: it.group || 'service',
+      })),
+    });
+  } catch (e) {
+    return res.status(200).json({ ok: true, currency: 'USD', checkoutUrl: 'https://zeusai.pro/checkout/', items: [] });
+  }
+});
+
+app.get(['/api/v1/public/models', '/api/public/models'], (req, res) => {
+  res.set('Cache-Control', 'public, max-age=300');
+  res.json({
+    ok: true,
+    provider: 'zeusai-sovereign-mesh',
+    models: [
+      { id: 'zeus-council-v1', type: 'multi-llm-council', endpoint: 'https://zeusai.pro/api/mcp' },
+      { id: 'zeus-audit-12pt', type: 'deterministic-live-scanner', endpoint: 'https://zeusai.pro/api/magnet/instant-audit-teaser' },
+      { id: 'zeus-witness-ed25519', type: 'cryptographic-notary', endpoint: 'https://zeusai.pro/api/witness/status' },
+      { id: 'zeus-academy-tutor', type: 'verifiable-ai-mentor', endpoint: 'https://zeusai.pro/api/academy/tutor' },
+    ],
+  });
+});
+
+app.post('/api/discover-trust/event', express.json({ limit: '16kb', type: ['application/json', 'text/plain'] }), (req, res) => {
+  res.status(204).end();
+});
+
+app.post('/api/site/log', express.json({ limit: '32kb', type: ['application/json', 'text/plain'] }), (req, res) => {
+  res.status(204).end();
+});
+
+app.get('/api/uaic/fx', (req, res) => {
+  res.set('Cache-Control', 'public, max-age=120');
+  res.json({ ok: true, base: 'USD', rates: { USD: 1, EUR: 0.92, GBP: 0.79 }, ts: new Date().toISOString() });
+});
+
 app.post(['/api/mcp', '/mcp'], express.json({ limit: '64kb' }), async (req, res) => {
   try {
     const umap = require('./modules/universal-mcp-a2a-mesh');
@@ -19807,6 +19898,7 @@ app.delete('/api/subscriptions/:id', async (req, res) => {
 // In production, never expose the stack trace to the client.
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
   const statusCode = err.status || err.statusCode || 500;
   // Sanitize method and path; truncate err.message to avoid logging sensitive user data
   const method = String(req.method).slice(0, 10);

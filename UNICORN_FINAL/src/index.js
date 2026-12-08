@@ -2755,6 +2755,8 @@ function getPaymentConfigStatus() {
   const nowIpnConfigured = isConfiguredSecret('NOWPAYMENTS_IPN_SECRET');
   const nowSettleReady = nowConfigured && nowIpnConfigured;
   const stripeConfigured = isConfiguredSecret('STRIPE_SECRET_KEY');
+  const stripeWebhookConfigured = isConfiguredSecret('STRIPE_WEBHOOK_SECRET');
+  const stripeSettleReady = stripeConfigured && stripeWebhookConfigured;
   const paypalConfigured = isConfiguredSecret('PAYPAL_CLIENT_ID')
     && (isConfiguredSecret('PAYPAL_CLIENT_SECRET') || isConfiguredSecret('PAYPAL_SECRET'));
   const paypalWebhookConfigured = isConfiguredSecret('PAYPAL_WEBHOOK_ID');
@@ -2762,7 +2764,7 @@ function getPaymentConfigStatus() {
   const btcpayConfigured = isConfiguredSecret('BTCPAY_SERVER_URL') && isConfiguredSecret('BTCPAY_API_KEY') && isConfiguredSecret('BTCPAY_STORE_ID');
   const rails = [
     { id: 'btc-direct', configured: true, active: true, settleReady: true, primary: true, mode: 'owner-wallet-primary', payoutDestination: BTC_WALLET, action: 'none' },
-    { id: 'stripe', configured: stripeConfigured, active: stripeConfigured, primary: false, mode: stripeConfigured ? 'checkout-api' : 'optional-later', action: stripeConfigured ? 'none' : 'optional: configure STRIPE_SECRET_KEY later' },
+    { id: 'stripe', configured: stripeConfigured, active: stripeSettleReady, settleReady: stripeSettleReady, primary: false, mode: stripeConfigured ? 'checkout-api' : 'optional-later', action: stripeSettleReady ? 'none' : 'optional: configure STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET later' },
     { id: 'btcpay', configured: btcpayConfigured, active: btcpayConfigured, primary: false, mode: btcpayConfigured ? 'invoice-api' : 'optional-later', action: btcpayConfigured ? 'none' : 'optional: configure BTCPAY_SERVER_URL, BTCPAY_API_KEY, BTCPAY_STORE_ID later' },
     { id: 'paypal', configured: paypalConfigured, active: paypalSettleReady, settleReady: paypalSettleReady, primary: false, mode: paypalConfigured ? 'orders-api' : 'optional-later', action: paypalSettleReady ? 'none' : 'optional: configure PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, and PAYPAL_WEBHOOK_ID later' },
     { id: 'nowpayments', configured: nowConfigured, active: nowSettleReady, settleReady: nowSettleReady, primary: false, mode: nowConfigured ? 'global-crypto' : 'optional-later', action: nowSettleReady ? 'none' : 'optional: configure NOWPAYMENTS_API_KEY and NOWPAYMENTS_IPN_SECRET later' },
@@ -2787,6 +2789,13 @@ function getPaymentConfigStatus() {
       webhookConfigured: paypalWebhookConfigured,
       settleReady: paypalSettleReady,
       optionalSecrets: ['PAYPAL_CLIENT_ID', 'PAYPAL_CLIENT_SECRET', 'PAYPAL_WEBHOOK_ID'],
+      requiredForCurrentMode: false,
+    },
+    stripe: {
+      secretKeyConfigured: stripeConfigured,
+      webhookSecretConfigured: stripeWebhookConfigured,
+      settleReady: stripeSettleReady,
+      optionalSecrets: ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET'],
       requiredForCurrentMode: false,
     },
     rails,
@@ -2816,9 +2825,9 @@ function getPublicPaymentMethods() {
   const methods = [
     { id: 'crypto_btc', name: 'Bitcoin', currency: 'BTC', active: true, primary: true, settlement: '10-30 min', provider: 'btc-direct', btcAddress: BTC_WALLET },
   ];
-  if (status.rails.some((rail) => rail.id === 'stripe' && rail.active)) {
-    methods.push({ id: 'card', name: 'Credit Card', currency: 'USD', active: true, primary: false, settlement: 'instant', provider: 'stripe' });
-    methods.push({ id: 'stripe', name: 'Stripe', currency: 'USD', active: true, primary: false, settlement: 'instant', provider: 'stripe' });
+  if (status.rails.some((rail) => rail.id === 'stripe' && rail.active && rail.settleReady)) {
+    methods.push({ id: 'card', name: 'Credit Card', currency: 'USD', active: true, settleReady: true, primary: false, settlement: 'instant', provider: 'stripe' });
+    methods.push({ id: 'stripe', name: 'Stripe', currency: 'USD', active: true, settleReady: true, primary: false, settlement: 'instant', provider: 'stripe' });
   }
   if (status.rails.some((rail) => rail.id === 'paypal' && rail.active && rail.settleReady)) {
     let paypalEnv = 'live';
@@ -13702,6 +13711,13 @@ a{color:#8a5cff;text-decoration:none}
         if (isVirtualSku && Number.isFinite(amountQ) && amountQ > 0) {
           ssrParams.plan = planQ;
           ssrParams.planUsd = amountQ;
+        } else if (isVirtualSku && /^academy:/i.test(planQ)) {
+          const subKey = planQ.slice('academy:'.length).toLowerCase();
+          const defUsd = subKey.startsWith('enterprise') ? (subKey.includes('annual') ? 2691 : 299)
+            : (subKey.startsWith('pro') ? (subKey.includes('annual') ? 891 : 99)
+              : (subKey.startsWith('team') ? 199 : (subKey.includes('annual') ? 261 : 29)));
+          ssrParams.plan = planQ;
+          ssrParams.planUsd = defUsd;
         } else if (!isVirtualSku) {
           // Buy-click instant: prefer sync resolveCanonicalUsd, then race a
           // ≤150ms quotePublicPricing. Never bare-await the 6s proxy timeout.

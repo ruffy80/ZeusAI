@@ -81,7 +81,7 @@ const BASE_TIERS = [
       'White-label Ed25519 certificate issuance',
       'Dedicated SLA & GDPR DPA compliance pack',
     ],
-    campusesIncluded: ['crypto-trading-fundamentals', 'ai-automation-business', 'defi-onchain-analysis', 'risk-management'],
+    campusesIncluded: ['crypto-trading-fundamentals', 'ai-automation-business', 'defi-onchain-analysis', 'risk-management', 'ai-monetization-agency', 'macro-cycles-psychology'],
   },
 ];
 
@@ -335,9 +335,10 @@ function activateFromCommerceOrder(order) {
   const tier = suffix.startsWith('enterprise') ? 'enterprise'
     : (suffix.startsWith('pro') || suffix.startsWith('defi')) ? 'pro'
       : 'starter';
-  const amountUsd = Number((order && (order.amountUsd || order.amount_usd || order.usd)) || 29);
+  const amountUsd = Number((order && (order.subtotal_fiat || order.amountUsd || order.amount_usd || order.usd)) || 29);
   const subId = 'acad_ord_' + String((order && order.orderId) || crypto.randomBytes(6).toString('hex')).replace(/[^a-zA-Z0-9_-]/g, '');
-  const accessToken = 'acad_tok_' + crypto.createHash('sha256').update(`${subId}|${email}|zeusai-academy-grant`).digest('hex').slice(0, 32);
+  const tokenSecret = String(process.env.ACADEMY_TOKEN_SECRET || process.env.JWT_SECRET || process.env.ADMIN_TOKEN || '').trim() || crypto.randomBytes(24).toString('hex');
+  const accessToken = 'acad_tok_' + crypto.createHmac('sha256', tokenSecret).update(`${subId}|${email}|zeusai-academy-grant`).digest('hex').slice(0, 32);
   const nowIso = new Date().toISOString();
 
   const db = openSubDb();

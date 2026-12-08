@@ -135,10 +135,28 @@ function mintReceipt(order) {
 // ── Body reader ─────────────────────────────────────────────────────────────
 function readBody(req, maxBytes = 64 * 1024) {
   return new Promise((resolve) => {
-    let data = '';
-    req.on('data', c => { data += c; if (data.length > maxBytes) req.destroy(); });
-    req.on('end', () => { try { resolve(JSON.parse(data || '{}')); } catch { resolve({}); } });
-    req.on('error', () => resolve({}));
+    let settled = false;
+    let total = 0;
+    const chunks = [];
+    const done = (val) => {
+      if (settled) return;
+      settled = true;
+      resolve(val);
+    };
+    req.on('data', (c) => {
+      const buf = Buffer.isBuffer(c) ? c : Buffer.from(String(c), 'utf8');
+      total += buf.length;
+      if (total > maxBytes) {
+        done({ _tooLarge: true });
+        try { req.destroy(); } catch (_) {}
+        return;
+      }
+      chunks.push(buf);
+    });
+    req.on('end', () => { try { done(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); } catch { done({}); } });
+    req.on('aborted', () => done({}));
+    req.on('close', () => done({}));
+    req.on('error', () => done({}));
   });
 }
 
