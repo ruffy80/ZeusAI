@@ -2717,9 +2717,9 @@ ${_zaccBanner}
           <a href="/account" data-link class="btn btn-ghost" style="padding:8px 10px;font-size:12px;text-decoration:none">Account / Login</a>
         </div>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:var(--ink-dim)">
-        <span>Explore all 86+ services &amp; 760+ Unicorn modules</span>
-        <a href="/services" data-link style="color:#00ffa3;font-weight:600">Browse catalog →</a>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:var(--ink-dim);flex-wrap:wrap">
+        <a href="/marketplace/unicorn" style="color:#38bdf8;font-weight:700;text-decoration:none">⚡ Unicorn Module Store &amp; Bundles (-25%) →</a>
+        <a href="/services" data-link style="color:#00ffa3;font-weight:600">Browse all 76 SKUs →</a>
       </div>
     </aside>
   </div>
@@ -3327,6 +3327,7 @@ function pageServices() {
   <div id="servicesStickySummary" class="card" style="position:sticky;top:88px;z-index:4;margin:12px 0 18px;padding:12px 14px;background:rgba(11,15,23,.88);backdrop-filter:blur(8px);border:1px solid var(--stroke);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
     <div style="font-size:13px;color:var(--ink-dim)">Live catalog synced from server pricing. Final amount is revalidated before payment.</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="chip" href="/marketplace/unicorn" style="border-color:rgba(0,255,163,.45);color:#00ffa3">⚡ Unicorn Modules &amp; Bundles (-25%) →</a>
       <a class="btn btn-primary" href="/#concierge" data-link>Ask ZeusAI</a>
       <a class="chip" href="/wizard" data-link>Find my plan →</a>
     </div>
