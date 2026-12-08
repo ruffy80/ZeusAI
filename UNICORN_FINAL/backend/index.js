@@ -6656,26 +6656,43 @@ app.get('/favicon.ico', (req, res) => {
 
 app.get(['/api/v1/catalog', '/api/v1/pricing', '/api/pricing'], (req, res) => {
   try {
-    const catalog = require('../src/commerce/money-catalog');
-    const items = typeof catalog.list === 'function' ? catalog.list() : (Array.isArray(catalog.CATALOG) ? catalog.CATALOG : []);
+    const ussb = require('./modules/unicorn-site-synaptic-bridge');
+    const unified = ussb.getUnifiedCatalog();
+    const items = Array.isArray(unified.items) ? unified.items : [];
     res.set('Cache-Control', 'public, max-age=300');
     return res.json({
       ok: true,
+      protocol: ussb.PROTOCOL,
       currency: 'USD',
       count: items.length,
+      buyableCount: items.filter((i) => i.buyable).length,
+      mappedUnicornModules: unified.mappedUnicornModules,
       checkoutUrl: 'https://zeusai.pro/checkout/',
       academyUrl: 'https://zeusai.pro/academy',
-      rails: ['btc-direct', 'paypal', 'stripe', 'nowpayments'],
-      items: items.slice(0, 100).map((it) => ({
+      rails: ['btc-direct', 'paypal', 'nowpayments', 'stripe'],
+      items: items.slice(0, 150).map((it) => ({
         id: it.id,
-        title: it.title || it.name,
-        priceUsd: Number(it.priceUSD || it.price || 0),
+        title: it.title,
+        priceUsd: Number(it.priceUsd || 0),
         tier: it.tier || 'standard',
         group: it.group || 'service',
+        buyable: !!it.buyable,
+        checkoutUrl: it.checkoutUrl,
+        unicornModules: it.unicornModules || [],
       })),
     });
   } catch (e) {
     return res.status(200).json({ ok: true, currency: 'USD', checkoutUrl: 'https://zeusai.pro/checkout/', items: [] });
+  }
+});
+
+app.get('/api/ecosystem/synaptic-bridge', (req, res) => {
+  try {
+    const ussb = require('./modules/unicorn-site-synaptic-bridge');
+    res.set('Cache-Control', 'no-store');
+    res.json(ussb.getStatus());
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String(e && e.message || e) });
   }
 });
 

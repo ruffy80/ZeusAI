@@ -29,6 +29,7 @@ const state = {
     aoso: { intervalMs: 10 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
     acre: { intervalMs: 10 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
     aode: { intervalMs: 24 * 60 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
+    ussb: { intervalMs: 5 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
   },
 };
 
@@ -88,6 +89,11 @@ async function runLoopTick(name) {
       const aode = require('./autonomous-organic-distribution');
       if (aode && typeof aode.pushIndexNow === 'function') {
         await Promise.resolve(aode.pushIndexNow());
+      }
+    } else if (name === 'ussb') {
+      const ussb = require('./unicorn-site-synaptic-bridge');
+      if (ussb && typeof ussb.runSynapticSync === 'function') {
+        await Promise.resolve(ussb.runSynapticSync());
       }
     }
     slot.lastOk = true;
@@ -153,9 +159,9 @@ function getSingularityMatrix() {
 
   let catalogCount = 0;
   try {
-    const cat = require('../../src/commerce/money-catalog');
-    const items = typeof cat.list === 'function' ? cat.list() : (Array.isArray(cat.CATALOG) ? cat.CATALOG : []);
-    catalogCount = items.length;
+    const ussb = require('./unicorn-site-synaptic-bridge');
+    const unified = ussb.getUnifiedCatalog();
+    catalogCount = Array.isArray(unified.items) ? unified.items.length : 0;
   } catch (_) {}
 
   return {
