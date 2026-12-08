@@ -6369,7 +6369,7 @@ app.get('/api/seo-aeo-geo/status', (req, res) => {
   }
 });
 
-app.post('/api/seo-aeo-geo/evolve', express.json({ limit: '16kb' }), async (req, res) => {
+app.post('/api/seo-aeo-geo/evolve', adminTokenMiddleware, express.json({ limit: '16kb' }), async (req, res) => {
   try {
     const sags = require('./modules/seo-aeo-geo-singularity');
     if (req.body && req.body.learnQuestion && req.body.learnAnswer) {
@@ -6797,7 +6797,7 @@ app.post('/api/treasury/onchain-audit', async (req, res) => {
   }
 });
 
-app.post('/api/treasury/recovery-sweep', (req, res) => {
+app.post('/api/treasury/recovery-sweep', adminTokenMiddleware, (req, res) => {
   try {
     const atro = require('./modules/autonomous-treasury-reconciler');
     res.set('Cache-Control', 'no-store');
@@ -6813,7 +6813,21 @@ if (process.env.NODE_ENV !== 'test') {
     const asriLoop = require('./modules/autonomous-runtime-immunity');
     if (asriLoop && typeof asriLoop.start === 'function') asriLoop.start(60000);
   } catch (_) {}
+  try {
+    const sal = require('./modules/sovereign-autonomy-loop');
+    if (sal && typeof sal.start === 'function') sal.start();
+  } catch (_) {}
 }
+
+app.get(['/api/organism/singularity-matrix', '/.well-known/singularity-matrix.json'], (req, res) => {
+  try {
+    const sal = require('./modules/sovereign-autonomy-loop');
+    res.set('Cache-Control', 'public, max-age=60');
+    res.json(sal.getSingularityMatrix());
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
 
 // ============================================================================
 // AOSO/1.0 — 6-AGENT AUTONOMOUS SOVEREIGN LIVING ORGANISM & BUNDLE QUOTE API
@@ -6838,7 +6852,7 @@ app.get('/api/organism/status', (req, res) => {
   }
 });
 
-app.post('/api/organism/heartbeat', async (req, res) => {
+app.post('/api/organism/heartbeat', adminTokenMiddleware, async (req, res) => {
   try {
     const aoso = require('./modules/autonomous-organism-orchestrator');
     const out = await aoso.runOrganismHeartbeat();
@@ -6869,7 +6883,7 @@ app.get('/api/organism/mcp-directory-pack', (req, res) => {
   }
 });
 
-app.post('/api/organism/distribute-now', async (req, res) => {
+app.post('/api/organism/distribute-now', adminTokenMiddleware, async (req, res) => {
   try {
     const aoso = require('./modules/autonomous-organism-orchestrator');
     const out = await aoso.triggerAutonomousDistribution();

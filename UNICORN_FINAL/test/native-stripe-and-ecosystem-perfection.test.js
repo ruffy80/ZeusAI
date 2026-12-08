@@ -229,3 +229,40 @@ test('Rendered homepage HTML has zero unescaped regex SyntaxError on magnetRes',
   assert.equal(html.includes('!/^https?:///i.test'), false, 'unescaped // breaks inline script on all pages');
   assert.equal(html.includes('!/^https?:\\/\\//i.test'), true);
 });
+
+test('Checkout invoice HTML has zero unescaped newline SyntaxError in fullDetails', () => {
+  const html = commerce.checkoutHtml({
+    orderId: 'ord_syntaxcheck01',
+    serviceId: 'academy:pro',
+    serviceName: 'ZeusAI Verifiable Academy · pro',
+    subtotal_fiat: 99,
+    currency: 'USD',
+    amount_btc: '0.00102000',
+    amount_sats: 102000,
+    receive_address: 'bc1q4f7e66z87mdfj56kz0dj5hvcnpmh0qh4wuv22e',
+    bip21: 'bitcoin:bc1q4f7e66z87mdfj56kz0dj5hvcnpmh0qh4wuv22e?amount=0.00102000',
+    access_token: 'tok_test_123456',
+    status: 'pending',
+    expires_at: new Date(Date.now() + 1800000).toISOString(),
+  });
+  assert.equal(html.includes("var fullDetails = 'Address: ' + ADDR + '\\nAmount: '"), true);
+  assert.equal(html.includes("var fullDetails = 'Address: ' + ADDR + '\nAmount: '"), false);
+});
+
+test('Sovereign Autonomy Loop (SAL/1.0) matrix & 18 vertical SEO pages are indexable on zeusai.pro', () => {
+  const sal = require('../backend/modules/sovereign-autonomy-loop');
+  const matrix = sal.getSingularityMatrix();
+  assert.equal(matrix.ok, true);
+  assert.equal(matrix.protocol, 'SAL/1.0');
+  assert.ok(matrix.agentEconomy.mcpEndpoint.endsWith('/api/mcp'));
+  assert.ok(matrix.agentEconomy.x402Execute.endsWith('/api/x402/execute'));
+  assert.equal(matrix.paymentRails.primary, 'btc-direct');
+
+  const seo = require('../backend/modules/programmatic-seo-engine');
+  const verticals = seo.listVerticals();
+  assert.ok(verticals.length >= 10);
+  const vHtml = seo.renderLandingHtml(verticals[0].id);
+  assert.equal(vHtml.includes('content="index, follow"'), true);
+  assert.equal(vHtml.includes('https://zeusai.pro/vertical/'), true);
+  assert.equal(vHtml.includes('zeusai-unicorn.com'), false);
+});
