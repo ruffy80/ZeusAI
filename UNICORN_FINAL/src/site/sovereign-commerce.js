@@ -804,15 +804,21 @@ async function resolveService(ctx, serviceId) {
       const amountOverride = (ctx && ctx._amountUsdOverride != null)
         ? Number(ctx._amountUsdOverride)
         : null;
+      let uscMatch = null;
+      try {
+        uscMatch = require('../../backend/modules/unicorn-sovereign-catalog').getById(serviceId);
+      } catch (_) {}
       const title = (ctx && ctx._virtualTitle)
+        || (uscMatch && uscMatch.title)
         || (parsed && parsed.prefix === 'dropship' ? ('Dropship · ' + (parsed.id || 'product'))
           : (parsed && parsed.prefix === 'academy' ? ('ZeusAI Verifiable Academy · ' + (parsed.id || 'membership'))
-            : (parsed && (parsed.prefix === 'social-tip' || parsed.prefix === 'tip')
-              ? ('Social tip · ' + (parsed.id || 'creator'))
-              : (parsed && parsed.prefix === 'custom' ? 'Custom order' : serviceId))));
+            : (parsed && parsed.prefix === 'unicorn' ? ('ZeusAI Unicorn · ' + (parsed.id || 'bundle'))
+              : (parsed && (parsed.prefix === 'social-tip' || parsed.prefix === 'tip')
+                ? ('Social tip · ' + (parsed.id || 'creator'))
+                : (parsed && parsed.prefix === 'custom' ? 'Custom order' : serviceId)))));
       let price = (Number.isFinite(amountOverride) && amountOverride > 0)
         ? amountOverride
-        : 0;
+        : (uscMatch && Number(uscMatch.priceUsd) > 0 ? Number(uscMatch.priceUsd) : 0);
       if (!(price > 0) && parsed && parsed.prefix === 'academy') {
         const subKey = String(parsed.id || '').toLowerCase();
         if (subKey.startsWith('enterprise')) price = subKey.includes('annual') ? 2691 : 299;
@@ -823,7 +829,7 @@ async function resolveService(ctx, serviceId) {
       }
       if (!(price > 0)) return null;
       let demoOnly = false;
-      let dispatchable = parsed && (parsed.prefix === 'social-tip' || parsed.prefix === 'tip' || parsed.prefix === 'academy') ? true : undefined;
+      let dispatchable = parsed && (parsed.prefix === 'social-tip' || parsed.prefix === 'tip' || parsed.prefix === 'academy' || parsed.prefix === 'unicorn') ? true : undefined;
       let type = parsed && parsed.prefix === 'dropship' ? 'physical' : 'digital';
       if (parsed && (parsed.prefix === 'dropship' || parsed.prefix === 'ds')) {
         try {

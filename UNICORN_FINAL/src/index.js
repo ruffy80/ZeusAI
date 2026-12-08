@@ -13707,17 +13707,29 @@ a{color:#8a5cff;text-decoration:none}
           return res.end('Redirecting to ' + freeTo);
         }
         const amountQ = Number(requestUrl.searchParams.get('amount'));
-        const isVirtualSku = /^(dropship:|ds:|social-tip:|tip:|academy:)/i.test(planQ);
+        const isVirtualSku = /^(dropship:|ds:|social-tip:|tip:|academy:|unicorn:)/i.test(planQ);
         if (isVirtualSku && Number.isFinite(amountQ) && amountQ > 0) {
           ssrParams.plan = planQ;
           ssrParams.planUsd = amountQ;
-        } else if (isVirtualSku && /^academy:/i.test(planQ)) {
-          const subKey = planQ.slice('academy:'.length).toLowerCase();
-          const defUsd = subKey.startsWith('enterprise') ? (subKey.includes('annual') ? 2691 : 299)
-            : (subKey.startsWith('pro') ? (subKey.includes('annual') ? 891 : 99)
-              : (subKey.startsWith('team') ? 199 : (subKey.includes('annual') ? 261 : 29)));
-          ssrParams.plan = planQ;
-          ssrParams.planUsd = defUsd;
+        } else if (isVirtualSku && /^(academy:|unicorn:)/i.test(planQ)) {
+          let defUsd = null;
+          try {
+            const uscItem = require('../backend/modules/unicorn-sovereign-catalog').getById(planQ);
+            if (uscItem && Number(uscItem.priceUsd) > 0) defUsd = Number(uscItem.priceUsd);
+          } catch (_) {}
+          if (!(defUsd > 0) && /^academy:/i.test(planQ)) {
+            const subKey = planQ.slice('academy:'.length).toLowerCase();
+            defUsd = subKey.startsWith('enterprise') ? (subKey.includes('annual') ? 2691 : 299)
+              : (subKey.startsWith('pro') ? (subKey.includes('annual') ? 891 : 99)
+                : (subKey.startsWith('team') ? 199 : (subKey.includes('annual') ? 261 : 29)));
+          }
+          if (defUsd > 0) {
+            ssrParams.plan = planQ;
+            ssrParams.planUsd = defUsd;
+          } else {
+            res.writeHead(302, { Location: '/services', 'Cache-Control': 'no-store' });
+            return res.end('Redirecting to /services');
+          }
         } else if (!isVirtualSku) {
           // Buy-click instant: prefer sync resolveCanonicalUsd, then race a
           // ≤150ms quotePublicPricing. Never bare-await the 6s proxy timeout.

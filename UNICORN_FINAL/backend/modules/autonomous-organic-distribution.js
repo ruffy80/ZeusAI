@@ -49,6 +49,7 @@ function collectDistributionUrls() {
     `${PUBLIC_BASE}/pricing`,
     `${PUBLIC_BASE}/services`,
     `${PUBLIC_BASE}/academy`,
+    `${PUBLIC_BASE}/marketplace/unicorn`,
     `${PUBLIC_BASE}/verticals`,
     `${PUBLIC_BASE}/tools/ai-readiness-audit`,
     `${PUBLIC_BASE}/sdk/`,

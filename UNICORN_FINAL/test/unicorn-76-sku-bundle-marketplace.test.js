@@ -1,0 +1,56 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const usc = require('../backend/modules/unicorn-sovereign-catalog');
+const ussb = require('../backend/modules/unicorn-site-synaptic-bridge');
+const commerce = require('../src/site/sovereign-commerce');
+const mp = require('../src/site/unicorn-marketplace-page');
+
+test('USC/1.0 + USSB/1.0 expose 76+ unified 100% buyable SKUs across Unicorn & Academy', () => {
+  const exp = usc.listExpansionProducts();
+  assert.equal(exp.length, 18);
+
+  const unified = ussb.getUnifiedCatalog();
+  assert.ok(unified.items.length >= 76, `Expected >= 76 unified SKUs, got ${unified.items.length}`);
+  const unbuyable = unified.items.filter((i) => !i.buyable);
+  assert.equal(unbuyable.length, 0, `Unbuyable SKUs: ${JSON.stringify(unbuyable)}`);
+});
+
+test('Autonomous Bundle Quoter applies -15% (2-3 SKUs) and -25% (4+ SKUs) + -10% BTC', () => {
+  const q2 = usc.quoteAutonomousBundle(['unicorn:witness-notary-api', 'unicorn:zero-key-organic-distribution']);
+  assert.equal(q2.ok, true);
+  assert.equal(q2.synergyDiscountPct, 15);
+  assert.equal(q2.subtotalUsd, 178);
+  assert.equal(q2.finalUsd, 151.3);
+
+  const q4 = usc.quoteAutonomousBundle([
+    'unicorn:witness-notary-api',
+    'unicorn:ai-search-drift-shield',
+    'academy:campus-crypto-trading',
+    'academy:campus-ai-automation',
+  ]);
+  assert.equal(q4.ok, true);
+  assert.equal(q4.synergyDiscountPct, 25);
+  assert.ok(q4.bundleSku.startsWith('unicorn:bundle-'));
+  assert.ok(q4.rails.btc.includes('&rail=btc'));
+});
+
+test('sovereign-commerce creates real orders for unicorn:* SKUs and renders Trusted-Types marketplace HTML', async () => {
+  const createdRaw = await commerce.createOrder({}, {
+    serviceId: 'unicorn:mcp-a2a-enterprise-bridge',
+    qty: 1,
+    email: 'unicorn-buyer@zeusai.pro',
+  });
+  assert.equal(createdRaw.error, undefined);
+  const order = createdRaw.order || createdRaw;
+  assert.equal(order.subtotal_fiat, 349);
+  assert.ok(order.orderId);
+
+  const html = mp.renderMarketplaceHtml('noncexyz');
+  assert.ok(html.includes('Unicorn Autonomous Module Store'));
+  assert.ok(html.includes('trustedTypes.createPolicy'));
+  assert.ok(html.includes('nonce="noncexyz"'));
+  assert.ok(html.includes('unicorn:witness-notary-api'));
+});

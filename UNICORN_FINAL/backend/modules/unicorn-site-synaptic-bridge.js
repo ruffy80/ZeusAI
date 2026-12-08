@@ -91,6 +91,25 @@ function getUnifiedCatalog() {
     }
   } catch (_) {}
 
+  // 4. Unicorn Sovereign Catalog Expansion (10 standalone Unicorn SaaS/API + 8 modular Academy SKUs)
+  try {
+    const usc = require('./unicorn-sovereign-catalog');
+    const expItems = typeof usc.listExpansionProducts === 'function' ? usc.listExpansionProducts() : [];
+    for (const p of expItems) {
+      if (!p || !p.id || byId.has(p.id)) continue;
+      byId.set(p.id, {
+        id: p.id,
+        title: p.title,
+        priceUsd: Number(p.priceUsd || 0),
+        tier: p.tier || 'pro',
+        group: p.group || 'unicorn',
+        source: p.source || 'unicorn-catalog',
+        checkoutUrl: p.checkoutUrl,
+        presetModules: Array.isArray(p.unicornModules) ? p.unicornModules : [],
+      });
+    }
+  } catch (_) {}
+
   // Enrich every SKU with live buyability + live Unicorn ASPE fulfillment modules
   const unified = [];
   const activeModules = new Set();
@@ -103,12 +122,13 @@ function getUnifiedCatalog() {
         title: item.title,
         synthetic: false,
         demoOnly: false,
-        virtualSku: item.source === 'academy',
+        virtualSku: item.source === 'academy' || item.source === 'academy-modular' || item.source === 'unicorn-catalog',
         dispatchable: true,
       });
       isBuyable = !!check.buyable;
     }
-    let mods = [];
+    let mods = Array.isArray(item.presetModules) ? item.presetModules.slice() : [];
+    for (const pm of mods) activeModules.add(pm);
     if (aspe && typeof aspe.getServiceBlueprint === 'function') {
       try {
         const bp = aspe.getServiceBlueprint(item.id);

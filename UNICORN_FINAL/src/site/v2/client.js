@@ -4224,8 +4224,8 @@ function hydrateCheckout(){
       return;
     }
     try { if (email) localStorage.setItem('u_email', email); } catch (_) {}
-    // Virtual SKUs (dropship:… / social-tip:… / academy:…) need the quoted amountUsd.
-    const isVirtual = /^(dropship:|ds:|social-tip:|tip:|academy:)/i.test(pl);
+    // Virtual SKUs (dropship:… / social-tip:… / academy:… / unicorn:…) need the quoted amountUsd.
+    const isVirtual = /^(dropship:|ds:|social-tip:|tip:|academy:|unicorn:)/i.test(pl);
     let amountUsd = null;
     if (isVirtual) {
       const amtByRail = rail === 'card' ? Number(($('#coAmountCard') || {}).value || 0)
