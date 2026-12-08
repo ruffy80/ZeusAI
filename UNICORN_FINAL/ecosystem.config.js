@@ -329,6 +329,8 @@ module.exports = {
         // env BEFORE pm2 reads this file to opt back into the new features.
         // Each individual feature still has its own knob (SITE_*_DISABLED).
         SITE_LEGACY_BASELINE_MODE: process.env.SITE_LEGACY_BASELINE_MODE || '0',
+        // Disable HTTP 103 Early Hints behind Nginx HTTP/2 proxy (prevents Chrome ERR_HTTP2_PROTOCOL_ERROR)
+        SITE_PREDICTIVE_PREFETCH_DISABLED: process.env.SITE_PREDICTIVE_PREFETCH_DISABLED || '1',
         // ── Build identity — drives asset cache-busting (app.js?v=<sha>) ──
         ZEUS_BUILD_SHA: process.env.ZEUS_BUILD_SHA || '',
         SW_VERSION:     process.env.ZEUS_BUILD_SHA || process.env.SW_VERSION || '',
