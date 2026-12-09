@@ -2,7 +2,7 @@
 
 function record(score) {
   let ledger = null;
-  try { ledger = require('../../backend/modules/origin-gravity-os'); } catch (_) { ledger = null; }
+  try { ledger = require('../origin-gravity-os'); } catch (_) { ledger = null; }
   if (!ledger || typeof ledger.recordPublicDelivery !== 'function') {
     console.warn('[score] public ledger module has no recordPublicDelivery');
     return { ok: false, error: 'ledger_unavailable', ledger_id: null, url: null };

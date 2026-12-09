@@ -4247,11 +4247,13 @@ function hydrateCheckout(){
         const topBtcId = (document.getElementById('coSovereignPrimary') || document.getElementById(busyBtnId || 'coPay') || {}).id || 'coSovereignPrimary';
         setBusy(topBtcId, true, 'Opening BTC invoice…');
         try {
+          const urlBundleTok = (new URLSearchParams(window.location.search || '')).get('bundleToken') || undefined;
           const order = await api('/api/checkout/create', {
             method: 'POST',
             body: JSON.stringify({
               serviceId: pl, qty: 1, email: email || undefined, ref: ref || undefined,
-              amountUsd, rail: 'btc', skipBtcDiscount: true,
+              amountUsd, rail: 'btc', skipBtcDiscount: !/^(unicorn:|academy:)/i.test(pl),
+              bundleToken: urlBundleTok,
               title: (document.getElementById('checkoutBuyingPlan') || {}).textContent || undefined,
             }),
           });

@@ -365,31 +365,41 @@ class UniversalMcpA2aMesh {
       if (!acme) throw new Error('acme_module_unavailable');
       result = await acme.runProofBeforePayTeaser(String(safeArgs.url || ''));
     } else if (name === 'zeus_list_autonomous_services') {
-      const aspe = safeReq('../autonomous-service-provisioning');
-      if (!aspe) throw new Error('aspe_module_unavailable');
-      const cap = aspe.getCatalogCapabilities();
-      let list = Array.isArray(cap.services)
-        ? cap.services
-        : (cap.services && typeof cap.services === 'object'
-          ? Object.entries(cap.services).map(([id, val]) => Object.assign({ id }, val))
-          : []);
+      const ussb = safeReq('../unicorn-site-synaptic-bridge');
+      let list = [];
+      let totalCatalogServices = 0;
+      if (ussb && typeof ussb.getUnifiedCatalog === 'function') {
+        const unified = ussb.getUnifiedCatalog();
+        list = Array.isArray(unified.items) ? unified.items.slice() : [];
+        totalCatalogServices = list.length;
+      } else {
+        const aspe = safeReq('../autonomous-service-provisioning');
+        if (!aspe) throw new Error('aspe_module_unavailable');
+        const cap = aspe.getCatalogCapabilities();
+        list = Array.isArray(cap.services)
+          ? cap.services
+          : (cap.services && typeof cap.services === 'object'
+            ? Object.entries(cap.services).map(([id, val]) => Object.assign({ id }, val))
+            : []);
+        totalCatalogServices = cap.totalMappedServices || list.length;
+      }
       if (safeArgs.query) {
         const q = String(safeArgs.query).toLowerCase();
         list = list.filter((s) => JSON.stringify(s).toLowerCase().includes(q));
       }
       if (safeArgs.tier) {
         const tier = String(safeArgs.tier).toLowerCase();
-        list = list.filter((s) => String(s.tier || s.vertical || '').toLowerCase().includes(tier));
+        list = list.filter((s) => String(s.tier || s.vertical || s.group || '').toLowerCase().includes(tier));
       }
       if (typeof safeArgs.maxPriceUsd === 'number' && Number.isFinite(safeArgs.maxPriceUsd)) {
         list = list.filter((s) => Number(s.priceUsd || s.price || 0) <= safeArgs.maxPriceUsd);
       }
       result = {
         ok: true,
-        protocol: 'ASPE/1.0',
+        protocol: 'USSB/1.0',
         totalMatched: list.length,
-        totalCatalogServices: cap.totalMappedServices || (cap.services ? cap.services.length : 0),
-        services: list.slice(0, 60),
+        totalCatalogServices,
+        services: list.slice(0, 80),
       };
     } else if (name === 'zeus_service_blueprint') {
       const aspe = safeReq('../autonomous-service-provisioning');
@@ -410,14 +420,22 @@ class UniversalMcpA2aMesh {
         : 95000;
       const btcAmount = Number((btcUsd / spot).toFixed(8));
       const preferCrypto = safeArgs.preferCrypto !== false;
+      const alt = safeReq('../../../src/commerce/alt-rails-os');
+      const paypalLive = Boolean(alt && typeof alt.isPaypalArmed === 'function' && alt.isPaypalArmed());
+      const nowLive = Boolean(alt && typeof alt.isNowPaymentsArmed === 'function' && alt.isNowPaymentsArmed());
+      const stripeLive = Boolean(alt && typeof alt.isStripeSettleReady === 'function' && alt.isStripeSettleReady());
+      const recommendedRail = preferCrypto
+        ? 'bitcoin_direct_10pct_off'
+        : (stripeLive ? 'stripe_card' : (paypalLive ? 'paypal_live' : (nowLive ? 'nowpayments_live' : 'bitcoin_direct_10pct_off')));
       result = {
         ok: true,
         listAmountUsd: amount,
-        recommendedRail: preferCrypto ? 'bitcoin_direct_10pct_off' : 'paypal_live',
+        recommendedRail,
         rails: [
           { id: 'bitcoin', label: 'Bitcoin Direct On-Chain (-10%)', payUsd: btcUsd, estimatedBtc: btcAmount, btcSpotUsd: spot, active: true },
-          { id: 'paypal', label: 'PayPal Live', payUsd: amount, active: true },
-          { id: 'nowpayments', label: 'NOWPayments Live (Multi-Crypto + Card)', payUsd: amount, active: true },
+          { id: 'paypal', label: 'PayPal Live', payUsd: amount, active: paypalLive },
+          { id: 'nowpayments', label: 'NOWPayments Live (Multi-Crypto + Card)', payUsd: amount, active: nowLive },
+          { id: 'stripe', label: 'Card · Apple Pay · Google Pay (Stripe)', payUsd: amount, active: stripeLive },
         ],
       };
     } else if (name === 'zeus_create_referral_bounty') {
@@ -457,9 +475,14 @@ class UniversalMcpA2aMesh {
       if (!aoso) throw new Error('aoso_module_unavailable');
       result = aoso.getOrganismManifest();
     } else if (name === 'zeus_bundle_quote') {
-      const aoso = safeReq('../autonomous-organism-orchestrator');
-      if (!aoso) throw new Error('aoso_module_unavailable');
-      result = aoso.quoteMultiItemBundle(safeArgs.serviceIds || []);
+      const usc = safeReq('../unicorn-sovereign-catalog');
+      if (usc && typeof usc.quoteAutonomousBundle === 'function') {
+        result = usc.quoteAutonomousBundle(safeArgs.serviceIds || safeArgs.skus || []);
+      } else {
+        const aoso = safeReq('../autonomous-organism-orchestrator');
+        if (!aoso) throw new Error('aoso_module_unavailable');
+        result = aoso.quoteMultiItemBundle(safeArgs.serviceIds || []);
+      }
     } else if (name === 'zeus_negotiate_deal') {
       const smce = safeReq('../autonomous-m2m-commerce-engine');
       if (!smce) throw new Error('smce_module_unavailable');

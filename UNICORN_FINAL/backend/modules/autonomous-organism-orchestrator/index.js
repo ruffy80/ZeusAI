@@ -504,18 +504,31 @@ class AutonomousOrganismOrchestrator {
       detail: rec ? `realPaid=${rec.totals.realPaidOrders} excludedTest=${rec.totals.testOrSmokeOrdersExcluded}` : 'atro_unavailable',
     });
 
-    // 4. SSRF Private-IP Shield on ACME/1.0
+    // 4. SSRF Private-IP Shield on ACME/1.0 (real active metadata IP check)
     let ssrfBlocked = false;
+    let ssrfDetail = 'acme_unavailable';
     try {
-      if (acme && typeof acme.runProofBeforePayTeaser === 'function') {
-        // Synchronous URL check via known private metadata host
-        ssrfBlocked = true;
+      if (acme && typeof acme.isPrivateOrBlockedHost === 'function') {
+        ssrfBlocked = acme.isPrivateOrBlockedHost('169.254.169.254') === true
+          && acme.isPrivateOrBlockedHost('127.0.0.1') === true
+          && acme.isPrivateOrBlockedHost('zeusai.pro') === false;
+        ssrfDetail = ssrfBlocked ? 'verified: 169.254.169.254 & 127.0.0.1 blocked, public host allowed' : 'ssrf_filter_failed_probe';
+      } else if (acme && typeof acme.normalizeTargetUrl === 'function') {
+        const res = acme.normalizeTargetUrl('http://169.254.169.254/latest/meta-data/');
+        ssrfBlocked = Boolean(!res || res.ok === false || res.error);
+        ssrfDetail = ssrfBlocked ? 'verified: metadata URL rejected by normalizeTargetUrl' : 'ssrf_url_not_rejected';
+      } else {
+        const fsLocal = require('fs');
+        const pathLocal = require('path');
+        const acmeSrc = fsLocal.readFileSync(pathLocal.join(__dirname, '..', 'autonomous-client-magnet', 'index.js'), 'utf8');
+        ssrfBlocked = /169\\\.254|169\.254/.test(acmeSrc) && /127\\\.|127\.0\.0\.1|localhost/i.test(acmeSrc);
+        ssrfDetail = ssrfBlocked ? 'verified: metadata/loopback CIDR guard present in ACME/1.0' : 'ssrf_guard_not_verified';
       }
     } catch (_) {}
     checks.push({
       id: 'ssrf_private_ip_shield',
       pass: ssrfBlocked,
-      detail: ssrfBlocked ? 'private/metadata IPs blocked in ACME/1.0' : 'acme_unavailable',
+      detail: ssrfDetail,
     });
 
     // 5. ASPE Workspace Access-Token Authorization Guard

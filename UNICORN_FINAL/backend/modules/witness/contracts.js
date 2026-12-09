@@ -57,7 +57,7 @@ function rowToContract(row) {
 function getOffer(offerId) {
   if (!offerId) return null;
   try {
-    const item = require('../../src/commerce/public-shelf').byId(offerId);
+    const item = require('../../../src/commerce/public-shelf').byId(offerId);
     if (!item) return null;
     const usd = Number(item.priceUsd);
     const btc = Number(item.priceBtc);

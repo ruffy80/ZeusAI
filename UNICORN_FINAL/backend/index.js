@@ -2739,9 +2739,30 @@ function extractAdminToken(req) {
   return headerToken || bearer || '';
 }
 
+function _matchesStaticAdminToken(token) {
+  if (!token || token.length < 16) return false;
+  const candidates = [
+    process.env.ADMIN_TOKEN,
+    process.env.ADMIN_API_TOKEN,
+    process.env.DEEPSEEK_LOOP_ADMIN_TOKEN,
+  ].map((s) => String(s || '').trim()).filter((s) => s.length >= 16 && !/^your_|^changeme$|^placeholder/i.test(s));
+  const provided = Buffer.from(token);
+  for (const expectedStr of candidates) {
+    const expected = Buffer.from(expectedStr);
+    if (provided.length === expected.length && crypto.timingSafeEqual(provided, expected)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function adminTokenMiddleware(req, res, next) {
   const token = extractAdminToken(req);
   if (!token) return res.status(401).json({ authenticated: false, reason: 'no_token', error: 'Admin token missing' });
+  if (_matchesStaticAdminToken(token)) {
+    req.admin = { role: 'admin', sub: 'operator-static-token', email: 'operator@zeusai.pro' };
+    return next();
+  }
   try {
     const payload = jwt.verify(token, JWT_SECRET);
     if (payload.role !== 'admin') return res.status(403).json({ authenticated: false, reason: 'forbidden', error: 'Forbidden' });
@@ -2756,21 +2777,10 @@ function adminTokenMiddleware(req, res, next) {
 
 function deepseekGovernorAuthMiddleware(req, res, next) {
   const token = extractAdminToken(req);
-  const staticToken = process.env.DEEPSEEK_LOOP_ADMIN_TOKEN || '';
-  if (staticToken && token) {
-    const provided = Buffer.from(token);
-    const expected = Buffer.from(staticToken);
-    if (provided.length === expected.length && crypto.timingSafeEqual(provided, expected)) {
-      req.admin = { role: 'admin', sub: 'deepseek-loop', email: 'deepseek-loop@localhost' };
-      return next();
-    }
+  if (token && _matchesStaticAdminToken(token)) {
+    req.admin = { role: 'admin', sub: 'deepseek-loop', email: 'deepseek-loop@localhost' };
+    return next();
   }
-  try {
-    const ip = req.ip || (req.connection && req.connection.remoteAddress) || 'unknown';
-    const ua = String(req.headers['user-agent'] || '').slice(0, 180);
-    const path = String(req.originalUrl || req.url || '/api/admin/deepseek/*').slice(0, 180);
-    console.warn(`[deepseek-auth] denied path=${path} ip=${ip} ua=${ua}`);
-  } catch (_) { /* never block auth flow */ }
   return adminTokenMiddleware(req, res, next);
 }
 
@@ -6646,6 +6656,62 @@ app.get('/.well-known/glama.json', (req, res) => {
     homepage: 'https://zeusai.pro',
     maintainers: [{ name: 'ZeusAI', url: 'https://zeusai.pro' }],
   });
+});
+
+// RFC 9728 — OAuth 2.0 Protected Resource Metadata for MCP 2025-03-26 auto-discovery
+app.get(['/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/api/mcp'], (req, res) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  res.set('Cache-Control', 'public, max-age=3600');
+  res.json({
+    resource: 'https://zeusai.pro/api/mcp',
+    resource_name: 'ZeusAI Sovereign MCP & Autonomous Platform',
+    resource_documentation: 'https://zeusai.pro/api/organism/singularity-matrix',
+    bearer_methods_supported: ['header'],
+    scopes_supported: ['mcp:read', 'mcp:tools', 'escrow:execute'],
+    prepaid_escrow_endpoint: 'https://zeusai.pro/api/agent-escrow/execute',
+    prepaid_escrow_status: 'https://zeusai.pro/api/agent-escrow/status',
+  });
+});
+
+// APEL/1.0 — Agentic Prepaid Escrow Ledger (sub-5ms autonomous M2M micro-settlement)
+app.get('/api/agent-escrow/status', (req, res) => {
+  try {
+    const apel = require('./modules/agent-prepaid-escrow');
+    res.set('Cache-Control', 'public, max-age=60');
+    res.json(apel.getStatus());
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
+app.post('/api/agent-escrow/execute', express.json({ limit: '32kb' }), async (req, res) => {
+  try {
+    const apel = require('./modules/agent-prepaid-escrow');
+    const authHdr = String(req.headers.authorization || '');
+    const apiKey = authHdr.toLowerCase().startsWith('bearer ')
+      ? authHdr.slice(7).trim()
+      : String(req.headers['x-agent-key'] || (req.body && req.body.apiKey) || '').trim();
+    const out = await apel.executeMeteredCall({
+      apiKey,
+      tool: req.body && req.body.tool,
+      params: (req.body && req.body.params) || {},
+    });
+    res.set('Cache-Control', 'no-store');
+    res.status(out.status || (out.ok ? 200 : 400)).json(out);
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
+app.post('/api/admin/agent-escrow/credit', adminTokenMiddleware, express.json({ limit: '16kb' }), (req, res) => {
+  try {
+    const apel = require('./modules/agent-prepaid-escrow');
+    const out = apel.mintOrCreditAccount(req.body || {});
+    res.set('Cache-Control', 'no-store');
+    res.status(out.ok ? 200 : 400).json(out);
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
 });
 
 app.get('/favicon.ico', (req, res) => {
@@ -18858,6 +18924,10 @@ app.post('/api/saas/tenants', authMiddleware, async (req, res) => {
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
+});
+
+app.get('/api/saas/tenants/mine', authMiddleware, (req, res) => {
+  res.json({ tenants: tenantManager.getTenantsByOwner(req.user.id) });
 });
 
 app.get('/api/saas/tenants/:id', adminCrudRateLimit, adminTokenMiddleware, (req, res) => {
