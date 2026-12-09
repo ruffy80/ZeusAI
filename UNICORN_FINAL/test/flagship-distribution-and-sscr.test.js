@@ -50,7 +50,19 @@ test('/flagship renders Top 3 interactive conversion funnel with CSP nonce, Trus
   assert.ok(html.includes('data-fl-bundle="btc"'));
   assert.ok(html.includes('data-mcp-demo="immunity"'));
   assert.ok(html.includes('flPartnerForm'));
+  assert.ok(html.includes('$79'), 'Witness API must match canonical $79 price');
   assert.ok(!/stripe/i.test(html), '/flagship must focus exclusively on active BTC, PayPal, and NOWPayments rails');
+
+  // Parse EVERY inline executable <script> block to guarantee zero browser SyntaxError
+  const scriptRe = /<script(?![^>]*type="application\/ld\+json")[^>]*>([\s\S]*?)<\/script>/gi;
+  let m;
+  let count = 0;
+  while ((m = scriptRe.exec(html)) !== null) {
+    count += 1;
+    // eslint-disable-next-line no-new-func
+    new Function(m[1]);
+  }
+  assert.ok(count >= 2, 'Expected live-inspect + flagship inline scripts');
 });
 
 test('/tools/ai-readiness-audit includes Competitor AI-Readiness Duel, live badge snippets, Partner Kit & CSP nonce', () => {

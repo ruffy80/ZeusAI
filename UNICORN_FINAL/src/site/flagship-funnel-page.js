@@ -8,7 +8,7 @@
  *      — interactive live 12-point Proof-Before-Pay scanner right inside Card #1.
  *   2. Autonomous AI CFO + AI SDR Revenue Suite (2-module sealed bundle: -15% + -10% BTC)
  *      — deterministic payback calculator + 1-click live HMAC bundle checkout.
- *   3. Sovereign MCP & Ed25519 Verifiable Delivery API ($99 / $89.10 BTC)
+ *   3. Sovereign MCP & Ed25519 Verifiable Delivery API ($79 / $71.10 BTC)
  *      — live interactive MCP JSON-RPC 2.0 playground calling /api/mcp.
  *
  * Live payment rails: Bitcoin Direct (-10%), PayPal, NOWPayments (Card & 300+ Crypto).
@@ -179,14 +179,14 @@ function renderFlagshipHtml(nonce = '') {
         <pre id="mcpPlayOut">Click any button above to run a real live JSON-RPC 2.0 call against https://zeusai.pro/api/mcp…</pre>
       </div>
       <div class="price-row">
-        <div class="price">$99 <small>Witness API</small></div>
-        <div class="btc-note">⚡ $89.10 with BTC (-10%)</div>
+        <div class="price">$79 <small>Witness API</small></div>
+        <div class="btc-note">⚡ $71.10 with BTC (-10%)</div>
       </div>
       <div class="rails">
-        <a class="btn btn-btc" href="/checkout/?plan=unicorn%3Awitness-notary-api&amp;amount=99&amp;rail=btc">⚡ Activate Witness API · Bitcoin ($89.10)</a>
+        <a class="btn btn-btc" href="/checkout/?plan=unicorn%3Awitness-notary-api&amp;amount=79&amp;rail=btc">⚡ Activate Witness API · Bitcoin ($71.10)</a>
         <div class="rails-sub">
-          <a class="btn btn-pp" href="/checkout/?plan=unicorn%3Awitness-notary-api&amp;amount=99&amp;rail=paypal">PayPal ($99)</a>
-          <a class="btn btn-now" href="/checkout/?plan=unicorn%3Awitness-notary-api&amp;amount=99&amp;rail=nowpayments">Card / Crypto ($99)</a>
+          <a class="btn btn-pp" href="/checkout/?plan=unicorn%3Awitness-notary-api&amp;amount=79&amp;rail=paypal">PayPal ($79)</a>
+          <a class="btn btn-now" href="/checkout/?plan=unicorn%3Awitness-notary-api&amp;amount=79&amp;rail=nowpayments">Card / Crypto ($79)</a>
         </div>
         <a class="btn btn-ghost" href="/checkout/?plan=unicorn%3Amcp-a2a-enterprise-bridge&amp;amount=349&amp;rail=btc" style="font-size:12.5px">Enterprise MCP + A2A Bridge ($314.10 BTC) →</a>
       </div>
@@ -293,7 +293,7 @@ ${liveInspect.scriptTag(safeNonce)}
       }).then(function(r){return r.json();}).then(function(j){
         if (!mcpOut) return;
         if (kind === 'tools' && j && j.result && Array.isArray(j.result.tools)) {
-          mcpOut.textContent = 'LIVE MCP TOOLS (' + j.result.tools.length + '):\n' + j.result.tools.map(function(t){return '• '+t.name;}).join('\n');
+          mcpOut.textContent = 'LIVE MCP TOOLS (' + j.result.tools.length + '):\\n' + j.result.tools.map(function(t){return '• '+t.name;}).join('\\n');
         } else {
           mcpOut.textContent = JSON.stringify(j && j.result ? j.result : j, null, 2).slice(0, 1400);
         }
