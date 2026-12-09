@@ -749,6 +749,20 @@ nav.nav[data-nav-open="true"] .nav-toggle-bar:nth-child(3){transform:translateY(
   .brand .zeus-wordmark{font-size:clamp(24px,5.4vw,34px) !important}
 }
 
+/* Laptop & 1280px desktop: compact nav so all links + CTA buttons fit with zero horizontal clipping */
+@media (max-width:1420px) and (min-width:981px){
+  .nav{padding:10px 16px;gap:10px}
+  .brand{gap:10px}
+  .brand-logo{width:44px;height:44px;border-radius:14px}
+  .brand small{display:none}
+  .brand .zeus-wordmark{font-size:22px !important}
+  .nav-links{gap:2px}
+  .nav-links a{padding:7px 9px;font-size:12.5px;white-space:nowrap}
+  .nav-cta{gap:6px;flex-shrink:0}
+  .nav-cta .btn{padding:7px 11px;font-size:12px;white-space:nowrap}
+  .lang-btn{padding:4px 7px;font-size:11.5px}
+}
+
 /* Laptop: tighten hero grid */
 @media (max-width:1280px){
   .hero-grid{gap:32px}

@@ -82,7 +82,7 @@ function mount(app) {
   });
   app.get('/ledger', (req, res) => {
     let rows = [];
-    try { rows = require('../../backend/modules/origin-gravity-os').publicLedger(50).deliveries || []; } catch (_) { rows = []; }
+    try { rows = require('../origin-gravity-os').publicLedger(50).deliveries || []; } catch (_) { rows = []; }
     const list = rows.length
       ? rows.map((row) => '<li>' + String(row.offerId || '') + ' · ' + String(row.id) + '</li>').join('')
       : '<p>No public delivery has been recorded.</p>';
@@ -141,7 +141,7 @@ function handleSite(req, res, urlPath) {
   }
   if (urlPath === '/ledger' && method === 'GET') {
     let rows = [];
-    try { rows = require('../../backend/modules/origin-gravity-os').publicLedger(50).deliveries || []; } catch (_) { rows = []; }
+    try { rows = require('../origin-gravity-os').publicLedger(50).deliveries || []; } catch (_) { rows = []; }
     const list = rows.length ? '<ul>' + rows.map((row) => '<li>' + String(row.id) + '</li>').join('') + '</ul>' : '<p>No public delivery has been recorded.</p>';
     send(res, 200, 'text/html; charset=utf-8', '<!doctype html><title>Ledger</title><h1>Public ledger</h1>' + list);
     return true;

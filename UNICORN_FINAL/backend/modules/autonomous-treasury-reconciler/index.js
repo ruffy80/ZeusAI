@@ -232,6 +232,7 @@ class AutonomousTreasuryReconciler {
       paypal: { orders: 0, grossUsd: 0, feeUsd: 0, netUsd: 0, sats: 0, custody: 'merchant_balance_sweep_eligible' },
       nowpayments: { orders: 0, grossUsd: 0, feeUsd: 0, netUsd: 0, sats: 0, custody: 'gateway_balance_sweep_eligible' },
       stripe: { orders: 0, grossUsd: 0, feeUsd: 0, netUsd: 0, sats: 0, custody: 'merchant_balance_sweep_eligible' },
+      card: { orders: 0, grossUsd: 0, feeUsd: 0, netUsd: 0, sats: 0, custody: 'merchant_balance_sweep_eligible' },
     };
 
     let totalGrossUsd = 0;
@@ -287,7 +288,7 @@ class AutonomousTreasuryReconciler {
 
     // Treasury sweep recommendations when custodial rail balances exceed threshold
     const sweepAlerts = [];
-    for (const railKey of ['paypal', 'nowpayments', 'stripe']) {
+    for (const railKey of ['paypal', 'nowpayments', 'stripe', 'card']) {
       if (byRail[railKey].netUsd >= SWEEP_THRESHOLD_USD) {
         sweepAlerts.push({
           rail: railKey,
@@ -366,7 +367,7 @@ class AutonomousTreasuryReconciler {
     try {
       const asri = require('../autonomous-runtime-immunity');
       if (asri && typeof asri.recordRailProbe === 'function') {
-        asri.recordRailProbe('btc_mempool', { ok, latencyMs, error: ok ? null : lastError });
+        asri.recordRailProbe('btc-mempool-primary', { ok, latencyMs, detail: ok ? (explorerUsed || 'ok') : (lastError || 'mempool_error') });
       }
     } catch (_) {}
 

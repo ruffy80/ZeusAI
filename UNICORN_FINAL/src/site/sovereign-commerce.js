@@ -951,22 +951,50 @@ async function createOrder(ctx, input) {
     } catch (_) { /* attribution best-effort */ }
   }
 
-  // Virtual SKUs (dropship / social tips) may carry an explicit quoted amount.
+  // Virtual SKUs:
+  //   - dropship / social-tip / tip / custom carry client-quoted amountUsd.
+  //   - priced `unicorn:*` and `academy:*` SKUs ALWAYS enforce authoritative server-side pricing
+  //     (preventing client-side $1.00 price tampering), and `unicorn:bundle-*` requires a valid
+  //     HMAC-SHA256 sealed `bundleToken` so ASPE provisions every bundled module.
   let amountUsdOverride = null;
+  let sealedBundleIds = null;
+  let canonicalVirtualTitle = null;
   try {
     const upr = require('../commerce/universal-payment-rails');
     if (upr && upr.isVirtualSku(serviceId)) {
-      const rawAmt = input && (input.amountUsd != null ? input.amountUsd : input.amount);
-      if (rawAmt != null) {
-        const n = Number(rawAmt);
-        if (Number.isFinite(n) && n >= 1 && n <= 10000000) amountUsdOverride = Math.round(n * 100) / 100;
+      const lowerSvc = String(serviceId || '').trim().toLowerCase();
+      const isPricedSovereignVirtual = lowerSvc.startsWith('unicorn:') || lowerSvc.startsWith('academy:');
+      if (isPricedSovereignVirtual) {
+        const usc = require('../../backend/modules/unicorn-sovereign-catalog');
+        if (lowerSvc.startsWith('unicorn:bundle-')) {
+          const bTok = input && (input.bundleToken || (input.meta && input.meta.bundleToken));
+          const verified = usc.verifyBundleToken(bTok);
+          if (!verified.ok) {
+            return { error: 'invalid_bundle_token', detail: verified.error, status: 400 };
+          }
+          amountUsdOverride = Number(verified.payload.finalUsd);
+          sealedBundleIds = verified.payload.bundleIds;
+          canonicalVirtualTitle = `ZeusAI Autonomous Bundle (${sealedBundleIds.length} modules)`;
+        } else {
+          const canon = usc.resolveCanonicalPricedVirtualUsd(serviceId, { hasRef: Boolean(affiliateRef) });
+          if (canon && canon.priceUsd > 0) {
+            amountUsdOverride = canon.priceUsd;
+            canonicalVirtualTitle = canon.title;
+          }
+        }
+      } else {
+        const rawAmt = input && (input.amountUsd != null ? input.amountUsd : input.amount);
+        if (rawAmt != null) {
+          const n = Number(rawAmt);
+          if (Number.isFinite(n) && n >= 1 && n <= 10000000) amountUsdOverride = Math.round(n * 100) / 100;
+        }
       }
     }
   } catch (_) { /* ignore */ }
   if (amountUsdOverride != null) {
     ctx = Object.assign({}, ctx || {}, {
       _amountUsdOverride: amountUsdOverride,
-      _virtualTitle: String((input && (input.title || input.serviceName)) || '').slice(0, 160) || undefined,
+      _virtualTitle: canonicalVirtualTitle || String((input && (input.title || input.serviceName)) || '').slice(0, 160) || undefined,
     });
   }
 
@@ -1104,7 +1132,10 @@ async function createOrder(ctx, input) {
   let skipBtcDiscount = false;
   try {
     const upr = require('../commerce/universal-payment-rails');
-    skipBtcDiscount = !!(upr && upr.isVirtualSku(serviceId));
+    const isVirt = !!(upr && upr.isVirtualSku(serviceId));
+    const explicitBtcRail = /^(btc|bitcoin)$/i.test(String((input && input.rail) || ''));
+    const isUnicornOrAcademy = /^(unicorn:|academy:)/i.test(String(serviceId || ''));
+    skipBtcDiscount = isVirt && !(isUnicornOrAcademy && explicitBtcRail);
   } catch (_) { /* ignore */ }
   if (input && (input.skipBtcDiscount === true
     || /^(paypal|nowpayments|now|card)$/i.test(String(input.rail || '')))) {
@@ -1228,7 +1259,7 @@ async function createOrder(ctx, input) {
       rail: (input && input.rail) || undefined,
       buyMode: buyability.mode,
       requiresHumanFulfillment: bundleRequiresHuman,
-      bundleIds: isBundle ? normalizedBundleIds : undefined,
+      bundleIds: isBundle ? normalizedBundleIds : (sealedBundleIds || undefined),
       bundle: isBundle ? {
         itemCount: bundleItems.length,
         discountPct: bundleDiscountPct,

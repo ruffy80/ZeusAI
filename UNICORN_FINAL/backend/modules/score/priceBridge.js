@@ -2,7 +2,7 @@
 
 async function upgradePrices(domain) {
   let negotiator = null;
-  try { negotiator = require('../../backend/modules/priceNegotiator'); } catch (_) { negotiator = null; }
+  try { negotiator = require('../priceNegotiator'); } catch (_) { negotiator = null; }
   if (!negotiator || typeof negotiator.getPrice !== 'function') {
     console.warn('[score] priceNegotiator is unavailable. Upgrade prices are not invented.');
     return { ok: false, report: null, audit: null };

@@ -216,6 +216,99 @@ function getById(id) {
   return ALL_EXPANSION_PRODUCTS.find((p) => p.id.toLowerCase() === key) || null;
 }
 
+function _bundleSecret() {
+  return String(process.env.BUNDLE_SIGN_SECRET || process.env.JWT_SECRET || process.env.ADMIN_TOKEN || 'zeusai-bundle-hmac-v1').trim();
+}
+
+function signBundleToken(payload) {
+  const data = Object.assign({ v: 1, iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 7200 }, payload);
+  const bodyB64 = Buffer.from(JSON.stringify(data), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', _bundleSecret()).update(bodyB64).digest('base64url');
+  return `${bodyB64}.${sig}`;
+}
+
+function verifyBundleToken(token) {
+  const raw = String(token || '').trim();
+  const dot = raw.indexOf('.');
+  if (dot <= 0) return { ok: false, error: 'malformed_bundle_token' };
+  const bodyB64 = raw.slice(0, dot);
+  const sig = raw.slice(dot + 1);
+  const expected = crypto.createHmac('sha256', _bundleSecret()).update(bodyB64).digest('base64url');
+  const a = Buffer.from(sig, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return { ok: false, error: 'invalid_bundle_signature' };
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(bodyB64, 'base64url').toString('utf8'));
+    if (parsed.exp && Math.floor(Date.now() / 1000) > Number(parsed.exp)) {
+      return { ok: false, error: 'bundle_token_expired' };
+    }
+    if (!Array.isArray(parsed.bundleIds) || parsed.bundleIds.length === 0 || !(Number(parsed.finalUsd) > 0)) {
+      return { ok: false, error: 'invalid_bundle_payload' };
+    }
+    return { ok: true, payload: parsed };
+  } catch (_) {
+    return { ok: false, error: 'corrupt_bundle_payload' };
+  }
+}
+
+/**
+ * Authoritative server-side price resolver for priced virtual SKUs (`unicorn:*` and `academy:*`).
+ * Prevents client-side `$1.00` price tampering while supporting annual (-25%),
+ * team seats (-20% for 10+), and referral (-10%) modifiers deterministically.
+ */
+function resolveCanonicalPricedVirtualUsd(serviceId, opts = {}) {
+  const raw = String(serviceId || '').trim();
+  const lower = raw.toLowerCase();
+  if (!lower.startsWith('unicorn:') && !lower.startsWith('academy:')) return null;
+  if (lower.startsWith('unicorn:bundle-')) return null; // must be verified via bundleToken
+
+  const exact = getById(raw);
+  if (exact && Number(exact.priceUsd) > 0) {
+    let usd = Number(exact.priceUsd);
+    if (opts.hasRef) usd = Math.round(usd * 0.90 * 100) / 100;
+    return { priceUsd: usd, title: exact.title, canonical: true };
+  }
+
+  if (lower.startsWith('academy:')) {
+    const sub = lower.slice('academy:'.length);
+    const isAnnual = sub.includes('annual');
+    const seatMatch = sub.match(/(\d+)seats?/);
+    const seats = seatMatch ? Math.max(1, Math.min(500, parseInt(seatMatch[1], 10))) : 1;
+    let baseMonthly = 29;
+    let tierLabel = 'Starter';
+    if (sub.startsWith('enterprise')) { baseMonthly = 299; tierLabel = 'Enterprise'; }
+    else if (sub.startsWith('pro')) { baseMonthly = 99; tierLabel = 'Pro'; }
+    else if (sub.startsWith('team')) { baseMonthly = 199; tierLabel = 'Team'; }
+    else if (sub.startsWith('campus-')) { baseMonthly = 49; tierLabel = 'Campus'; }
+    const baseUsd = isAnnual ? Math.round(baseMonthly * 12 * 0.75 * 100) / 100 : baseMonthly;
+    let total = baseUsd * seats;
+    if (seats >= 10) total = Math.round(total * 0.80 * 100) / 100;
+    if (opts.hasRef) total = Math.round(total * 0.90 * 100) / 100;
+    return {
+      priceUsd: Math.round(total * 100) / 100,
+      title: `ZeusAI Verifiable Academy · ${tierLabel}${isAnnual ? ' (Annual)' : ''}${seats > 1 ? ` · ${seats} seats` : ''}`,
+      canonical: true,
+    };
+  }
+  return null;
+}
+
+function _resolveAnyUnifiedSku(id) {
+  const exact = getById(id);
+  if (exact) return { id: exact.id, title: exact.title, priceUsd: Number(exact.priceUsd) };
+  try {
+    const ussb = require('./unicorn-site-synaptic-bridge');
+    const unified = ussb.getUnifiedCatalog();
+    const hit = (unified.items || []).find((i) => String(i.id || '').toLowerCase() === String(id || '').toLowerCase());
+    if (hit && Number(hit.priceUsd) > 0) {
+      return { id: hit.id, title: hit.title, priceUsd: Number(hit.priceUsd) };
+    }
+  } catch (_) {}
+  return null;
+}
+
 function quoteAutonomousBundle(skuIds) {
   const uniqueIds = Array.from(new Set((Array.isArray(skuIds) ? skuIds : []).map((s) => String(s || '').trim()).filter(Boolean)));
   if (uniqueIds.length === 0) {
@@ -223,24 +316,31 @@ function quoteAutonomousBundle(skuIds) {
   }
   const matched = [];
   for (const id of uniqueIds) {
-    const found = getById(id);
+    const found = _resolveAnyUnifiedSku(id);
     if (found) matched.push(found);
   }
   if (matched.length === 0) {
     return { ok: false, error: 'no_valid_skus_found' };
   }
-  const subtotalUsd = matched.reduce((acc, p) => acc + Number(p.priceUsd || 0), 0);
+  const subtotalUsd = Math.round(matched.reduce((acc, p) => acc + Number(p.priceUsd || 0), 0) * 100) / 100;
   const discountPct = matched.length >= 4 ? 25 : (matched.length >= 2 ? 15 : 0);
   const finalUsd = Math.round(subtotalUsd * (1 - discountPct / 100) * 100) / 100;
   const btcFinalUsd = Math.round(finalUsd * 0.90 * 100) / 100;
-  const bundleHash = crypto.createHash('sha256').update(matched.map((m) => m.id).sort().join('|')).digest('hex').slice(0, 10);
+  const sortedIds = matched.map((m) => m.id).sort();
+  const bundleHash = crypto.createHash('sha256').update(sortedIds.join('|')).digest('hex').slice(0, 10);
   const bundleSku = matched.length === 1 ? matched[0].id : `unicorn:bundle-${bundleHash}`;
-  const checkoutUrl = `${PUBLIC_BASE}/checkout/?plan=${encodeURIComponent(bundleSku)}&amount=${encodeURIComponent(String(finalUsd))}`;
+  const bundleToken = matched.length > 1
+    ? signBundleToken({ bundleSku, bundleIds: sortedIds, subtotalUsd, synergyDiscountPct: discountPct, finalUsd })
+    : null;
+  const tokParam = bundleToken ? `&bundleToken=${encodeURIComponent(bundleToken)}` : '';
+  const checkoutUrl = `${PUBLIC_BASE}/checkout/?plan=${encodeURIComponent(bundleSku)}&amount=${encodeURIComponent(String(finalUsd))}${tokParam}`;
 
   return {
     ok: true,
     protocol: PROTOCOL,
     bundleSku,
+    bundleIds: sortedIds,
+    bundleToken,
     itemCount: matched.length,
     items: matched.map((m) => ({ id: m.id, title: m.title, priceUsd: m.priceUsd })),
     subtotalUsd,
@@ -264,5 +364,8 @@ module.exports = {
   ALL_EXPANSION_PRODUCTS,
   listExpansionProducts,
   getById,
+  signBundleToken,
+  verifyBundleToken,
+  resolveCanonicalPricedVirtualUsd,
   quoteAutonomousBundle,
 };

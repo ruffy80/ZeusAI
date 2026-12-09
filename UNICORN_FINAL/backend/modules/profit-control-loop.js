@@ -199,10 +199,13 @@ class ProfitControlLoop {
         console.error('[PCL] Innovation generation error:', e.message);
         circuitBreaker.recordFailure({ error: e.message, reward });
       }
+    } else if (reward < 0) {
+      // Negative reward → count as innovation failure
+      circuitBreaker.recordFailure({ reason: 'negative_reward', reward });
+      console.log(`[PCL] ⚠️  Negative reward (${reward.toFixed(4)}) — innovation failure recorded`);
     } else {
-      // Reward <= threshold → count as innovation failure
-      circuitBreaker.recordFailure({ reason: 'reward_below_threshold', reward });
-      console.log(`[PCL] ⚠️  Reward below threshold (${reward.toFixed(4)}) — innovation failure recorded`);
+      // Idle / zero reward — do not trip circuit breaker when no experiment lost money
+      console.log(`[PCL] ℹ️  Idle cycle (reward=${reward.toFixed(4)}) — holding steady`);
     }
   }
 

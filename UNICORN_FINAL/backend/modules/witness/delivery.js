@@ -13,7 +13,7 @@ function publishFromInvoice(invoice) {
   if (!orderId || !offerId) return null;
   let text = '';
   try {
-    text = require('../../src/site/v2/fulfillment-engine').buyerFile({ id: offerId, priceUsd: invoice.priceUsd });
+    text = require('../../../src/site/v2/fulfillment-engine').buyerFile({ id: offerId, priceUsd: invoice.priceUsd });
   } catch (_) { text = ''; }
   text = String(text || '').replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted]');
   if (!text.includes('Public offer URL:')) text += '\n' + citationBlock(offerId);
