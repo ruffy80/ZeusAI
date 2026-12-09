@@ -3353,6 +3353,18 @@ async function sovereignBuy(serviceId, opts){
       const detail = (j && (j.reason || j.error)) || ('HTTP ' + r.status);
       throw new Error(detail);
     }
+    if (j && j.orderId) {
+      try {
+        localStorage.setItem('zeus_sscr_order_v1', JSON.stringify({
+          orderId: String(j.orderId),
+          serviceId: String(serviceId || ''),
+          serviceName: String(j.serviceName || serviceId || 'ZeusAI Service'),
+          subtotalUsd: Number(j.subtotal_fiat || 0),
+          checkoutUrl: '/checkout/' + encodeURIComponent(String(j.orderId)),
+          savedAt: Date.now(),
+        }));
+      } catch (_) {}
+    }
     trackFunnel('checkout_redirect', { serviceId: String(serviceId || ''), checkoutUrl: target.slice(0, 160) });
     // If target is same-origin, use a relative path so we don't leave the
     // current host during the redirect (helps with proxies + dev environments).
@@ -4327,6 +4339,16 @@ function hydrateCheckout(){
         toast((order && (order.reason || order.error)) || 'Could not create order', 'err');
         return;
       }
+      try {
+        localStorage.setItem('zeus_sscr_order_v1', JSON.stringify({
+          orderId: String(order.orderId),
+          serviceId: String(pl || ''),
+          serviceName: String(order.serviceName || pl || 'ZeusAI Service'),
+          subtotalUsd: Number(order.subtotal_fiat || 0),
+          checkoutUrl: '/checkout/' + encodeURIComponent(String(order.orderId)),
+          savedAt: Date.now(),
+        }));
+      } catch (_) {}
       if (rail === 'paypal') {
         const pp = await api('/api/order/' + encodeURIComponent(order.orderId) + '/paypal/create', {
           method: 'POST',
@@ -7504,3 +7526,110 @@ function bindInstantAudit() {
     }
   });
 }
+
+// ── SSCR/1.0 — Zero-SMTP Sovereign Browser Order Recovery Bar ─────────────────
+// Recovers abandoned carts & surfaces paid instant-delivery links across ALL
+// pages of zeusai.pro with zero external SMTP dependency (even for anonymous BTC buyers).
+(function bootSovereignRecoveryBar() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (window.__sscrBound) return;
+  window.__sscrBound = true;
+
+  function sendBeaconSafe(payload) {
+    try {
+      const body = JSON.stringify(payload);
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon('/api/recovery/beacon', new Blob([body], { type: 'application/json' }));
+      } else {
+        fetch('/api/recovery/beacon', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
+      }
+    } catch (_) {}
+  }
+
+  function renderRecoveryBar(saved, statusData) {
+    if (document.getElementById('zeusSscrBar')) return;
+    const st = String((statusData && statusData.status) || 'pending').toLowerCase();
+    const svcName = String((statusData && statusData.service && statusData.service.name) || saved.serviceName || 'ZeusAI Order');
+    const svcId = String((statusData && statusData.service && statusData.service.id) || saved.serviceId || '');
+    const usd = Number((statusData && statusData.subtotal_fiat) || saved.subtotalUsd || 0);
+    const bar = document.createElement('div');
+    bar.id = 'zeusSscrBar';
+    bar.setAttribute('role', 'region');
+    bar.setAttribute('aria-label', 'Sovereign Order Recovery');
+    bar.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:9990;max-width:410px;background:#0b1224;color:#eaf0ff;border:1px solid '
+      + (st === 'paid' ? '#00ffa3' : '#38bdf8')
+      + ';border-radius:14px;padding:13px 15px;box-shadow:0 16px 40px rgba(0,0,0,.62);font:13.5px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+
+    const title = document.createElement('div');
+    title.style.cssText = 'font-weight:800;margin-bottom:4px;color:' + (st === 'paid' ? '#00ffa3' : '#ffd166');
+    title.textContent = st === 'paid'
+      ? '✅ Payment Confirmed — Delivery Ready'
+      : (st === 'expired' ? '♻️ Saved Quote Expired — Refresh in 1 Click' : '⚡ Resume Your Open Order');
+
+    const desc = document.createElement('div');
+    desc.style.cssText = 'font-size:12.5px;color:#b8cdf2;margin-bottom:10px';
+    desc.textContent = st === 'paid'
+      ? (svcName + ' is unlocked with your Ed25519 receipt.')
+      : (svcName + (usd > 0 ? (' ($' + usd.toFixed(2) + ' · BTC -10% / PayPal / Card)') : ''));
+
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap';
+
+    const cta = document.createElement('a');
+    cta.href = st === 'expired' && svcId
+      ? ('/checkout/?plan=' + encodeURIComponent(svcId) + '&rail=btc')
+      : ('/checkout/' + encodeURIComponent(saved.orderId));
+    cta.textContent = st === 'paid' ? 'Open Delivery →' : (st === 'expired' ? 'Refresh Checkout →' : 'Resume 1-Click →');
+    cta.style.cssText = 'padding:7px 13px;border-radius:9px;background:linear-gradient(135deg,#00ffa3,#38bdf8);color:#041018;font-weight:800;text-decoration:none;font-size:12.5px';
+    cta.addEventListener('click', () => {
+      sendBeaconSafe({ event: st === 'paid' ? 'paid_open' : 'resume_click', orderId: saved.orderId, serviceId: svcId });
+    });
+
+    const dismiss = document.createElement('button');
+    dismiss.type = 'button';
+    dismiss.textContent = 'Dismiss';
+    dismiss.style.cssText = 'padding:7px 10px;border-radius:9px;background:transparent;color:#93a8cf;border:1px solid #24365e;cursor:pointer;font-size:12px';
+    dismiss.addEventListener('click', () => {
+      try { localStorage.setItem('zeus_sscr_dismissed_v1', String(saved.orderId)); } catch (_) {}
+      if (bar.parentNode) bar.parentNode.removeChild(bar);
+    });
+
+    actions.appendChild(cta);
+    actions.appendChild(dismiss);
+    bar.appendChild(title);
+    bar.appendChild(desc);
+    bar.appendChild(actions);
+    document.body.appendChild(bar);
+    sendBeaconSafe({ event: 'shown', orderId: saved.orderId, serviceId: svcId, status: st });
+  }
+
+  function checkSavedOrder() {
+    try {
+      const pathNow = String((window.location && window.location.pathname) || '');
+      if (/^\/checkout\/ord_/i.test(pathNow)) return;
+      const raw = localStorage.getItem('zeus_sscr_order_v1');
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (!saved || !saved.orderId) return;
+      if (localStorage.getItem('zeus_sscr_dismissed_v1') === String(saved.orderId)) return;
+      const ageMs = Date.now() - Number(saved.savedAt || 0);
+      if (ageMs > 72 * 60 * 60 * 1000) {
+        localStorage.removeItem('zeus_sscr_order_v1');
+        return;
+      }
+      fetch('/api/order/' + encodeURIComponent(saved.orderId) + '/status', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!data || !data.orderId) return;
+          renderRecoveryBar(saved, data);
+        })
+        .catch(() => {});
+    } catch (_) {}
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(checkSavedOrder, 900));
+  } else {
+    setTimeout(checkSavedOrder, 900);
+  }
+})();

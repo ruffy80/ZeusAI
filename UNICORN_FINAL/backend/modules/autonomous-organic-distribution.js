@@ -18,6 +18,12 @@ const crypto = require('crypto');
 const PROTOCOL = 'AODE/1.0';
 const PUBLIC_BASE = String(process.env.PUBLIC_APP_URL || process.env.APP_BASE_URL || 'https://zeusai.pro').replace(/\/+$/, '');
 
+const INDEXNOW_ENGINES = [
+  { id: 'indexnow-global', url: 'https://api.indexnow.org/indexnow' },
+  { id: 'bing-chatgpt', url: 'https://www.bing.com/indexnow' },
+  { id: 'yandex', url: 'https://yandex.com/indexnow' },
+];
+
 const state = {
   lastPushAt: null,
   lastPushOk: null,
@@ -26,6 +32,7 @@ const state = {
   lastError: null,
   totalPushes: 0,
   successfulPushes: 0,
+  engines: {},
 };
 
 function getHost() {
@@ -46,18 +53,29 @@ function getIndexNowKey(hostOverride) {
 function collectDistributionUrls() {
   const urls = new Set([
     `${PUBLIC_BASE}/`,
+    `${PUBLIC_BASE}/flagship`,
     `${PUBLIC_BASE}/pricing`,
     `${PUBLIC_BASE}/services`,
     `${PUBLIC_BASE}/academy`,
     `${PUBLIC_BASE}/marketplace/unicorn`,
     `${PUBLIC_BASE}/verticals`,
     `${PUBLIC_BASE}/tools/ai-readiness-audit`,
+    `${PUBLIC_BASE}/tools/llms-txt-validator`,
+    `${PUBLIC_BASE}/tools/robots-txt-checker`,
+    `${PUBLIC_BASE}/tools/schema-jsonld-checker`,
+    `${PUBLIC_BASE}/tools/llm-cost-calculator`,
     `${PUBLIC_BASE}/sdk/`,
     `${PUBLIC_BASE}/feed.xml`,
+    `${PUBLIC_BASE}/llms.txt`,
+    `${PUBLIC_BASE}/llms-full.txt`,
     `${PUBLIC_BASE}/api/mcp`,
+    `${PUBLIC_BASE}/.well-known/mcp/server-card.json`,
+    `${PUBLIC_BASE}/.well-known/oauth-protected-resource`,
     `${PUBLIC_BASE}/.well-known/glama.json`,
+    `${PUBLIC_BASE}/.well-known/smithery.json`,
     `${PUBLIC_BASE}/.well-known/agent.json`,
     `${PUBLIC_BASE}/api/organism/singularity-matrix`,
+    `${PUBLIC_BASE}/api/distribution/feed.json`,
   ]);
   try {
     const seo = require('./programmatic-seo-engine');
@@ -99,24 +117,38 @@ async function pushIndexNow(opts = {}) {
   const timer = setTimeout(() => ctrl.abort(), 10000);
   try {
     const fetchFn = typeof opts.fetchImpl === 'function' ? opts.fetchImpl : fetch;
-    const res = await fetchFn('https://api.indexnow.org/indexnow', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json; charset=utf-8',
-        'User-Agent': 'ZeusAI-AODE/1.0 (+https://zeusai.pro)',
-      },
-      body: JSON.stringify(payload),
-      signal: ctrl.signal,
-    });
-    const ok = res.status === 200 || res.status === 202;
-    state.lastPushOk = ok;
-    state.lastPushStatus = res.status;
-    state.lastError = ok ? null : `indexnow_http_${res.status}`;
-    if (ok) state.successfulPushes += 1;
+    const targets = opts.singleEngine ? [INDEXNOW_ENGINES[0]] : INDEXNOW_ENGINES;
+    const results = await Promise.all(targets.map(async (eng) => {
+      try {
+        const res = await fetchFn(eng.url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'User-Agent': 'ZeusAI-AODE/1.0 (+https://zeusai.pro)',
+          },
+          body: JSON.stringify(payload),
+          signal: ctrl.signal,
+        });
+        const ok = res.status === 200 || res.status === 202;
+        return { id: eng.id, ok, status: res.status, error: ok ? null : `http_${res.status}` };
+      } catch (err) {
+        return { id: eng.id, ok: false, status: null, error: String((err && err.message) || err).slice(0, 120) };
+      }
+    }));
+    const engineMap = {};
+    for (const r of results) engineMap[r.id] = { ok: r.ok, status: r.status, error: r.error };
+    state.engines = engineMap;
+    const primary = results[0] || { ok: false, status: null, error: 'no_engine' };
+    const anyOk = results.some((r) => r.ok);
+    state.lastPushOk = anyOk;
+    state.lastPushStatus = primary.status;
+    state.lastError = anyOk ? null : (primary.error || 'indexnow_failed');
+    if (anyOk) state.successfulPushes += 1;
     return {
-      ok,
+      ok: anyOk,
       protocol: PROTOCOL,
-      status: res.status,
+      status: primary.status,
+      engines: engineMap,
       urlCount: urlList.length,
       keyLocation: payload.keyLocation,
     };
@@ -130,8 +162,40 @@ async function pushIndexNow(opts = {}) {
   }
 }
 
+function buildSmitheryManifest() {
+  return {
+    name: 'zeusai-sovereign-mcp',
+    displayName: 'ZeusAI Autonomous Platform & 84-SKU Commerce MCP',
+    description: '21 live MCP tools for SSRF-safe 12-point SEO/AEO/GEO audits, 84 buyable autonomous Unicorn AI modules, synergy bundle quoting (-15%/-25%), Ed25519 runtime immunity proofs, and multi-rail BTC (-10%) / PayPal / NOWPayments settlement.',
+    homepage: PUBLIC_BASE,
+    flagshipUrl: `${PUBLIC_BASE}/flagship`,
+    mcpEndpoint: `${PUBLIC_BASE}/api/mcp`,
+    transport: 'streamable-http',
+    serverCard: `${PUBLIC_BASE}/.well-known/mcp/server-card.json`,
+    oauthProtectedResource: `${PUBLIC_BASE}/.well-known/oauth-protected-resource`,
+    a2aAgentCard: `${PUBLIC_BASE}/.well-known/agent.json`,
+    catalogApi: `${PUBLIC_BASE}/api/v1/catalog`,
+    categories: ['business', 'developer-tools', 'seo-audit', 'ai-agents', 'commerce'],
+    auth: { requiredForDiscovery: false, paidExecutionProtocol: 'HTTP-402 / APEL-1.0' },
+  };
+}
+
 function buildJsonFeed() {
   const items = [
+    {
+      id: `${PUBLIC_BASE}/flagship`,
+      url: `${PUBLIC_BASE}/flagship`,
+      title: 'ZeusAI Top 3 Flagship AI Solutions — Live Audit, AI CFO+SDR Suite & MCP API',
+      content_text: 'Start with our 3 highest-ROI autonomous solutions: live 12-point Proof-Before-Pay website audit ($49 / $44.10 BTC), AI CFO + AI SDR bundle (-15% + -10% BTC), and Ed25519 MCP Delivery API.',
+      tags: ['flagship', 'ai-cfo', 'ai-sdr', 'mcp', 'audit'],
+    },
+    {
+      id: `${PUBLIC_BASE}/marketplace/unicorn`,
+      url: `${PUBLIC_BASE}/marketplace/unicorn`,
+      title: 'ZeusAI Unicorn Sovereign Marketplace — 84 Live Autonomous Modules & Bundle Composer',
+      content_text: 'Compose custom multi-module AI bundles with -15% to -25% synergy savings plus -10% Bitcoin direct settlement, PayPal, or NOWPayments (Card + 300+ crypto).',
+      tags: ['marketplace', 'unicorn', 'bundles', 'bitcoin'],
+    },
     {
       id: `${PUBLIC_BASE}/academy`,
       url: `${PUBLIC_BASE}/academy`,
@@ -142,15 +206,15 @@ function buildJsonFeed() {
     {
       id: `${PUBLIC_BASE}/tools/ai-readiness-audit`,
       url: `${PUBLIC_BASE}/tools/ai-readiness-audit`,
-      title: 'Free 12-Point Live AI-Search & Security Scanner',
-      content_text: 'Instant live audit for AI crawlers (GPTBot, PerplexityBot, ClaudeBot), CSP/security headers, structured data & fix packs.',
-      tags: ['seo', 'aeo', 'security', 'audit'],
+      title: 'Free 12-Point Live AI-Search Scanner & Competitor AI-Readiness Duel',
+      content_text: 'Instant live audit + head-to-head competitor duel for AI crawlers (GPTBot, PerplexityBot, ClaudeBot), CSP/security headers, structured data, embeddable SVG trust badges & fix packs.',
+      tags: ['seo', 'aeo', 'security', 'audit', 'competitor-duel'],
     },
     {
       id: `${PUBLIC_BASE}/api/mcp`,
       url: `${PUBLIC_BASE}/api/mcp`,
-      title: 'ZeusAI Sovereign MCP & A2A Server Endpoint',
-      content_text: 'Live Model Context Protocol JSON-RPC 2.0 server, Glama discovery card, x402 pay-per-call execution & Singularity Matrix.',
+      title: 'ZeusAI Sovereign MCP & A2A Server Endpoint (21 Live Tools)',
+      content_text: 'Live Model Context Protocol JSON-RPC 2.0 server, Glama & Smithery discovery cards, x402/APEL pay-per-call execution & Singularity Matrix.',
       tags: ['mcp', 'a2a', 'x402', 'agents'],
     },
   ];
@@ -163,7 +227,7 @@ function buildJsonFeed() {
         id: `${PUBLIC_BASE}/vertical/${v.id}`,
         url: `${PUBLIC_BASE}/vertical/${v.id}`,
         title: `${v.title} ($${v.priceUsd} USD)`,
-        content_text: `Industry architecture pack focused on ${v.kpi}. Instant delivery via BTC (-10%), PayPal, NOWPayments, or Card.`,
+        content_text: `Industry architecture pack focused on ${v.kpi}. Instant delivery via BTC (-10%), PayPal, or NOWPayments (Card & 300+ crypto).`,
         tags: ['enterprise', 'vertical', v.id],
       });
     }
@@ -192,6 +256,9 @@ function getStatus() {
       jsonFeed: `${PUBLIC_BASE}/api/distribution/feed.json`,
       mcp: `${PUBLIC_BASE}/api/mcp`,
       glama: `${PUBLIC_BASE}/.well-known/glama.json`,
+      smithery: `${PUBLIC_BASE}/.well-known/smithery.json`,
+      llmsFull: `${PUBLIC_BASE}/llms-full.txt`,
+      flagship: `${PUBLIC_BASE}/flagship`,
       singularityMatrix: `${PUBLIC_BASE}/api/organism/singularity-matrix`,
     },
     urlCount: collectDistributionUrls().length,
@@ -204,6 +271,7 @@ module.exports = {
   getIndexNowKey,
   collectDistributionUrls,
   pushIndexNow,
+  buildSmitheryManifest,
   buildJsonFeed,
   getStatus,
 };

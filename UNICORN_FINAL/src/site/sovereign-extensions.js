@@ -1410,12 +1410,32 @@ async function handle(req, res, ctx) {
     return true;
   }
 
+  if (urlPath === '/.well-known/smithery.json') {
+    const aode = require('../../backend/modules/autonomous-organic-distribution');
+    const body = JSON.stringify(aode.buildSmitheryManifest(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/flagship' || urlPath === '/flagship/') {
+    const fp = require('./flagship-funnel-page');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = fp.renderFlagshipHtml(nonce);
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache, must-revalidate' });
+    res.end(html);
+    recordMetric(urlPath, 200, html.length);
+    return true;
+  }
+
   if (urlPath.startsWith('/tools/')) {
     const slug = urlPath.slice(7).replace(/\/+$/, '');
     const hub = require('./revenue-tools-hub');
-    const html = hub.renderToolPageHtml(slug);
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = hub.renderToolPageHtml(slug, nonce);
     if (html) {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache, must-revalidate' });
       res.end(html);
       recordMetric(urlPath, 200, html.length);
       return true;
@@ -1427,7 +1447,8 @@ async function handle(req, res, ctx) {
     const hub = require('./revenue-tools-hub');
     const acme = require('../../backend/modules/autonomous-client-magnet');
     const rec = acme && typeof acme.getPersistedAudit === 'function' ? acme.getPersistedAudit(domain) : null;
-    const out = hub.renderPublicAuditReportHtml(domain, rec);
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const out = hub.renderPublicAuditReportHtml(domain, rec, nonce);
     if (out && out.html) {
       const headers = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' };
       if (!out.indexed) headers['X-Robots-Tag'] = 'noindex, follow';

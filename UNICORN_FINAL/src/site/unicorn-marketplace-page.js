@@ -113,6 +113,7 @@ function renderMarketplaceHtml(nonce) {
   <a class="brand" href="/">⚡ ZeusAI Unicorn Marketplace</a>
   <nav class="nav">
     <a href="/">Home</a>
+    <a href="/flagship" style="color:var(--acc);font-weight:800">⭐ Top 3 Flagship</a>
     <a href="/services">All 55 Core Services</a>
     <a href="/verticals">18 Enterprise Verticals</a>
     <a href="/academy">Verifiable Academy</a>
@@ -127,8 +128,9 @@ function renderMarketplaceHtml(nonce) {
     <p>Every Unicorn module on our server is packaged for instant autonomous fulfillment (ASPE/1.0 workspace + Ed25519 receipt). Select any <b>2–3 modules for -15%</b> or <b>4+ modules for -25% Synergy Savings</b> — plus an extra <b>-10% with Bitcoin</b>.</p>
     <div class="stats">
       <div class="stat"><b>84</b> Live Buyable SKUs (100% Verified)</div>
-      <div class="stat"><b>4 Rails:</b> BTC (-10%) · PayPal · Card · NOWPayments</div>
+      <div class="stat"><b>3 Active Rails:</b> BTC (-10%) · PayPal · NOWPayments (Card &amp; 300+ Crypto)</div>
       <div class="stat"><b>Instant Delivery:</b> ASPE/1.0 + Ed25519 Proof</div>
+      <div class="stat"><a href="/flagship" style="color:var(--gold);font-weight:800">⭐ Not sure where to start? Top 3 Flagship →</a></div>
       <div class="stat"><button type="button" class="btn btn-ghost" data-live-inspect="/api/v1/catalog" data-live-title="Live JSON Catalog API" style="color:var(--acc);font-weight:700;background:transparent;border:0;cursor:pointer;padding:0">Live JSON Catalog API →</button></div>
     </div>
   </section>

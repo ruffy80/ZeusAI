@@ -91,16 +91,19 @@ function getToolSlugs() {
   return Object.keys(TOOL_CATALOG);
 }
 
-function renderBaseLayout({ title, description, canonicalPath, bodyHtml, jsonLdList = [] }) {
+function renderBaseLayout({ title, description, canonicalPath, bodyHtml, jsonLdList = [], nonce = '' }) {
   const canonicalUrl = `${DOMAIN}${canonicalPath}`;
+  const safeNonce = String(nonce || '').replace(/[^a-zA-Z0-9+/=_-]/g, '');
+  const nonceAttr = safeNonce ? ` nonce="${safeNonce}"` : '';
   const ldScripts = jsonLdList
-    .map((obj) => `<script type="application/ld+json">${JSON.stringify(obj)}</script>`)
+    .map((obj) => `<script type="application/ld+json"${nonceAttr}>${JSON.stringify(obj)}</script>`)
     .join('\n');
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="business-profile-verification" content="493GEy6S9jOZHkTSGs_BdiVZD4I2mRoJYKfe7lHH97o" />
   <title>${esc(title)} · ZeusAI</title>
   <meta name="description" content="${esc(description)}" />
   <link rel="canonical" href="${esc(canonicalUrl)}" />
@@ -109,7 +112,7 @@ function renderBaseLayout({ title, description, canonicalPath, bodyHtml, jsonLdL
   <meta property="og:url" content="${esc(canonicalUrl)}" />
   <meta property="og:type" content="website" />
   ${ldScripts}
-  <script>
+  <script${nonceAttr}>
   (function(){
     if (window.trustedTypes && typeof window.trustedTypes.createPolicy === 'function') {
       try {
@@ -146,11 +149,12 @@ function renderBaseLayout({ title, description, canonicalPath, bodyHtml, jsonLdL
   <header>
     <a class="brand" href="/">⚡ ZeusAI</a>
     <nav class="nav">
+      <a href="/flagship" style="color:#00ffa3;font-weight:700">⭐ Top 3 Flagship</a>
       <a href="/tools/ai-readiness-audit">Free Tools</a>
+      <a href="/marketplace/unicorn">Unicorn Store (84)</a>
       <a href="/pricing">Pricing</a>
       <a href="/services">Services</a>
-      <a href="/enterprise">Enterprise</a>
-      <a class="btn" style="padding:8px 14px;font-size:13px" href="/checkout/?plan=instant-website-audit">Get Full Fix Pack →</a>
+      <a class="btn" style="padding:8px 14px;font-size:13px" href="/checkout/?plan=instant-website-audit&amp;rail=btc">Get Fix Pack ($44.10 BTC) →</a>
     </nav>
   </header>
   <main>
@@ -167,9 +171,11 @@ function renderBaseLayout({ title, description, canonicalPath, bodyHtml, jsonLdL
 </html>`;
 }
 
-function renderToolPageHtml(slug) {
+function renderToolPageHtml(slug, nonce = '') {
   const tool = TOOL_CATALOG[String(slug || '').trim().toLowerCase()];
   if (!tool) return null;
+  const safeNonce = String(nonce || '').replace(/[^a-zA-Z0-9+/=_-]/g, '');
+  const nonceAttr = safeNonce ? ` nonce="${safeNonce}"` : '';
 
   const faqHtml = (tool.faq || []).map(([q, a]) => `<div style="margin-bottom:14px"><strong>${esc(q)}</strong><div class="muted" style="margin-top:4px">${esc(a)}</div></div>`).join('');
   const faqSchema = {
@@ -208,7 +214,7 @@ function renderToolPageHtml(slug) {
         <a class="btn btn-ghost" href="/tools/ai-readiness-audit">Run Free 12-Point AI-Readiness Scan</a>
       </div>
     </div>
-    <script>
+    <script${nonceAttr}>
     (function(){
       function recalc(){
         var reqs = Math.max(1000, Number(document.getElementById('calcReqs').value || 0));
@@ -235,62 +241,156 @@ function renderToolPageHtml(slug) {
       <p class="sub">${esc(tool.subtitle)}</p>
       <form id="toolScanForm" class="row">
         <input id="toolUrl" class="inp" type="url" required placeholder="https://your-website.com" />
+        <input id="toolCompetitorUrl" class="inp" type="url" placeholder="Compare vs competitor URL (optional — Live AI Duel)" />
         <button class="btn" type="submit">Scan Live Now →</button>
       </form>
       <div id="toolStatus" class="muted" style="margin-top:12px;font-size:14px"></div>
       <div id="toolResult" style="display:none;margin-top:18px"></div>
     </div>
-    <script>
+    <div class="card" style="border-color:rgba(16,185,129,.35)">
+      <h2 style="margin:0 0 6px;font-size:20px">🤝 Instant Partner Kit — Earn 10% BTC Commission + Give 10% Off</h2>
+      <p class="muted" style="margin:0 0 12px;font-size:14px">Share this free scanner or embed the live trust badge on client sites. Mint your instant cryptographic partner code below (no login required):</p>
+      <form id="partnerMintForm" class="row">
+        <input id="partnerEmail" class="inp" type="email" required placeholder="your@email.com (for referral tracking &amp; payouts)" />
+        <button class="btn btn-green" type="submit">Generate Partner Link →</button>
+      </form>
+      <div id="partnerOut" style="display:none;margin-top:12px"></div>
+    </div>
+    <script${nonceAttr}>
     (function(){
       var form = document.getElementById('toolScanForm');
       var inp = document.getElementById('toolUrl');
+      var compInp = document.getElementById('toolCompetitorUrl');
       var st = document.getElementById('toolStatus');
       var out = document.getElementById('toolResult');
       function escH(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-      form.addEventListener('submit', function(ev){
-        ev.preventDefault();
-        var u = (inp.value || '').trim();
+      function normUrl(u){ u = String(u||'').trim(); if(!u) return ''; return /^https?:\\/\\//i.test(u) ? u : ('https://' + u); }
+      function copyTxt(txt, btn){
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt);
+          if (btn) { var p = btn.textContent; btn.textContent = 'Copied! ✓'; setTimeout(function(){ btn.textContent = p; }, 1800); }
+        } catch(_) {}
+      }
+      function runScan(u, comp){
+        u = normUrl(u);
+        comp = normUrl(comp);
         if (!u) return;
-        if (!/^https?:\\/\\//i.test(u)) u = 'https://' + u;
-        st.textContent = 'Running live 12-point scan on ' + u + ' (HTML + /robots.txt + /llms.txt + /sitemap.xml + security headers)…';
+        st.textContent = comp
+          ? ('Running live 12-point AI-Readiness Duel: ' + u + ' vs ' + comp + '…')
+          : ('Running live 12-point scan on ' + u + ' (HTML + /robots.txt + /llms.txt + /sitemap.xml + security headers)…');
         out.style.display = 'none';
-        fetch('/api/magnet/instant-audit-teaser', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: u })
-        }).then(function(r){ return r.json(); }).then(function(d){
+        var p1 = fetch('/api/magnet/instant-audit-teaser', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: u })
+        }).then(function(r){ return r.json(); });
+        var p2 = comp
+          ? fetch('/api/magnet/instant-audit-teaser', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: comp })
+            }).then(function(r){ return r.json(); }).catch(function(){ return null; })
+          : Promise.resolve(null);
+        Promise.all([p1, p2]).then(function(pair){
+          var d = pair[0];
+          var c = pair[1];
           if (!d || !d.ok) {
             st.textContent = 'Could not scan that URL (' + escH(d && d.error || 'unreachable') + '). Enter a public https:// domain.';
             return;
           }
           st.textContent = d.proofSummary || 'Scan complete.';
-          var checksHtml = (d.checks || []).map(function(c){
+          var duelHtml = '';
+          if (c && c.ok) {
+            var delta = Number(d.liveScore || 0) - Number(c.liveScore || 0);
+            var deltaLabel = delta >= 0 ? ('+' + delta + ' pts AHEAD') : (delta + ' pts BEHIND Competitor');
+            var deltaColor = delta >= 0 ? '#6ee7b7' : '#fca5a5';
+            var compPassMap = {};
+            (c.checks || []).forEach(function(item){ if (item.pass) compPassMap[item.label] = true; });
+            var beatenOn = (d.checks || []).filter(function(item){ return !item.pass && compPassMap[item.label]; });
+            var shareDuelUrl = window.location.origin + '/tools/ai-readiness-audit?url=' + encodeURIComponent(d.url) + '&vs=' + encodeURIComponent(c.url) + '&autorun=1';
+            duelHtml =
+              '<div style="padding:16px;border-radius:14px;background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.35);margin-bottom:16px">'
+              + '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">'
+              + '<div><div class="muted" style="font-size:12px;text-transform:uppercase;letter-spacing:.06em">⚔️ Live Competitor AI-Readiness Duel</div>'
+              + '<div style="font-size:24px;font-weight:900;margin-top:4px">' + escH(d.host) + ' <span style="color:#7dd3fc">' + d.liveScore + '/100</span> vs ' + escH(c.host) + ' <span style="color:#c4b5fd">' + c.liveScore + '/100</span></div>'
+              + '<div style="font-weight:800;color:' + deltaColor + ';margin-top:4px">' + escH(deltaLabel) + (beatenOn.length ? (' · Competitor beats you on ' + beatenOn.length + ' live check(s)') : '') + '</div></div>'
+              + '<button type="button" class="btn btn-ghost" id="copyDuelBtn" data-copy-val="' + escH(shareDuelUrl) + '">🔗 Copy Shareable Duel Link</button>'
+              + '</div>'
+              + (beatenOn.length ? ('<ul style="margin:10px 0 0;padding-left:18px;font-size:13px;color:#fca5a5">' + beatenOn.map(function(b){ return '<li><b>' + escH(b.label) + '</b> — ' + escH(b.fix) + '</li>'; }).join('') + '</ul>') : '')
+              + '</div>';
+          }
+          var checksHtml = (d.checks || []).map(function(chk){
             return '<div style="padding:10px 12px;border-radius:10px;background:#0e0d1d;border:1px solid rgba(255,255,255,.08)">'
-              + '<span class="pill ' + (c.pass ? 'pass' : 'fail') + '">' + (c.pass ? 'PASS' : 'GAP') + '</span> '
-              + '<strong>' + escH(c.label) + '</strong>'
-              + (c.pass ? '' : '<div class="muted" style="font-size:12.5px;margin-top:4px">' + escH(c.fix) + '</div>')
+              + '<span class="pill ' + (chk.pass ? 'pass' : 'fail') + '">' + (chk.pass ? 'PASS' : 'GAP') + '</span> '
+              + '<strong>' + escH(chk.label) + '</strong>'
+              + (chk.pass ? '' : '<div class="muted" style="font-size:12.5px;margin-top:4px">' + escH(chk.fix) + '</div>')
               + '</div>';
           }).join('');
           var packList = (d.deployableFixPackIncluded || []).map(function(item){ return '<li>' + escH(item) + '</li>'; }).join('');
-          var directCo = '/checkout/?plan=${esc(tool.defaultPlan)}&url=' + encodeURIComponent(d.url);
-          var bundleCo = '/checkout/?plan=instant-website-audit&add=instant-seo-content-pack&url=' + encodeURIComponent(d.url);
-          out.innerHTML =
-            '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:16px;border-radius:12px;background:rgba(138,92,255,.12);border:1px solid rgba(138,92,255,.35)">'
+          var directBtc = '/checkout/?plan=${esc(tool.defaultPlan)}&url=' + encodeURIComponent(d.url) + '&rail=btc';
+          var directPp = '/checkout/?plan=${esc(tool.defaultPlan)}&url=' + encodeURIComponent(d.url) + '&rail=paypal';
+          var directNow = '/checkout/?plan=${esc(tool.defaultPlan)}&url=' + encodeURIComponent(d.url) + '&rail=nowpayments';
+          var bundleCo = '/checkout/?plan=instant-website-audit&add=instant-seo-content-pack&url=' + encodeURIComponent(d.url) + '&rail=btc';
+          var badgeImgUrl = window.location.origin + '/api/magnet/badge?domain=' + encodeURIComponent(d.host);
+          var badgeHtmlSnippet = '<a href="' + window.location.origin + '/audit/' + encodeURIComponent(d.host) + '?ref=badge_' + encodeURIComponent(d.host) + '" target="_blank" rel="noopener"><img src="' + badgeImgUrl + '" alt="ZeusAI Verified AI-Readiness ' + d.liveScore + '/100"/></a>';
+          var badgeMdSnippet = d.badgeMarkdown || ('[![ZeusAI AI-Readiness ' + d.liveScore + '/100](' + badgeImgUrl + ')](' + window.location.origin + '/audit/' + encodeURIComponent(d.host) + ')');
+          out.innerHTML = duelHtml
+            + '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:16px;border-radius:12px;background:rgba(138,92,255,.12);border:1px solid rgba(138,92,255,.35)">'
             + '<div><div class="muted">Live AI-Search &amp; Security Score for ' + escH(d.host) + '</div><div class="score-big">' + d.liveScore + '/100 <span style="font-size:16px;color:#a9b4d4">(' + d.checksPassed + '/' + d.checksTotal + ' passed)</span></div></div>'
             + '<div style="display:flex;gap:8px;flex-wrap:wrap">'
-            + '<a class="btn btn-green" href="' + directCo + '">Unlock Full Deployable Fix Pack ($49) →</a>'
-            + '<a class="btn" href="' + bundleCo + '">Audit + SEO Pack (-15% Bundle) →</a>'
+            + '<a class="btn btn-green" href="' + directBtc + '">⚡ Fix Pack BTC ($44.10 · -10%)</a>'
+            + '<a class="btn btn-ghost" href="' + directPp + '">PayPal ($49)</a>'
+            + '<a class="btn btn-ghost" href="' + directNow + '">Card / NOWPayments ($49)</a>'
+            + '<a class="btn" href="' + bundleCo + '">Audit + SEO Bundle (-15% + BTC) →</a>'
             + '</div></div>'
             + '<div class="grid">' + checksHtml + '</div>'
             + '<div style="margin-top:18px"><h3>🎁 Free Instant Tailored Fix for ' + escH(d.host) + '</h3><pre>' + escH(d.freeTailoredFix || '') + '</pre></div>'
-            + '<div style="margin-top:14px"><h3>📦 Full Deployable Fix Pack Included at Checkout</h3><ul class="muted">' + packList + '</ul></div>'
-            + '<div style="margin-top:14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center">'
-            + '<a class="btn btn-ghost" href="' + escH(d.shareableReportUrl) + '">Open Permanent Shareable Report →</a>'
-            + '<span class="muted" style="font-size:12.5px">Badge Markdown: <code>' + escH(d.badgeMarkdown || '') + '</code></span>'
-            + '</div>';
+            + '<div style="margin-top:14px"><h3>🛡️ Embed Live Verified Trust Badge (Free Backlink &amp; Proof)</h3>'
+            + '<div style="margin:8px 0"><img src="' + escH(badgeImgUrl) + '" alt="ZeusAI AI-Readiness Live Badge"/></div>'
+            + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">'
+            + '<button type="button" class="btn btn-ghost" data-copy-val="' + escH(badgeMdSnippet) + '">📋 Copy GitHub Markdown Badge</button>'
+            + '<button type="button" class="btn btn-ghost" data-copy-val="' + escH(badgeHtmlSnippet) + '">📋 Copy Website Footer HTML Badge</button>'
+            + '<a class="btn btn-ghost" href="' + escH(d.shareableReportUrl) + '">Open Permanent Report →</a>'
+            + '</div><pre>' + escH(badgeMdSnippet) + '</pre></div>'
+            + '<div style="margin-top:14px"><h3>📦 Full Deployable Fix Pack Included at Checkout</h3><ul class="muted">' + packList + '</ul></div>';
           out.style.display = 'block';
         }).catch(function(){ st.textContent = 'Network error — please retry.'; });
+      }
+      out.addEventListener('click', function(ev){
+        var b = ev.target && ev.target.closest && ev.target.closest('button[data-copy-val]');
+        if (b) copyTxt(b.getAttribute('data-copy-val'), b);
       });
+      form.addEventListener('submit', function(ev){
+        ev.preventDefault();
+        runScan(inp.value, compInp ? compInp.value : '');
+      });
+      try {
+        var sp = new URLSearchParams(window.location.search || '');
+        var qUrl = sp.get('url');
+        var qVs = sp.get('vs');
+        if (qUrl) inp.value = qUrl;
+        if (qVs && compInp) compInp.value = qVs;
+        if (qUrl && (sp.get('autorun') === '1' || qVs)) runScan(qUrl, qVs || '');
+      } catch(_) {}
+      var pForm = document.getElementById('partnerMintForm');
+      if (pForm) {
+        pForm.addEventListener('submit', function(ev){
+          ev.preventDefault();
+          var em = String((document.getElementById('partnerEmail') || {}).value || '').trim();
+          var pOut = document.getElementById('partnerOut');
+          if (!em || !pOut) return;
+          fetch('/api/referral/code', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: em })
+          }).then(function(r){ return r.json(); }).then(function(j){
+            var code = j && (j.code || (j.referral && j.referral.code));
+            if (!code) { pOut.style.display = 'block'; pOut.textContent = 'Could not create partner code — check email format.'; return; }
+            var link = window.location.origin + '/flagship?ref=' + encodeURIComponent(code);
+            pOut.style.display = 'block';
+            pOut.innerHTML = '<div style="padding:12px;border-radius:10px;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.35)">'
+              + '<b>✅ Your Partner Code:</b> <code>' + escH(code) + '</code> (10% client discount + 10% BTC commission)<br/>'
+              + '<div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><code>' + escH(link) + '</code>'
+              + '<button type="button" class="btn btn-ghost" id="copyPartnerLinkBtn" style="padding:6px 12px;font-size:12.5px">Copy Link</button></div></div>';
+            var cb = document.getElementById('copyPartnerLinkBtn');
+            if (cb) cb.addEventListener('click', function(){ copyTxt(link, cb); });
+          }).catch(function(){ pOut.style.display = 'block'; pOut.textContent = 'Network error — retry.'; });
+        });
+      }
     })();
     </script>`;
   }
@@ -307,10 +407,11 @@ function renderToolPageHtml(slug) {
     canonicalPath: `/tools/${tool.slug}`,
     bodyHtml,
     jsonLdList: [appSchema, faqSchema],
+    nonce: safeNonce,
   });
 }
 
-function renderPublicAuditReportHtml(rawDomain, auditRecord) {
+function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
   const cleanHost = String(rawDomain || '').trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0].replace(/[^a-z0-9.-]/g, '');
   if (!cleanHost) return null;
 
@@ -328,6 +429,7 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord) {
         description: `Run a live 12-point AI-Search, SEO, and Security audit for ${cleanHost}.`,
         canonicalPath: `/audit/${encodeURIComponent(cleanHost)}`,
         bodyHtml,
+        nonce,
       }),
     };
   }
@@ -371,6 +473,7 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord) {
       description: `Live 12-point AI-Search, SEO, /llms.txt, robots.txt & Security scorecard for ${cleanHost}: ${auditRecord.score}/100.`,
       canonicalPath: `/audit/${encodeURIComponent(cleanHost)}`,
       bodyHtml,
+      nonce,
     }),
   };
 }

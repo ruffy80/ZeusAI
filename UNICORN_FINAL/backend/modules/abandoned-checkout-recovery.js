@@ -21,6 +21,7 @@ const PROTOCOL = 'ACRE/1.0';
 const ROOT = path.resolve(__dirname, '../..');
 const DEFAULT_ORDERS_FILE = path.join(ROOT, 'data', 'commerce', 'orders.jsonl');
 const DEFAULT_STATE_FILE = path.join(ROOT, 'data', 'commerce', 'recovery-sent.json');
+const DEFAULT_PASSES_FILE = path.join(ROOT, 'data', 'commerce', 'recovery-passes.json');
 const PUBLIC_BASE = String(process.env.PUBLIC_APP_URL || process.env.APP_BASE_URL || 'https://zeusai.pro').replace(/\/+$/, '');
 
 const STAGE1_MIN_MS = 15 * 60 * 1000;
@@ -36,6 +37,14 @@ const metrics = {
   skippedNoEmail: 0,
   skippedEmailUnconfigured: 0,
   recoveredPaidCount: 0,
+  passesIssued: 0,
+  telegramAlertsSent: 0,
+  zeroSmtpBrowser: {
+    shown: 0,
+    resumeClicks: 0,
+    paidOpens: 0,
+    lastEventAt: null,
+  },
   lastError: null,
 };
 
@@ -86,7 +95,7 @@ function buildRecoveryEmail(order, stage) {
         ``,
         `Your ZeusAI order (${svcName} — $${usd} USD) is still open and ready for instant activation.`,
         ``,
-        `Resume your checkout in 1 click (PayPal, Card, NOWPayments, or Bitcoin -10%):`,
+        `Resume your checkout in 1 click (Bitcoin -10%, PayPal, or NOWPayments Card & 300+ Crypto):`,
         resumeUrl,
         ``,
         `Instant delivery & Ed25519 cryptographic receipt unlock automatically the moment payment clears.`,
@@ -101,7 +110,7 @@ function buildRecoveryEmail(order, stage) {
       `Hi,`,
       ``,
       `Quick reminder: your ZeusAI order (${svcName}) is still saved.`,
-      `Pay with Bitcoin directly to save 10% ($${btcUsd} instead of $${usd}), or complete instantly via PayPal, Card, or NOWPayments:`,
+      `Pay with Bitcoin directly to save 10% ($${btcUsd} instead of $${usd}), or complete instantly via PayPal or NOWPayments (Card & 300+ Crypto):`,
       resumeUrl,
       ``,
       `— ZeusAI Autonomous Commerce (${PUBLIC_BASE})`,
@@ -157,6 +166,39 @@ async function runRecoverySweep(opts = {}) {
     }
     if (!targetStage) continue;
 
+    // Zero-SMTP Sovereign Recovery Pass + optional owner Telegram alert (works with or without email)
+    if (!dryRun && targetStage === 1 && !rec.passIssuedAt) {
+      try {
+        const passesFile = opts.passesFile || DEFAULT_PASSES_FILE;
+        const passes = loadRecoveryState(passesFile);
+        passes[order.orderId] = {
+          orderId: order.orderId,
+          serviceId: order.serviceId || null,
+          serviceName: order.serviceName || order.serviceId || 'ZeusAI Service',
+          subtotalUsd: Number(order.subtotal_fiat || 0),
+          btcUsd: Number((Number(order.subtotal_fiat || 0) * 0.9).toFixed(2)),
+          resumeUrl: `${PUBLIC_BASE}/checkout/${encodeURIComponent(order.orderId)}`,
+          issuedAt: new Date(now).toISOString(),
+        };
+        saveRecoveryState(passes, passesFile);
+        recState[order.orderId] = Object.assign({}, rec, { passIssuedAt: new Date(now).toISOString() });
+        metrics.passesIssued += 1;
+      } catch (_) {}
+      const tgToken = String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
+      const tgChat = String(process.env.TELEGRAM_CHAT_ID || '').trim();
+      if (tgToken && tgChat && process.env.NODE_ENV !== 'test') {
+        try {
+          const text = `⚡ ZeusAI Open Order (Stage 1 Recovery Pass)\nOrder: ${order.orderId}\nService: ${order.serviceName || order.serviceId}\nAmount: $${Number(order.subtotal_fiat || 0).toFixed(2)} USD\nResume: ${PUBLIC_BASE}/checkout/${encodeURIComponent(order.orderId)}`;
+          const r = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chat_id: tgChat, text, disable_web_page_preview: true }),
+          });
+          if (r && r.ok) metrics.telegramAlertsSent += 1;
+        } catch (_) {}
+      }
+    }
+
     const msg = buildRecoveryEmail(order, targetStage);
     if (!emailReady && !dryRun) {
       metrics.skippedEmailUnconfigured += 1;
@@ -196,11 +238,22 @@ async function runRecoverySweep(opts = {}) {
   };
 }
 
+function recordBrowserRecoveryBeacon(payload = {}) {
+  const ev = String(payload && payload.event || '').trim().toLowerCase();
+  if (ev === 'shown') metrics.zeroSmtpBrowser.shown += 1;
+  else if (ev === 'resume_click') metrics.zeroSmtpBrowser.resumeClicks += 1;
+  else if (ev === 'paid_open') metrics.zeroSmtpBrowser.paidOpens += 1;
+  else return { ok: false, error: 'invalid_event' };
+  metrics.zeroSmtpBrowser.lastEventAt = new Date().toISOString();
+  return { ok: true, protocol: PROTOCOL, zeroSmtpBrowser: Object.assign({}, metrics.zeroSmtpBrowser) };
+}
+
 function getStatus() {
   return {
     ok: true,
     protocol: PROTOCOL,
-    metrics: Object.assign({}, metrics),
+    zeroSmtpActive: true,
+    metrics: Object.assign({}, metrics, { zeroSmtpBrowser: Object.assign({}, metrics.zeroSmtpBrowser) }),
   };
 }
 
@@ -208,6 +261,7 @@ module.exports = {
   PROTOCOL,
   loadLatestOrders,
   buildRecoveryEmail,
+  recordBrowserRecoveryBeacon,
   runRecoverySweep,
   getStatus,
 };
