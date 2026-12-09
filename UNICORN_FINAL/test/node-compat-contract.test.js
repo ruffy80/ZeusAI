@@ -82,9 +82,9 @@ check('payment-honesty accepts preferred /checkout QR (not API-only)', () => {
 check('better-sqlite3 is in engines-compatible range', () => {
   const ver = String((pkg.dependencies && pkg.dependencies['better-sqlite3']) || '');
   assert.ok(ver, 'better-sqlite3 dependency required');
-  // ^12.x ships Node 22/24 prebuilds; keep the floor documented.
-  assert.ok(/\^?12\./.test(ver) || />=\s*12/.test(ver),
-    'better-sqlite3 should stay on 12.x for Node 22/24 prebuilds, got ' + ver);
+  // ^12.x / ^13.x ships Node 22/24 support without deprecated prebuild-install.
+  assert.ok(/\^?(12|13)\./.test(ver) || />=\s*12/.test(ver),
+    'better-sqlite3 should stay on 12.x+ for Node 22/24 support, got ' + ver);
 });
 
 check('Compat Truth Preflight is wired (CTOS forever — no fake Node ABI reds)', () => {

@@ -1,7 +1,7 @@
 // C10: Synthetic monitor (forward-only)
 // Periodically checks critical endpoints and fires real webhook/email alerts on failure
 
-const fetch = require('node-fetch');
+const fetch = globalThis.fetch;
 
 const ENDPOINTS = [
   { url: 'https://zeusai.pro/health/live',          critical: true  },
@@ -33,7 +33,7 @@ async function _sendWebhookAlert(url, message, critical) {
         fields: [{ title: 'Endpoint', value: url, short: false }, { title: 'Time', value: new Date().toISOString(), short: true }],
       }],
     });
-    await fetch(ALERT_WEBHOOK, { method: 'POST', body, headers: { 'Content-Type': 'application/json' }, timeout: 5000 });
+    await fetch(ALERT_WEBHOOK, { method: 'POST', body, headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(5000) });
   } catch (e) {
     process.stderr.write(`[monitor] webhook alert failed: ${e.message}\n`);
   }
@@ -71,7 +71,7 @@ async function checkAll() {
     const { url, critical } = ep;
     const start = Date.now();
     try {
-      const res = await fetch(url, { timeout: 8000 });
+      const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
       const latencyMs = Date.now() - start;
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       process.stdout.write(`[OK] ${url} (${latencyMs}ms)\n`);
