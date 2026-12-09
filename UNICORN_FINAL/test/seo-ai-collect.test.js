@@ -60,6 +60,11 @@ check('Bing verification is a meta tag and stays absent until configured', () =>
   }
 });
 
+check('ChatGPT Business Hub verification meta tag is emitted in homepage head', () => {
+  const html = shell.getHtml('/');
+  assert.ok(html.includes('<meta name="business-profile-verification" content="493GEy6S9jOZHkTSGs_BdiVZD4I2mRoJYKfe7lHH97o">'));
+});
+
 check('a shelf offer states the USD list price and the Bitcoin amount outside the offer currency', () => {
   const html = shell.getHtml('/services/instant-resume-makeover');
   assert.ok(html.includes('"name":"List price"'));
