@@ -70,8 +70,8 @@ const DEEPSEEK_MODEL         = process.env.DEEPSEEK_MODEL || 'deepseek-reasoner'
 const ADVISOR_TEMPERATURE    = Number.isFinite(Number(process.env.DEEPSEEK_LOOP_TEMPERATURE))
                              ? Number(process.env.DEEPSEEK_LOOP_TEMPERATURE)
                              : 0.0;
-const ADVISOR_MAX_TOKENS     = Math.max(64, parseInt(process.env.DEEPSEEK_LOOP_MAX_TOKENS || '500', 10));
-const ADVISOR_MAX_COMPLETION = Math.max(64, parseInt(process.env.DEEPSEEK_LOOP_MAX_COMPLETION_TOKENS || '200', 10));
+const ADVISOR_MAX_TOKENS     = Math.max(256, parseInt(process.env.DEEPSEEK_LOOP_MAX_TOKENS || '1024', 10));
+const ADVISOR_MAX_COMPLETION = Math.max(256, parseInt(process.env.DEEPSEEK_LOOP_MAX_COMPLETION_TOKENS || '1024', 10));
 const AGI_FALLBACK_URL       = process.env.DEEPSEEK_LOOP_AGI_URL || (BACKEND_URL + '/api/agi/process');
 const AGE_FALLBACK_URL       = process.env.DEEPSEEK_LOOP_AGE_URL || (BACKEND_URL + '/api/age/act');
 const OLLAMA_BASE_URL        = process.env.DEEPSEEK_LOOP_OLLAMA_URL || 'http://127.0.0.1:11434';
@@ -84,9 +84,9 @@ const SLOW_INTERVAL_MS       = Math.max(60_000, parseInt(process.env.DEEPSEEK_LO
 // providers recover (quota resets, key rotated). Default 15 minutes.
 const PROVIDERS_DOWN_BACKOFF_MS = Math.max(60_000, parseInt(process.env.DEEPSEEK_LOOP_PROVIDERS_DOWN_BACKOFF_MS || String(15 * 60 * 1000), 10));
 const OPENROUTER_API_KEY     = process.env.OPENROUTER_API_KEY || '';
-const OPENROUTER_DEEPSEEK_MODEL = process.env.OPENROUTER_DEEPSEEK_MODEL || process.env.OPENROUTER_MODEL || 'nvidia/nemotron-3-ultra-550b-a55b:free';
+const OPENROUTER_DEEPSEEK_MODEL = process.env.OPENROUTER_DEEPSEEK_MODEL || process.env.OPENROUTER_MODEL || 'openrouter/free';
 const GROQ_API_KEY           = process.env.GROQ_API_KEY || '';
-const GROQ_DEEPSEEK_MODEL    = process.env.GROQ_DEEPSEEK_MODEL || process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
+const GROQ_DEEPSEEK_MODEL    = process.env.GROQ_DEEPSEEK_MODEL || process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
 const ADMIN_TOKEN            = process.env.DEEPSEEK_LOOP_ADMIN_TOKEN || '';
 const LOG_PATH               = process.env.DEEPSEEK_LOOP_LOG_PATH
                              || path.join(__dirname, '..', 'data', 'logs', 'deepseek-loop.log');
@@ -515,18 +515,34 @@ async function askDeepSeek(status) {
     'If unsure or all signals are green and an innovation proposal was just made, return action="none". Never invent actions outside the allowlist.';
   const userPrompt = 'STATUS:\n' + JSON.stringify(status, null, 2);
   let lastError = null;
+  function _parseAdvisorJson(rawText) {
+    const s = String(rawText || '').trim();
+    if (!s) return null;
+    try { return JSON.parse(s); } catch (_) {}
+    const fenced = s.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+    try { return JSON.parse(fenced); } catch (_) {}
+    const m = s.match(/\{[\s\S]*?"action"\s*:\s*"[^"]+"[\s\S]*?\}/);
+    if (m) {
+      try { return JSON.parse(m[0]); } catch (_) {}
+    }
+    return null;
+  }
   for (const provider of providers) {
-    const body = JSON.stringify({
-    model: provider.model,
-    messages: [
-      { role: 'system', content: systemPrompt },
-      { role: 'user', content: userPrompt },
-    ],
-    temperature: ADVISOR_TEMPERATURE,
-    max_tokens: ADVISOR_MAX_TOKENS,
-    max_completion_tokens: ADVISOR_MAX_COMPLETION,
-    response_format: { type: 'json_object' },
-  });
+    const reqPayload = {
+      model: provider.model,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt },
+      ],
+      temperature: ADVISOR_TEMPERATURE,
+      response_format: { type: 'json_object' },
+    };
+    if (provider.name === 'groq-reasoning-fallback') {
+      reqPayload.max_completion_tokens = ADVISOR_MAX_COMPLETION;
+    } else {
+      reqPayload.max_tokens = ADVISOR_MAX_TOKENS;
+    }
+    const body = JSON.stringify(reqPayload);
     try {
       const hdrs = {
         ...provider.headers,
@@ -547,10 +563,15 @@ async function askDeepSeek(status) {
       }
       let parsed;
       try { parsed = JSON.parse(res.body); } catch (e) { throw new Error(provider.name + '_non_json'); }
-      const content = parsed && parsed.choices && parsed.choices[0] && parsed.choices[0].message && parsed.choices[0].message.content;
-      if (!content) throw new Error(provider.name + '_empty_content');
-      let action;
-      try { action = JSON.parse(content); } catch (e) { throw new Error(provider.name + '_content_non_json'); }
+      const msgObj = parsed && parsed.choices && parsed.choices[0] && parsed.choices[0].message;
+      const content = msgObj && msgObj.content;
+      let action = _parseAdvisorJson(content);
+      if (!action && msgObj && (msgObj.reasoning || msgObj.reasoning_content)) {
+        action = _parseAdvisorJson(msgObj.reasoning || msgObj.reasoning_content);
+      }
+      if (!action || typeof action !== 'object' || !action.action) {
+        throw new Error(content ? (provider.name + '_content_non_json') : (provider.name + '_empty_content'));
+      }
       log('info', 'advisor_provider_ok', { provider: provider.name, model: provider.model });
       return action;
     } catch (e) {
