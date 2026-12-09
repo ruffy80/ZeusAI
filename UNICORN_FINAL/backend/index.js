@@ -6969,7 +6969,51 @@ app.post('/api/admin/distribution/push-now', adminTokenMiddleware, async (req, r
   }
 });
 
-// ACRE/1.0 — Abandoned-Cart Recovery Sweep
+// ACRE/1.0 + SSCR/1.0 — Zero-SMTP Abandoned-Cart Recovery Beacon & Sweep
+app.post('/api/recovery/beacon', express.json({ limit: '4kb' }), (req, res) => {
+  try {
+    const acre = require('./modules/abandoned-checkout-recovery');
+    const out = acre.recordBrowserRecoveryBeacon(req.body || {});
+    res.set('Cache-Control', 'no-store');
+    res.status(out.ok ? 200 : 400).json(out);
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
+app.get('/api/recovery/status', (req, res) => {
+  try {
+    const acre = require('./modules/abandoned-checkout-recovery');
+    res.set('Cache-Control', 'no-store');
+    res.json(acre.getStatus());
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
+app.get('/.well-known/smithery.json', (req, res) => {
+  try {
+    const aode = require('./modules/autonomous-organic-distribution');
+    res.set('Cache-Control', 'public, max-age=300');
+    res.json(aode.buildSmitheryManifest());
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
+app.get(['/flagship', '/flagship/'], (req, res) => {
+  try {
+    const fp = require('../src/site/flagship-funnel-page');
+    const nonce = String(req.headers['x-csp-nonce'] || '');
+    if (nonce) res.set('X-CSP-Nonce', nonce);
+    res.set('Content-Type', 'text/html; charset=utf-8');
+    res.set('Cache-Control', 'no-cache, must-revalidate');
+    return res.send(fp.renderFlagshipHtml(nonce));
+  } catch (e) {
+    return res.status(500).send('Flagship page temporarily unavailable');
+  }
+});
+
 app.post('/api/admin/recovery/sweep-now', adminTokenMiddleware, async (req, res) => {
   try {
     const acre = require('./modules/abandoned-checkout-recovery');
@@ -7311,10 +7355,11 @@ app.get(['/academy', '/academy/'], (req, res) => {
 app.get('/tools/:slug', (req, res, next) => {
   try {
     const hub = require('../src/site/revenue-tools-hub');
-    const html = hub.renderToolPageHtml(req.params && req.params.slug);
+    const nonce = String(req.headers['x-csp-nonce'] || '');
+    const html = hub.renderToolPageHtml(req.params && req.params.slug, nonce);
     if (!html) return next();
     res.set('Content-Type', 'text/html; charset=utf-8');
-    res.set('Cache-Control', 'public, max-age=300');
+    res.set('Cache-Control', 'no-cache, must-revalidate');
     return res.send(html);
   } catch (_) {
     return next();
@@ -7327,7 +7372,8 @@ app.get('/audit/:domain', (req, res, next) => {
     const acme = require('./modules/autonomous-client-magnet');
     const domain = req.params && req.params.domain || '';
     const rec = acme && typeof acme.getPersistedAudit === 'function' ? acme.getPersistedAudit(domain) : null;
-    const out = hub.renderPublicAuditReportHtml(domain, rec);
+    const nonce = String(req.headers['x-csp-nonce'] || '');
+    const out = hub.renderPublicAuditReportHtml(domain, rec, nonce);
     if (!out || !out.html) return next();
     res.set('Content-Type', 'text/html; charset=utf-8');
     res.set('Cache-Control', 'public, max-age=300');

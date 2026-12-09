@@ -1874,6 +1874,9 @@ function checkoutHtml(order, opts) {
   const orderId = escapeHtml(o.orderId || '');
   const orderIdJs = jsStringEscape(o.orderId || '');
   const serviceName = escapeHtml(o.serviceName || o.serviceId || 'Service');
+  const serviceNameJs = jsStringEscape(o.serviceName || o.serviceId || 'Service');
+  const serviceIdJs = jsStringEscape(o.serviceId || '');
+  const subtotalJs = jsStringEscape(subtotal);
   const qty = Number(o.qty || 1);
   const receiveAddress = escapeHtml(o.receive_address || '');
   const bip21 = escapeHtml(o.bip21 || '');
@@ -2011,6 +2014,8 @@ ${!String((o.buyer && o.buyer.email) || '').trim() ? `
   <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
     <a class="cta" id="openInWalletBtn" href="${bip21}" rel="noopener" style="background:#f7931a;color:#05040a;font-weight:700">⚡ Open in wallet</a>
     <button type="button" class="cta" id="copyDetailsBtn" style="background:#14132a;color:#eaf0ff;border:1px solid var(--line);cursor:pointer">📋 Copy address &amp; sats</button>
+    <button type="button" class="cta" id="saveOfflinePassBtn" style="background:#10221c;color:#6ee7b7;border:1px solid #1e5b44;cursor:pointer">💾 Save Offline Recovery Pass</button>
+    <button type="button" class="cta" id="notifyPaidBtn" style="background:#141a33;color:#93c5fd;border:1px solid #24365e;cursor:pointer">🔔 Alert Me When Paid</button>
     <a class="cta" style="background:#14132a;color:#eaf0ff;border:1px solid var(--line)" href="${escapeHtml(OWNER_DOMAIN)}" target="_blank" rel="noopener">Back to site</a>
   </div>
   <div id="walletFeedback" style="display:none;margin-top:14px;padding:14px 16px;border-radius:12px;background:rgba(247,147,26,.12);border:1px solid rgba(247,147,26,.35);font-size:13.5px;line-height:1.6">
@@ -2105,11 +2110,67 @@ ${require('./live-inspect-bootstrap').scriptTag().replace('<script>', `<script${
 (function(){
   var TOK='${accessTokenJs}';
   var ORDER_ID='${orderIdJs}';
+  var SVC_ID='${serviceIdJs}';
+  var SVC_NAME='${serviceNameJs}';
+  var SUBTOTAL_USD='${subtotalJs}';
   var expSec=${expiresIn};
   var URI='${bip21Js}';
   var ADDR='${receiveAddressJs}';
   var SATS='${escapeHtml(String(sats))}';
   var BTC_AMT='${btcJs}';
+  var __sscrNotifiedPaid=false;
+  try {
+    localStorage.setItem('zeus_sscr_order_v1', JSON.stringify({
+      orderId: ORDER_ID,
+      serviceId: SVC_ID,
+      serviceName: SVC_NAME,
+      subtotalUsd: Number(SUBTOTAL_USD || 0),
+      checkoutUrl: '/checkout/' + encodeURIComponent(ORDER_ID),
+      savedAt: Date.now()
+    }));
+  } catch(_) {}
+
+  var savePassBtn = document.getElementById('saveOfflinePassBtn');
+  if (savePassBtn) {
+    savePassBtn.addEventListener('click', function() {
+      var origin = (window.location && window.location.origin) || 'https://zeusai.pro';
+      var resumeUrl = origin + '/checkout/' + encodeURIComponent(ORDER_ID);
+      var deliveryUrl = origin + '/api/delivery/' + encodeURIComponent(ORDER_ID) + '?format=artifact&access_token=' + encodeURIComponent(TOK);
+      var passHtml = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>ZeusAI Sovereign Recovery Pass - ' + ORDER_ID + '</title>'
+        + '<style>body{font-family:system-ui,sans-serif;background:#060912;color:#eaf0ff;padding:32px;max-width:680px;margin:0 auto;line-height:1.6}a{color:#00ffa3}code{background:#0e172c;padding:2px 6px;border-radius:6px;word-break:break-all}.card{background:#0d1323;border:1px solid #1d2a44;border-radius:14px;padding:22px}</style></head><body>'
+        + '<div class="card"><h1>ZeusAI Sovereign Order Recovery Pass</h1>'
+        + '<p><b>Service:</b> ' + SVC_NAME + '<br><b>Order ID:</b> <code>' + ORDER_ID + '</code><br><b>Amount:</b> $' + SUBTOTAL_USD + ' USD (' + BTC_AMT + ' BTC / ' + SATS + ' sats)<br><b>BTC Address:</b> <code>' + ADDR + '</code><br><b>Access Token:</b> <code>' + TOK + '</code></p>'
+        + '<p><a href="' + resumeUrl + '">Open Live Checkout &amp; Delivery Page</a> | <a href="' + deliveryUrl + '">Direct Artifact Download (after payment)</a></p>'
+        + '<p style="font-size:12px;color:#8fa5cc">Zero-SMTP Sovereign Recovery Pass (SSCR/1.0). Keep this file private — it holds your order access token.</p></div></body></html>';
+      try {
+        var blob = new Blob([passHtml], { type: 'text/html;charset=utf-8' });
+        var dlUrl = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = dlUrl;
+        a.download = 'zeusai-recovery-' + ORDER_ID + '.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function(){ try { URL.revokeObjectURL(dlUrl); } catch(_){} }, 2000);
+        savePassBtn.textContent = '✓ Recovery Pass Saved';
+      } catch(_) {}
+    });
+  }
+
+  var notifyBtn = document.getElementById('notifyPaidBtn');
+  if (notifyBtn) {
+    if (typeof Notification === 'undefined') {
+      notifyBtn.style.display = 'none';
+    } else if (Notification.permission === 'granted') {
+      notifyBtn.textContent = '🔔 Paid Alert Armed ✓';
+    }
+    notifyBtn.addEventListener('click', function() {
+      if (typeof Notification === 'undefined') return;
+      Notification.requestPermission().then(function(perm) {
+        notifyBtn.textContent = perm === 'granted' ? '🔔 Paid Alert Armed ✓' : '🔕 Notifications Blocked';
+      }).catch(function(){});
+    });
+  }
 
   function copy(s, btn){
     try{
@@ -2212,6 +2273,14 @@ ${require('./live-inspect-bootstrap').scriptTag().replace('<script>', `<script${
       }
       if(j.doublePayWarning){ showDoublePay(); }
       if(j.status==='paid'){
+        if(!__sscrNotifiedPaid){
+          __sscrNotifiedPaid=true;
+          try {
+            if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+              new Notification('ZeusAI Payment Confirmed', { body: SVC_NAME + ' is now unlocked on your checkout page.' });
+            }
+          } catch(_) {}
+        }
         var g=document.getElementById('grant');if(g)g.classList.add('on');
         var tk=document.getElementById('tok');if(tk)tk.textContent=TOK;
         var en=document.getElementById('ent');if(en)en.textContent=j.entitlement_id||'—';
