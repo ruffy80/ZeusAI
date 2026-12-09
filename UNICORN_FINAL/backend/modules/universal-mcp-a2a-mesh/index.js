@@ -399,7 +399,7 @@ class UniversalMcpA2aMesh {
         protocol: 'USSB/1.0',
         totalMatched: list.length,
         totalCatalogServices,
-        services: list.slice(0, 80),
+        services: list.slice(0, 120),
       };
     } else if (name === 'zeus_service_blueprint') {
       const aspe = safeReq('../autonomous-service-provisioning');
