@@ -8,14 +8,19 @@ const ussb = require('../backend/modules/unicorn-site-synaptic-bridge');
 const commerce = require('../src/site/sovereign-commerce');
 const mp = require('../src/site/unicorn-marketplace-page');
 
-test('USC/1.0 + USSB/1.0 expose 76+ unified 100% buyable SKUs across Unicorn & Academy', () => {
+test('USC/1.0 + USSB/1.0 expose 84+ unified 100% buyable SKUs across Unicorn, Enterprise & Academy + dropship-listing-desk buyable', () => {
   const exp = usc.listExpansionProducts();
-  assert.equal(exp.length, 18);
+  assert.equal(exp.length, 26);
 
   const unified = ussb.getUnifiedCatalog();
-  assert.ok(unified.items.length >= 76, `Expected >= 76 unified SKUs, got ${unified.items.length}`);
+  assert.ok(unified.items.length >= 84, `Expected >= 84 unified SKUs, got ${unified.items.length}`);
   const unbuyable = unified.items.filter((i) => !i.buyable);
   assert.equal(unbuyable.length, 0, `Unbuyable SKUs: ${JSON.stringify(unbuyable)}`);
+
+  const cb = require('../src/commerce/commerce-buyability');
+  const mc = require('../src/commerce/money-catalog');
+  const desk = cb.assessBuyability(mc.byId('dropship-listing-desk'));
+  assert.equal(desk.buyable, true, 'dropship-listing-desk digital file must be buyable');
 });
 
 test('Autonomous Bundle Quoter applies -15% (2-3 SKUs) and -25% (4+ SKUs) + -10% BTC', () => {

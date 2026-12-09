@@ -11,6 +11,7 @@
  */
 
 const usc = require('../../backend/modules/unicorn-sovereign-catalog');
+const liveInspect = require('./live-inspect-bootstrap');
 
 function esc(s) {
   return String(s == null ? '' : s)
@@ -56,7 +57,7 @@ function renderMarketplaceHtml(nonce) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ZeusAI Unicorn Sovereign Marketplace — 76 Live Autonomous Products &amp; Bundle Composer</title>
+<title>ZeusAI Unicorn Sovereign Marketplace — 84 Live Autonomous Products &amp; Bundle Composer</title>
 <meta name="description" content="Deploy standalone Unicorn AI modules, MCP/A2A bridges, Ed25519 Witness APIs, and modular Academy campuses with instant BTC (-10%), PayPal, Card, and NOWPayments checkout.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://zeusai.pro/marketplace/unicorn">
@@ -125,16 +126,16 @@ function renderMarketplaceHtml(nonce) {
     <h1>Unicorn Autonomous Module Store &amp; Bundle Composer</h1>
     <p>Every Unicorn module on our server is packaged for instant autonomous fulfillment (ASPE/1.0 workspace + Ed25519 receipt). Select any <b>2–3 modules for -15%</b> or <b>4+ modules for -25% Synergy Savings</b> — plus an extra <b>-10% with Bitcoin</b>.</p>
     <div class="stats">
-      <div class="stat"><b>76</b> Live Buyable SKUs (100% Verified)</div>
+      <div class="stat"><b>84</b> Live Buyable SKUs (100% Verified)</div>
       <div class="stat"><b>4 Rails:</b> BTC (-10%) · PayPal · Card · NOWPayments</div>
       <div class="stat"><b>Instant Delivery:</b> ASPE/1.0 + Ed25519 Proof</div>
-      <div class="stat"><button type="button" class="btn btn-ghost" data-live-inspect="/api/v1/catalog" data-live-title="Live JSON Catalog API" style="color:var(--acc);font-weight:700">Live JSON Catalog API →</button></div>
+      <div class="stat"><button type="button" class="btn btn-ghost" data-live-inspect="/api/v1/catalog" data-live-title="Live JSON Catalog API" style="color:var(--acc);font-weight:700;background:transparent;border:0;cursor:pointer;padding:0">Live JSON Catalog API →</button></div>
     </div>
   </section>
 
   <div class="filters">
-    <button type="button" class="fbtn active" data-filter="all">All 18 Expansion Modules</button>
-    <button type="button" class="fbtn" data-filter="unicorn">⚡ Unicorn SaaS / API (10)</button>
+    <button type="button" class="fbtn active" data-filter="all">All 26 Expansion Modules</button>
+    <button type="button" class="fbtn" data-filter="unicorn">⚡ Unicorn SaaS / API (18)</button>
     <button type="button" class="fbtn" data-filter="academy">🎓 Modular Academy &amp; Team (8)</button>
   </div>
 
@@ -199,6 +200,7 @@ function renderMarketplaceHtml(nonce) {
   cbs.forEach(function(cb){ cb.addEventListener('change', updateBundle); });
 })();
 </script>
+${liveInspect.scriptTag()}
 </body>
 </html>`;
 }

@@ -2719,7 +2719,7 @@ ${_zaccBanner}
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:var(--ink-dim);flex-wrap:wrap">
         <a href="/marketplace/unicorn" style="color:#38bdf8;font-weight:700;text-decoration:none">⚡ Unicorn Module Store &amp; Bundles (-25%) →</a>
-        <a href="/services" data-link style="color:#00ffa3;font-weight:600">Browse all 76 SKUs →</a>
+        <a href="/services" data-link style="color:#00ffa3;font-weight:600">Browse all 84 SKUs →</a>
       </div>
     </aside>
   </div>

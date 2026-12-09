@@ -751,16 +751,16 @@ nav.nav[data-nav-open="true"] .nav-toggle-bar:nth-child(3){transform:translateY(
 
 /* Laptop & 1280px desktop: compact nav so all links + CTA buttons fit with zero horizontal clipping */
 @media (max-width:1420px) and (min-width:981px){
-  .nav{padding:10px 16px;gap:10px}
-  .brand{gap:10px}
-  .brand-logo{width:44px;height:44px;border-radius:14px}
+  .nav{padding:8px 12px;gap:6px}
+  .brand{gap:8px;flex-shrink:0}
+  .brand-logo{width:34px;height:34px;border-radius:10px}
   .brand small{display:none}
-  .brand .zeus-wordmark{font-size:22px !important}
-  .nav-links{gap:2px}
-  .nav-links a{padding:7px 9px;font-size:12.5px;white-space:nowrap}
-  .nav-cta{gap:6px;flex-shrink:0}
-  .nav-cta .btn{padding:7px 11px;font-size:12px;white-space:nowrap}
-  .lang-btn{padding:4px 7px;font-size:11.5px}
+  .brand .zeus-wordmark{font-size:17px !important}
+  .nav-links{gap:1px;min-width:0}
+  .nav-links a{padding:5px 6px;font-size:11.5px;white-space:nowrap}
+  .nav-cta{gap:4px;flex-shrink:0}
+  .nav-cta .btn{padding:6px 8px;font-size:11.5px;white-space:nowrap}
+  .lang-btn{padding:3px 5px;font-size:11px}
 }
 
 /* Laptop: tighten hero grid */

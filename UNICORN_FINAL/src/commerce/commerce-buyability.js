@@ -58,7 +58,7 @@ function assessDeliveryTruth(itemOrId, opts = {}) {
   const isPhysical = niche === 'physical' || niche === 'dropship'
     || (item && (item.type === 'physical' || item.fulfillment === 'physical'));
 
-  if (isPhysical || /^ds[_:-]/i.test(id) || /^dropship[_:-]/i.test(id)) {
+  if (id !== 'dropship-listing-desk' && (isPhysical || /^ds[_:-]/i.test(id) || /^dropship[_:-]/i.test(id))) {
     if (item && item.dispatchable === false) {
       return { ok: false, lane: 'none', reason: 'no_supplier_dispatch', protocol: 'DTBG/1.0' };
     }
@@ -138,6 +138,7 @@ function _price(item) {
 }
 
 function isUnavailableItem(item, id) {
+  if (id === 'dropship-listing-desk') return false;
   if (!item || typeof item !== 'object') {
     if (/^zacc-/i.test(id) || /^unicorn-(auto-)?module-/i.test(id) || /^synthetic[_-]/i.test(id)) {
       return true;
