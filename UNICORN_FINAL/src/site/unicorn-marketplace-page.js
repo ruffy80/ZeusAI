@@ -200,7 +200,7 @@ function renderMarketplaceHtml(nonce) {
   cbs.forEach(function(cb){ cb.addEventListener('change', updateBundle); });
 })();
 </script>
-${liveInspect.scriptTag()}
+${liveInspect.scriptTag(nonce)}
 </body>
 </html>`;
 }

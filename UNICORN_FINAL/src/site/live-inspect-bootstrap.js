@@ -4,8 +4,9 @@
  * src/site/v2/client.js. Inject once before </body>. Buttons/anchors with
  * data-live-inspect open an in-page drawer instead of dumping raw JSON.
  */
-function scriptTag() {
-  return `<script>(function(){
+function scriptTag(nonce) {
+  const nonceAttr = nonce ? ` nonce="${String(nonce).replace(/[^a-zA-Z0-9+/=_-]/g, '')}"` : '';
+  return `<script${nonceAttr}>(function(){
 if(window.__zeusLiveInspectBoot)return;window.__zeusLiveInspectBoot=1;
 try{if(window.trustedTypes&&window.trustedTypes.createPolicy&&!window.trustedTypes.defaultPolicy){window.trustedTypes.createPolicy('default',{createHTML:function(s){return String(s);},createScriptURL:function(s){return String(s);},createScript:function(s){return String(s);}});}}catch(_){}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
