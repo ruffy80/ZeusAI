@@ -3307,7 +3307,17 @@ async function sovereignBuy(serviceId, opts){
     // distinct BTC invoices for the same intent. The server replays the prior
     // 201 for 24h (see sovereign-commerce.handle). Stable per invocation.
     const idemKey = 'sov-' + String(serviceId || 'svc') + '-' + (preorder ? 'pre-' : '') + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
-    const payload = { serviceId, qty: 1, currency: 'USD', preorder, inputs: collectOrderInputs() };
+    const payload = { serviceId, qty: 1, currency: 'USD', rail: 'btc', preorder, inputs: collectOrderInputs() };
+    try {
+      const urlSearch = new URLSearchParams(window.location.search || '');
+      const urlBundleTok = urlSearch.get('bundleToken');
+      if (urlBundleTok) payload.bundleToken = urlBundleTok;
+      if (/^(dropship:|ds:|social-tip:|tip:)/i.test(String(serviceId || ''))) {
+        const amtEl = document.getElementById('coAmount');
+        const qAmt = Number((amtEl && amtEl.value) || urlSearch.get('amount') || 0);
+        if (Number.isFinite(qAmt) && qAmt > 0) payload.amountUsd = qAmt;
+      }
+    } catch (_) {}
     const activeBundle = (opts && Array.isArray(opts.bundleIds) && opts.bundleIds.length >= 2)
       ? opts.bundleIds
       : ((window.location && String(window.location.pathname || '').startsWith('/checkout')
@@ -4297,6 +4307,10 @@ function hydrateCheckout(){
     try {
       toast(rail === 'paypal' ? 'Creating PayPal order…' : 'Creating payment invoice…', 'ok');
       const createBody = { serviceId: pl, qty: 1, email: email || undefined, ref: ref || undefined, rail, inputs: collectOrderInputs() };
+      try {
+        const urlBundleTok = (new URLSearchParams(window.location.search || '')).get('bundleToken');
+        if (urlBundleTok) createBody.bundleToken = urlBundleTok;
+      } catch (_) {}
       if (window.__zeusCheckoutBundle && window.__zeusCheckoutBundle.anchor === pl && Array.isArray(window.__zeusCheckoutBundle.ids) && window.__zeusCheckoutBundle.ids.length >= 2) {
         createBody.bundleIds = window.__zeusCheckoutBundle.ids.slice(0, 6);
       }

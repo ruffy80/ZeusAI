@@ -59,3 +59,44 @@ test('sovereign-commerce creates real orders for unicorn:* SKUs and renders Trus
   assert.ok(html.includes('nonce="noncexyz"'));
   assert.ok(html.includes('unicorn:witness-notary-api'));
 });
+
+test('sovereign-commerce applies -10% BTC discount on unicorn:* and seals unicorn:bundle-* across all client rails', async () => {
+  const btcSingle = await commerce.createOrder({}, {
+    serviceId: 'unicorn:ai-cfo-agent',
+    qty: 1,
+    rail: 'btc',
+    amountUsd: 1, // tamper attempt must be ignored
+  });
+  assert.equal(btcSingle.error, undefined);
+  assert.equal((btcSingle.order || btcSingle).subtotal_fiat, 359.1);
+
+  const ppSingle = await commerce.createOrder({}, {
+    serviceId: 'unicorn:ai-cfo-agent',
+    qty: 1,
+    rail: 'paypal',
+    amountUsd: 1,
+  });
+  assert.equal(ppSingle.error, undefined);
+  assert.equal((ppSingle.order || ppSingle).subtotal_fiat, 399);
+
+  const quote = usc.quoteAutonomousBundle(['unicorn:ai-cfo-agent', 'unicorn:ai-sdr-sales-closer']);
+  assert.equal(quote.ok, true);
+  assert.ok(quote.bundleToken);
+  const btcBundle = await commerce.createOrder({}, {
+    serviceId: quote.bundleSku,
+    qty: 1,
+    rail: 'btc',
+    bundleToken: quote.bundleToken,
+  });
+  assert.equal(btcBundle.error, undefined);
+  const bOrder = btcBundle.order || btcBundle;
+  assert.equal(bOrder.subtotal_fiat, quote.btcFinalUsd);
+  assert.deepEqual(bOrder.meta && bOrder.meta.bundleIds, ['unicorn:ai-cfo-agent', 'unicorn:ai-sdr-sales-closer']);
+
+  const fs = require('fs');
+  const path = require('path');
+  const clientSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'site', 'v2', 'client.js'), 'utf8');
+  assert.ok(clientSrc.includes("currency: 'USD', rail: 'btc'"), 'sovereignBuy must pass rail: btc');
+  assert.ok(clientSrc.includes("const urlBundleTok = urlSearch.get('bundleToken')"), 'sovereignBuy must forward bundleToken');
+  assert.ok(clientSrc.includes("if (urlBundleTok) createBody.bundleToken = urlBundleTok;"), 'startCatalogRail must forward bundleToken');
+});
