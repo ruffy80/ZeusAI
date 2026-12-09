@@ -37,8 +37,7 @@
   },
   "dependencies": {
     "@wasmer/wasi": "^1.2.2",
-    "axios": "^1.19.1",
-    "node-fetch": "^3.3.2"
+    "axios": "^1.19.1"
   },
   "devDependencies": {
     "yaml": "^2.8.4"
