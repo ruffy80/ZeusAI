@@ -709,9 +709,16 @@ function _robotsMeta(route) {
 }
 
 function verificationMeta() {
+  const tags = [];
   const bing = String(process.env.BING_SITE_VERIFICATION || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
-  if (bing.length < 8) return '';
-  return `<meta name="msvalidate.01" content="${bing}"/>`;
+  if (bing.length >= 8) tags.push(`<meta name="msvalidate.01" content="${bing}"/>`);
+  const chatgptBiz = String(
+    process.env.CHATGPT_BUSINESS_VERIFICATION || '493GEy6S9jOZHkTSGs_BdiVZD4I2mRoJYKfe7lHH97o'
+  ).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 128);
+  if (chatgptBiz.length >= 8) {
+    tags.push(`<meta name="business-profile-verification" content="${chatgptBiz}">`);
+  }
+  return tags.join('\n');
 }
 
 function head(title, route, opts) {
