@@ -217,9 +217,14 @@ test('CEGO/2.0 Self-Evolving Growth Bandit + SAL/1.0 Loop #9 + CEGE/1.0 Ed25519 
   assert.ok(mx.agentEconomy.aiReadinessRss.endsWith('/feed/ai-readiness.xml'));
   assert.ok(mx.agentEconomy.githubActionInstallUrl.endsWith('/install/github-action'));
 
-  // Cross-process sync verification
+  // Cross-process sync & rate-limiter contract verification
   const statePath = path.join(process.env.CEGO_DATA_DIR, 'bandit-state.json');
   assert.ok(fs.existsSync(statePath));
+  const limiter = require('../src/lib/rate-limiter').createLimiter({ max: 2, windowMs: 60000 });
+  assert.equal(typeof limiter, 'function');
+  assert.equal(limiter('1.2.3.4').ok, true);
+  assert.equal(limiter('1.2.3.4').ok, true);
+  assert.equal(limiter('1.2.3.4').ok, false);
 });
 
 test('MCP Tools #25-#27, Embeddable Trust Seal/Ticker, GitHub Action Gate & Sitemap/AODE Invariants', async () => {
