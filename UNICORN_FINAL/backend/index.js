@@ -7377,11 +7377,11 @@ const _cegoTelLimiter = (() => {
 
 app.post('/api/growth/telemetry', express.json({ limit: '4kb' }), (req, res) => {
   try {
-    if (_cegoTelLimiter && process.env.NODE_ENV !== 'test') {
+    if (typeof _cegoTelLimiter === 'function' && process.env.NODE_ENV !== 'test') {
       const ip = String(req.ip || (req.socket && req.socket.remoteAddress) || 'unknown');
-      const gate = _cegoTelLimiter.check(ip);
-      if (gate && gate.allowed === false) {
-        res.set('Retry-After', String(Math.ceil((gate.retryAfterMs || 60000) / 1000)));
+      const gate = _cegoTelLimiter(ip);
+      if (gate && gate.ok === false) {
+        res.set('Retry-After', String(gate.retryAfter || 60));
         return res.status(429).json({ ok: false, error: 'rate_limited' });
       }
     }
