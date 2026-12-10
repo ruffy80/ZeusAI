@@ -88,10 +88,15 @@ function renderAcademyPageHtml() {
     </article>`;
   }).join('');
 
+  const safeMemberLabel = (raw, idx) => {
+    const s = String(raw || '').trim();
+    if (!s || s.includes('@')) return `Verified Graduate #${idx + 1}`;
+    return s;
+  };
   const lbHtml = leaderboard.total_certificates_issued === 0
     ? '<p class="muted" style="margin:8px 0"><strong>0 certificates issued — be the first.</strong></p>'
     : `<p style="margin:8px 0"><strong>${leaderboard.total_certificates_issued}</strong> Ed25519-signed certificates issued on-chain/witness ledger.</p>
-       <ul>${leaderboard.recent_certificates.map((r) => `<li><code>${esc(r.id)}</code> · ${esc(r.member)} · ${esc(r.campus)} · <a href="/witness/${esc(r.id)}">Verify →</a></li>`).join('')}</ul>`;
+       <ul>${leaderboard.recent_certificates.map((r, i) => `<li><code>${esc(r.id)}</code> · ${esc(safeMemberLabel(r.member, i))} · ${esc(r.campus)} · <a href="/witness/${esc(r.id)}">Verify →</a></li>`).join('')}</ul>`;
 
   const schemaLd = {
     '@context': 'https://schema.org',
@@ -154,6 +159,9 @@ function renderAcademyPageHtml() {
     <a class="brand" href="/">⚡ ZeusAI</a>
     <nav class="nav">
       <a href="/academy" style="color:#fff;font-weight:700">Academy</a>
+      <a href="/flagship">⭐ Flagship</a>
+      <a href="/index/ai-readiness">🌍 World AI Index</a>
+      <a href="/marketplace/unicorn">Unicorn Store</a>
       <a href="/tools/ai-readiness-audit">Free Tools</a>
       <a href="/witness">Witness Proofs</a>
       <a href="/pricing">Platform Pricing</a>
@@ -407,6 +415,18 @@ function renderAcademyPageHtml() {
       </div>
     </section>
   </main>
+  <footer style="max-width:1160px;margin:48px auto 0;padding:24px;border-top:1px solid rgba(255,255,255,.08);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;color:var(--muted);font-size:13px">
+    <div>⚡ <strong>ZeusAI Verifiable Academy</strong> · Every lesson &amp; certificate signed with Ed25519</div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap">
+      <a href="/">Home</a>
+      <a href="/flagship">Flagship</a>
+      <a href="/services">Marketplace</a>
+      <a href="/index/ai-readiness">World AI Index</a>
+      <a href="/witness">Witness Proofs</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/refund">Refund Guarantee</a>
+    </div>
+  </footer>
 
   <script>
   (function(){
