@@ -185,7 +185,7 @@ async function generateLivePreview({ serviceId, domain = '', goal = '', runLiveS
     .digest('hex')
     .slice(0, 24);
 
-  // Live HMAC-sealed 2-module Synergy Bundle Upsell (-15% bundle + -10% BTC)
+  // Live HMAC-sealed 2-module Synergy Bundle Upsell (-15% bundle + -10% BTC) + CEGO/2.0 self-evolving hook
   const companionId = pickSynergyCompanion(item, allItems);
   let synergyBundle = null;
   if (usc && typeof usc.quoteAutonomousBundle === 'function' && companionId && companionId !== item.id) {
@@ -193,17 +193,53 @@ async function generateLivePreview({ serviceId, domain = '', goal = '', runLiveS
       const q = usc.quoteAutonomousBundle([item.id, companionId]);
       if (q && q.ok) {
         const savingsUsd = Math.round((Number(q.subtotalUsd || 0) - Number(q.btcFinalUsd || 0)) * 100) / 100;
-        const urlExtra = cleanHost ? `&url=${encodeURIComponent('https://' + cleanHost)}` : '';
+        const cego = safeReq('./cognitive-growth-optimizer');
+        const variant = (cego && typeof cego.selectVariant === 'function')
+          ? cego.selectVariant('preview_bundle_hook')
+          : null;
+        const discountPct = Number(q.synergyDiscountPct || 15);
+        const listTotalUsd = Number(q.subtotalUsd || 0);
+        const bundleFiatUsd = Number(q.finalUsd || 0);
+        const bundleBtcUsd = Number(q.btcFinalUsd || 0);
+        const interp = (tpl) => String(tpl || '')
+          .replace(/\{discountPct\}/g, String(discountPct))
+          .replace(/\{companionId\}/g, String(companionId))
+          .replace(/\{serviceTitle\}/g, String(item.title || item.id))
+          .replace(/\{savingsUsd\}/g, savingsUsd.toFixed(2))
+          .replace(/\{bundleBtcUsd\}/g, bundleBtcUsd.toFixed(2))
+          .replace(/\{listTotalUsd\}/g, listTotalUsd.toFixed(2));
+        const cgQ = (variant && variant.ok)
+          ? `&cg_exp=${encodeURIComponent(variant.experimentId)}&cg_var=${encodeURIComponent(variant.variantId)}`
+          : '';
+        const urlExtra = `${cleanHost ? `&url=${encodeURIComponent('https://' + cleanHost)}` : ''}${cgQ}`;
         synergyBundle = {
           bundleSku: q.bundleSku,
           skuIds: q.bundleIds || [item.id, companionId],
           companionId,
-          discountPct: Number(q.synergyDiscountPct || 15),
-          listTotalUsd: Number(q.subtotalUsd || 0),
-          bundleFiatUsd: Number(q.finalUsd || 0),
-          bundleBtcUsd: Number(q.btcFinalUsd || 0),
+          discountPct,
+          listTotalUsd,
+          bundleFiatUsd,
+          bundleBtcUsd,
           savingsUsd,
           bundleToken: q.bundleToken || null,
+          hookBadge: (variant && variant.ok && variant.copy)
+            ? interp(variant.copy.badgeTpl)
+            : `🔥 Synergy Bundle Upgrade (-${discountPct}% + -10% BTC)`,
+          hookHeadline: (variant && variant.ok && variant.copy)
+            ? interp(variant.copy.headlineTpl)
+            : `Pair with ${companionId} and save $${savingsUsd.toFixed(2)} instantly`,
+          hookCtaLabel: (variant && variant.ok && variant.copy)
+            ? interp(variant.copy.ctaTpl)
+            : `⚡ Unlock Sealed 2-Module Bundle ($${bundleBtcUsd.toFixed(2)} BTC) →`,
+          growthExperiment: (variant && variant.ok)
+            ? {
+              experimentId: variant.experimentId,
+              variantId: variant.variantId,
+              label: variant.label,
+              phase: variant.phase,
+              ucbScore: variant.ucbScore,
+            }
+            : null,
           btcCheckoutUrl: `${q.rails && q.rails.btc ? q.rails.btc : `${DOMAIN}/checkout/?plan=${encodeURIComponent(q.bundleSku)}&rail=btc`}${urlExtra}`,
           paypalCheckoutUrl: `${q.rails && q.rails.paypal ? q.rails.paypal : `${DOMAIN}/checkout/?plan=${encodeURIComponent(q.bundleSku)}&rail=paypal`}${urlExtra}`,
           nowpaymentsCheckoutUrl: `${q.rails && q.rails.nowpayments ? q.rails.nowpayments : `${DOMAIN}/checkout/?plan=${encodeURIComponent(q.bundleSku)}&rail=nowpayments`}${urlExtra}`,

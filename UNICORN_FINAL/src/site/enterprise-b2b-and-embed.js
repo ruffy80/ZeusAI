@@ -90,10 +90,193 @@ function buildEmbedWidgetJs() {
 })();`;
 }
 
+function buildTrustSealJs() {
+  return `(function(){
+  'use strict';
+  var scriptEl = document.currentScript;
+  var rawDomain = (scriptEl && scriptEl.getAttribute('data-domain')) || '';
+  var ref = String((scriptEl && scriptEl.getAttribute('data-ref')) || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+  var mountId = (scriptEl && scriptEl.getAttribute('data-target')) || '';
+  var theme = String((scriptEl && scriptEl.getAttribute('data-theme')) || 'dark').toLowerCase();
+  var domain = String(rawDomain || (window.location && window.location.hostname) || 'zeusai.pro')
+    .trim().toLowerCase().replace(/^https?:\\/\\//, '').replace(/\\/.*$/, '').replace(/[^a-z0-9.-]/g, '').slice(0, 64);
+  if (!domain || domain === 'localhost' || /^127\\./.test(domain)) domain = 'zeusai.pro';
+  var host = mountId ? document.getElementById(mountId) : null;
+  if (!host) {
+    host = document.createElement('div');
+    host.id = 'zeusai-trust-seal-' + Math.random().toString(36).slice(2, 7);
+    if (scriptEl && scriptEl.parentNode) scriptEl.parentNode.insertBefore(host, scriptEl.nextSibling);
+    else if (document.body) document.body.appendChild(host);
+  }
+  var root = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
+  var isLight = theme === 'light';
+  var card = document.createElement('div');
+  card.style.cssText = 'font-family:system-ui,-apple-system,Segoe UI,sans-serif;display:inline-flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:14px;max-width:340px;border:1px solid ' + (isLight ? '#cbd5e1' : 'rgba(0,255,163,.35)') + ';background:' + (isLight ? '#ffffff' : '#0b1020') + ';color:' + (isLight ? '#0f172a' : '#eaf0ff') + ';box-shadow:0 10px 26px rgba(0,0,0,.22)';
+
+  var topRow = document.createElement('div');
+  topRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px';
+  var titleEl = document.createElement('strong');
+  titleEl.style.fontSize = '13px';
+  titleEl.textContent = 'ZeusAI Verified AI-Readiness';
+  var scorePill = document.createElement('span');
+  scorePill.style.cssText = 'font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:99px;background:rgba(56,189,248,.16);color:#38bdf8';
+  scorePill.textContent = 'Live Scan Ready';
+  topRow.appendChild(titleEl);
+  topRow.appendChild(scorePill);
+  card.appendChild(topRow);
+
+  var badgeImg = document.createElement('img');
+  badgeImg.setAttribute('src', '${DOMAIN}/api/magnet/badge?domain=' + encodeURIComponent(domain));
+  badgeImg.setAttribute('alt', 'ZeusAI Live AI-Readiness Badge for ' + domain);
+  badgeImg.setAttribute('loading', 'lazy');
+  badgeImg.setAttribute('decoding', 'async');
+  badgeImg.style.cssText = 'height:24px;width:auto;align-self:flex-start';
+  card.appendChild(badgeImg);
+
+  var subEl = document.createElement('div');
+  subEl.style.cssText = 'font-size:11.5px;color:' + (isLight ? '#475569' : '#93a8cf');
+  subEl.textContent = domain + ' · 12-point live AI-Search & Security verification';
+  card.appendChild(subEl);
+
+  var linkRow = document.createElement('div');
+  linkRow.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;font-size:11.5px;font-weight:700';
+  var refQ = ref ? ('?ref=' + encodeURIComponent(ref)) : '';
+  var aReport = document.createElement('a');
+  aReport.setAttribute('href', '${DOMAIN}/audit/' + encodeURIComponent(domain) + refQ);
+  aReport.setAttribute('target', '_blank');
+  aReport.setAttribute('rel', 'noopener noreferrer');
+  aReport.style.cssText = 'color:#10b981;text-decoration:none';
+  aReport.textContent = 'Live Report →';
+  var aIdx = document.createElement('a');
+  aIdx.setAttribute('href', '${DOMAIN}/index/ai-readiness' + refQ);
+  aIdx.setAttribute('target', '_blank');
+  aIdx.setAttribute('rel', 'noopener noreferrer');
+  aIdx.style.cssText = 'color:#38bdf8;text-decoration:none';
+  aIdx.textContent = 'World Index';
+  linkRow.appendChild(aReport);
+  linkRow.appendChild(aIdx);
+  card.appendChild(linkRow);
+  root.appendChild(card);
+
+  fetch('${DOMAIN}/api/aiwi/index?q=' + encodeURIComponent(domain) + '&limit=10')
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (!d || !d.ok || !Array.isArray(d.entries)) return;
+      var hit = null;
+      for (var i = 0; i < d.entries.length; i += 1) {
+        if (d.entries[i] && d.entries[i].host === domain) { hit = d.entries[i]; break; }
+      }
+      if (!hit || hit.status !== 'scanned' || typeof hit.score !== 'number') return;
+      var sc = Number(hit.score);
+      var col = sc >= 85 ? '#10b981' : (sc >= 60 ? '#f59e0b' : '#ef4444');
+      scorePill.textContent = sc + '/100' + (hit.rank ? (' · #' + hit.rank) : '');
+      scorePill.style.color = col;
+      scorePill.style.background = 'rgba(16,185,129,.14)';
+      subEl.textContent = domain + ' · ' + Number(hit.passedCount || 0) + '/' + Number(hit.checksTotal || 12) + ' checks' + (hit.hasLlmsTxt ? ' · /llms.txt ✓' : ' · No /llms.txt');
+      if (sc < 90) {
+        var aFix = document.createElement('a');
+        aFix.setAttribute('href', '${DOMAIN}/tools/ai-readiness-audit?url=' + encodeURIComponent('https://' + domain) + (ref ? ('&ref=' + encodeURIComponent(ref)) : ''));
+        aFix.setAttribute('target', '_blank');
+        aFix.setAttribute('rel', 'noopener noreferrer');
+        aFix.style.cssText = 'color:#fbbf24;text-decoration:none';
+        aFix.textContent = 'Fix Gaps →';
+        linkRow.appendChild(aFix);
+      }
+    }).catch(function(){});
+})();`;
+}
+
+function buildWorldTickerJs() {
+  return `(function(){
+  'use strict';
+  var scriptEl = document.currentScript;
+  var ref = String((scriptEl && scriptEl.getAttribute('data-ref')) || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+  var cat = String((scriptEl && scriptEl.getAttribute('data-category')) || 'all').replace(/[^a-z0-9_-]/gi, '').slice(0, 24) || 'all';
+  var rawLim = Number((scriptEl && scriptEl.getAttribute('data-limit')) || 8);
+  var limit = Math.max(4, Math.min(12, isNaN(rawLim) ? 8 : rawLim));
+  var mountId = (scriptEl && scriptEl.getAttribute('data-target')) || '';
+  var host = mountId ? document.getElementById(mountId) : null;
+  if (!host) {
+    host = document.createElement('div');
+    host.id = 'zeusai-world-ticker-' + Math.random().toString(36).slice(2, 7);
+    if (scriptEl && scriptEl.parentNode) scriptEl.parentNode.insertBefore(host, scriptEl.nextSibling);
+    else if (document.body) document.body.appendChild(host);
+  }
+  var root = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
+  var refQ = ref ? ('?ref=' + encodeURIComponent(ref)) : '';
+
+  var bar = document.createElement('div');
+  bar.style.cssText = 'font-family:system-ui,-apple-system,Segoe UI,sans-serif;display:flex;align-items:center;gap:10px;overflow-x:auto;padding:10px 14px;border-radius:12px;background:#080d1a;border:1px solid rgba(56,189,248,.32);color:#eaf0ff;white-space:nowrap';
+
+  var brandLink = document.createElement('a');
+  brandLink.setAttribute('href', '${DOMAIN}/index/ai-readiness' + refQ);
+  brandLink.setAttribute('target', '_blank');
+  brandLink.setAttribute('rel', 'noopener noreferrer');
+  brandLink.style.cssText = 'font-size:12px;font-weight:800;color:#00ffa3;text-decoration:none;flex-shrink:0';
+  brandLink.textContent = '⚡ AI-Readiness World Index';
+  bar.appendChild(brandLink);
+
+  var itemsWrap = document.createElement('div');
+  itemsWrap.style.cssText = 'display:inline-flex;align-items:center;gap:8px;flex:1';
+  var loadingSpan = document.createElement('span');
+  loadingSpan.style.cssText = 'font-size:12px;color:#93a8cf';
+  loadingSpan.textContent = 'Loading live global rankings…';
+  itemsWrap.appendChild(loadingSpan);
+  bar.appendChild(itemsWrap);
+
+  var ctaLink = document.createElement('a');
+  ctaLink.setAttribute('href', '${DOMAIN}/tools/ai-readiness-audit' + refQ);
+  ctaLink.setAttribute('target', '_blank');
+  ctaLink.setAttribute('rel', 'noopener noreferrer');
+  ctaLink.style.cssText = 'font-size:11.5px;font-weight:800;padding:5px 10px;border-radius:99px;background:linear-gradient(135deg,#00ffa3,#38bdf8);color:#041018;text-decoration:none;flex-shrink:0';
+  ctaLink.textContent = 'Scan Your Site →';
+  bar.appendChild(ctaLink);
+  root.appendChild(bar);
+
+  fetch('${DOMAIN}/api/aiwi/index?scannedOnly=1&limit=' + limit + '&category=' + encodeURIComponent(cat))
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      while (itemsWrap.firstChild) itemsWrap.removeChild(itemsWrap.firstChild);
+      var list = (d && d.ok && Array.isArray(d.entries)) ? d.entries : [];
+      if (!list.length) {
+        var emptyEl = document.createElement('span');
+        emptyEl.style.cssText = 'font-size:12px;color:#93a8cf';
+        emptyEl.textContent = 'Live 12-point global benchmark active';
+        itemsWrap.appendChild(emptyEl);
+        return;
+      }
+      for (var i = 0; i < list.length; i += 1) {
+        var e = list[i];
+        var chip = document.createElement('a');
+        chip.setAttribute('href', '${DOMAIN}/audit/' + encodeURIComponent(e.host) + refQ);
+        chip.setAttribute('target', '_blank');
+        chip.setAttribute('rel', 'noopener noreferrer');
+        var sc = Number(e.score || 0);
+        var col = sc >= 85 ? '#00ffa3' : (sc >= 60 ? '#fbbf24' : '#f87171');
+        chip.style.cssText = 'display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;background:#101930;border:1px solid #1d2a44;color:#eaf0ff;font-size:11.5px;font-weight:700;text-decoration:none';
+        var rk = document.createElement('span');
+        rk.style.color = '#93a8cf';
+        rk.textContent = e.rank ? ('#' + e.rank) : '•';
+        var hn = document.createElement('span');
+        hn.textContent = e.host;
+        var sv = document.createElement('span');
+        sv.style.color = col;
+        sv.textContent = sc + '/100';
+        chip.appendChild(rk);
+        chip.appendChild(hn);
+        chip.appendChild(sv);
+        itemsWrap.appendChild(chip);
+      }
+    }).catch(function(){});
+})();`;
+}
+
 function getSdkAndEmbedManifest(refCode) {
   const cleanRef = String(refCode || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
   const refAttr = cleanRef ? ` data-ref="${cleanRef}"` : '';
   const embedScript = `<script src="${DOMAIN}/embed/zeus-audit.js"${refAttr}></script>`;
+  const sealScript = `<script src="${DOMAIN}/embed/zeus-seal.js" data-domain="your-site.com"${refAttr}></script>`;
+  const tickerScript = `<script src="${DOMAIN}/embed/zeus-ticker.js"${refAttr}></script>`;
   return {
     ok: true,
     domain: DOMAIN,
@@ -102,7 +285,7 @@ function getSdkAndEmbedManifest(refCode) {
       endpoint: `${DOMAIN}/api/mcp`,
       installPageUrl: `${DOMAIN}/install/mcp`,
       transport: 'streamable-http',
-      toolsCount: 24,
+      toolsCount: 27,
     },
     sdks: {
       nodejs: {
@@ -134,6 +317,21 @@ function getSdkAndEmbedManifest(refCode) {
       shopifySnippet: `<!-- Paste in Shopify theme.liquid before </body> -->\n${embedScript}`,
       affiliateAttributionPct: 10,
       friendDiscountPct: 10,
+    },
+    trustSealWidget: {
+      scriptUrl: `${DOMAIN}/embed/zeus-seal.js`,
+      htmlSnippet: sealScript,
+      description: 'Self-updating Shadow-DOM Verified AI-Readiness Trust Seal with automatic 10% BTC affiliate attribution',
+    },
+    worldTickerWidget: {
+      scriptUrl: `${DOMAIN}/embed/zeus-ticker.js`,
+      htmlSnippet: tickerScript,
+      description: 'Live horizontal Global AI-Readiness World Index Top-8 ticker for tech blogs, newsletters & agencies',
+    },
+    githubAction: {
+      installPageUrl: `${DOMAIN}/install/github-action`,
+      workflowDownloadUrl: `${DOMAIN}/install/github-action.yml`,
+      description: 'Zero-key GitHub Actions CI/CD AI-Readiness gate posting live 12-point scorecards into PR summaries',
     },
   };
 }
@@ -311,6 +509,8 @@ function renderPep503SimpleIndexHtml(pkgName) {
 
 module.exports = {
   buildEmbedWidgetJs,
+  buildTrustSealJs,
+  buildWorldTickerJs,
   getSdkAndEmbedManifest,
   getEnterpriseCompliancePack,
   renderB2BInvoiceHtml,

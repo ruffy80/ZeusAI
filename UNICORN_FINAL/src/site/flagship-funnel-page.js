@@ -16,10 +16,29 @@
  */
 
 const liveInspect = require('./live-inspect-bootstrap');
+const cego = require('../../backend/modules/cognitive-growth-optimizer');
+
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 function renderFlagshipHtml(nonce = '') {
   const safeNonce = String(nonce || '').replace(/[^a-zA-Z0-9+/=_-]/g, '');
   const nonceAttr = safeNonce ? ` nonce="${safeNonce}"` : '';
+  const heroVar = cego.selectVariant('flagship_hero_angle');
+  const cgVarId = (heroVar && heroVar.ok && heroVar.variantId) ? heroVar.variantId : 'proof_first_60s';
+  const heroCopy = (heroVar && heroVar.ok && heroVar.copy) ? heroVar.copy : {
+    kicker: '⭐ Start Here · 3 Highest-ROI Entry Doors',
+    h1: 'Test Live Before You Pay. Activate Autonomous AI in 60 Seconds.',
+    sub: 'Instead of digging through all 84 services, start with our 3 proven entry doors below — each with a live interactive test right inside the card, instant autonomous activation, Ed25519 cryptographic receipts, and zero-custody global checkout.',
+    ctaLabel: '⚡ Unlock Fix Pack · Bitcoin ($44.10)',
+  };
+  const cgParam = `&amp;cg_exp=flagship_hero_angle&amp;cg_var=${encodeURIComponent(cgVarId)}`;
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -89,23 +108,23 @@ function renderFlagshipHtml(nonce = '') {
   <nav class="nav">
     <a href="/">Home</a>
     <a href="/index/ai-readiness" style="color:#7dd3fc">🌍 World Index</a>
-    <a href="/install/mcp">🤖 Install MCP (24)</a>
+    <a href="/vs/zeusai.pro-vs-openai.com">⚔️ Battles</a>
+    <a href="/install/mcp">🤖 MCP (27)</a>
+    <a href="/install/github-action">⚙️ GitHub Action</a>
     <a href="/marketplace/unicorn">All 84 Modules</a>
-    <a href="/tools/ai-readiness-audit">Free Audit &amp; Duel</a>
-    <a href="/lang/es">🌍 ES/DE/FR/RO</a>
-    <a href="/login">Account</a>
+    <a href="/lang/es">🌍 8 Langs</a>
   </nav>
 </header>
 
-<main class="wrap">
+<main class="wrap" data-cego-exp="flagship_hero_angle" data-cego-var="${esc(cgVarId)}">
   <section class="hero">
-    <span class="kicker">⭐ Start Here · 3 Highest-ROI Entry Doors</span>
-    <h1>Test Live Before You Pay. Activate Autonomous AI in 60 Seconds.</h1>
-    <p>Instead of digging through all 84 services, start with our 3 proven entry doors below — each with a <b>live interactive test right inside the card</b>, instant autonomous activation, Ed25519 cryptographic receipts, and zero-custody global checkout.</p>
+    <span class="kicker">${esc(heroCopy.kicker)}</span>
+    <h1>${esc(heroCopy.h1)}</h1>
+    <p>${esc(heroCopy.sub)}</p>
     <div class="trust-strip">
       <div class="chip"><b>3 Live Rails:</b> Bitcoin Direct (-10%) · PayPal · NOWPayments (Card &amp; 300+ Crypto)</div>
       <div class="chip"><b>Zero-SMTP Recovery:</b> Instant browser pass + live delivery on checkout page</div>
-      <div class="chip"><b>Live MCP:</b> 24 tools verified · <a href="/install/mcp" style="color:var(--blue);font-weight:700">1-Click Install</a> · <button type="button" data-live-inspect="/api/organism/singularity-matrix" data-live-title="Live Singularity Matrix" style="background:transparent;border:0;color:var(--acc);font-weight:700;cursor:pointer;padding:0">Inspect Live Proof →</button></div>
+      <div class="chip"><b>Live MCP:</b> 27 tools · <a href="/install/mcp" style="color:var(--blue);font-weight:700">1-Click Install</a> · <button type="button" data-live-inspect="/api/growth/evolution" data-live-title="CEGO/2.0 Live Self-Evolving Bandit" style="background:transparent;border:0;color:var(--acc);font-weight:700;cursor:pointer;padding:0">Live CEGO/2.0 Bandit →</button></div>
     </div>
   </section>
 
@@ -127,10 +146,10 @@ function renderFlagshipHtml(nonce = '') {
         <div class="btc-note">⚡ $44.10 with BTC (-10%)</div>
       </div>
       <div class="rails">
-        <a class="btn btn-btc" id="fl1Btc" href="/checkout/?plan=instant-website-audit&amp;rail=btc">⚡ Unlock Fix Pack · Bitcoin ($44.10)</a>
+        <a class="btn btn-btc" id="fl1Btc" data-cego-checkout="1" href="/checkout/?plan=instant-website-audit&amp;rail=btc${cgParam}">${esc(heroCopy.ctaLabel)}</a>
         <div class="rails-sub">
-          <a class="btn btn-pp" id="fl1Pp" href="/checkout/?plan=instant-website-audit&amp;rail=paypal">PayPal ($49)</a>
-          <a class="btn btn-now" id="fl1Now" href="/checkout/?plan=instant-website-audit&amp;rail=nowpayments">Card / Crypto ($49)</a>
+          <a class="btn btn-pp" id="fl1Pp" data-cego-checkout="1" href="/checkout/?plan=instant-website-audit&amp;rail=paypal${cgParam}">PayPal ($49)</a>
+          <a class="btn btn-now" id="fl1Now" data-cego-checkout="1" href="/checkout/?plan=instant-website-audit&amp;rail=nowpayments${cgParam}">Card / Crypto ($49)</a>
         </div>
         <a class="btn btn-ghost" href="/tools/ai-readiness-audit" style="font-size:12.5px">⚔️ Open Competitor AI-Readiness Duel →</a>
       </div>
@@ -217,7 +236,26 @@ ${liveInspect.scriptTag(safeNonce)}
   function escH(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
   function copyText(t,btn){try{if(navigator.clipboard)navigator.clipboard.writeText(t);if(btn){var p=btn.textContent;btn.textContent='Copied! ✓';setTimeout(function(){btn.textContent=p;},1800);}}catch(_){}}
 
-  // Propagate ?ref= across checkout links on /flagship
+  // Propagate ?ref= across checkout links on /flagship + CEGO/2.0 self-evolving bandit telemetry
+  var mainEl = document.querySelector('main[data-cego-exp]');
+  var cgExp = (mainEl && mainEl.getAttribute('data-cego-exp')) || 'flagship_hero_angle';
+  var cgVar = (mainEl && mainEl.getAttribute('data-cego-var')) || 'proof_first_60s';
+  function sendCego(evt){
+    try{
+      var payload = JSON.stringify({ experimentId: cgExp, variantId: cgVar, event: evt });
+      if(navigator.sendBeacon){
+        navigator.sendBeacon('/api/growth/telemetry', new Blob([payload], { type: 'application/json' }));
+      } else {
+        fetch('/api/growth/telemetry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true }).catch(function(){});
+      }
+    }catch(_){}
+  }
+  sendCego('impression');
+  document.addEventListener('click', function(ev){
+    if(ev.target && ev.target.closest && ev.target.closest('[data-cego-checkout],[data-fl-bundle]')) sendCego('checkout_click');
+    if(ev.target && ev.target.closest && ev.target.closest('[data-mcp-demo]')) sendCego('engage');
+  });
+
   var urlRef = '';
   try {
     var sp = new URLSearchParams(window.location.search || '');

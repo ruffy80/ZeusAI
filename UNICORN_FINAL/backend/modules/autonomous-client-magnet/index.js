@@ -41,6 +41,76 @@ const COMPOUNDING_PATHS = {
   ],
 };
 
+const FIXABLE_GAP_IDS = new Set([
+  'llms_txt_present',
+  'robots_txt_ai_crawlers',
+  'structured_jsonld',
+  'title_present',
+  'meta_description',
+  'single_h1',
+  'canonical_present',
+  'og_social_cards',
+  'security_hsts',
+  'security_csp',
+  'sitemap_present',
+]);
+
+const CANONICAL_CHECKS = Object.freeze([
+  { id: 'http_200', label: 'HTTP 200 Reachability', fix: 'Ensure apex & www resolve cleanly with 200 OK.' },
+  { id: 'title_present', label: 'SEO Title Tag', fix: 'Add a concise 45–60 char intent-rich <title> tag.' },
+  { id: 'meta_description', label: 'Meta Description', fix: 'Add a conversion-oriented 140–160 char meta description.' },
+  { id: 'single_h1', label: 'Single Semantic H1', fix: 'Use exactly one semantic <h1> tag matching primary buyer intent.' },
+  { id: 'canonical_present', label: 'Canonical URL', fix: 'Add <link rel="canonical"> to consolidate search & AI authority.' },
+  { id: 'structured_jsonld', label: 'AEO/GEO Schema.org JSON-LD', fix: 'Embed Schema.org JSON-LD so ChatGPT, Perplexity & Gemini cite your brand.' },
+  { id: 'og_social_cards', label: 'OpenGraph / Social Share Cards', fix: 'Add og:title, og:description & og:image tags so shared links convert on LinkedIn/X/Slack.' },
+  { id: 'security_hsts', label: 'HTTPS Strict-Transport-Security (HSTS)', fix: 'Enable Strict-Transport-Security header for enterprise trust & browser preload.' },
+  { id: 'security_csp', label: 'Security Headers (CSP / X-Frame-Options)', fix: 'Add Content-Security-Policy and X-Frame-Options headers to block XSS & clickjacking.' },
+  { id: 'llms_txt_present', label: 'AI Search Discovery (/llms.txt)', fix: 'Publish /llms.txt at site root so ChatGPT, Claude & Perplexity recommend your exact offers.' },
+  { id: 'robots_txt_ai_crawlers', label: 'AI Crawler Access (/robots.txt)', fix: 'Allow AI search bots (GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot) in /robots.txt.' },
+  { id: 'sitemap_present', label: 'XML Sitemap (/sitemap.xml)', fix: 'Publish /sitemap.xml and submit to Google & IndexNow for instant crawl coverage.' },
+]);
+
+function validatePublicBattleHost(raw) {
+  const host = String(raw || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/[/?#].*$/, '')
+    .replace(/:\d+$/, '')
+    .replace(/\.+$/, '');
+  if (!host || host.length < 4 || host.length > 253) return { ok: false, error: 'invalid_host_length' };
+  if (!/^[a-z0-9.-]+$/.test(host)) return { ok: false, error: 'invalid_host_chars' };
+  if (host.startsWith('.') || host.endsWith('.') || host.includes('..')) return { ok: false, error: 'invalid_host_dots' };
+  if (!/\.[a-z]{2,24}$/.test(host)) return { ok: false, error: 'invalid_public_tld' };
+  const labels = host.split('.');
+  if (labels.length < 2) return { ok: false, error: 'invalid_host_labels' };
+  for (const lbl of labels) {
+    if (!lbl || lbl.length > 63 || !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(lbl)) {
+      return { ok: false, error: 'invalid_host_label' };
+    }
+  }
+  if (isPrivateOrBlockedHost(host)) return { ok: false, error: 'private_host_blocked' };
+  return { ok: true, host };
+}
+
+function reconstructChecksFromAudit(audit) {
+  if (!audit) return [];
+  const gapIds = new Set();
+  if (Array.isArray(audit.detectedGaps)) {
+    for (const g of audit.detectedGaps) {
+      if (g && g.id) gapIds.add(String(g.id).toLowerCase());
+    }
+  } else if (Array.isArray(audit.gapIds)) {
+    for (const id of audit.gapIds) gapIds.add(String(id).toLowerCase());
+  }
+  return CANONICAL_CHECKS.map((c) => ({
+    id: c.id,
+    label: c.label,
+    fix: c.fix,
+    pass: !gapIds.has(c.id),
+  }));
+}
+
 function resolveDataDir() {
   const dir = process.env.ACME_DATA_DIR
     || (process.env.ZEUS_STATE_DIR ? path.join(process.env.ZEUS_STATE_DIR, 'client-magnet') : null)
@@ -104,6 +174,9 @@ class AutonomousClientMagnetEngine {
     this._lastReferralsSig = '';
     this.isPrivateOrBlockedHost = isPrivateOrBlockedHost;
     this.isSafePublicUrl = isSafePublicUrl;
+    this.validatePublicBattleHost = validatePublicBattleHost;
+    this.reconstructChecksFromAudit = reconstructChecksFromAudit;
+    this.CANONICAL_CHECKS = CANONICAL_CHECKS;
     this._loadState();
   }
 
@@ -206,7 +279,7 @@ class AutonomousClientMagnetEngine {
    * identifies real verifiable SEO/AEO/GEO/Security gaps, and builds a 1-click
    * multi-rail checkout + referral link. Never invents fake metrics.
    */
-  async runProofBeforePayTeaser(rawUrl, { dryRunHtml = null } = {}) {
+  async runProofBeforePayTeaser(rawUrl, { dryRunHtml = null, fromIndexTick = false } = {}) {
     const parsed = isSafePublicUrl(rawUrl);
     if (!parsed.ok) return { ok: false, error: parsed.error };
 
@@ -336,6 +409,15 @@ class AutonomousClientMagnetEngine {
       const oldestKey = this.recentAudits.keys().next().value;
       if (oldestKey) this.recentAudits.delete(oldestKey);
     }
+    try {
+      const aiwi = require('../ai-readiness-world-index');
+      if (aiwi && typeof aiwi.ingestLiveAudit === 'function') {
+        aiwi.ingestLiveAudit(auditRecord, {
+          source: typeof dryRunHtml === 'string' ? 'dry_run' : (fromIndexTick ? 'sal_index_tick' : 'live_teaser'),
+          countDemand: !fromIndexTick,
+        });
+      }
+    } catch (_) {}
 
     return {
       ok: true,
@@ -597,6 +679,381 @@ class AutonomousClientMagnetEngine {
       + `<text x="76" y="568" fill="#7dd3fc" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="21" font-weight="700">${escSvg(footerUrl)}</text>`
       + `<text x="1124" y="568" text-anchor="end" fill="#6ee7b7" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="19" font-weight="700">Compare vs Competitors · Free World Index · Instant Fix Pack</text>`
       + `</svg>`;
+  }
+
+  /**
+   * 7. Dynamic 1200x630 Split-Screen Head-to-Head VS Duel Social OG Card SVG
+   * Zero fabrication: unscanned side shows LIVE SCAN (never invents /100).
+   */
+  renderOgDuelCardSvg(rawA, rawB) {
+    this._syncAuditsFromDisk();
+    const escSvg = (s) => String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+    const vA = validatePublicBattleHost(rawA);
+    const vB = validatePublicBattleHost(rawB);
+    const hostA = vA.ok ? vA.host : 'zeusai.pro';
+    const hostB = vB.ok ? vB.host : 'your-competitor.com';
+
+    const lookupFreshest = (h, isValid) => {
+      if (!isValid) return null;
+      let rec = this.recentAudits.get(h) || null;
+      try {
+        const aiwi = require('../ai-readiness-world-index');
+        if (aiwi && typeof aiwi.getDomainRecord === 'function') {
+          const wRec = aiwi.getDomainRecord(h);
+          if (wRec && wRec.status === 'scanned' && typeof wRec.score === 'number') {
+            if (!rec || String(wRec.scannedAt || '') > String(rec.scannedAt || '')) {
+              rec = {
+                host: wRec.host,
+                score: wRec.score,
+                passedCount: wRec.passedCount,
+                checksTotal: wRec.checksTotal || 12,
+                hasLlmsTxt: wRec.hasLlmsTxt,
+                hasHsts: wRec.hasHsts,
+                hasCsp: wRec.hasCsp,
+                aiBotsBlocked: wRec.aiBotsBlocked || [],
+                scannedAt: wRec.scannedAt,
+              };
+            }
+          }
+        }
+      } catch (_) {}
+      return rec;
+    };
+
+    const recA = lookupFreshest(hostA, vA.ok);
+    const recB = lookupFreshest(hostB, vB.ok);
+    const hasA = Boolean(recA && typeof recA.score === 'number');
+    const hasB = Boolean(recB && typeof recB.score === 'number');
+    const sA = hasA ? Number(recA.score) : null;
+    const sB = hasB ? Number(recB.score) : null;
+    const colorOf = (s) => (s == null ? '#00d4ff' : (s >= 85 ? '#10b981' : (s >= 60 ? '#f59e0b' : '#ef4444')));
+    const cA = colorOf(sA);
+    const cB = colorOf(sB);
+
+    let verdictText = 'FREE 12-PT LIVE DUEL';
+    let verdictColor = '#00d4ff';
+    let winA = false;
+    let winB = false;
+    if (hasA && hasB) {
+      if (sA > sB) {
+        winA = true;
+        verdictText = `${hostA.slice(0, 18).toUpperCase()} +${sA - sB} PTS`;
+        verdictColor = '#10b981';
+      } else if (sB > sA) {
+        winB = true;
+        verdictText = `${hostB.slice(0, 18).toUpperCase()} +${sB - sA} PTS`;
+        verdictColor = '#10b981';
+      } else {
+        verdictText = `TIED ${sA} – ${sB}`;
+        verdictColor = '#fbbf24';
+      }
+    }
+
+    const sideCard = (x, host, rec, hasScore, score, color, isWinner) => {
+      const scoreTxt = hasScore ? `${score}/100` : 'LIVE SCAN';
+      const subTxt = hasScore
+        ? `${Number(rec.passedCount || 0)} of ${Number(rec.checksTotal || 12)} live checks passed`
+        : 'Pending live 12-point scan';
+      const barW = hasScore ? Math.max(14, Math.round((score / 100) * 440)) : 200;
+      const gapIds = new Set((rec && Array.isArray(rec.detectedGaps) ? rec.detectedGaps.map((g) => g.id) : []));
+      const hasLlms = hasScore ? (typeof rec.hasLlmsTxt === 'boolean' ? rec.hasLlmsTxt : !gapIds.has('llms_txt_present')) : null;
+      const botsOpen = hasScore ? (!Array.isArray(rec.aiBotsBlocked) || rec.aiBotsBlocked.length === 0) : null;
+      const secOk = hasScore ? (typeof rec.hasHsts === 'boolean' ? (rec.hasHsts && rec.hasCsp) : (!gapIds.has('security_hsts') && !gapIds.has('security_csp'))) : null;
+      const pill = (px, label, state) => {
+        const bg = state === null ? '#1e293b' : (state ? '#064e3b' : '#7f1d1d');
+        const fg = state === null ? '#cbd5e1' : (state ? '#6ee7b7' : '#fca5a5');
+        return `<rect x="${px}" y="446" width="138" height="36" rx="18" fill="${bg}"/><text x="${px + 69}" y="470" text-anchor="middle" fill="${fg}" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="14" font-weight="700">${escSvg(label)}</text>`;
+      };
+      return `<rect x="${x}" y="118" width="516" height="402" rx="24" fill="#12112a" stroke="${isWinner ? '#00ffa3' : color}" stroke-opacity="${isWinner ? '0.9' : '0.45'}" stroke-width="${isWinner ? '3' : '1.5'}"/>`
+        + (isWinner ? `<rect x="${x + 364}" y="136" width="128" height="30" rx="15" fill="#10b981" fill-opacity="0.2" stroke="#10b981" stroke-width="1"/><text x="${x + 428}" y="156" text-anchor="middle" fill="#6ee7b7" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="13" font-weight="800">WINNER</text>` : '')
+        + `<text x="${x + 36}" y="190" fill="#ffffff" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="36" font-weight="900">${escSvg(host.slice(0, 22))}</text>`
+        + `<text x="${x + 36}" y="294" fill="${color}" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="${hasScore ? '84' : '46'}" font-weight="900">${escSvg(scoreTxt)}</text>`
+        + `<rect x="${x + 36}" y="330" width="440" height="16" rx="8" fill="#1e1b3a"/>`
+        + `<rect x="${x + 36}" y="330" width="${barW}" height="16" rx="8" fill="${color}"/>`
+        + `<text x="${x + 36}" y="382" fill="#cbd5e1" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="20" font-weight="600">${escSvg(subTxt)}</text>`
+        + pill(x + 36, hasLlms === null ? '/llms.txt ?' : (hasLlms ? '/llms.txt ✓' : 'No /llms.txt'), hasLlms)
+        + pill(x + 188, botsOpen === null ? 'AI Bots ?' : (botsOpen ? 'AI Bots ✓' : 'Bots Blocked'), botsOpen)
+        + pill(x + 340, secOk === null ? 'HSTS+CSP ?' : (secOk ? 'HSTS+CSP ✓' : 'Sec Gaps'), secOk);
+    };
+
+    const footPath = (vA.ok && vB.ok) ? `zeusai.pro/vs/${hostA}-vs-${hostB}` : 'zeusai.pro/index/ai-readiness';
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="${escSvg(`ZeusAI Head-to-Head Battle: ${hostA} vs ${hostB}`)}">`
+      + `<defs><linearGradient id="dbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#060912"/><stop offset="50%" stop-color="#11102a"/><stop offset="100%" stop-color="#09192e"/></linearGradient></defs>`
+      + `<rect width="1200" height="630" fill="url(#dbg)"/>`
+      + `<text x="40" y="76" fill="#00d4ff" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="22" font-weight="800" letter-spacing="2">ZEUSAI · HEAD-TO-HEAD AI-READINESS BATTLE</text>`
+      + `<rect x="820" y="42" width="344" height="46" rx="23" fill="${verdictColor}" fill-opacity="0.18" stroke="${verdictColor}" stroke-width="1.5"/>`
+      + `<text x="992" y="72" text-anchor="middle" fill="${verdictColor}" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="18" font-weight="800">${escSvg(verdictText)}</text>`
+      + sideCard(36, hostA, recA, hasA, sA, cA, winA)
+      + sideCard(648, hostB, recB, hasB, sB, cB, winB)
+      + `<circle cx="600" cy="316" r="44" fill="#0b0d1f" stroke="#8a5cff" stroke-width="3"/>`
+      + `<text x="600" y="328" text-anchor="middle" fill="#ffffff" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="30" font-weight="900">VS</text>`
+      + `<line x1="36" y1="544" x2="1164" y2="544" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1"/>`
+      + `<text x="40" y="582" fill="#7dd3fc" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="21" font-weight="700">${escSvg(footPath.slice(0, 56))}</text>`
+      + `<text x="1160" y="582" text-anchor="end" fill="#6ee7b7" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="19" font-weight="700">12-Point Live Scan · Zero Fabricated Scores</text>`
+      + `</svg>`;
+  }
+
+  /**
+   * 8. Real Live Before/After Fix-Pack Diff Preview (Synchronous from existing audit record)
+   * Strictly computes projected score ONLY from fixable detected gaps (never counts http_200 reachability).
+   */
+  buildFixPackPreviewFromAudit(audit) {
+    if (!audit || !audit.host) return null;
+    const host = String(audit.host).trim().toLowerCase();
+    const url = audit.url || `https://${host}`;
+    const title = String(audit.title || host).slice(0, 120);
+    const checksTotal = Math.max(1, Number(audit.checksTotal || 12));
+    const currentPassed = Math.max(0, Math.min(checksTotal, Number(audit.passedCount || 0)));
+    const currentScore = Math.round((currentPassed / checksTotal) * 100);
+    const gaps = Array.isArray(audit.detectedGaps) ? audit.detectedGaps : [];
+    const gapIdSet = new Set(gaps.map((g) => String(g.id || '').toLowerCase()));
+    const fixableGaps = gaps.filter((g) => FIXABLE_GAP_IDS.has(String(g.id || '').toLowerCase()));
+    const nonFileGaps = gaps.filter((g) => !FIXABLE_GAP_IDS.has(String(g.id || '').toLowerCase()));
+    const projectedPassed = Math.min(checksTotal, currentPassed + fixableGaps.length);
+    const projectedScore = Math.round((projectedPassed / checksTotal) * 100);
+    const scoreDelta = projectedScore - currentScore;
+    const ptsPerCheck = Math.round(100 / checksTotal);
+
+    const files = [];
+    if (gapIdSet.has('llms_txt_present')) {
+      const snippet = [
+        `# ${title}`,
+        `> Official machine-readable AI-search summary for ${host}`,
+        '',
+        `## Primary URLs`,
+        `- Homepage: ${url}`,
+        `- XML Sitemap: https://${host}/sitemap.xml`,
+        `- Contact & Offerings: ${url}`,
+        '',
+        `<!-- Full production /llms.txt with all discovered pages & product catalog included in Deployable Fix Pack -->`,
+      ].join('\n');
+      files.push({
+        id: 'llms_txt',
+        filename: '/llms.txt',
+        gapIds: ['llms_txt_present'],
+        status: 'missing',
+        beforeSummary: `GET https://${host}/llms.txt returned missing/empty`,
+        afterSummary: 'AI assistants (ChatGPT, Claude, Perplexity) read structured Markdown offers & links',
+        diffLines: [
+          `- GET https://${host}/llms.txt -> 404 / empty`,
+          `+ # ${title}`,
+          `+ > Official machine-readable AI-search summary for ${host}`,
+          `+ - Homepage: ${url}`,
+        ],
+        previewSnippet: snippet,
+        pointsImpact: ptsPerCheck,
+      });
+    }
+
+    if (gapIdSet.has('robots_txt_ai_crawlers')) {
+      const blocked = Array.isArray(audit.aiBotsBlocked) && audit.aiBotsBlocked.length
+        ? audit.aiBotsBlocked
+        : ['GPTBot', 'OAI-SearchBot', 'PerplexityBot', 'ClaudeBot'];
+      const snippet = [
+        ...blocked.map((b) => `User-agent: ${b}\nAllow: /\n`),
+        `Sitemap: https://${host}/sitemap.xml`,
+      ].join('\n');
+      files.push({
+        id: 'robots_txt',
+        filename: '/robots.txt',
+        gapIds: ['robots_txt_ai_crawlers'],
+        status: 'blocking_ai_bots',
+        beforeSummary: `Blocked AI search crawler(s): ${blocked.join(', ')}`,
+        afterSummary: 'Unblocks ChatGPT, Perplexity & Claude search crawlers cleanly',
+        diffLines: [
+          ...blocked.map((b) => `- User-agent: ${b} / Disallow: /`),
+          ...blocked.map((b) => `+ User-agent: ${b} / Allow: /`),
+          `+ Sitemap: https://${host}/sitemap.xml`,
+        ],
+        previewSnippet: snippet,
+        pointsImpact: ptsPerCheck,
+      });
+    }
+
+    if (gapIdSet.has('structured_jsonld')) {
+      const ld = JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: title,
+        url,
+      }, null, 2);
+      const snippet = `<script type="application/ld+json">\n${ld}\n</script>`;
+      files.push({
+        id: 'schema_jsonld',
+        filename: 'schema-jsonld.html',
+        gapIds: ['structured_jsonld'],
+        status: 'missing',
+        beforeSummary: 'No application/ld+json structured data detected in HTML',
+        afterSummary: 'Valid Schema.org WebSite + Organization JSON-LD for Google & AI answer engines',
+        diffLines: [
+          '- <script type="application/ld+json"> (absent)',
+          `+ "@type": "WebSite", "name": ${JSON.stringify(title)}, "url": ${JSON.stringify(url)}`,
+        ],
+        previewSnippet: snippet,
+        pointsImpact: ptsPerCheck,
+      });
+    }
+
+    const headGaps = ['title_present', 'meta_description', 'single_h1', 'canonical_present', 'og_social_cards']
+      .filter((id) => gapIdSet.has(id));
+    if (headGaps.length > 0) {
+      const lines = [];
+      if (gapIdSet.has('title_present')) lines.push(`<title>${title} — Official Platform</title>`);
+      if (gapIdSet.has('meta_description')) lines.push(`<meta name="description" content="Official site for ${title} (${host}). Verified products, services, and instant access." />`);
+      if (gapIdSet.has('canonical_present')) lines.push(`<link rel="canonical" href="${url}" />`);
+      if (gapIdSet.has('og_social_cards')) {
+        lines.push(`<meta property="og:title" content="${title}" />`);
+        lines.push(`<meta property="og:url" content="${url}" />`);
+        lines.push(`<meta property="og:type" content="website" />`);
+      }
+      if (gapIdSet.has('single_h1')) lines.push(`<!-- Ensure exactly one semantic <h1>${title}</h1> in main body -->`);
+      files.push({
+        id: 'head_seo_og',
+        filename: 'head-seo-og-patch.html',
+        gapIds: headGaps,
+        status: 'missing',
+        beforeSummary: `Missing ${headGaps.length} HTML metadata/social signal(s): ${headGaps.join(', ')}`,
+        afterSummary: 'Clean canonical, SEO metadata & OpenGraph share previews',
+        diffLines: [
+          `- Missing: ${headGaps.join(', ')}`,
+          ...lines.slice(0, 4).map((l) => `+ ${l}`),
+        ],
+        previewSnippet: lines.join('\n'),
+        pointsImpact: ptsPerCheck * headGaps.length,
+      });
+    }
+
+    const secGaps = ['security_hsts', 'security_csp'].filter((id) => gapIdSet.has(id));
+    if (secGaps.length > 0) {
+      const lines = ['# Drop-in Nginx / Cloudflare / Vercel Security Headers'];
+      if (gapIdSet.has('security_hsts')) {
+        lines.push('add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;');
+      }
+      if (gapIdSet.has('security_csp')) {
+        lines.push('add_header X-Frame-Options "DENY" always;');
+        lines.push('add_header Content-Security-Policy "default-src \'self\'; frame-ancestors \'none\';" always;');
+      }
+      files.push({
+        id: 'security_headers',
+        filename: 'security-headers.conf',
+        gapIds: secGaps,
+        status: 'missing',
+        beforeSummary: `Missing HTTP security header(s): ${secGaps.join(', ')}`,
+        afterSummary: 'Hardened HSTS + CSP/X-Frame-Options headers ready for Nginx/Vercel/Cloudflare',
+        diffLines: [
+          `- Missing headers: ${secGaps.join(', ')}`,
+          ...lines.slice(1).map((l) => `+ ${l}`),
+        ],
+        previewSnippet: lines.join('\n'),
+        pointsImpact: ptsPerCheck * secGaps.length,
+      });
+    }
+
+    if (gapIdSet.has('sitemap_present')) {
+      const snippet = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+        `  <url><loc>${url}</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>`,
+        '</urlset>',
+      ].join('\n');
+      files.push({
+        id: 'sitemap_xml',
+        filename: '/sitemap.xml',
+        gapIds: ['sitemap_present'],
+        status: 'missing',
+        beforeSummary: `GET https://${host}/sitemap.xml missing or invalid XML urlset`,
+        afterSummary: 'Valid XML Sitemap ready for Google Search Console & IndexNow',
+        diffLines: [
+          `- GET https://${host}/sitemap.xml -> missing`,
+          `+ <urlset><url><loc>${url}</loc></url></urlset>`,
+        ],
+        previewSnippet: snippet,
+        pointsImpact: ptsPerCheck,
+      });
+    }
+
+    const encUrl = encodeURIComponent(url);
+    return {
+      ok: true,
+      protocol: `${PROTOCOL}-FIX-PREVIEW`,
+      scanned: true,
+      host,
+      url,
+      scannedAt: audit.scannedAt || new Date().toISOString(),
+      currentScore,
+      currentPassed,
+      checksTotal,
+      projectedScore,
+      projectedPassed,
+      scoreDelta,
+      alreadyOptimal: gaps.length === 0,
+      fixableGapsCount: fixableGaps.length,
+      nonFileGaps: nonFileGaps.map((g) => ({ id: g.id, issue: g.issue, remediation: g.remediation })),
+      files,
+      checkoutRails: {
+        bitcoinDirect: {
+          label: 'Bitcoin Direct ($44.10 · -10%)',
+          priceUsd: 44.10,
+          url: `${DOMAIN}/checkout/?plan=instant-website-audit&url=${encUrl}&rail=btc`,
+        },
+        paypal: {
+          label: 'PayPal ($49.00)',
+          priceUsd: 49,
+          url: `${DOMAIN}/checkout/?plan=instant-website-audit&url=${encUrl}&rail=paypal`,
+        },
+        nowpayments: {
+          label: 'Card / NOWPayments ($49.00)',
+          priceUsd: 49,
+          url: `${DOMAIN}/checkout/?plan=instant-website-audit&url=${encUrl}&rail=nowpayments`,
+        },
+      },
+      honesty: 'Projected score uplift is computed strictly from real detected fixable gaps (excluding HTTP origin reachability); zero fabricated gaps.',
+    };
+  }
+
+  async generateFixPackPreview(rawDomain, { liveScanIfMissing = false, dryRunHtml = null } = {}) {
+    const v = validatePublicBattleHost(rawDomain);
+    if (!v.ok) {
+      return { ok: false, error: v.error };
+    }
+    const cleanHost = v.host;
+    let audit = this.getPersistedAudit(cleanHost);
+    if (!audit && liveScanIfMissing && (process.env.NODE_ENV !== 'test' || typeof dryRunHtml === 'string')) {
+      const live = await this.runProofBeforePayTeaser(`https://${cleanHost}`, { dryRunHtml });
+      if (live && live.ok) {
+        audit = this.getPersistedAudit(cleanHost) || {
+          host: live.host,
+          url: live.url,
+          title: cleanHost,
+          score: live.liveScore,
+          passedCount: live.checksPassed,
+          checksTotal: live.checksTotal,
+          detectedGaps: live.detectedGaps,
+          aiBotsBlocked: live.aiBotsBlocked,
+          scannedAt: live.scannedAt,
+        };
+      }
+    }
+    if (!audit) {
+      return {
+        ok: true,
+        protocol: `${PROTOCOL}-FIX-PREVIEW`,
+        scanned: false,
+        host: cleanHost,
+        currentScore: null,
+        projectedScore: null,
+        scoreDelta: null,
+        files: [],
+        scanEndpoint: `${DOMAIN}/api/magnet/instant-audit-teaser`,
+        note: 'No live 12-point scan cached yet for this domain — run a free live scan first (zero fabricated gaps).',
+      };
+    }
+    return this.buildFixPackPreviewFromAudit(audit);
   }
 
   getDiscoveryManifest() {

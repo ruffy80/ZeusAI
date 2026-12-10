@@ -591,6 +591,15 @@ class CognitiveEvolutionGenomeEngine {
         lesson: cleanLesson,
         source,
       });
+      if (distilled && String(source || '').startsWith('cego_')) {
+        this._appendSignedLedgerEntry('CONVERSION_LESSON_DISTILLED', {
+          domain,
+          genomeId: genome.id,
+          lessonId: distilled.id,
+          qualityScore: score,
+          source,
+        });
+      }
     }
 
     return {

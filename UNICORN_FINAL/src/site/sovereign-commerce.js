@@ -1270,6 +1270,13 @@ async function createOrder(ctx, input) {
       } : undefined,
       affiliateRef: affiliateRef || undefined,
       commercialRef: commercialRef || undefined,
+      growthExperiment: (function () {
+        const g = input && (input.growthExperiment || (input.cg_exp && input.cg_var ? { experimentId: input.cg_exp, variantId: input.cg_var } : null));
+        if (!g || typeof g !== 'object') return undefined;
+        const expId = String(g.experimentId || '').trim().slice(0, 64);
+        const varId = String(g.variantId || '').trim().slice(0, 64);
+        return (expId && varId) ? { experimentId: expId, variantId: varId } : undefined;
+      })(),
       dial: (function () {
         try {
           const damc = require('../commerce/dial-attributed-money-continuum');
@@ -1453,6 +1460,17 @@ function markOrderPaidFromProvider(orderId, proof) {
           serviceId: order.serviceId,
           orderId: order.orderId,
           rail: provider,
+        });
+      }
+    } catch (_) {}
+    try {
+      const g = order.meta && order.meta.growthExperiment;
+      if (g && g.experimentId && g.variantId) {
+        require('../../backend/modules/cognitive-growth-optimizer').recordTelemetry({
+          experimentId: g.experimentId,
+          variantId: g.variantId,
+          event: 'paid',
+          amountUsd: Number(order.subtotal_fiat || 0),
         });
       }
     } catch (_) {}
@@ -1739,6 +1757,17 @@ async function scanIncoming() {
           });
           if (issued && issued.referralCode) order.referralCode = issued.referralCode;
           persistOrder(order);
+        } catch (_) {}
+        try {
+          const g = order.meta && order.meta.growthExperiment;
+          if (g && g.experimentId && g.variantId) {
+            require('../../backend/modules/cognitive-growth-optimizer').recordTelemetry({
+              experimentId: g.experimentId,
+              variantId: g.variantId,
+              event: 'paid',
+              amountUsd: Number(order.subtotal_fiat || 0),
+            });
+          }
         } catch (_) {}
         // Affiliate redemption on settle (sovereign path — previously unwired).
         try {

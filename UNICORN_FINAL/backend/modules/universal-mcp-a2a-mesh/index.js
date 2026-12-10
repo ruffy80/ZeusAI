@@ -267,6 +267,40 @@ const MCP_TOOLS = [
       required: ['serviceId'],
     },
   },
+  {
+    name: 'zeus_world_index_movers',
+    description: 'Query the AI-Readiness Seismograph (AIWI/1.0) for real live score regressions, /llms.txt breaks, AI crawler blocks, and improvements across tracked global websites.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        direction: { type: 'string', description: 'Filter direction: all, regression, improvement, mixed, up, down' },
+        category: { type: 'string', description: 'Optional category filter (ai, devtools, saas, commerce, enterprise, crypto, media, community)' },
+        limit: { type: 'integer', description: 'Max mover events to return (default 25, max 200)' },
+      },
+    },
+  },
+  {
+    name: 'zeus_fix_pack_diff_preview',
+    description: 'Generate an authentic Before/After Fix-Pack diff preview (/llms.txt, AI crawler /robots.txt, Schema JSON-LD, OpenGraph, HSTS/CSP) and real projected score uplift for any public website.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        domain: { type: 'string', description: 'Public domain or URL (e.g. openai.com or https://your-site.com)' },
+        runLiveScan: { type: 'boolean', description: 'If true and domain is not yet cached, run a live 12-point scan first' },
+      },
+      required: ['domain'],
+    },
+  },
+  {
+    name: 'zeus_growth_bandit_telemetry',
+    description: 'Inspect live CEGO/2.0 Self-Evolving Cognitive Growth Optimizer UCB1 bandit stats, real conversion telemetry, winning variants, and CEGE/1.0 distilled lessons.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        experimentId: { type: 'string', description: 'Optional experiment filter: flagship_hero_angle, world_index_cta, or preview_bundle_hook' },
+      },
+    },
+  },
 ];
 
 const MCP_RESOURCES = [
@@ -595,6 +629,8 @@ class UniversalMcpA2aMesh {
           scoreDelta: delta,
           verdict: delta > 0 ? 'primary_ahead' : (delta < 0 ? 'competitor_ahead' : 'tied'),
           competitorLeadsOn,
+          battlePageUrl: `${DOMAIN}/vs/${encodeURIComponent(primary.host + '-vs-' + competitor.host)}`,
+          duelOgCardUrl: `${DOMAIN}/api/og/duel-card.svg?a=${encodeURIComponent(primary.host)}&b=${encodeURIComponent(competitor.host)}`,
           shareableDuelUrl: `${DOMAIN}/tools/ai-readiness-audit?url=${encodeURIComponent(primary.url)}&vs=${encodeURIComponent(competitor.url)}&autorun=1`,
           fixPackCheckout: {
             btcUrl: `${DOMAIN}/checkout/?plan=instant-website-audit&url=${encodeURIComponent(primary.url)}&rail=btc`,
@@ -611,6 +647,31 @@ class UniversalMcpA2aMesh {
         domain: safeArgs.domain || '',
         goal: safeArgs.goal || '',
       });
+    } else if (name === 'zeus_world_index_movers') {
+      const aiwi = safeReq('../ai-readiness-world-index');
+      if (!aiwi) throw new Error('aiwi_module_unavailable');
+      result = aiwi.getMovers({
+        direction: safeArgs.direction || 'all',
+        category: safeArgs.category || 'all',
+        limit: safeArgs.limit || 25,
+      });
+    } else if (name === 'zeus_fix_pack_diff_preview') {
+      const acme = safeReq('../autonomous-client-magnet');
+      if (!acme) throw new Error('acme_module_unavailable');
+      result = await acme.generateFixPackPreview(safeArgs.domain || safeArgs.url || '', {
+        liveScanIfMissing: Boolean(safeArgs.runLiveScan),
+        dryRunHtml: typeof safeArgs.dryRunHtml === 'string' ? safeArgs.dryRunHtml : null,
+      });
+    } else if (name === 'zeus_growth_bandit_telemetry') {
+      const cego = safeReq('../cognitive-growth-optimizer');
+      if (!cego) throw new Error('cego_module_unavailable');
+      const snap = cego.getEvolutionSnapshot();
+      if (safeArgs.experimentId) {
+        const exp = (snap.experiments || []).find((e) => e.id === String(safeArgs.experimentId));
+        result = { ...snap, experiments: exp ? [exp] : [] };
+      } else {
+        result = snap;
+      }
     } else {
       const err = new Error('Unknown MCP tool: ' + name);
       err.code = -32601;
@@ -1115,7 +1176,21 @@ class UniversalMcpA2aMesh {
         '/.well-known/ai-plugin.json': { get: { operationId: 'aiPluginManifest', tags: ['mcp-a2a'], summary: 'OpenAI / Perplexity Plugin Compatibility Manifest', responses: { '200': { description: 'AI Plugin manifest' } } } },
         '/api/magnet/badge': { get: { operationId: 'auditSvgBadge', tags: ['client-magnet'], summary: 'Embeddable live SVG Proof-Before-Pay audit badge for any scanned domain', parameters: [{ name: 'domain', in: 'query', required: false, schema: { type: 'string' } }], responses: { '200': { description: 'image/svg+xml badge' } } } },
         '/api/og/audit-card.svg': { get: { operationId: 'auditOgSocialCard', tags: ['client-magnet'], summary: 'Dynamic 1200x630 OpenGraph Social Scorecard SVG for any domain (LinkedIn/X/Slack)', parameters: [{ name: 'domain', in: 'query', required: false, schema: { type: 'string' } }], responses: { '200': { description: 'image/svg+xml 1200x630 scorecard' } } } },
+        '/api/og/duel-card.svg': { get: { operationId: 'duelOgSocialCard', tags: ['client-magnet'], summary: 'Dynamic 1200x630 Split-Screen Head-to-Head Battle OG Card SVG', parameters: [{ name: 'a', in: 'query', required: false, schema: { type: 'string' } }, { name: 'b', in: 'query', required: false, schema: { type: 'string' } }], responses: { '200': { description: 'image/svg+xml 1200x630 duel scorecard' } } } },
         '/api/aiwi/index': { get: { operationId: 'worldAiReadinessIndex', tags: ['client-magnet'], summary: 'Global Live AI-Readiness World Index leaderboard (AIWI/1.0)', parameters: [{ name: 'category', in: 'query', required: false, schema: { type: 'string' } }, { name: 'q', in: 'query', required: false, schema: { type: 'string' } }, { name: 'limit', in: 'query', required: false, schema: { type: 'integer' } }], responses: { '200': { description: 'AIWI/1.0 leaderboard JSON' } } } },
+        '/api/aiwi/movers': { get: { operationId: 'worldAiReadinessMovers', tags: ['client-magnet'], summary: 'AI-Readiness Seismograph live score deltas, /llms.txt breaks & AI bot blocks (AIWI/1.0)', parameters: [{ name: 'direction', in: 'query', required: false, schema: { type: 'string' } }, { name: 'limit', in: 'query', required: false, schema: { type: 'integer' } }], responses: { '200': { description: 'AIWI/1.0 Seismograph movers JSON' } } } },
+        '/feed/ai-readiness.xml': { get: { operationId: 'aiReadinessSeismographRss', tags: ['client-magnet'], summary: 'Live RSS 2.0 XML alert feed of AI-Readiness score shifts & regressions', responses: { '200': { description: 'application/rss+xml feed' } } } },
+        '/api/magnet/fix-preview': { get: { operationId: 'fixPackDiffPreview', tags: ['client-magnet'], summary: 'Authentic Before/After Fix-Pack diff preview (/llms.txt, /robots.txt, JSON-LD, HSTS/CSP) & real projected score uplift', parameters: [{ name: 'domain', in: 'query', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Fix-pack diff preview JSON' } } } },
+        '/api/growth/telemetry': {
+          post: {
+            operationId: 'growthBanditTelemetry',
+            tags: ['evolution'],
+            summary: 'Zero-PII real-traffic conversion telemetry beacon for CEGO/2.0 self-evolving UCB1 bandit',
+            requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['experimentId', 'variantId', 'event'], properties: { experimentId: { type: 'string' }, variantId: { type: 'string' }, event: { type: 'string', enum: ['impression', 'engage', 'checkout_click', 'paid'] } } } } } },
+            responses: { '200': { description: 'Recorded telemetry counter' } },
+          },
+        },
+        '/api/growth/evolution': { get: { operationId: 'growthBanditEvolution', tags: ['evolution'], summary: 'Live CEGO/2.0 self-evolving multi-armed bandit stats, winning variants & CEGE/1.0 lessons', responses: { '200': { description: 'CEGO/2.0 evolution snapshot' } } } },
         '/api/demo/live-preview': {
           post: {
             operationId: 'liveServicePreview',
