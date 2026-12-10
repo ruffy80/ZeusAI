@@ -3334,6 +3334,9 @@ function pageServices() {
   <div id="servicesStickySummary" class="card" style="position:sticky;top:88px;z-index:4;margin:12px 0 18px;padding:12px 14px;background:rgba(11,15,23,.88);backdrop-filter:blur(8px);border:1px solid var(--stroke);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
     <div style="font-size:13px;color:var(--ink-dim)">Live catalog synced from server pricing. Final amount is revalidated before payment.</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="chip" href="/flagship" style="border-color:rgba(255,209,102,.5);color:#ffd166">⭐ Start Here (Top 3) →</a>
+      <a class="chip" href="/index/ai-readiness" style="border-color:rgba(56,189,248,.45);color:#7dd3fc">🌍 World AI Index →</a>
+      <a class="chip" href="/install/mcp" style="border-color:rgba(167,139,250,.45);color:#c4b5fd">🤖 MCP (24 Tools) →</a>
       <a class="chip" href="/marketplace/unicorn" style="border-color:rgba(0,255,163,.45);color:#00ffa3">⚡ Unicorn Modules &amp; Bundles (-25%) →</a>
       <a class="btn btn-primary" href="/#concierge" data-link>Ask ZeusAI</a>
       <a class="chip" href="/wizard" data-link>Find my plan →</a>

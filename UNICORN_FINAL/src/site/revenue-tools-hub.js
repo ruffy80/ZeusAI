@@ -91,8 +91,9 @@ function getToolSlugs() {
   return Object.keys(TOOL_CATALOG);
 }
 
-function renderBaseLayout({ title, description, canonicalPath, bodyHtml, jsonLdList = [], nonce = '' }) {
+function renderBaseLayout({ title, description, canonicalPath, bodyHtml, jsonLdList = [], nonce = '', ogImage = '' }) {
   const canonicalUrl = `${DOMAIN}${canonicalPath}`;
+  const ogImgUrl = ogImage || `${DOMAIN}/api/og/audit-card.svg?domain=zeusai.pro`;
   const safeNonce = String(nonce || '').replace(/[^a-zA-Z0-9+/=_-]/g, '');
   const nonceAttr = safeNonce ? ` nonce="${safeNonce}"` : '';
   const ldScripts = jsonLdList
@@ -111,6 +112,11 @@ function renderBaseLayout({ title, description, canonicalPath, bodyHtml, jsonLdL
   <meta property="og:description" content="${esc(description)}" />
   <meta property="og:url" content="${esc(canonicalUrl)}" />
   <meta property="og:type" content="website" />
+  <meta property="og:image" content="${esc(ogImgUrl)}" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="${esc(ogImgUrl)}" />
   ${ldScripts}
   <script${nonceAttr}>
   (function(){
@@ -150,9 +156,10 @@ function renderBaseLayout({ title, description, canonicalPath, bodyHtml, jsonLdL
     <a class="brand" href="/">⚡ ZeusAI</a>
     <nav class="nav">
       <a href="/flagship" style="color:#00ffa3;font-weight:700">⭐ Top 3 Flagship</a>
+      <a href="/index/ai-readiness" style="color:#7dd3fc;font-weight:700">🌍 World Index</a>
+      <a href="/install/mcp">🤖 Install MCP</a>
       <a href="/tools/ai-readiness-audit">Free Tools</a>
       <a href="/marketplace/unicorn">Unicorn Store (84)</a>
-      <a href="/pricing">Pricing</a>
       <a href="/services">Services</a>
       <a class="btn" style="padding:8px 14px;font-size:13px" href="/checkout/?plan=instant-website-audit&amp;rail=btc">Get Fix Pack ($44.10 BTC) →</a>
     </nav>
@@ -428,6 +435,7 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
         title: `AI-Readiness Audit for ${cleanHost}`,
         description: `Run a live 12-point AI-Search, SEO, and Security audit for ${cleanHost}.`,
         canonicalPath: `/audit/${encodeURIComponent(cleanHost)}`,
+        ogImage: `${DOMAIN}/api/og/audit-card.svg?domain=${encodeURIComponent(cleanHost)}`,
         bodyHtml,
         nonce,
       }),
@@ -438,9 +446,13 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
     ? (auditRecord.detectedGaps || []).map((g) => `<li><strong>${esc(g.issue)}</strong>: ${esc(g.remediation)}</li>`).join('')
     : '<li>All 12 baseline AI-Search &amp; Security checks passed!</li>';
   const targetUrl = auditRecord.url || `https://${cleanHost}`;
-  const checkoutUrl = `/checkout/?plan=instant-website-audit&url=${encodeURIComponent(targetUrl)}`;
-  const bundleUrl = `/checkout/?plan=instant-website-audit&add=instant-seo-content-pack&url=${encodeURIComponent(targetUrl)}`;
+  const checkoutUrl = `/checkout/?plan=instant-website-audit&url=${encodeURIComponent(targetUrl)}&rail=btc`;
+  const paypalUrl = `/checkout/?plan=instant-website-audit&url=${encodeURIComponent(targetUrl)}&rail=paypal`;
+  const nowUrl = `/checkout/?plan=instant-website-audit&url=${encodeURIComponent(targetUrl)}&rail=nowpayments`;
+  const bundleUrl = `/checkout/?plan=instant-website-audit&add=instant-seo-content-pack&url=${encodeURIComponent(targetUrl)}&rail=btc`;
+  const duelUrl = `/tools/ai-readiness-audit?vs=${encodeURIComponent(targetUrl)}`;
   const badgeUrl = `${DOMAIN}/api/magnet/badge?domain=${encodeURIComponent(cleanHost)}`;
+  const ogCardUrl = `${DOMAIN}/api/og/audit-card.svg?domain=${encodeURIComponent(cleanHost)}`;
   const badgeMd = `[![ZeusAI AI-Readiness ${auditRecord.score}/100](${badgeUrl})](${DOMAIN}/audit/${encodeURIComponent(cleanHost)})`;
 
   const bodyHtml = `
@@ -453,17 +465,25 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
         <div class="muted">${Number(auditRecord.passedCount || 0)} of ${Number(auditRecord.checksTotal || 12)} live checks passed</div>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <a class="btn btn-green" href="${checkoutUrl}">Download Full Deployable Fix Pack ($49) →</a>
-        <a class="btn" href="${bundleUrl}">Audit + SEO Pack (-15% Bundle) →</a>
+        <a class="btn btn-green" href="${checkoutUrl}">⚡ Fix Pack BTC ($44.10 · -10%)</a>
+        <a class="btn btn-ghost" href="${paypalUrl}">PayPal ($49)</a>
+        <a class="btn btn-ghost" href="${nowUrl}">Card / NOWPayments ($49)</a>
+        <a class="btn" href="${bundleUrl}">Audit + SEO Bundle (-15% + BTC) →</a>
       </div>
     </div>
     <h3>Detected Gaps &amp; Actionable Fixes</h3>
     <ul>${gapsHtml}</ul>
     ${auditRecord.freeTailoredFix ? `<h3>🎁 Free Tailored Code Fix for ${esc(cleanHost)}</h3><pre>${esc(auditRecord.freeTailoredFix)}</pre>` : ''}
+    <h3>📣 Shareable Social Scorecard (LinkedIn / X / Slack Preview)</h3>
+    <p><img src="${esc(ogCardUrl)}" alt="ZeusAI Social Scorecard for ${esc(cleanHost)}" style="width:100%;max-width:720px;border-radius:14px;border:1px solid rgba(138,92,255,.35)" /></p>
     <h3>Embed Live Score Badge</h3>
     <p><img src="${esc(badgeUrl)}" alt="ZeusAI AI-Readiness Badge for ${esc(cleanHost)}" /></p>
     <pre>${esc(badgeMd)}</pre>
-    <div style="margin-top:16px"><a class="btn btn-ghost" href="/tools/ai-readiness-audit">Scan Another Domain →</a></div>
+    <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+      <a class="btn btn-ghost" href="${duelUrl}">⚔️ Duel ${esc(cleanHost)} vs Your Site</a>
+      <a class="btn btn-ghost" href="/index/ai-readiness">🌍 View World AI-Readiness Index</a>
+      <a class="btn btn-ghost" href="/tools/ai-readiness-audit">Scan Another Domain →</a>
+    </div>
   </div>`;
 
   return {
@@ -472,6 +492,7 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
       title: `${cleanHost} AI-Readiness & Security Audit (${auditRecord.score}/100)`,
       description: `Live 12-point AI-Search, SEO, /llms.txt, robots.txt & Security scorecard for ${cleanHost}: ${auditRecord.score}/100.`,
       canonicalPath: `/audit/${encodeURIComponent(cleanHost)}`,
+      ogImage: ogCardUrl,
       bodyHtml,
       nonce,
     }),

@@ -49,16 +49,42 @@ function resolveDataDir() {
   return dir;
 }
 
+function isPrivateOrBlockedHost(rawHost) {
+  const host = String(rawHost || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!host) return true;
+  if (
+    host === 'localhost'
+    || host === '127.0.0.1'
+    || host === '0.0.0.0'
+    || host === '::1'
+    || host === '::'
+    || host.endsWith('.local')
+    || host.endsWith('.internal')
+    || host.endsWith('.localhost')
+  ) {
+    return true;
+  }
+  // IPv4 private / loopback / link-local / CGNAT / metadata ranges
+  if (/^(0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(host)) {
+    return true;
+  }
+  // IPv6 ULA (fc00::/7), link-local (fe80::/10), IPv4-mapped private addresses
+  if (/^(fc|fd)[0-9a-f]{2}:/i.test(host) || /^fe[89ab][0-9a-f]:/i.test(host)) {
+    return true;
+  }
+  if (/^::ffff:(127\.|10\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.)/i.test(host)) {
+    return true;
+  }
+  return false;
+}
+
 function isSafePublicUrl(raw) {
   try {
     const u = new URL(String(raw || '').trim());
     if (u.protocol !== 'https:' && u.protocol !== 'http:') return { ok: false, error: 'http_or_https_required' };
     const host = u.hostname.toLowerCase();
-    if (!host || host === 'localhost' || host === '127.0.0.1' || host === '::1' || host.endsWith('.local') || host.endsWith('.internal')) {
+    if (isPrivateOrBlockedHost(host)) {
       return { ok: false, error: 'private_host_blocked' };
-    }
-    if (/^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) {
-      return { ok: false, error: 'private_ip_blocked' };
     }
     return { ok: true, url: u.toString(), host };
   } catch (_) {
@@ -74,6 +100,10 @@ class AutonomousClientMagnetEngine {
     this.referrals = new Map(); // code -> { code, ownerRef, createdAt, clicks, conversions }
     this.recentAudits = new Map(); // normalized host -> { host, score, passedCount, checksTotal, scannedAt }
     this.pulses = [];
+    this._lastAuditsSig = '';
+    this._lastReferralsSig = '';
+    this.isPrivateOrBlockedHost = isPrivateOrBlockedHost;
+    this.isSafePublicUrl = isSafePublicUrl;
     this._loadState();
   }
 
@@ -85,46 +115,89 @@ class AutonomousClientMagnetEngine {
     return path.join(resolveDataDir(), 'audits.jsonl');
   }
 
-  _loadState() {
+  _syncReferralsFromDisk() {
     try {
       const p = this._referralsPath();
-      if (fs.existsSync(p)) {
-        for (const line of fs.readFileSync(p, 'utf8').split('\n').filter(Boolean)) {
-          try {
-            const r = JSON.parse(line);
-            if (r && r.code) this.referrals.set(r.code, r);
-          } catch (_) {}
-        }
-      }
-    } catch (_) {}
-    try {
-      const ap = this._auditsPath();
-      if (fs.existsSync(ap)) {
-        for (const line of fs.readFileSync(ap, 'utf8').split('\n').filter(Boolean)) {
-          try {
-            const a = JSON.parse(line);
-            if (a && a.host) this.recentAudits.set(String(a.host).toLowerCase(), a);
-          } catch (_) {}
-        }
+      if (!fs.existsSync(p)) return;
+      const st = fs.statSync(p);
+      const sig = `${p}:${st.mtimeMs}:${st.size}`;
+      if (sig === this._lastReferralsSig) return;
+      this._lastReferralsSig = sig;
+      for (const line of fs.readFileSync(p, 'utf8').split('\n').filter(Boolean)) {
+        try {
+          const r = JSON.parse(line);
+          if (r && r.code) this.referrals.set(r.code, r);
+        } catch (_) {}
       }
     } catch (_) {}
   }
 
+  _syncAuditsFromDisk() {
+    try {
+      const ap = this._auditsPath();
+      if (!fs.existsSync(ap)) return;
+      const st = fs.statSync(ap);
+      const sig = `${ap}:${st.mtimeMs}:${st.size}`;
+      if (sig === this._lastAuditsSig) return;
+      this._lastAuditsSig = sig;
+      for (const line of fs.readFileSync(ap, 'utf8').split('\n').filter(Boolean)) {
+        try {
+          const a = JSON.parse(line);
+          if (a && a.host) this.recentAudits.set(String(a.host).toLowerCase(), a);
+        } catch (_) {}
+      }
+    } catch (_) {}
+  }
+
+  _loadState() {
+    this._syncReferralsFromDisk();
+    this._syncAuditsFromDisk();
+  }
+
   _persistReferral(rec) {
     try {
-      fs.appendFileSync(this._referralsPath(), JSON.stringify(rec) + '\n', 'utf8');
+      const p = this._referralsPath();
+      fs.appendFileSync(p, JSON.stringify(rec) + '\n', 'utf8');
+      const st = fs.statSync(p);
+      this._lastReferralsSig = `${p}:${st.mtimeMs}:${st.size}`;
     } catch (_) {}
   }
 
   _persistAudit(rec) {
     try {
-      fs.appendFileSync(this._auditsPath(), JSON.stringify(rec) + '\n', 'utf8');
+      const ap = this._auditsPath();
+      fs.appendFileSync(ap, JSON.stringify(rec) + '\n', 'utf8');
+      const st = fs.statSync(ap);
+      this._lastAuditsSig = `${ap}:${st.mtimeMs}:${st.size}`;
     } catch (_) {}
   }
 
   getPersistedAudit(domain) {
+    this._syncAuditsFromDisk();
     const clean = String(domain || '').trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0];
     return clean ? (this.recentAudits.get(clean) || null) : null;
+  }
+
+  listPersistedAudits({ limit = 100, sort = 'score_desc', query = '' } = {}) {
+    this._syncAuditsFromDisk();
+    const q = String(query || '').trim().toLowerCase();
+    let list = Array.from(this.recentAudits.values());
+    if (q) {
+      list = list.filter((a) => String(a.host || '').toLowerCase().includes(q)
+        || String(a.title || '').toLowerCase().includes(q));
+    }
+    if (sort === 'recent') {
+      list.sort((a, b) => String(b.scannedAt || '').localeCompare(String(a.scannedAt || '')));
+    } else if (sort === 'score_asc') {
+      list.sort((a, b) => (Number(a.score || 0) - Number(b.score || 0))
+        || String(b.scannedAt || '').localeCompare(String(a.scannedAt || '')));
+    } else {
+      list.sort((a, b) => (Number(b.score || 0) - Number(a.score || 0))
+        || (Number(b.passedCount || 0) - Number(a.passedCount || 0))
+        || String(b.scannedAt || '').localeCompare(String(a.scannedAt || '')));
+    }
+    const cap = Math.max(1, Math.min(500, Number(limit) || 100));
+    return list.slice(0, cap);
   }
 
   /**
@@ -241,6 +314,7 @@ class AutonomousClientMagnetEngine {
     const checkoutBase = `${DOMAIN}/checkout/?plan=${encodeURIComponent(recommendedServiceId)}&url=${encodeURIComponent(parsed.url)}`;
     const shareableReportUrl = `${DOMAIN}/audit/${encodeURIComponent(parsed.host)}`;
     const badgeUrl = `${DOMAIN}/api/magnet/badge?domain=${encodeURIComponent(parsed.host)}`;
+    const ogCardUrl = `${DOMAIN}/api/og/audit-card.svg?domain=${encodeURIComponent(parsed.host)}`;
     const badgeMarkdown = `[![ZeusAI AI-Readiness ${score}/100](${badgeUrl})](${shareableReportUrl})`;
 
     this.teasersRun += 1;
@@ -287,6 +361,7 @@ class AutonomousClientMagnetEngine {
       ],
       shareableReportUrl,
       badgeUrl,
+      ogCardUrl,
       badgeMarkdown,
       proofSummary: detectedGaps.length > 0
         ? `Live 12-point scan detected ${detectedGaps.length} verifiable SEO/AEO/AI-Search/Security gap(s) on ${parsed.host} (${passedCount}/${checks.length} checks passed in ${latencyMs}ms).`
@@ -412,6 +487,7 @@ class AutonomousClientMagnetEngine {
    * 5. Embeddable Live Proof-Before-Pay SVG Score Badge (XSS-safe, never fabricates scores)
    */
   renderAuditBadgeSvg(rawDomain) {
+    this._syncAuditsFromDisk();
     const cleanHost = String(rawDomain || '')
       .trim()
       .toLowerCase()
@@ -423,7 +499,7 @@ class AutonomousClientMagnetEngine {
     const labelLeft = 'ZeusAI Audit';
     const labelRight = rec
       ? `${rec.host} · ${rec.score}/100`
-      : (cleanHost ? `${cleanHost} · Live Scan` : 'Free 7-Pt Scan');
+      : (cleanHost ? `${cleanHost} · Live Scan` : 'Free 12-Pt Scan');
     const colorRight = rec
       ? (rec.score >= 85 ? '#10b981' : (rec.score >= 60 ? '#f59e0b' : '#ef4444'))
       : '#8a5cff';
@@ -443,6 +519,84 @@ class AutonomousClientMagnetEngine {
       + `<text x="${Math.round(leftW / 2)}" y="16">${escSvg(labelLeft)}</text>`
       + `<text x="${leftW + Math.round(rightW / 2)}" y="16">${escSvg(labelRight)}</text>`
       + `</g></svg>`;
+  }
+
+  /**
+   * 6. Dynamic 1200x630 OpenGraph Social Share Scorecard SVG (LinkedIn / X / Slack / Discord)
+   * Pure deterministic SVG rendered from real persisted scan state; never fabricates scores.
+   */
+  renderOgAuditCardSvg(rawDomain) {
+    this._syncAuditsFromDisk();
+    const cleanHost = String(rawDomain || '')
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, '')
+      .replace(/\/.*$/, '')
+      .replace(/[^a-z0-9.-]/g, '')
+      .slice(0, 64);
+    const rec = cleanHost ? this.recentAudits.get(cleanHost) : null;
+    const escSvg = (s) => String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+    const displayHost = cleanHost || 'zeusai.pro';
+    const hasScore = Boolean(rec && typeof rec.score === 'number');
+    const score = hasScore ? Number(rec.score) : null;
+    const passed = hasScore ? Number(rec.passedCount || 0) : null;
+    const total = hasScore ? Number(rec.checksTotal || 12) : 12;
+    const scoreText = hasScore ? `${score}/100` : 'LIVE SCAN';
+    const subScoreText = hasScore
+      ? `${passed} of ${total} live checks passed`
+      : 'Run a free 12-point AI-Search & Security scan';
+    const accent = !hasScore
+      ? '#00d4ff'
+      : (score >= 85 ? '#10b981' : (score >= 60 ? '#f59e0b' : '#ef4444'));
+    const gradeLabel = !hasScore
+      ? 'FREE 12-PT AUDIT'
+      : (score >= 92 ? 'SOVEREIGN A+' : (score >= 75 ? 'STRONG AI-READY' : (score >= 50 ? 'GAPS DETECTED' : 'CRITICAL GAPS')));
+    const gaps = hasScore && Array.isArray(rec.detectedGaps) ? rec.detectedGaps.slice(0, 4) : [];
+    const scannedStamp = hasScore && rec.scannedAt
+      ? `Verified Live Scan · ${String(rec.scannedAt).slice(0, 19).replace('T', ' ')} UTC`
+      : 'Live HTTP + /llms.txt + /robots.txt + Schema + HSTS/CSP Verification';
+
+    const barFillW = hasScore ? Math.max(12, Math.round((score / 100) * 620)) : 310;
+    const bulletLines = gaps.length > 0
+      ? gaps.map((g, i) => {
+        const y = 392 + i * 36;
+        const txt = String(g.issue || g.id || 'Detected Gap').slice(0, 58);
+        return `<g><circle cx="88" cy="${y - 5}" r="5" fill="#ef4444"/><text x="106" y="${y}" fill="#fca5a5" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="20" font-weight="600">GAP: ${escSvg(txt)}</text></g>`;
+      }).join('')
+      : `<g><circle cx="88" cy="392" r="6" fill="${accent}"/><text x="108" y="398" fill="#dbeafe" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="22" font-weight="600">${escSvg(hasScore ? 'All 12 AI-Search, /llms.txt, robots.txt &amp; Security checks passed!' : 'Check SEO, /llms.txt, AI Bots, JSON-LD, OpenGraph, HSTS &amp; CSP in 3s')}</text></g>`;
+
+    const footerUrl = cleanHost ? `zeusai.pro/audit/${cleanHost}` : 'zeusai.pro/index/ai-readiness';
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="${escSvg('ZeusAI AI-Readiness Audit for ' + displayHost + ' ' + scoreText)}">`
+      + `<defs>`
+      + `<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#070712"/><stop offset="55%" stop-color="#111026"/><stop offset="100%" stop-color="#0a1628"/></linearGradient>`
+      + `<linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#8a5cff"/><stop offset="100%" stop-color="#00d4ff"/></linearGradient>`
+      + `</defs>`
+      + `<rect width="1200" height="630" fill="url(#bg)"/>`
+      + `<rect x="34" y="34" width="1132" height="562" rx="26" fill="#0d0c1e" fill-opacity="0.88" stroke="url(#brandGrad)" stroke-opacity="0.45" stroke-width="2"/>`
+      + `<text x="76" y="96" fill="#00d4ff" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="22" font-weight="800" letter-spacing="2">ZEUSAI · GLOBAL AI-READINESS &amp; SECURITY SCORECARD</text>`
+      + `<rect x="874" y="64" width="256" height="44" rx="22" fill="${accent}" fill-opacity="0.18" stroke="${accent}" stroke-width="1.5"/>`
+      + `<text x="1002" y="93" text-anchor="middle" fill="${accent}" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="18" font-weight="800">${escSvg(gradeLabel)}</text>`
+      + `<text x="76" y="182" fill="#ffffff" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="56" font-weight="900">${escSvg(displayHost.slice(0, 28))}</text>`
+      + `<text x="76" y="220" fill="#a9b4d4" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="21">${escSvg(scannedStamp)}</text>`
+      + `<rect x="76" y="256" width="620" height="18" rx="9" fill="#1e1b3a"/>`
+      + `<rect x="76" y="256" width="${barFillW}" height="18" rx="9" fill="${accent}"/>`
+      + `<text x="76" y="314" fill="#cbd5e1" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="22" font-weight="600">${escSvg(subScoreText)}</text>`
+      + `<rect x="774" y="154" width="356" height="204" rx="22" fill="#14132c" stroke="${accent}" stroke-opacity="0.55" stroke-width="2"/>`
+      + `<text x="952" y="206" text-anchor="middle" fill="#a9b4d4" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="20" font-weight="700">AI-SEARCH SCORE</text>`
+      + `<text x="952" y="286" text-anchor="middle" fill="${accent}" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="${hasScore ? '78' : '48'}" font-weight="900">${escSvg(scoreText)}</text>`
+      + `<text x="952" y="330" text-anchor="middle" fill="#94a3b8" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="18">ChatGPT · Perplexity · Claude</text>`
+      + `<line x1="76" y1="348" x2="720" y2="348" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1"/>`
+      + bulletLines
+      + `<line x1="76" y1="532" x2="1124" y2="532" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1"/>`
+      + `<text x="76" y="568" fill="#7dd3fc" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="21" font-weight="700">${escSvg(footerUrl)}</text>`
+      + `<text x="1124" y="568" text-anchor="end" fill="#6ee7b7" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="19" font-weight="700">Compare vs Competitors · Free World Index · Instant Fix Pack</text>`
+      + `</svg>`;
   }
 
   getDiscoveryManifest() {

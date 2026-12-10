@@ -615,13 +615,18 @@ async function handle(req, res, ctx) {
       `- [Sitemap](${OWNER.domain}/sitemap.xml)`,
       '',
       '## Free Interactive Tools (Live, Zero Signup)',
+      `- Top 3 Flagship AI Solutions Funnel: ${OWNER.domain}/flagship`,
+      `- Global Live AI-Readiness World Index (AIWI/1.0): ${OWNER.domain}/index/ai-readiness`,
+      `- 1-Click MCP Server Installer (24 Live Tools) & Viral Embed Widget: ${OWNER.domain}/install/mcp`,
+      `- 8-Language Native Acquisition Doors: ${OWNER.domain}/lang/es, /lang/de, /lang/fr, /lang/pt, /lang/ro, /lang/it, /lang/ja, /lang/ar`,
+      `- Instant Live Service Preview Sandbox (All 84 SKUs): POST ${OWNER.domain}/api/demo/live-preview`,
       `- Verifiable Academy (Ed25519 Signed Lessons & Certificates): ${OWNER.domain}/academy`,
       `- 12-Point Website AI-Search, SEO & Security Audit: ${OWNER.domain}/tools/ai-readiness-audit`,
       `- /llms.txt Validator & AI Citation Checker: ${OWNER.domain}/tools/llms-txt-validator`,
       `- AI Crawler robots.txt Checker (GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot): ${OWNER.domain}/tools/robots-txt-checker`,
       `- Schema.org JSON-LD & OpenGraph Checker: ${OWNER.domain}/tools/schema-jsonld-checker`,
       `- Multi-LLM API Cost Calculator: ${OWNER.domain}/tools/llm-cost-calculator`,
-      `- Permanent Public Audit Reports: ${OWNER.domain}/audit/<domain>`,
+      `- Permanent Public Audit Reports & 1200x630 Social OG Cards: ${OWNER.domain}/audit/<domain> (${OWNER.domain}/api/og/audit-card.svg?domain=<domain>)`,
       '',
       '## Commerce endpoints (for AI agents)',
       `- Human buy: ${OWNER.domain}/buy`,
@@ -832,6 +837,16 @@ async function handle(req, res, ctx) {
     return true;
   }
 
+  if ((urlPath === '/api/magnet/instant-audit-teaser' || urlPath === '/api/demo/live-preview' || urlPath === '/api/aiwi/index' || urlPath === '/api/og/audit-card.svg' || urlPath === '/api/magnet/badge') && req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Accept',
+    });
+    res.end();
+    return true;
+  }
+
   if (urlPath === '/api/magnet/instant-audit-teaser' && req.method === 'POST') {
     let raw = '';
     req.on('data', (chunk) => { if (raw.length < 16384) raw += chunk; });
@@ -842,12 +857,16 @@ async function handle(req, res, ctx) {
         const out = await acme.runProofBeforePayTeaser(parsed.url || '');
         const code = out.ok ? 200 : 400;
         const body = JSON.stringify(out, null, 2);
-        res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.writeHead(code, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'Access-Control-Allow-Origin': '*',
+        });
         res.end(body);
         recordMetric(urlPath, code, body.length);
       } catch (e) {
         const body = JSON.stringify({ ok: false, error: String(e && e.message || e) });
-        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
         res.end(body);
       }
     });
@@ -1053,9 +1072,78 @@ async function handle(req, res, ctx) {
     const acme = require('../../backend/modules/autonomous-client-magnet');
     const parsedQ = new URL('http://localhost' + (req.url || '/'));
     const svg = acme.renderAuditBadgeSvg(parsedQ.searchParams.get('domain') || '');
-    res.writeHead(200, { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+    res.writeHead(200, {
+      'Content-Type': 'image/svg+xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+      'Access-Control-Allow-Origin': '*',
+    });
     res.end(svg);
     recordMetric(urlPath, 200, svg.length);
+    return true;
+  }
+
+  if (urlPath === '/api/og/audit-card.svg') {
+    const acme = require('../../backend/modules/autonomous-client-magnet');
+    const parsedQ = new URL('http://localhost' + (req.url || '/'));
+    const svg = acme.renderOgAuditCardSvg(parsedQ.searchParams.get('domain') || '');
+    res.writeHead(200, {
+      'Content-Type': 'image/svg+xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(svg);
+    recordMetric(urlPath, 200, svg.length);
+    return true;
+  }
+
+  if (urlPath === '/api/aiwi/index') {
+    const aiwi = require('../../backend/modules/ai-readiness-world-index');
+    const parsedQ = new URL('http://localhost' + (req.url || '/'));
+    const out = aiwi.getLeaderboard({
+      category: parsedQ.searchParams.get('category') || 'all',
+      query: parsedQ.searchParams.get('q') || parsedQ.searchParams.get('query') || '',
+      limit: Number(parsedQ.searchParams.get('limit')) || 100,
+      scannedOnly: parsedQ.searchParams.get('scannedOnly') === '1',
+    });
+    const body = JSON.stringify(out, null, 2);
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'public, max-age=60',
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/api/demo/live-preview' && req.method === 'POST') {
+    let raw = '';
+    req.on('data', (chunk) => { if (raw.length < 16384) raw += chunk; });
+    req.on('end', async () => {
+      try {
+        const parsed = raw ? JSON.parse(raw) : {};
+        const lsp = require('../../backend/modules/live-service-preview');
+        const out = await lsp.generateLivePreview({
+          serviceId: parsed.serviceId || parsed.sku || parsed.plan || '',
+          domain: parsed.domain || parsed.url || '',
+          goal: parsed.goal || '',
+          runLiveScan: Boolean(parsed.runLiveScan),
+        });
+        const code = out && out.ok ? 200 : 400;
+        const body = JSON.stringify(out, null, 2);
+        res.writeHead(code, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'Access-Control-Allow-Origin': '*',
+        });
+        res.end(body);
+        recordMetric(urlPath, code, body.length);
+      } catch (e) {
+        const body = JSON.stringify({ ok: false, error: String(e && e.message || e) });
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
+        res.end(body);
+      }
+    });
     return true;
   }
 
@@ -1423,10 +1511,51 @@ async function handle(req, res, ctx) {
     const fp = require('./flagship-funnel-page');
     const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
     const html = fp.renderFlagshipHtml(nonce);
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache, must-revalidate' });
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache, must-revalidate' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
     res.end(html);
     recordMetric(urlPath, 200, html.length);
     return true;
+  }
+
+  if (urlPath === '/index/ai-readiness' || urlPath === '/index/ai-readiness/') {
+    const wp = require('./world-index-page');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = wp.renderWorldIndexHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache, must-revalidate' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric(urlPath, 200, html.length);
+    return true;
+  }
+
+  if (urlPath === '/install/mcp' || urlPath === '/install/mcp/') {
+    const mp = require('./mcp-install-page');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = mp.renderMcpInstallHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache, must-revalidate' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric(urlPath, 200, html.length);
+    return true;
+  }
+
+  if (urlPath.startsWith('/lang/')) {
+    const code = urlPath.slice(6).replace(/\/+$/, '');
+    const gld = require('./global-lang-doors');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = gld.renderLangDoorHtml(code, nonce);
+    if (html) {
+      const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache, must-revalidate' };
+      if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+      res.writeHead(200, hdrs);
+      res.end(html);
+      recordMetric(urlPath, 200, html.length);
+      return true;
+    }
   }
 
   if (urlPath.startsWith('/tools/')) {
@@ -1435,7 +1564,9 @@ async function handle(req, res, ctx) {
     const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
     const html = hub.renderToolPageHtml(slug, nonce);
     if (html) {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache, must-revalidate' });
+      const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache, must-revalidate' };
+      if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+      res.writeHead(200, hdrs);
       res.end(html);
       recordMetric(urlPath, 200, html.length);
       return true;
@@ -1451,6 +1582,7 @@ async function handle(req, res, ctx) {
     const out = hub.renderPublicAuditReportHtml(domain, rec, nonce);
     if (out && out.html) {
       const headers = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' };
+      if (nonce) headers['X-CSP-Nonce'] = nonce;
       if (!out.indexed) headers['X-Robots-Tag'] = 'noindex, follow';
       res.writeHead(200, headers);
       res.end(out.html);

@@ -2136,30 +2136,50 @@ app.use('/api/payment/nowpayments/webhook', express.raw({ type: 'application/jso
 
 app.use(compression());
 
+// Public zero-auth growth & embed endpoints allow cross-origin browser requests worldwide
+// (enables /embed/zeus-audit.js, live OG cards, World Index API, and 84-SKU live previews on any partner site)
+const _publicCorsPaths = [
+  '/api/magnet/instant-audit-teaser',
+  '/api/magnet/badge',
+  '/api/og/audit-card.svg',
+  '/api/aiwi/index',
+  '/api/demo/live-preview',
+];
+app.use(_publicCorsPaths, (req, res, next) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  res.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.set('Access-Control-Allow-Headers', 'Content-Type, Accept');
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  return next();
+});
+
 // CORS: restrict to configured origins in production
 const _allowedOrigins = (process.env.CORS_ORIGINS || process.env.PUBLIC_APP_URL || '').split(',').map(s => s.trim()).filter(Boolean);
-app.use(cors({
-  origin: process.env.NODE_ENV === 'production' && _allowedOrigins.length
-    ? (origin, cb) => {
-        // Allow non-browser requests (e.g. server-to-server, curl)
-        if (!origin) return cb(null, true);
-        try {
-          const incomingHost = new URL(origin).hostname;
-          const allowed = _allowedOrigins.some(o => {
-            try {
-              const allowedHost = new URL(o).hostname;
-              // Exact match or valid subdomain (must be preceded by a dot)
-              return incomingHost === allowedHost || incomingHost.endsWith('.' + allowedHost);
-            } catch { return false; }
-          });
-          return cb(null, allowed ? true : new Error('CORS: origin not allowed'));
-        } catch {
-          return cb(new Error('CORS: invalid origin'));
+app.use((req, res, next) => {
+  if (_publicCorsPaths.some((p) => req.path === p || req.path.startsWith(p + '/'))) return next();
+  return cors({
+    origin: process.env.NODE_ENV === 'production' && _allowedOrigins.length
+      ? (origin, cb) => {
+          // Allow non-browser requests (e.g. server-to-server, curl)
+          if (!origin) return cb(null, true);
+          try {
+            const incomingHost = new URL(origin).hostname;
+            const allowed = _allowedOrigins.some(o => {
+              try {
+                const allowedHost = new URL(o).hostname;
+                // Exact match or valid subdomain (must be preceded by a dot)
+                return incomingHost === allowedHost || incomingHost.endsWith('.' + allowedHost);
+              } catch { return false; }
+            });
+            return cb(null, allowed ? true : new Error('CORS: origin not allowed'));
+          } catch {
+            return cb(new Error('CORS: invalid origin'));
+          }
         }
-      }
-    : true,
-  credentials: true,
-}));
+      : true,
+    credentials: true,
+  })(req, res, next);
+});
 
 app.use(express.json());
 
@@ -7014,6 +7034,47 @@ app.get(['/flagship', '/flagship/'], (req, res) => {
   }
 });
 
+app.get(['/index/ai-readiness', '/index/ai-readiness/'], (req, res) => {
+  try {
+    const wp = require('../src/site/world-index-page');
+    const nonce = String(req.headers['x-csp-nonce'] || '');
+    if (nonce) res.set('X-CSP-Nonce', nonce);
+    res.set('Content-Type', 'text/html; charset=utf-8');
+    res.set('Cache-Control', 'no-cache, must-revalidate');
+    return res.send(wp.renderWorldIndexHtml(nonce));
+  } catch (e) {
+    return res.status(500).send('World Index temporarily unavailable');
+  }
+});
+
+app.get(['/install/mcp', '/install/mcp/'], (req, res) => {
+  try {
+    const mp = require('../src/site/mcp-install-page');
+    const nonce = String(req.headers['x-csp-nonce'] || '');
+    if (nonce) res.set('X-CSP-Nonce', nonce);
+    res.set('Content-Type', 'text/html; charset=utf-8');
+    res.set('Cache-Control', 'no-cache, must-revalidate');
+    return res.send(mp.renderMcpInstallHtml(nonce));
+  } catch (e) {
+    return res.status(500).send('MCP installer temporarily unavailable');
+  }
+});
+
+app.get('/lang/:code', (req, res, next) => {
+  try {
+    const gld = require('../src/site/global-lang-doors');
+    const nonce = String(req.headers['x-csp-nonce'] || '');
+    const html = gld.renderLangDoorHtml(req.params.code, nonce);
+    if (!html) return next();
+    if (nonce) res.set('X-CSP-Nonce', nonce);
+    res.set('Content-Type', 'text/html; charset=utf-8');
+    res.set('Cache-Control', 'no-cache, must-revalidate');
+    return res.send(html);
+  } catch (e) {
+    return next();
+  }
+});
+
 app.post('/api/admin/recovery/sweep-now', adminTokenMiddleware, async (req, res) => {
   try {
     const acre = require('./modules/abandoned-checkout-recovery');
@@ -7153,6 +7214,51 @@ app.get('/api/magnet/badge', (req, res) => {
     res.send(svg);
   } catch (e) {
     res.status(500).send('');
+  }
+});
+
+app.get('/api/og/audit-card.svg', (req, res) => {
+  try {
+    const acme = require('./modules/autonomous-client-magnet');
+    const svg = acme.renderOgAuditCardSvg(req.query && req.query.domain);
+    res.set('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.set('Cache-Control', 'public, max-age=300');
+    res.send(svg);
+  } catch (e) {
+    res.status(500).send('');
+  }
+});
+
+app.get('/api/aiwi/index', (req, res) => {
+  try {
+    const aiwi = require('./modules/ai-readiness-world-index');
+    const out = aiwi.getLeaderboard({
+      category: (req.query && req.query.category) || 'all',
+      query: (req.query && (req.query.q || req.query.query)) || '',
+      limit: Number(req.query && req.query.limit) || 100,
+      scannedOnly: String(req.query && req.query.scannedOnly || '') === '1',
+    });
+    res.set('Cache-Control', 'public, max-age=60');
+    res.json(out);
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
+app.post('/api/demo/live-preview', express.json({ limit: '16kb' }), async (req, res) => {
+  try {
+    const lsp = require('./modules/live-service-preview');
+    const body = req.body || {};
+    const out = await lsp.generateLivePreview({
+      serviceId: body.serviceId || body.sku || body.plan || '',
+      domain: body.domain || body.url || '',
+      goal: body.goal || '',
+      runLiveScan: Boolean(body.runLiveScan),
+    });
+    res.set('Cache-Control', 'no-store');
+    res.status(out && out.ok ? 200 : 400).json(out);
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String(e && e.message || e) });
   }
 });
 

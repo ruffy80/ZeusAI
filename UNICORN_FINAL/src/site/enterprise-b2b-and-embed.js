@@ -43,7 +43,7 @@ function buildEmbedWidgetJs() {
     + '<strong style="font-size:15px">Free Instant Website &amp; AI Readiness Audit</strong>'
     + '<span style="font-size:11px;padding:3px 8px;border-radius:99px;background:rgba(138,92,255,.22);color:#c4b5fd">ZeusAI Live</span>'
     + '</div>'
-    + '<div style="font-size:12.5px;color:#b7c0e0;margin-bottom:10px">Run a real 7-point SEO, AEO/GEO &amp; HSTS security scan in under 1 second.</div>'
+    + '<div style="font-size:12.5px;color:#b7c0e0;margin-bottom:10px">Run a real 12-point SEO, AI-Search (/llms.txt, AI bots) &amp; Security scan in seconds.</div>'
     + '<form style="display:flex;gap:8px;flex-wrap:wrap">'
     + '<input type="url" placeholder="https://your-site.com" required style="flex:1;min-width:190px;padding:9px 11px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:#171530;color:#fff;font-size:13px"/>'
     + '<button type="submit" style="padding:9px 14px;border-radius:8px;border:0;background:linear-gradient(135deg,#8a5cff,#00d4ff);color:#090915;font-weight:700;font-size:13px;cursor:pointer">Scan Free →</button>'
@@ -75,9 +75,16 @@ function buildEmbedWidgetJs() {
       a.href = '${DOMAIN}/checkout/?plan=' + encodeURIComponent((d.instantActivation && d.instantActivation.recommendedServiceId) || 'instant-website-audit') + '&add=instant-seo-content-pack&url=' + encodeURIComponent(u) + refQ + '&rail=btc';
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
-      a.style.cssText = 'display:inline-block;margin-top:8px;padding:8px 12px;border-radius:8px;background:#10b981;color:#04120c;font-weight:700;text-decoration:none;font-size:12.5px';
-      a.textContent = 'Fix Detected Gaps Autonomously (-15% Bundle + -10% BTC) →';
+      a.style.cssText = 'display:inline-block;margin-top:8px;margin-right:8px;padding:8px 12px;border-radius:8px;background:#10b981;color:#04120c;font-weight:700;text-decoration:none;font-size:12.5px';
+      a.textContent = 'Fix Gaps (-15% Bundle + -10% BTC) →';
       out.appendChild(a);
+      var rLink = document.createElement('a');
+      rLink.href = '${DOMAIN}/audit/' + encodeURIComponent(d.host || '') + (ref ? ('?ref=' + encodeURIComponent(ref)) : '');
+      rLink.target = '_blank';
+      rLink.rel = 'noopener noreferrer';
+      rLink.style.cssText = 'display:inline-block;margin-top:8px;padding:8px 12px;border-radius:8px;background:rgba(255,255,255,.1);color:#eaf0ff;font-weight:700;text-decoration:none;font-size:12.5px';
+      rLink.textContent = 'View Full Report & OG Card';
+      out.appendChild(rLink);
     }).catch(function(){ out.textContent = 'Network error — retry scan.'; });
   });
 })();`;
@@ -93,8 +100,9 @@ function getSdkAndEmbedManifest(refCode) {
     mcpServer: {
       registryName: 'io.github.ruffy80/zeusai-unicorn-mcp',
       endpoint: `${DOMAIN}/api/mcp`,
+      installPageUrl: `${DOMAIN}/install/mcp`,
       transport: 'streamable-http',
-      toolsCount: 21,
+      toolsCount: 24,
     },
     sdks: {
       nodejs: {
