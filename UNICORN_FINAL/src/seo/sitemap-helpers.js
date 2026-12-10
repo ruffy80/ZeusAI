@@ -27,12 +27,23 @@ const MARKETING_PAGES = Object.freeze([
 ]);
 
 const TOOL_HUB_PAGES = Object.freeze([
+  { path: '/flagship', changefreq: 'weekly', priority: '0.95', source: 'shell' },
+  { path: '/index/ai-readiness', changefreq: 'daily', priority: '0.95', source: 'shell' },
+  { path: '/install/mcp', changefreq: 'weekly', priority: '0.95', source: 'shell' },
   { path: '/academy', changefreq: 'weekly', priority: '0.95', source: 'shell' },
   { path: '/tools/ai-readiness-audit', changefreq: 'weekly', priority: '0.95', source: 'shell' },
   { path: '/tools/llms-txt-validator', changefreq: 'weekly', priority: '0.9', source: 'shell' },
   { path: '/tools/robots-txt-checker', changefreq: 'weekly', priority: '0.9', source: 'shell' },
   { path: '/tools/schema-jsonld-checker', changefreq: 'weekly', priority: '0.9', source: 'shell' },
   { path: '/tools/llm-cost-calculator', changefreq: 'weekly', priority: '0.9', source: 'shell' },
+  { path: '/lang/es', changefreq: 'weekly', priority: '0.85', source: 'shell' },
+  { path: '/lang/de', changefreq: 'weekly', priority: '0.85', source: 'shell' },
+  { path: '/lang/fr', changefreq: 'weekly', priority: '0.85', source: 'shell' },
+  { path: '/lang/pt', changefreq: 'weekly', priority: '0.85', source: 'shell' },
+  { path: '/lang/ro', changefreq: 'weekly', priority: '0.85', source: 'shell' },
+  { path: '/lang/it', changefreq: 'weekly', priority: '0.85', source: 'shell' },
+  { path: '/lang/ja', changefreq: 'weekly', priority: '0.85', source: 'shell' },
+  { path: '/lang/ar', changefreq: 'weekly', priority: '0.85', source: 'shell' },
 ]);
 
 /** Exact paths and prefixes that must never appear in a public sitemap. */

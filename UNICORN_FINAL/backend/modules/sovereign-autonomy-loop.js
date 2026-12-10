@@ -30,6 +30,7 @@ const state = {
     acre: { intervalMs: 10 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
     aode: { intervalMs: 24 * 60 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
     ussb: { intervalMs: 5 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
+    aiwi: { intervalMs: 30 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
   },
 };
 
@@ -94,6 +95,11 @@ async function runLoopTick(name) {
       const ussb = require('./unicorn-site-synaptic-bridge');
       if (ussb && typeof ussb.runSynapticSync === 'function') {
         await Promise.resolve(ussb.runSynapticSync());
+      }
+    } else if (name === 'aiwi') {
+      const aiwi = require('./ai-readiness-world-index');
+      if (aiwi && typeof aiwi.runIndexScanTick === 'function') {
+        await Promise.resolve(aiwi.runIndexScanTick({ batchSize: 2 }));
       }
     }
     slot.lastOk = true;
@@ -181,6 +187,10 @@ function getSingularityMatrix() {
       modelsApi: `${PUBLIC_BASE}/api/v1/public/models`,
       academyUrl: `${PUBLIC_BASE}/academy`,
       verticalsUrl: `${PUBLIC_BASE}/verticals`,
+      aiwiIndexUrl: `${PUBLIC_BASE}/index/ai-readiness`,
+      aiwiApi: `${PUBLIC_BASE}/api/aiwi/index`,
+      mcpInstallUrl: `${PUBLIC_BASE}/install/mcp`,
+      livePreviewApi: `${PUBLIC_BASE}/api/demo/live-preview`,
       witnessStatus: `${PUBLIC_BASE}/api/witness/status`,
       publicKeys: `${PUBLIC_BASE}/.well-known/keys.json`,
       catalogItems: catalogCount,

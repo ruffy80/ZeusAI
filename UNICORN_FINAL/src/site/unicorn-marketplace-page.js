@@ -43,6 +43,7 @@ function renderMarketplaceHtml(nonce) {
           <div class="price">$${Number(p.priceUsd).toLocaleString('en-US')} <small>USD</small></div>
           <div class="btc-note">⚡ $${btcUsd} with BTC (-10%)</div>
         </div>
+        <button type="button" class="preview-btn" data-preview-sku="${esc(p.id)}">👁️ Try Free Live Preview</button>
         <div class="rails">
           <a class="rbtn r-btc" href="${esc(baseHref + '&rail=btc')}">⚡ Bitcoin (-10%)</a>
           <a class="rbtn r-pp" href="${esc(baseHref + '&rail=paypal')}">PayPal</a>
@@ -106,6 +107,12 @@ function renderMarketplaceHtml(nonce) {
   .b-title{font-weight:800;font-size:15px}
   .b-sub{font-size:12.5px;color:var(--acc)}
   .b-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .preview-btn{width:100%;padding:8px 10px;border-radius:9px;border:1px solid rgba(56,189,248,.38);background:rgba(56,189,248,.1);color:#7dd3fc;font-weight:700;font-size:12.5px;cursor:pointer}
+  .preview-btn:hover{background:rgba(56,189,248,.2)}
+  .pv-backdrop{position:fixed;inset:0;background:rgba(3,6,15,.82);z-index:90;display:none;align-items:center;justify-content:center;padding:18px}
+  .pv-backdrop.open{display:flex}
+  .pv-modal{background:#0b1224;border:1px solid rgba(0,255,163,.45);border-radius:18px;max-width:740px;width:100%;max-height:88vh;overflow:auto;padding:22px;box-shadow:0 24px 64px rgba(0,0,0,.7)}
+  .pv-pre{background:#050811;border:1px solid #1d2a44;border-radius:10px;padding:12px;font-size:12px;color:#a7f3d0;white-space:pre-wrap;word-break:break-word;margin:10px 0}
 </style>
 </head>
 <body>
@@ -114,10 +121,11 @@ function renderMarketplaceHtml(nonce) {
   <nav class="nav">
     <a href="/">Home</a>
     <a href="/flagship" style="color:var(--acc);font-weight:800">⭐ Top 3 Flagship</a>
+    <a href="/index/ai-readiness" style="color:#7dd3fc;font-weight:700">🌍 World Index</a>
+    <a href="/install/mcp">🤖 Install MCP</a>
     <a href="/services">All 55 Core Services</a>
     <a href="/verticals">18 Enterprise Verticals</a>
     <a href="/academy">Verifiable Academy</a>
-    <a href="/tools/ai-readiness-audit">Free AI Audit</a>
     <a href="/login">Account / Login</a>
   </nav>
 </header>
@@ -156,6 +164,20 @@ function renderMarketplaceHtml(nonce) {
     <a class="rbtn r-pp" id="bPp" href="#">PayPal</a>
     <a class="rbtn r-card" id="bCard" href="#">Card</a>
     <a class="rbtn r-now" id="bNow" href="#">NOWPayments</a>
+  </div>
+</div>
+
+<div class="pv-backdrop" id="pvBackdrop" role="dialog" aria-modal="true" aria-labelledby="pvTitle">
+  <div class="pv-modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px">
+      <h2 id="pvTitle" style="margin:0;font-size:20px">Live Service Preview</h2>
+      <button type="button" id="pvCloseBtn" class="fbtn" style="padding:5px 12px">✕ Close</button>
+    </div>
+    <form id="pvCustomizeForm" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <input id="pvDomainInp" type="text" placeholder="Optional: your-domain.com (injects live audit data)" style="flex:1;min-width:210px;padding:9px 11px;border-radius:8px;border:1px solid #273759;background:#101930;color:#fff;font-size:13px">
+      <button type="submit" class="fbtn active">Personalize Preview →</button>
+    </form>
+    <div id="pvBody" style="font-size:13.5px;color:#cbd5e1">Loading live preview…</div>
   </div>
 </div>
 
@@ -200,6 +222,52 @@ function renderMarketplaceHtml(nonce) {
     }).catch(function(){});
   }
   cbs.forEach(function(cb){ cb.addEventListener('change', updateBundle); });
+
+  var pvBackdrop = document.getElementById('pvBackdrop');
+  var pvTitle = document.getElementById('pvTitle');
+  var pvBody = document.getElementById('pvBody');
+  var pvClose = document.getElementById('pvCloseBtn');
+  var pvForm = document.getElementById('pvCustomizeForm');
+  var pvDom = document.getElementById('pvDomainInp');
+  var activePreviewSku = '';
+
+  function escH(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+  function loadLivePreview(sku, domain){
+    activePreviewSku = sku;
+    if(!pvBackdrop || !pvBody) return;
+    pvBackdrop.classList.add('open');
+    if(pvTitle) pvTitle.textContent = '👁️ Live Preview · ' + sku;
+    pvBody.textContent = 'Generating live SHA-256 preview blueprint & Synergy Bundle quote…';
+    fetch('/api/demo/live-preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ serviceId: sku, domain: domain || '' })
+    }).then(function(r){ return r.json(); }).then(function(d){
+      if(!d || !d.ok){ pvBody.textContent = 'Could not generate preview (' + escH(d && d.error || 'error') + ').'; return; }
+      if(pvTitle) pvTitle.textContent = '👁️ ' + (d.service && d.service.title ? d.service.title : sku);
+      var rails = d.checkoutRails || {};
+      var bun = d.synergyBundle;
+      var bunHtml = bun ? ('<div style="margin:12px 0;padding:12px;border-radius:10px;background:rgba(0,255,163,.09);border:1px solid rgba(0,255,163,.35)">'
+        + '<b style="color:#00ffa3">🔥 Synergy Bundle Upgrade (-' + bun.discountPct + '% + -10% BTC):</b> Add <code>' + escH(bun.companionId) + '</code> — Pay <b>$' + Number(bun.bundleBtcUsd).toFixed(2) + ' BTC</b> (save $' + Number(bun.savingsUsd).toFixed(2) + ')<br/>'
+        + '<a class="rbtn r-btc" style="display:inline-block;margin-top:8px" href="' + escH(bun.btcCheckoutUrl) + '">⚡ Unlock Sealed 2-Module Bundle ($' + Number(bun.bundleBtcUsd).toFixed(2) + ' BTC) →</a></div>') : '';
+      pvBody.innerHTML = '<div style="font-size:12px;color:#8fa5cc;margin-bottom:8px">Preview Fingerprint: <code>' + escH(d.previewFingerprint) + '</code> · Catalog: ' + Number(d.totalCatalogSkus || 84) + ' Live SKUs</div>'
+        + '<pre class="pv-pre">' + escH(d.sampleDeliverablePreview || '') + '</pre>'
+        + bunHtml
+        + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
+        + (rails.bitcoinDirect ? ('<a class="rbtn r-btc" href="' + escH(rails.bitcoinDirect.url) + '">⚡ ' + escH(rails.bitcoinDirect.label) + '</a>') : '')
+        + (rails.paypal ? ('<a class="rbtn r-pp" href="' + escH(rails.paypal.url) + '">' + escH(rails.paypal.label) + '</a>') : '')
+        + (rails.nowpayments ? ('<a class="rbtn r-now" href="' + escH(rails.nowpayments.url) + '">' + escH(rails.nowpayments.label) + '</a>') : '')
+        + '</div>';
+    }).catch(function(){ pvBody.textContent = 'Network error loading live preview.'; });
+  }
+
+  document.addEventListener('click', function(ev){
+    var b = ev.target && ev.target.closest && ev.target.closest('button[data-preview-sku]');
+    if(b) loadLivePreview(b.getAttribute('data-preview-sku'), pvDom ? pvDom.value : '');
+  });
+  if(pvClose && pvBackdrop) pvClose.addEventListener('click', function(){ pvBackdrop.classList.remove('open'); });
+  if(pvBackdrop) pvBackdrop.addEventListener('click', function(ev){ if(ev.target === pvBackdrop) pvBackdrop.classList.remove('open'); });
+  if(pvForm) pvForm.addEventListener('submit', function(ev){ ev.preventDefault(); if(activePreviewSku) loadLivePreview(activePreviewSku, pvDom ? pvDom.value : ''); });
 })();
 </script>
 ${liveInspect.scriptTag(nonce)}

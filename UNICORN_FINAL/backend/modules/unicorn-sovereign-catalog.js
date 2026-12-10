@@ -425,6 +425,7 @@ function quoteAutonomousBundle(skuIds) {
     items: matched.map((m) => ({ id: m.id, title: m.title, priceUsd: m.priceUsd })),
     subtotalUsd,
     synergyDiscountPct: discountPct,
+    bundleDiscountPct: discountPct,
     finalUsd,
     btcFinalUsd,
     checkoutUrl,

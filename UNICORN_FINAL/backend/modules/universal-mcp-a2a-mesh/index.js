@@ -229,6 +229,44 @@ const MCP_TOOLS = [
       },
     },
   },
+  {
+    name: 'zeus_world_ai_readiness_leaderboard',
+    description: 'Query the Global Live AI-Readiness World Index (AIWI/1.0) ranking public websites across AI, DevTools, SaaS, Commerce, Enterprise & Media on 12 live AI-Search & Security signals.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        category: { type: 'string', description: 'Optional industry filter: all, ai, devtools, saas, commerce, enterprise, media, community' },
+        query: { type: 'string', description: 'Optional domain or keyword filter' },
+        limit: { type: 'integer', description: 'Maximum entries to return (default 50, max 250)' },
+        scannedOnly: { type: 'boolean', description: 'If true, return only live-scanned domains with scores' },
+      },
+    },
+  },
+  {
+    name: 'zeus_competitor_ai_duel',
+    description: 'Run a live head-to-head 12-point AI-Search, /llms.txt, AI-crawler & Security comparison between two public websites and return exact score delta, gaps where competitor leads, and instant remediation links.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        url: { type: 'string', description: 'Primary website URL (e.g. https://your-site.com)' },
+        competitorUrl: { type: 'string', description: 'Competitor website URL (e.g. https://competitor.com)' },
+      },
+      required: ['url', 'competitorUrl'],
+    },
+  },
+  {
+    name: 'zeus_live_service_preview',
+    description: 'Generate an authentic, SHA-256-fingerprinted live sample preview blueprint & sealed Synergy Bundle quote for ANY of ZeusAI\'s 84 autonomous Unicorn services before paying.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        serviceId: { type: 'string', description: 'Any of the 84 ZeusAI SKU IDs (e.g. instant-website-audit, unicorn:ai-cfo-agent, academy:ai-agents-campus)' },
+        domain: { type: 'string', description: 'Optional target website domain to inject live audit context' },
+        goal: { type: 'string', description: 'Optional business objective or deployment goal' },
+      },
+      required: ['serviceId'],
+    },
+  },
 ];
 
 const MCP_RESOURCES = [
@@ -297,6 +335,12 @@ const MCP_RESOURCES = [
     name: 'ARRE/1.0 Ed25519 Recurring Revenue, Drift Watch & Global Utility Manifest',
     mimeType: 'application/json',
     description: 'Weekly Client Drift Watch, Real-Revenue UCB1 Conversion Bandit, Global A2A Affiliate Mesh, and 18-Industry Universal Solution Finder.',
+  },
+  {
+    uri: 'zeus://world-index/ai-readiness',
+    name: 'AIWI/1.0 Global Live AI-Readiness World Index',
+    mimeType: 'application/json',
+    description: 'Continuously scanned global AI-Search & Security leaderboard across top world websites and community domains.',
   },
 ];
 
@@ -518,6 +562,55 @@ class UniversalMcpA2aMesh {
       const b2b = safeReq('../../../src/site/enterprise-b2b-and-embed');
       if (!b2b) throw new Error('embed_module_unavailable');
       result = b2b.getSdkAndEmbedManifest(safeArgs.refCode || safeArgs.ref || '');
+    } else if (name === 'zeus_world_ai_readiness_leaderboard') {
+      const aiwi = safeReq('../ai-readiness-world-index');
+      if (!aiwi) throw new Error('aiwi_module_unavailable');
+      result = aiwi.getLeaderboard({
+        category: safeArgs.category || 'all',
+        query: safeArgs.query || '',
+        limit: safeArgs.limit || 50,
+        scannedOnly: Boolean(safeArgs.scannedOnly),
+      });
+    } else if (name === 'zeus_competitor_ai_duel') {
+      const acme = safeReq('../autonomous-client-magnet');
+      if (!acme) throw new Error('acme_module_unavailable');
+      const u1 = String(safeArgs.url || '').trim();
+      const u2 = String(safeArgs.competitorUrl || '').trim();
+      if (!u1 || !u2) throw new Error('url_and_competitorUrl_required');
+      const [primary, competitor] = await Promise.all([
+        acme.runProofBeforePayTeaser(u1, safeArgs.dryRunHtml ? { dryRunHtml: safeArgs.dryRunHtml } : {}),
+        acme.runProofBeforePayTeaser(u2, safeArgs.competitorDryRunHtml ? { dryRunHtml: safeArgs.competitorDryRunHtml } : {}),
+      ]);
+      if (!primary || !primary.ok || !competitor || !competitor.ok) {
+        result = { ok: false, error: 'duel_scan_failed', primary, competitor };
+      } else {
+        const delta = Number(primary.liveScore || 0) - Number(competitor.liveScore || 0);
+        const compPassed = new Set((competitor.checks || []).filter((c) => c.pass).map((c) => c.id));
+        const competitorLeadsOn = (primary.checks || []).filter((c) => !c.pass && compPassed.has(c.id)).map((c) => ({ id: c.id, label: c.label, fix: c.fix }));
+        result = {
+          ok: true,
+          protocol: 'ACME/1.0-DUEL',
+          primary: { host: primary.host, score: primary.liveScore, checksPassed: primary.checksPassed, checksTotal: primary.checksTotal, reportUrl: primary.shareableReportUrl, ogCardUrl: primary.ogCardUrl },
+          competitor: { host: competitor.host, score: competitor.liveScore, checksPassed: competitor.checksPassed, checksTotal: competitor.checksTotal, reportUrl: competitor.shareableReportUrl, ogCardUrl: competitor.ogCardUrl },
+          scoreDelta: delta,
+          verdict: delta > 0 ? 'primary_ahead' : (delta < 0 ? 'competitor_ahead' : 'tied'),
+          competitorLeadsOn,
+          shareableDuelUrl: `${DOMAIN}/tools/ai-readiness-audit?url=${encodeURIComponent(primary.url)}&vs=${encodeURIComponent(competitor.url)}&autorun=1`,
+          fixPackCheckout: {
+            btcUrl: `${DOMAIN}/checkout/?plan=instant-website-audit&url=${encodeURIComponent(primary.url)}&rail=btc`,
+            paypalUrl: `${DOMAIN}/checkout/?plan=instant-website-audit&url=${encodeURIComponent(primary.url)}&rail=paypal`,
+            nowpaymentsUrl: `${DOMAIN}/checkout/?plan=instant-website-audit&url=${encodeURIComponent(primary.url)}&rail=nowpayments`,
+          },
+        };
+      }
+    } else if (name === 'zeus_live_service_preview') {
+      const lsp = safeReq('../live-service-preview');
+      if (!lsp) throw new Error('lsp_module_unavailable');
+      result = await lsp.generateLivePreview({
+        serviceId: safeArgs.serviceId || 'instant-website-audit',
+        domain: safeArgs.domain || '',
+        goal: safeArgs.goal || '',
+      });
     } else {
       const err = new Error('Unknown MCP tool: ' + name);
       err.code = -32601;
@@ -580,6 +673,9 @@ class UniversalMcpA2aMesh {
     } else if (uri === 'zeus://revenue/recurring-autonomy') {
       const arre = safeReq('../autonomous-recurring-revenue-engine');
       data = arre ? arre.getArreManifest() : { ok: false };
+    } else if (uri === 'zeus://world-index/ai-readiness') {
+      const aiwi = safeReq('../ai-readiness-world-index');
+      data = aiwi ? aiwi.getLeaderboard({ limit: 100 }) : { ok: false };
     } else {
       return null;
     }
@@ -1018,6 +1114,17 @@ class UniversalMcpA2aMesh {
         '/.well-known/ai-catalog.json': { get: { operationId: 'aiCatalog', tags: ['mcp-a2a'], summary: 'Domain-wide AI Catalog aggregating MCP servers, A2A agents & OpenAPI specs', responses: { '200': { description: 'AI Catalog' } } } },
         '/.well-known/ai-plugin.json': { get: { operationId: 'aiPluginManifest', tags: ['mcp-a2a'], summary: 'OpenAI / Perplexity Plugin Compatibility Manifest', responses: { '200': { description: 'AI Plugin manifest' } } } },
         '/api/magnet/badge': { get: { operationId: 'auditSvgBadge', tags: ['client-magnet'], summary: 'Embeddable live SVG Proof-Before-Pay audit badge for any scanned domain', parameters: [{ name: 'domain', in: 'query', required: false, schema: { type: 'string' } }], responses: { '200': { description: 'image/svg+xml badge' } } } },
+        '/api/og/audit-card.svg': { get: { operationId: 'auditOgSocialCard', tags: ['client-magnet'], summary: 'Dynamic 1200x630 OpenGraph Social Scorecard SVG for any domain (LinkedIn/X/Slack)', parameters: [{ name: 'domain', in: 'query', required: false, schema: { type: 'string' } }], responses: { '200': { description: 'image/svg+xml 1200x630 scorecard' } } } },
+        '/api/aiwi/index': { get: { operationId: 'worldAiReadinessIndex', tags: ['client-magnet'], summary: 'Global Live AI-Readiness World Index leaderboard (AIWI/1.0)', parameters: [{ name: 'category', in: 'query', required: false, schema: { type: 'string' } }, { name: 'q', in: 'query', required: false, schema: { type: 'string' } }, { name: 'limit', in: 'query', required: false, schema: { type: 'integer' } }], responses: { '200': { description: 'AIWI/1.0 leaderboard JSON' } } } },
+        '/api/demo/live-preview': {
+          post: {
+            operationId: 'liveServicePreview',
+            tags: ['commerce'],
+            summary: 'Instant live sample deliverable preview + sealed Synergy Bundle quote for any of the 84 unified ZeusAI SKUs (LSP/1.0)',
+            requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['serviceId'], properties: { serviceId: { type: 'string' }, domain: { type: 'string' }, goal: { type: 'string' } } } } } },
+            responses: { '200': { description: 'SHA-256-fingerprinted service preview & checkout rails' } },
+          },
+        },
         '/api/organism/distribute-now': { post: { operationId: 'organismDistributeNow', tags: ['organism'], summary: 'Trigger live Official MCP Registry sync, multi-engine IndexNow & WebSub distribution', responses: { '200': { description: 'Distribution telemetry' } } } },
         '/.well-known/x402.json': { get: { operationId: 'x402Manifest', tags: ['commerce'], summary: 'Ed25519-signed SMCE/1.0 HTTP 402 M2M Commerce & Autonomous Negotiation Manifest', responses: { '200': { description: 'SMCE/1.0 manifest' } } } },
         '/api/x402/execute': { post: { operationId: 'x402Execute', tags: ['commerce'], summary: 'HTTP 402 Payment Required agent paywall: returns signed challenge (402) or executes paid Unicorn modules (200)', responses: { '200': { description: 'Ed25519 execution proof' }, '402': { description: 'Signed payment challenge' } } } },

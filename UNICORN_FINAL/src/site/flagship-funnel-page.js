@@ -88,10 +88,11 @@ function renderFlagshipHtml(nonce = '') {
   <a class="brand" href="/">⚡ ZeusAI Flagship</a>
   <nav class="nav">
     <a href="/">Home</a>
+    <a href="/index/ai-readiness" style="color:#7dd3fc">🌍 World Index</a>
+    <a href="/install/mcp">🤖 Install MCP (24)</a>
     <a href="/marketplace/unicorn">All 84 Modules</a>
     <a href="/tools/ai-readiness-audit">Free Audit &amp; Duel</a>
-    <a href="/academy">Verifiable Academy</a>
-    <a href="/verticals">18 Verticals</a>
+    <a href="/lang/es">🌍 ES/DE/FR/RO</a>
     <a href="/login">Account</a>
   </nav>
 </header>
@@ -104,7 +105,7 @@ function renderFlagshipHtml(nonce = '') {
     <div class="trust-strip">
       <div class="chip"><b>3 Live Rails:</b> Bitcoin Direct (-10%) · PayPal · NOWPayments (Card &amp; 300+ Crypto)</div>
       <div class="chip"><b>Zero-SMTP Recovery:</b> Instant browser pass + live delivery on checkout page</div>
-      <div class="chip"><b>Live MCP:</b> 21 tools verified · <button type="button" data-live-inspect="/api/organism/singularity-matrix" data-live-title="Live Singularity Matrix" style="background:transparent;border:0;color:var(--acc);font-weight:700;cursor:pointer;padding:0">Inspect Live Proof →</button></div>
+      <div class="chip"><b>Live MCP:</b> 24 tools verified · <a href="/install/mcp" style="color:var(--blue);font-weight:700">1-Click Install</a> · <button type="button" data-live-inspect="/api/organism/singularity-matrix" data-live-title="Live Singularity Matrix" style="background:transparent;border:0;color:var(--acc);font-weight:700;cursor:pointer;padding:0">Inspect Live Proof →</button></div>
     </div>
   </section>
 
