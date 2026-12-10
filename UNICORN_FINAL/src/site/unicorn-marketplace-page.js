@@ -124,9 +124,9 @@ function renderMarketplaceHtml(nonce) {
     <a href="/">Home</a>
     <a href="/flagship" style="color:var(--acc);font-weight:800">⭐ Top 3 Flagship</a>
     <a href="/index/ai-readiness" style="color:#7dd3fc;font-weight:700">🌍 World Index</a>
-    <a href="/install/mcp">🤖 Install MCP</a>
+    <a href="/install/mcp">🤖 MCP (27)</a>
+    <a href="/install/github-action">⚙️ GitHub Action</a>
     <a href="/services">All 55 Core Services</a>
-    <a href="/verticals">18 Enterprise Verticals</a>
     <a href="/academy">Verifiable Academy</a>
     <a href="/login">Account / Login</a>
   </nav>
@@ -249,9 +249,19 @@ function renderMarketplaceHtml(nonce) {
       if(pvTitle) pvTitle.textContent = '👁️ ' + (d.service && d.service.title ? d.service.title : sku);
       var rails = d.checkoutRails || {};
       var bun = d.synergyBundle;
+      var gExp = bun && bun.growthExperiment ? bun.growthExperiment : null;
+      var sendPvCego = function(evt){
+        if(!gExp) return;
+        try{
+          var p = JSON.stringify({ experimentId: gExp.experimentId, variantId: gExp.variantId, event: evt });
+          if(navigator.sendBeacon) navigator.sendBeacon('/api/growth/telemetry', new Blob([p], { type: 'application/json' }));
+        }catch(_){}
+      };
+      if(gExp) sendPvCego('impression');
       var bunHtml = bun ? ('<div style="margin:12px 0;padding:12px;border-radius:10px;background:rgba(0,255,163,.09);border:1px solid rgba(0,255,163,.35)">'
-        + '<b style="color:#00ffa3">🔥 Synergy Bundle Upgrade (-' + bun.discountPct + '% + -10% BTC):</b> Add <code>' + escH(bun.companionId) + '</code> — Pay <b>$' + Number(bun.bundleBtcUsd).toFixed(2) + ' BTC</b> (save $' + Number(bun.savingsUsd).toFixed(2) + ')<br/>'
-        + '<a class="rbtn r-btc" style="display:inline-block;margin-top:8px" href="' + escH(bun.btcCheckoutUrl) + '">⚡ Unlock Sealed 2-Module Bundle ($' + Number(bun.bundleBtcUsd).toFixed(2) + ' BTC) →</a></div>') : '';
+        + '<b style="color:#00ffa3">' + escH(bun.hookBadge || ('🔥 Synergy Bundle Upgrade (-' + bun.discountPct + '% + -10% BTC)')) + ':</b> '
+        + escH(bun.hookHeadline || ('Add ' + bun.companionId + ' — Pay $' + Number(bun.bundleBtcUsd).toFixed(2) + ' BTC (save $' + Number(bun.savingsUsd).toFixed(2) + ')')) + '<br/>'
+        + '<a class="rbtn r-btc" data-pv-bun-co="1" style="display:inline-block;margin-top:8px" href="' + escH(bun.btcCheckoutUrl) + '">' + escH(bun.hookCtaLabel || ('⚡ Unlock Sealed 2-Module Bundle ($' + Number(bun.bundleBtcUsd).toFixed(2) + ' BTC) →')) + '</a></div>') : '';
       pvBody.innerHTML = '<div style="font-size:12px;color:#8fa5cc;margin-bottom:8px">Preview Fingerprint: <code>' + escH(d.previewFingerprint) + '</code> · Catalog: ' + Number(d.totalCatalogSkus || 84) + ' Live SKUs</div>'
         + '<pre class="pv-pre">' + escH(d.sampleDeliverablePreview || '') + '</pre>'
         + bunHtml
@@ -260,6 +270,8 @@ function renderMarketplaceHtml(nonce) {
         + (rails.paypal ? ('<a class="rbtn r-pp" href="' + escH(rails.paypal.url) + '">' + escH(rails.paypal.label) + '</a>') : '')
         + (rails.nowpayments ? ('<a class="rbtn r-now" href="' + escH(rails.nowpayments.url) + '">' + escH(rails.nowpayments.label) + '</a>') : '')
         + '</div>';
+      var bunLink = pvBody.querySelector('[data-pv-bun-co]');
+      if(bunLink) bunLink.addEventListener('click', function(){ sendPvCego('checkout_click'); });
     }).catch(function(){ pvBody.textContent = 'Network error loading live preview.'; });
   }
 

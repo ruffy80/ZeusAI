@@ -55,7 +55,10 @@ function collectDistributionUrls() {
     `${PUBLIC_BASE}/`,
     `${PUBLIC_BASE}/flagship`,
     `${PUBLIC_BASE}/index/ai-readiness`,
+    `${PUBLIC_BASE}/feed/ai-readiness.xml`,
+    `${PUBLIC_BASE}/api/aiwi/movers`,
     `${PUBLIC_BASE}/install/mcp`,
+    `${PUBLIC_BASE}/install/github-action`,
     `${PUBLIC_BASE}/pricing`,
     `${PUBLIC_BASE}/services`,
     `${PUBLIC_BASE}/academy`,
@@ -92,6 +95,13 @@ function collectDistributionUrls() {
     const verticals = typeof seo.listVerticals === 'function' ? seo.listVerticals() : [];
     for (const v of verticals) {
       if (v && v.id) urls.add(`${PUBLIC_BASE}/vertical/${encodeURIComponent(v.id)}`);
+    }
+  } catch (_) {}
+  try {
+    const aiwi = require('./ai-readiness-world-index');
+    const pairs = typeof aiwi.getFeaturedBattlePairs === 'function' ? aiwi.getFeaturedBattlePairs({ limit: 24 }) : [];
+    for (const p of pairs) {
+      if (p && p.pair) urls.add(`${PUBLIC_BASE}/vs/${encodeURIComponent(p.pair)}`);
     }
   } catch (_) {}
   return Array.from(urls);
@@ -176,11 +186,12 @@ function buildSmitheryManifest() {
   return {
     name: 'zeusai-sovereign-mcp',
     displayName: 'ZeusAI Autonomous Platform & 84-SKU Commerce MCP',
-    description: '24 live MCP tools for Global AI-Readiness World Index rankings, Competitor AI Duels, live 84-SKU previews, SSRF-safe 12-point SEO/AEO/GEO audits, synergy bundle quoting (-15%/-25%), Ed25519 runtime immunity proofs, and multi-rail BTC (-10%) / PayPal / NOWPayments settlement.',
+    description: '27 live MCP tools for AI-Readiness Seismograph movers, Before/After Fix-Pack diff previews, Self-Evolving CEGO/2.0 growth bandit, Competitor AI Duels, live 84-SKU previews, synergy bundles (-15%/-25%), Ed25519 proofs, and multi-rail BTC (-10%) / PayPal / NOWPayments settlement.',
     homepage: PUBLIC_BASE,
     flagshipUrl: `${PUBLIC_BASE}/flagship`,
     worldIndexUrl: `${PUBLIC_BASE}/index/ai-readiness`,
     installGuideUrl: `${PUBLIC_BASE}/install/mcp`,
+    githubActionUrl: `${PUBLIC_BASE}/install/github-action`,
     mcpEndpoint: `${PUBLIC_BASE}/api/mcp`,
     transport: 'streamable-http',
     serverCard: `${PUBLIC_BASE}/.well-known/mcp/server-card.json`,
@@ -237,9 +248,23 @@ function buildJsonFeed() {
       tags: ['mcp', 'claude', 'cursor', 'chatgpt', 'embed-widget'],
     },
     {
+      id: `${PUBLIC_BASE}/install/github-action`,
+      url: `${PUBLIC_BASE}/install/github-action`,
+      title: 'Zero-Key GitHub Action AI-Readiness CI Gate, README Badges & Trust Seals',
+      content_text: 'Automate 12-point AI-Search & Security audits on every PR with zero API keys, plus Shadow-DOM Verified Trust Seal (/embed/zeus-seal.js) & World-Index Ticker (/embed/zeus-ticker.js).',
+      tags: ['github-action', 'ci-cd', 'trust-seal', 'embed-widget'],
+    },
+    {
+      id: `${PUBLIC_BASE}/feed/ai-readiness.xml`,
+      url: `${PUBLIC_BASE}/feed/ai-readiness.xml`,
+      title: 'ZeusAI AI-Readiness Seismograph RSS 2.0 Feed — Real-Time Score Regressions & Movers',
+      content_text: 'Subscribe to live 12-point AI-Search score shifts, /llms.txt breaks, and AI crawler blocks across 64+ tracked world websites.',
+      tags: ['rss', 'seismograph', 'ai-readiness', 'movers'],
+    },
+    {
       id: `${PUBLIC_BASE}/api/mcp`,
       url: `${PUBLIC_BASE}/api/mcp`,
-      title: 'ZeusAI Sovereign MCP & A2A Server Endpoint (24 Live Tools)',
+      title: 'ZeusAI Sovereign MCP & A2A Server Endpoint (27 Live Tools)',
       content_text: 'Live Model Context Protocol JSON-RPC 2.0 server, Glama & Smithery discovery cards, x402/APEL pay-per-call execution & Singularity Matrix.',
       tags: ['mcp', 'a2a', 'x402', 'agents'],
     },
@@ -256,6 +281,13 @@ function buildJsonFeed() {
         content_text: `Industry architecture pack focused on ${v.kpi}. Instant delivery via BTC (-10%), PayPal, or NOWPayments (Card & 300+ crypto).`,
         tags: ['enterprise', 'vertical', v.id],
       });
+    }
+  } catch (_) {}
+
+  try {
+    const aiwi = require('./ai-readiness-world-index');
+    if (aiwi && typeof aiwi.buildMoversJsonFeedItems === 'function') {
+      items.push(...aiwi.buildMoversJsonFeedItems({ limit: 10 }));
     }
   } catch (_) {}
 

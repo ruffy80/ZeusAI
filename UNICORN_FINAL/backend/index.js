@@ -2141,9 +2141,19 @@ app.use(compression());
 const _publicCorsPaths = [
   '/api/magnet/instant-audit-teaser',
   '/api/magnet/badge',
+  '/api/magnet/fix-preview',
   '/api/og/audit-card.svg',
+  '/api/og/duel-card.svg',
   '/api/aiwi/index',
+  '/api/aiwi/movers',
   '/api/demo/live-preview',
+  '/api/growth/telemetry',
+  '/api/growth/evolution',
+  '/feed/ai-readiness.xml',
+  '/embed/zeus-audit.js',
+  '/embed/zeus-seal.js',
+  '/embed/zeus-ticker.js',
+  '/install/github-action.yml',
 ];
 app.use(_publicCorsPaths, (req, res, next) => {
   res.set('Access-Control-Allow-Origin', '*');
@@ -7060,6 +7070,66 @@ app.get(['/install/mcp', '/install/mcp/'], (req, res) => {
   }
 });
 
+app.get(['/install/github-action', '/install/github-action/'], (req, res) => {
+  try {
+    const ghp = require('../src/site/github-action-install-page');
+    const nonce = String(req.headers['x-csp-nonce'] || '');
+    if (nonce) res.set('X-CSP-Nonce', nonce);
+    res.set('Content-Type', 'text/html; charset=utf-8');
+    res.set('Cache-Control', 'no-cache, must-revalidate');
+    return res.send(ghp.renderGithubActionInstallHtml(nonce));
+  } catch (e) {
+    return res.status(500).send('GitHub Action installer temporarily unavailable');
+  }
+});
+
+app.get('/install/github-action.yml', (req, res) => {
+  try {
+    const ghp = require('../src/site/github-action-install-page');
+    const yaml = ghp.buildGithubActionWorkflowYaml({
+      domain: req.query && req.query.domain,
+      minScore: req.query && req.query.minScore,
+      competitorUrl: req.query && req.query.vs,
+      refCode: req.query && req.query.ref,
+    });
+    res.set('Content-Type', 'text/yaml; charset=utf-8');
+    res.set('Content-Disposition', 'attachment; filename="zeusai-ai-readiness.yml"');
+    res.set('Access-Control-Allow-Origin', '*');
+    res.set('Cache-Control', 'public, max-age=300');
+    return res.send(yaml);
+  } catch (e) {
+    return res.status(500).send('');
+  }
+});
+
+app.get('/vs/:pair', (req, res) => {
+  try {
+    const vsp = require('../src/site/vs-battle-page');
+    const nonce = String(req.headers['x-csp-nonce'] || '');
+    const out = vsp.renderVsBattleHtml(req.params.pair, nonce);
+    if (nonce) res.set('X-CSP-Nonce', nonce);
+    res.set('Content-Type', 'text/html; charset=utf-8');
+    res.set('Cache-Control', out.indexed ? 'public, max-age=300' : 'no-cache, must-revalidate');
+    if (!out.indexed) res.set('X-Robots-Tag', 'noindex, follow');
+    return res.status(out.statusCode || 200).send(out.html);
+  } catch (e) {
+    return res.status(500).send('Battle page temporarily unavailable');
+  }
+});
+
+app.get('/feed/ai-readiness.xml', (req, res) => {
+  try {
+    const aiwi = require('./modules/ai-readiness-world-index');
+    const xml = aiwi.renderMoversRssXml({ limit: Number(req.query && req.query.limit) || 50 });
+    res.set('Content-Type', 'application/rss+xml; charset=utf-8');
+    res.set('Access-Control-Allow-Origin', '*');
+    res.set('Cache-Control', 'public, max-age=300');
+    return res.send(xml);
+  } catch (e) {
+    return res.status(500).send('');
+  }
+});
+
 app.get('/lang/:code', (req, res, next) => {
   try {
     const gld = require('../src/site/global-lang-doors');
@@ -7210,6 +7280,7 @@ app.get('/api/magnet/badge', (req, res) => {
     const acme = require('./modules/autonomous-client-magnet');
     const svg = acme.renderAuditBadgeSvg(req.query && req.query.domain);
     res.set('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
     res.set('Cache-Control', 'public, max-age=300');
     res.send(svg);
   } catch (e) {
@@ -7222,10 +7293,44 @@ app.get('/api/og/audit-card.svg', (req, res) => {
     const acme = require('./modules/autonomous-client-magnet');
     const svg = acme.renderOgAuditCardSvg(req.query && req.query.domain);
     res.set('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
     res.set('Cache-Control', 'public, max-age=300');
     res.send(svg);
   } catch (e) {
     res.status(500).send('');
+  }
+});
+
+app.get('/api/og/duel-card.svg', (req, res) => {
+  try {
+    const acme = require('./modules/autonomous-client-magnet');
+    let a = req.query && req.query.a;
+    let b = req.query && req.query.b;
+    if ((!a || !b) && req.query && req.query.pair) {
+      const vsp = require('../src/site/vs-battle-page');
+      const p = vsp.parseVsPair(req.query.pair);
+      if (p && p.ok) { a = p.hostA; b = p.hostB; }
+    }
+    const svg = acme.renderOgDuelCardSvg(a, b);
+    res.set('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.set('Cache-Control', 'public, max-age=300');
+    res.send(svg);
+  } catch (e) {
+    res.status(500).send('');
+  }
+});
+
+app.get('/api/magnet/fix-preview', async (req, res) => {
+  try {
+    const acme = require('./modules/autonomous-client-magnet');
+    const out = await acme.generateFixPackPreview((req.query && (req.query.domain || req.query.url)) || '', {
+      liveScanIfMissing: String((req.query && req.query.live) || '') === '1',
+    });
+    res.set('Cache-Control', out && out.scanned ? 'public, max-age=120' : 'no-store');
+    res.status(out && out.ok ? 200 : 400).json(out);
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String(e && e.message || e) });
   }
 });
 
@@ -7240,6 +7345,66 @@ app.get('/api/aiwi/index', (req, res) => {
     });
     res.set('Cache-Control', 'public, max-age=60');
     res.json(out);
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
+app.get('/api/aiwi/movers', (req, res) => {
+  try {
+    const aiwi = require('./modules/ai-readiness-world-index');
+    const out = aiwi.getMovers({
+      direction: (req.query && req.query.direction) || 'all',
+      category: (req.query && req.query.category) || 'all',
+      host: (req.query && req.query.host) || '',
+      since: (req.query && req.query.since) || '',
+      limit: Number(req.query && req.query.limit) || 50,
+    });
+    res.set('Cache-Control', 'public, max-age=60');
+    res.json(out);
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
+const _cegoTelLimiter = (() => {
+  try {
+    return require('../src/lib/rate-limiter').createLimiter({ max: 60, windowMs: 60000, maxKeys: 50000 });
+  } catch (_) {
+    return null;
+  }
+})();
+
+app.post('/api/growth/telemetry', express.json({ limit: '4kb' }), (req, res) => {
+  try {
+    if (_cegoTelLimiter && process.env.NODE_ENV !== 'test') {
+      const ip = String(req.ip || (req.socket && req.socket.remoteAddress) || 'unknown');
+      const gate = _cegoTelLimiter.check(ip);
+      if (gate && gate.allowed === false) {
+        res.set('Retry-After', String(Math.ceil((gate.retryAfterMs || 60000) / 1000)));
+        return res.status(429).json({ ok: false, error: 'rate_limited' });
+      }
+    }
+    const cego = require('./modules/cognitive-growth-optimizer');
+    const b = req.body || {};
+    const out = cego.recordTelemetry({
+      experimentId: b.experimentId,
+      variantId: b.variantId,
+      event: b.event,
+      amountUsd: b.amountUsd,
+    });
+    res.set('Cache-Control', 'no-store');
+    return res.status(out && out.ok ? 200 : 400).json(out);
+  } catch (e) {
+    return res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
+app.get('/api/growth/evolution', (req, res) => {
+  try {
+    const cego = require('./modules/cognitive-growth-optimizer');
+    res.set('Cache-Control', 'no-store');
+    res.json(cego.getEvolutionSnapshot());
   } catch (e) {
     res.status(500).json({ ok: false, error: String(e && e.message || e) });
   }
@@ -7495,8 +7660,35 @@ app.get('/embed/zeus-audit.js', (req, res) => {
     const b2b = require('../src/site/enterprise-b2b-and-embed');
     res.set('Content-Type', 'application/javascript; charset=utf-8');
     res.set('Access-Control-Allow-Origin', '*');
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
     res.set('Cache-Control', 'public, max-age=300');
     res.send(b2b.buildEmbedWidgetJs());
+  } catch (e) {
+    res.status(500).send('');
+  }
+});
+
+app.get('/embed/zeus-seal.js', (req, res) => {
+  try {
+    const b2b = require('../src/site/enterprise-b2b-and-embed');
+    res.set('Content-Type', 'application/javascript; charset=utf-8');
+    res.set('Access-Control-Allow-Origin', '*');
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.set('Cache-Control', 'public, max-age=300');
+    res.send(b2b.buildTrustSealJs());
+  } catch (e) {
+    res.status(500).send('');
+  }
+});
+
+app.get('/embed/zeus-ticker.js', (req, res) => {
+  try {
+    const b2b = require('../src/site/enterprise-b2b-and-embed');
+    res.set('Content-Type', 'application/javascript; charset=utf-8');
+    res.set('Access-Control-Allow-Origin', '*');
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.set('Cache-Control', 'public, max-age=300');
+    res.send(b2b.buildWorldTickerJs());
   } catch (e) {
     res.status(500).send('');
   }

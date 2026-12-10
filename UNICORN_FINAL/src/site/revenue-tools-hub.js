@@ -158,9 +158,9 @@ function renderBaseLayout({ title, description, canonicalPath, bodyHtml, jsonLdL
       <a href="/flagship" style="color:#00ffa3;font-weight:700">⭐ Top 3 Flagship</a>
       <a href="/index/ai-readiness" style="color:#7dd3fc;font-weight:700">🌍 World Index</a>
       <a href="/install/mcp">🤖 Install MCP</a>
+      <a href="/install/github-action">⚙️ GitHub Action</a>
       <a href="/tools/ai-readiness-audit">Free Tools</a>
       <a href="/marketplace/unicorn">Unicorn Store (84)</a>
-      <a href="/services">Services</a>
       <a class="btn" style="padding:8px 14px;font-size:13px" href="/checkout/?plan=instant-website-audit&amp;rail=btc">Get Fix Pack ($44.10 BTC) →</a>
     </nav>
   </header>
@@ -355,8 +355,17 @@ function renderToolPageHtml(slug, nonce = '') {
             + '<button type="button" class="btn btn-ghost" data-copy-val="' + escH(badgeHtmlSnippet) + '">📋 Copy Website Footer HTML Badge</button>'
             + '<a class="btn btn-ghost" href="' + escH(d.shareableReportUrl) + '">Open Permanent Report →</a>'
             + '</div><pre>' + escH(badgeMdSnippet) + '</pre></div>'
+            + '<div style="margin-top:14px" id="toolDiffPreviewBox"></div>'
             + '<div style="margin-top:14px"><h3>📦 Full Deployable Fix Pack Included at Checkout</h3><ul class="muted">' + packList + '</ul></div>';
           out.style.display = 'block';
+          fetch('/api/magnet/fix-preview?domain=' + encodeURIComponent(d.host)).then(function(r){ return r.json(); }).then(function(fp){
+            var box = document.getElementById('toolDiffPreviewBox');
+            if (!box || !fp || !fp.ok || !fp.scanned || !fp.files || !fp.files.length) return;
+            box.innerHTML = '<h3>🔍 Live Before/After Fix-Pack Diff Preview (' + fp.currentScore + '/100 → <span style="color:#6ee7b7">' + fp.projectedScore + '/100, +' + fp.scoreDelta + ' pts</span>)</h3>'
+              + fp.files.slice(0, 3).map(function(f){
+                return '<div style="margin-bottom:10px"><code>' + escH(f.filename) + '</code> <span class="pill pass">+' + f.pointsImpact + ' pts</span><pre>' + escH((f.diffLines || []).join('\\n')) + '</pre></div>';
+              }).join('');
+          }).catch(function(){});
         }).catch(function(){ st.textContent = 'Network error — please retry.'; });
       }
       out.addEventListener('click', function(ev){
@@ -451,9 +460,25 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
   const nowUrl = `/checkout/?plan=instant-website-audit&url=${encodeURIComponent(targetUrl)}&rail=nowpayments`;
   const bundleUrl = `/checkout/?plan=instant-website-audit&add=instant-seo-content-pack&url=${encodeURIComponent(targetUrl)}&rail=btc`;
   const duelUrl = `/tools/ai-readiness-audit?vs=${encodeURIComponent(targetUrl)}`;
+  const vsZeusUrl = cleanHost === 'zeusai.pro' ? '/vs/zeusai.pro-vs-openai.com' : `/vs/zeusai.pro-vs-${encodeURIComponent(cleanHost)}`;
   const badgeUrl = `${DOMAIN}/api/magnet/badge?domain=${encodeURIComponent(cleanHost)}`;
   const ogCardUrl = `${DOMAIN}/api/og/audit-card.svg?domain=${encodeURIComponent(cleanHost)}`;
   const badgeMd = `[![ZeusAI AI-Readiness ${auditRecord.score}/100](${badgeUrl})](${DOMAIN}/audit/${encodeURIComponent(cleanHost)})`;
+
+  let fixPreviewHtml = '';
+  try {
+    const acme = require('../../backend/modules/autonomous-client-magnet');
+    const fp = acme && typeof acme.buildFixPackPreviewFromAudit === 'function'
+      ? acme.buildFixPackPreviewFromAudit(auditRecord)
+      : null;
+    if (fp && fp.files && fp.files.length > 0) {
+      fixPreviewHtml = `<div style="margin:18px 0;padding:16px;border-radius:14px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.35)">
+        <h3 style="margin:0 0 6px">🔍 Live Before/After Fix-Pack Diff Preview (${fp.currentScore}/100 → <span style="color:#6ee7b7">${fp.projectedScore}/100, +${fp.scoreDelta} pts</span>)</h3>
+        <p class="muted" style="margin:0 0 12px;font-size:13.5px">Exact missing production files detected on <b>${esc(cleanHost)}</b>:</p>
+        ${fp.files.slice(0, 4).map((f) => `<div style="margin-bottom:10px"><strong><code>${esc(f.filename)}</code></strong> <span class="pill pass">+${f.pointsImpact} pts</span><pre>${esc((f.diffLines || []).join('\n'))}</pre></div>`).join('')}
+      </div>`;
+    }
+  } catch (_) {}
 
   const bodyHtml = `
   <div class="card">
@@ -473,6 +498,7 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
     </div>
     <h3>Detected Gaps &amp; Actionable Fixes</h3>
     <ul>${gapsHtml}</ul>
+    ${fixPreviewHtml}
     ${auditRecord.freeTailoredFix ? `<h3>🎁 Free Tailored Code Fix for ${esc(cleanHost)}</h3><pre>${esc(auditRecord.freeTailoredFix)}</pre>` : ''}
     <h3>📣 Shareable Social Scorecard (LinkedIn / X / Slack Preview)</h3>
     <p><img src="${esc(ogCardUrl)}" alt="ZeusAI Social Scorecard for ${esc(cleanHost)}" style="width:100%;max-width:720px;border-radius:14px;border:1px solid rgba(138,92,255,.35)" /></p>
@@ -480,9 +506,10 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
     <p><img src="${esc(badgeUrl)}" alt="ZeusAI AI-Readiness Badge for ${esc(cleanHost)}" /></p>
     <pre>${esc(badgeMd)}</pre>
     <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+      <a class="btn btn-ghost" href="${vsZeusUrl}">⚔️ Head-to-Head Battle vs ZeusAI</a>
       <a class="btn btn-ghost" href="${duelUrl}">⚔️ Duel ${esc(cleanHost)} vs Your Site</a>
       <a class="btn btn-ghost" href="/index/ai-readiness">🌍 View World AI-Readiness Index</a>
-      <a class="btn btn-ghost" href="/tools/ai-readiness-audit">Scan Another Domain →</a>
+      <a class="btn btn-ghost" href="/install/github-action">⚙️ Automate via GitHub Action</a>
     </div>
   </div>`;
 

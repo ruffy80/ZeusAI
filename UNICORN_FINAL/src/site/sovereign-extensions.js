@@ -616,8 +616,12 @@ async function handle(req, res, ctx) {
       '',
       '## Free Interactive Tools (Live, Zero Signup)',
       `- Top 3 Flagship AI Solutions Funnel: ${OWNER.domain}/flagship`,
-      `- Global Live AI-Readiness World Index (AIWI/1.0): ${OWNER.domain}/index/ai-readiness`,
-      `- 1-Click MCP Server Installer (24 Live Tools) & Viral Embed Widget: ${OWNER.domain}/install/mcp`,
+      `- Global Live AI-Readiness World Index & Seismograph (AIWI/1.0): ${OWNER.domain}/index/ai-readiness (RSS: ${OWNER.domain}/feed/ai-readiness.xml, API: ${OWNER.domain}/api/aiwi/movers)`,
+      `- Programmatic Head-to-Head AI-Readiness Battles: ${OWNER.domain}/vs/zeusai.pro-vs-openai.com (${OWNER.domain}/vs/<domainA>-vs-<domainB>, OG Duel Card: ${OWNER.domain}/api/og/duel-card.svg?a=...&b=...)`,
+      `- 1-Click MCP Server Installer (27 Live Tools) & Viral Embed Widgets: ${OWNER.domain}/install/mcp (${OWNER.domain}/embed/zeus-seal.js, ${OWNER.domain}/embed/zeus-ticker.js)`,
+      `- Zero-Key GitHub Action AI-Readiness CI Gate: ${OWNER.domain}/install/github-action (${OWNER.domain}/install/github-action.yml)`,
+      `- Live Before/After Fix-Pack Diff Preview: GET ${OWNER.domain}/api/magnet/fix-preview?domain=<domain>`,
+      `- Self-Evolving Cognitive Growth Optimizer (CEGO/2.0): GET ${OWNER.domain}/api/growth/evolution`,
       `- 8-Language Native Acquisition Doors: ${OWNER.domain}/lang/es, /lang/de, /lang/fr, /lang/pt, /lang/ro, /lang/it, /lang/ja, /lang/ar`,
       `- Instant Live Service Preview Sandbox (All 84 SKUs): POST ${OWNER.domain}/api/demo/live-preview`,
       `- Verifiable Academy (Ed25519 Signed Lessons & Certificates): ${OWNER.domain}/academy`,
@@ -837,7 +841,24 @@ async function handle(req, res, ctx) {
     return true;
   }
 
-  if ((urlPath === '/api/magnet/instant-audit-teaser' || urlPath === '/api/demo/live-preview' || urlPath === '/api/aiwi/index' || urlPath === '/api/og/audit-card.svg' || urlPath === '/api/magnet/badge') && req.method === 'OPTIONS') {
+  const publicCorsRoutes = new Set([
+    '/api/magnet/instant-audit-teaser',
+    '/api/magnet/badge',
+    '/api/magnet/fix-preview',
+    '/api/og/audit-card.svg',
+    '/api/og/duel-card.svg',
+    '/api/aiwi/index',
+    '/api/aiwi/movers',
+    '/api/demo/live-preview',
+    '/api/growth/telemetry',
+    '/api/growth/evolution',
+    '/feed/ai-readiness.xml',
+    '/embed/zeus-audit.js',
+    '/embed/zeus-seal.js',
+    '/embed/zeus-ticker.js',
+    '/install/github-action.yml',
+  ]);
+  if (publicCorsRoutes.has(urlPath) && req.method === 'OPTIONS') {
     res.writeHead(204, {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -1076,6 +1097,7 @@ async function handle(req, res, ctx) {
       'Content-Type': 'image/svg+xml; charset=utf-8',
       'Cache-Control': 'public, max-age=300',
       'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
     });
     res.end(svg);
     recordMetric(urlPath, 200, svg.length);
@@ -1090,9 +1112,51 @@ async function handle(req, res, ctx) {
       'Content-Type': 'image/svg+xml; charset=utf-8',
       'Cache-Control': 'public, max-age=300',
       'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
     });
     res.end(svg);
     recordMetric(urlPath, 200, svg.length);
+    return true;
+  }
+
+  if (urlPath === '/api/og/duel-card.svg') {
+    const acme = require('../../backend/modules/autonomous-client-magnet');
+    const parsedQ = new URL('http://localhost' + (req.url || '/'));
+    let a = parsedQ.searchParams.get('a') || '';
+    let b = parsedQ.searchParams.get('b') || '';
+    const pairParam = parsedQ.searchParams.get('pair') || '';
+    if ((!a || !b) && pairParam) {
+      const vsp = require('./vs-battle-page');
+      const p = vsp.parseVsPair(pairParam);
+      if (p && p.ok) { a = p.hostA; b = p.hostB; }
+    }
+    const svg = acme.renderOgDuelCardSvg(a, b);
+    res.writeHead(200, {
+      'Content-Type': 'image/svg+xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+    });
+    res.end(svg);
+    recordMetric(urlPath, 200, svg.length);
+    return true;
+  }
+
+  if (urlPath === '/api/magnet/fix-preview') {
+    const acme = require('../../backend/modules/autonomous-client-magnet');
+    const parsedQ = new URL('http://localhost' + (req.url || '/'));
+    const out = await acme.generateFixPackPreview(parsedQ.searchParams.get('domain') || parsedQ.searchParams.get('url') || '', {
+      liveScanIfMissing: parsedQ.searchParams.get('live') === '1',
+    });
+    const code = out && out.ok ? 200 : 400;
+    const body = JSON.stringify(out, null, 2);
+    res.writeHead(code, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': out && out.scanned ? 'public, max-age=120' : 'no-store',
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(body);
+    recordMetric(urlPath, code, body.length);
     return true;
   }
 
@@ -1113,6 +1177,85 @@ async function handle(req, res, ctx) {
     });
     res.end(body);
     recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/api/aiwi/movers') {
+    const aiwi = require('../../backend/modules/ai-readiness-world-index');
+    const parsedQ = new URL('http://localhost' + (req.url || '/'));
+    const out = aiwi.getMovers({
+      direction: parsedQ.searchParams.get('direction') || 'all',
+      category: parsedQ.searchParams.get('category') || 'all',
+      host: parsedQ.searchParams.get('host') || '',
+      since: parsedQ.searchParams.get('since') || '',
+      limit: Number(parsedQ.searchParams.get('limit')) || 50,
+    });
+    const body = JSON.stringify(out, null, 2);
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'public, max-age=60',
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/feed/ai-readiness.xml') {
+    const aiwi = require('../../backend/modules/ai-readiness-world-index');
+    const parsedQ = new URL('http://localhost' + (req.url || '/'));
+    const xml = aiwi.renderMoversRssXml({ limit: Number(parsedQ.searchParams.get('limit')) || 50 });
+    res.writeHead(200, {
+      'Content-Type': 'application/rss+xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(xml);
+    recordMetric(urlPath, 200, xml.length);
+    return true;
+  }
+
+  if (urlPath === '/api/growth/evolution') {
+    const cego = require('../../backend/modules/cognitive-growth-optimizer');
+    const body = JSON.stringify(cego.getEvolutionSnapshot(), null, 2);
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/api/growth/telemetry' && req.method === 'POST') {
+    let raw = '';
+    req.on('data', (chunk) => { if (raw.length < 4096) raw += chunk; });
+    req.on('end', () => {
+      try {
+        const parsed = raw ? JSON.parse(raw) : {};
+        const cego = require('../../backend/modules/cognitive-growth-optimizer');
+        const out = cego.recordTelemetry({
+          experimentId: parsed.experimentId,
+          variantId: parsed.variantId,
+          event: parsed.event,
+          amountUsd: parsed.amountUsd,
+        });
+        const code = out && out.ok ? 200 : 400;
+        const body = JSON.stringify(out);
+        res.writeHead(code, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'Access-Control-Allow-Origin': '*',
+        });
+        res.end(body);
+        recordMetric(urlPath, code, body.length);
+      } catch (e) {
+        const body = JSON.stringify({ ok: false, error: String(e && e.message || e) });
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
+        res.end(body);
+      }
+    });
     return true;
   }
 
@@ -1543,6 +1686,55 @@ async function handle(req, res, ctx) {
     return true;
   }
 
+  if (urlPath === '/install/github-action' || urlPath === '/install/github-action/') {
+    const ghp = require('./github-action-install-page');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = ghp.renderGithubActionInstallHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache, must-revalidate' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric(urlPath, 200, html.length);
+    return true;
+  }
+
+  if (urlPath === '/install/github-action.yml') {
+    const ghp = require('./github-action-install-page');
+    const parsedQ = new URL('http://localhost' + (req.url || '/'));
+    const yaml = ghp.buildGithubActionWorkflowYaml({
+      domain: parsedQ.searchParams.get('domain') || undefined,
+      minScore: parsedQ.searchParams.get('minScore') || undefined,
+      competitorUrl: parsedQ.searchParams.get('vs') || undefined,
+      refCode: parsedQ.searchParams.get('ref') || undefined,
+    });
+    res.writeHead(200, {
+      'Content-Type': 'text/yaml; charset=utf-8',
+      'Content-Disposition': 'attachment; filename="zeusai-ai-readiness.yml"',
+      'Access-Control-Allow-Origin': '*',
+      'Cache-Control': 'public, max-age=300',
+    });
+    res.end(yaml);
+    recordMetric(urlPath, 200, yaml.length);
+    return true;
+  }
+
+  if (urlPath.startsWith('/vs/')) {
+    const pair = urlPath.slice(4).replace(/\/+$/, '');
+    const vsp = require('./vs-battle-page');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const out = vsp.renderVsBattleHtml(pair, nonce);
+    const hdrs = {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': out.indexed ? 'public, max-age=300' : 'no-cache, must-revalidate',
+    };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    if (!out.indexed) hdrs['X-Robots-Tag'] = 'noindex, follow';
+    res.writeHead(out.statusCode || 200, hdrs);
+    res.end(out.html);
+    recordMetric(urlPath, out.statusCode || 200, out.html.length);
+    return true;
+  }
+
   if (urlPath.startsWith('/lang/')) {
     const code = urlPath.slice(6).replace(/\/+$/, '');
     const gld = require('./global-lang-doors');
@@ -1591,13 +1783,42 @@ async function handle(req, res, ctx) {
     }
   }
 
-  // ── B2B Tax Invoices, GDPR DPA/SLA & 1-Line Viral Embed Widget ───────────
+  // ── B2B Tax Invoices, GDPR DPA/SLA & Viral Embed Widgets ──────────────────
   if (urlPath === '/embed/zeus-audit.js') {
     const b2b = require('./enterprise-b2b-and-embed');
     const js = b2b.buildEmbedWidgetJs();
     res.writeHead(200, {
       'Content-Type': 'application/javascript; charset=utf-8',
       'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+      'Cache-Control': 'public, max-age=300',
+    });
+    res.end(js);
+    recordMetric(urlPath, 200, js.length);
+    return true;
+  }
+
+  if (urlPath === '/embed/zeus-seal.js') {
+    const b2b = require('./enterprise-b2b-and-embed');
+    const js = b2b.buildTrustSealJs();
+    res.writeHead(200, {
+      'Content-Type': 'application/javascript; charset=utf-8',
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+      'Cache-Control': 'public, max-age=300',
+    });
+    res.end(js);
+    recordMetric(urlPath, 200, js.length);
+    return true;
+  }
+
+  if (urlPath === '/embed/zeus-ticker.js') {
+    const b2b = require('./enterprise-b2b-and-embed');
+    const js = b2b.buildWorldTickerJs();
+    res.writeHead(200, {
+      'Content-Type': 'application/javascript; charset=utf-8',
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
       'Cache-Control': 'public, max-age=300',
     });
     res.end(js);

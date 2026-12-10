@@ -31,6 +31,7 @@ const state = {
     aode: { intervalMs: 24 * 60 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
     ussb: { intervalMs: 5 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
     aiwi: { intervalMs: 30 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
+    cego: { intervalMs: 60 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
   },
 };
 
@@ -99,7 +100,22 @@ async function runLoopTick(name) {
     } else if (name === 'aiwi') {
       const aiwi = require('./ai-readiness-world-index');
       if (aiwi && typeof aiwi.runIndexScanTick === 'function') {
-        await Promise.resolve(aiwi.runIndexScanTick({ batchSize: 2 }));
+        const cores = Math.max(1, (os.cpus() || []).length);
+        const loadPerCore = ((os.loadavg && os.loadavg()[0]) || 0) / cores;
+        if (loadPerCore > 1.5 && process.env.NODE_ENV !== 'test') {
+          slot.lastOk = true;
+          slot.lastError = 'cpu_load_deferred';
+          return { ok: true, deferred: true, reason: 'cpu_load_shedding' };
+        }
+        const batchSize = (state.freeMemRatio < 0.22 || loadPerCore > 0.9)
+          ? 1
+          : ((state.freeMemRatio >= 0.35 && loadPerCore < 0.6) ? 3 : 2);
+        await Promise.resolve(aiwi.runIndexScanTick({ batchSize }));
+      }
+    } else if (name === 'cego') {
+      const cego = require('./cognitive-growth-optimizer');
+      if (cego && typeof cego.runEvolutionCheckpoint === 'function') {
+        await Promise.resolve(cego.runEvolutionCheckpoint());
       }
     }
     slot.lastOk = true;
@@ -189,8 +205,14 @@ function getSingularityMatrix() {
       verticalsUrl: `${PUBLIC_BASE}/verticals`,
       aiwiIndexUrl: `${PUBLIC_BASE}/index/ai-readiness`,
       aiwiApi: `${PUBLIC_BASE}/api/aiwi/index`,
+      aiwiMoversApi: `${PUBLIC_BASE}/api/aiwi/movers`,
+      aiReadinessRss: `${PUBLIC_BASE}/feed/ai-readiness.xml`,
       mcpInstallUrl: `${PUBLIC_BASE}/install/mcp`,
+      githubActionInstallUrl: `${PUBLIC_BASE}/install/github-action`,
       livePreviewApi: `${PUBLIC_BASE}/api/demo/live-preview`,
+      fixPreviewApi: `${PUBLIC_BASE}/api/magnet/fix-preview`,
+      growthTelemetryApi: `${PUBLIC_BASE}/api/growth/telemetry`,
+      growthEvolutionApi: `${PUBLIC_BASE}/api/growth/evolution`,
       witnessStatus: `${PUBLIC_BASE}/api/witness/status`,
       publicKeys: `${PUBLIC_BASE}/.well-known/keys.json`,
       catalogItems: catalogCount,

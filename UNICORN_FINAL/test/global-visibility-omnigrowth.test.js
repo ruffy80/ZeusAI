@@ -104,13 +104,13 @@ test('ACME/1.0 v2: SSRF hardening, cross-process disk sync, and dynamic 1200x630
   assert.ok(list.some((x) => x.host === 'crossproc-demo.io'));
 });
 
-test('AIWI/1.0 + SAL/1.0 Loop #8: 32 curated seeds, zero Stripe, dry-run scan tick & honest rankings', async () => {
-  assert.equal(aiwi.SEED_DOMAINS.length, 32);
+test('AIWI/1.0 + SAL/1.0 Loop #8: 64 curated seeds, zero Stripe, dry-run scan tick & honest rankings', async () => {
+  assert.equal(aiwi.SEED_DOMAINS.length, 64);
   assert.ok(!aiwi.SEED_DOMAINS.some((s) => /stripe/i.test(s.host) || /stripe/i.test(s.label)));
 
   const before = aiwi.getLeaderboard({ limit: 100 });
   assert.equal(before.ok, true);
-  assert.ok(before.stats.totalTracked >= 32);
+  assert.ok(before.stats.totalTracked >= 64);
 
   // Run deterministic scan tick using dryRunHtmlMap (no external network)
   const goodHtml = '<!doctype html><html><head><title>ZeusAI Autonomous Platform</title><meta name="description" content="Sovereign autonomous AI platform delivering 84 live modules with Ed25519 proofs."><link rel="canonical" href="https://zeusai.pro"><script type="application/ld+json">{"@type":"WebSite"}</script></head><body><h1>ZeusAI</h1></body></html>';
@@ -253,7 +253,7 @@ test('HTML Pages (/index/ai-readiness, /install/mcp, 8x /lang/:code, /marketplac
   const widgetJs = b2bEmbed.buildEmbedWidgetJs();
   assert.ok(widgetJs.includes('/api/magnet/instant-audit-teaser'));
   assert.ok(widgetJs.includes('12-point'));
-  assert.equal(b2bEmbed.getSdkAndEmbedManifest('zeus_test').mcpServer.toolsCount, 24);
+  assert.equal(b2bEmbed.getSdkAndEmbedManifest('zeus_test').mcpServer.toolsCount, 27);
 });
 
 test('Discovery & Sitemap Invariants: MARKETING_PAGES untouched (7), TOOL_HUB_PAGES & AODE expanded', () => {

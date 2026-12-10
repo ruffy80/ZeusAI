@@ -3333,6 +3333,10 @@ async function sovereignBuy(serviceId, opts){
     try {
       const ref = (typeof getRef === 'function') ? getRef() : (localStorage.getItem('u_ref') || null);
       if (ref) payload.ref = String(ref).trim().slice(0, 32);
+      const sp = new URLSearchParams(window.location.search || '');
+      const cgExp = sp.get('cg_exp');
+      const cgVar = sp.get('cg_var');
+      if (cgExp && cgVar) payload.growthExperiment = { experimentId: cgExp.slice(0, 64), variantId: cgVar.slice(0, 64) };
     } catch (_) {}
     const r = await fetch('/api/checkout/create', { method:'POST', headers:{'Content-Type':'application/json','Idempotency-Key':idemKey}, body: JSON.stringify(payload) });
     let j = null;
