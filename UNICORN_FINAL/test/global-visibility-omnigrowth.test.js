@@ -228,9 +228,12 @@ test('HTML Pages (/index/ai-readiness, /install/mcp, 8x /lang/:code, /marketplac
   for (const p of pages) {
     assert.ok(p.html && p.html.length > 1000, `${p.name}: empty HTML`);
     assert.ok(p.html.includes('trustedTypes.createPolicy'), `${p.name}: missing Trusted Types policy`);
+    assert.ok(!/stripe/i.test(p.html), `${p.name}: must NOT mention Stripe`);
     if (p.name !== '/marketplace/unicorn') {
       assert.ok(p.html.includes('business-profile-verification'), `${p.name}: missing ChatGPT Business verification meta`);
-      assert.ok(!/stripe/i.test(p.html), `${p.name}: must NOT mention Stripe`);
+    } else {
+      assert.ok(!p.html.includes('id="pvCloseBtn" class="fbtn"'), '/marketplace/unicorn: pvCloseBtn must not share .fbtn filter selector');
+      assert.ok(p.html.includes(".filters .fbtn[data-filter]"), '/marketplace/unicorn: filter selector must scope to .filters .fbtn[data-filter]');
     }
     assertValidInlineScripts(p.html, p.name, nonce);
   }

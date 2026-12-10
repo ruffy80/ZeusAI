@@ -112,6 +112,8 @@ function renderMarketplaceHtml(nonce) {
   .pv-backdrop{position:fixed;inset:0;background:rgba(3,6,15,.82);z-index:90;display:none;align-items:center;justify-content:center;padding:18px}
   .pv-backdrop.open{display:flex}
   .pv-modal{background:#0b1224;border:1px solid rgba(0,255,163,.45);border-radius:18px;max-width:740px;width:100%;max-height:88vh;overflow:auto;padding:22px;box-shadow:0 24px 64px rgba(0,0,0,.7)}
+  .pv-btn{background:#11192e;color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-weight:700;font-size:13px;cursor:pointer}
+  .pv-btn-go{background:linear-gradient(135deg,var(--acc),var(--blue));color:#041018;border:0}
   .pv-pre{background:#050811;border:1px solid #1d2a44;border-radius:10px;padding:12px;font-size:12px;color:#a7f3d0;white-space:pre-wrap;word-break:break-word;margin:10px 0}
 </style>
 </head>
@@ -171,11 +173,11 @@ function renderMarketplaceHtml(nonce) {
   <div class="pv-modal">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px">
       <h2 id="pvTitle" style="margin:0;font-size:20px">Live Service Preview</h2>
-      <button type="button" id="pvCloseBtn" class="fbtn" style="padding:5px 12px">✕ Close</button>
+      <button type="button" id="pvCloseBtn" class="pv-btn">✕ Close</button>
     </div>
     <form id="pvCustomizeForm" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
       <input id="pvDomainInp" type="text" placeholder="Optional: your-domain.com (injects live audit data)" style="flex:1;min-width:210px;padding:9px 11px;border-radius:8px;border:1px solid #273759;background:#101930;color:#fff;font-size:13px">
-      <button type="submit" class="fbtn active">Personalize Preview →</button>
+      <button type="submit" class="pv-btn pv-btn-go">Personalize Preview →</button>
     </form>
     <div id="pvBody" style="font-size:13.5px;color:#cbd5e1">Loading live preview…</div>
   </div>
@@ -185,7 +187,7 @@ function renderMarketplaceHtml(nonce) {
 (function(){
   try{if(window.trustedTypes&&window.trustedTypes.createPolicy&&!window.trustedTypes.defaultPolicy){window.trustedTypes.createPolicy('default',{createHTML:function(s){return String(s);},createScriptURL:function(s){return String(s);},createScript:function(s){return String(s);}});}}catch(_){}
 
-  var filterBtns = document.querySelectorAll('.fbtn');
+  var filterBtns = document.querySelectorAll('.filters .fbtn[data-filter]');
   var cards = document.querySelectorAll('#productGrid .card');
   filterBtns.forEach(function(btn){
     btn.addEventListener('click', function(){

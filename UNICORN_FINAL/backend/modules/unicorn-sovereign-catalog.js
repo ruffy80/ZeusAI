@@ -97,11 +97,11 @@ const UNICORN_PRODUCTS = [
   },
   {
     id: 'unicorn:sovereign-multi-rail-commerce',
-    title: 'Zero-Dependency Multi-Rail Checkout Stack (BTC · PayPal · NOWPayments · Stripe)',
+    title: 'Zero-Dependency Multi-Rail Checkout Stack (BTC · PayPal · NOWPayments Card & 300+ Crypto)',
     priceUsd: 599,
     tier: 'enterprise',
     group: 'unicorn-revenue',
-    summary: 'Complete self-custody BTC + PayPal + NOWPayments + native Stripe Checkout & HMAC-SHA256 webhook architecture.',
+    summary: 'Complete self-custody BTC (-10%) + PayPal + NOWPayments (Card & 300+ Crypto) & HMAC-SHA256 webhook commerce architecture.',
     deliverable: 'Full multi-rail commerce architecture pack + ASPE/1.0 workspace + Ed25519 receipt',
     unicornModules: ['cryptoBridge', 'autonomous-treasury-reconciler'],
   },
