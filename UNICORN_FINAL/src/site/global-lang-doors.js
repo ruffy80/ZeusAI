@@ -346,7 +346,7 @@ function renderLangDoorHtml(rawCode, nonce = '') {
   <nav class="nav">
     <a href="/flagship">⭐ Top 3 Flagship</a>
     <a href="/index/ai-readiness">🌍 World Index</a>
-    <a href="/install/mcp">🤖 MCP (24 Tools)</a>
+    <a href="/install/mcp">🤖 MCP (27 Tools)</a>
     <a href="/marketplace/unicorn">Unicorn Store (84)</a>
     <a href="/services">Services</a>
   </nav>

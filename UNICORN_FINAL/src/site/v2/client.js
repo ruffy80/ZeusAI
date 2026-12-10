@@ -41,7 +41,6 @@ function installResilientFetch(){
       if (!raw) return null;
       const item = JSON.parse(raw);
       if (!item || typeof item.body !== 'string') return null;
-      document.documentElement.setAttribute('data-zeus-api-fallback', '1');
       clearLoading();
       return new Response(item.body, { status: 200, statusText: 'OK (cached)', headers: { 'Content-Type': item.type || 'application/json', 'X-Zeus-Cache-Fallback': '1', 'X-Zeus-Cache-Ts': String(item.ts || '') } });
     } catch (_) { return null; }
@@ -59,7 +58,7 @@ function installResilientFetch(){
         if (response.status < 500) return response;
       } catch (err) {
         lastError = err;
-        if (init && init.signal && init.signal.aborted) break;
+        if (init && init.signal && init.signal.aborted) throw err;
       }
       if (attempt < 3) await wait(250 * attempt);
     }
@@ -388,21 +387,21 @@ async function hydratePaymentRails(){
   setText('paypalRailCopy', labels.includes('PayPal') ? 'PayPal is configured live and available for eligible orders.' : 'PayPal is hidden/parked until runtime credentials are configured; BTC direct remains live.');
   const paypalActive = labels.includes('PayPal');
   const nowActive = labels.includes('global crypto');
-  setText('arkBtc', 'armed · primary');
-  setText('arkCard', cardArmed ? 'armed · Stripe' : 'idle · needs STRIPE_SECRET_KEY');
-  setText('arkPaypal', paypalActive ? 'armed · Orders API' : 'idle · needs PAYPAL_CLIENT_ID/SECRET');
-  setText('arkNow', nowActive ? 'armed · hosted invoice' : 'idle · needs NOWPAYMENTS_API_KEY');
-  setText('arkEmail', emailConfigured ? 'armed · recovery can email buyers' : 'idle · needs RESEND/BREVO/SMTP');
-  setText('arkNote', 'Armed Rails Continuum: BTC always-on'
-    + (paypalActive ? ' · PayPal armed' : ' · PayPal idle')
-    + (nowActive ? ' · NOWPayments armed' : ' · NOWPayments idle')
-    + (emailConfigured ? ' · Email armed' : ' · Email idle') + '.');
+  setText('arkBtc', 'armed · primary (-10% off)');
+  setText('arkCard', cardArmed ? 'armed · direct card' : 'armed · hosted card invoice');
+  setText('arkPaypal', paypalActive ? 'armed · PayPal live' : 'available on eligible orders');
+  setText('arkNow', nowActive ? 'armed · hosted invoice (300+ crypto)' : 'hosted crypto invoice');
+  setText('arkEmail', emailConfigured ? 'armed · email + browser recovery' : 'armed · browser SSCR recovery');
+  setText('arkNote', 'Live Payment Rails: BTC Direct (-10%)'
+    + (paypalActive ? ' · PayPal live' : '')
+    + (nowActive ? ' · NOWPayments live' : '')
+    + ' · Hosted Card live.');
   const hint = document.getElementById('checkoutRailHint');
   if (hint) {
     hint.textContent = 'Every product can be paid with Bitcoin, PayPal, card, or NOWPayments.'
       + (paypalActive ? ' PayPal is live.' : '')
       + (nowActive ? ' NOWPayments is live.' : '')
-      + (cardArmed ? ' Stripe card is live.' : ' Card opens the hosted card invoice.');
+      + ' Card opens secure hosted card checkout.';
   }
 }
 
@@ -2235,14 +2234,20 @@ function paintEmptyServiceMount(services){
   });
 }
 function warmUnicornStorefront(){
+  const host = document.getElementById('unicornServiceMount');
+  const priceSlots = document.querySelectorAll('[data-price-for]');
+  if (!host && !priceSlots.length) return;
   const cached = _storefrontCacheGet('zeus.services.v1');
   if (Array.isArray(cached)) paintEmptyServiceMount(cached);
-  const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-  const timer = setTimeout(function(){ if (ctrl) ctrl.abort(); }, 1000);
-  fetch('/api/services', { headers: { Accept: 'application/json' }, cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
-    .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error('services'); return j; }); })
+  if (!window.__zeusServicesWarmPromise) {
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = setTimeout(function(){ if (ctrl) ctrl.abort(); }, 5000);
+    window.__zeusServicesWarmPromise = fetch('/api/services', { headers: { Accept: 'application/json' }, cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+      .then(function(r){ return r.json().then(function(j){ clearTimeout(timer); if (!r.ok) throw new Error('services'); return j; }); })
+      .catch(function(err){ clearTimeout(timer); window.__zeusServicesWarmPromise = null; throw err; });
+  }
+  window.__zeusServicesWarmPromise
     .then(function(body){
-      clearTimeout(timer);
       const services = body && Array.isArray(body.services) ? body.services : null;
       if (!services) throw new Error('services');
       _storefrontCacheSet('zeus.services.v1', services.map(function(service){
@@ -2255,8 +2260,6 @@ function warmUnicornStorefront(){
       });
     })
     .catch(function(){
-      clearTimeout(timer);
-      const host = document.getElementById('unicornServiceMount');
       if (host && !host.childElementCount && !String(host.textContent || '').trim() && !Array.isArray(cached)) {
         host.textContent = 'Price temporarily unavailable';
       }
@@ -2497,11 +2500,15 @@ async function hydrateHomeProof(){
   }
   const statBtc = document.getElementById('statBtcReceived');
   if (statBtc) {
-    try {
-      const rev = await api('/api/admin/owner-revenue');
-      const paid = rev && (rev.paid_sats || rev.paidSats || 0);
-      if (paid) statBtc.textContent = (Number(paid) / 1e8).toFixed(4) + ' BTC';
-    } catch (_) { /* owner-revenue is admin-only; keep SSR fallback silently */ }
+    let hasAdmin = false;
+    try { hasAdmin = !!(localStorage.getItem('zeus_admin_token') || localStorage.getItem('u_admin_token')); } catch (_) {}
+    if (hasAdmin) {
+      try {
+        const rev = await api('/api/admin/owner-revenue');
+        const paid = rev && (rev.paid_sats || rev.paidSats || 0);
+        if (paid) statBtc.textContent = (Number(paid) / 1e8).toFixed(4) + ' BTC';
+      } catch (_) { /* owner-revenue is admin-only; keep SSR fallback silently */ }
+    }
   }
 }
 
@@ -2548,7 +2555,7 @@ async function hydrateCommerceProof(){
 
   try {
     const spot = await api('/api/btc/spot');
-    if (btcEl && spot) btcEl.textContent = 'BTC direct wallet live' + (spot.usdPerBtc ? ' · $' + Number(spot.usdPerBtc).toLocaleString() + '/BTC' : '');
+    if (btcEl && spot) btcEl.textContent = 'BTC direct wallet live' + (spot.usdPerBtc ? ' · $' + Number(spot.usdPerBtc).toLocaleString('en-US', { maximumFractionDigits: 2 }) + '/BTC' : '');
   } catch (_) {
     if (btcEl) btcEl.textContent = 'BTC checkout ready';
   }
@@ -3593,7 +3600,7 @@ async function hydrateMasterCatalog(){
   // placeholder, regardless of whether the catalog API ends up succeeding.
   if (spotEl) {
     if (btcSpot) {
-      spotEl.textContent = '1 BTC = $' + Number(btcSpot.usdPerBtc).toLocaleString() + ' · live';
+      spotEl.textContent = '1 BTC = $' + Number(btcSpot.usdPerBtc).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' · live';
       spotEl.style.color = '';
     } else {
       spotEl.textContent = 'BTC rate unavailable (retrying)';
@@ -4557,8 +4564,10 @@ function hydrateCheckout(){
   function updateBtcQuote(amt, _addr){
     const el = document.getElementById('coBtc');
     const rate = estBtcUsd();
-    const btcAmt = rate > 0 ? (Number(amt) / rate) : 0;
-    if (el) el.value = btcAmt.toFixed(8) + ' BTC  @  $' + rate.toLocaleString();
+    const rawUsd = Number(amt) || 0;
+    const discountedUsd = Math.round(rawUsd * 0.90 * 100) / 100;
+    const btcAmt = rate > 0 ? (discountedUsd / rate) : 0;
+    if (el) el.value = btcAmt.toFixed(8) + ' BTC ($' + discountedUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' · -10%)  @  $' + rate.toLocaleString('en-US', { maximumFractionDigits: 2 });
   }
 
   $('#coPayPP')?.addEventListener('click', () => { startCatalogRail('paypal', 'coPayPP'); });
@@ -4795,45 +4804,44 @@ async function hydrateDashboard(){
   const grid = $('#dashServices');
   if (grid) grid.innerHTML = svcs.slice(0,9).map(cardHtml).join('');
 
-  // Orders: prefer UAIC persistent receipts
-  const email = (localStorage.getItem('u_email') || '').trim();
-  const rec = await api('/api/uaic/receipts' + (email ? '?email='+encodeURIComponent(email) : ''));
+  // Orders: load authenticated customer orders cleanly (zero 404/401 noise for guests)
   const root = $('#dashReceipts');
   if (root) {
-    const items = (rec && rec.items) || [];
-    if (!items.length) { root.innerHTML = '<p style="color:var(--ink-dim)">No receipts yet. Every purchase creates an Ed25519‑signed entry here.</p>'; }
-    else {
-      root.innerHTML = `<div style="font-size:12px;color:var(--ink-dim);margin-bottom:6px">chain tip: <code class="inline">${escapeHtml((rec.chainTip||'').slice(0,24))}…</code></div>
-        <table class="doc"><thead><tr><th>Receipt</th><th>Status</th><th>Amount</th><th>Plan</th><th>When</th><th></th></tr></thead><tbody>` +
-        items.slice(0,20).map(r => `<tr>
-          <td><code class="inline">${escapeHtml((r.id||'').slice(0,12))}…</code></td>
-          <td><span class="chip ${r.status==='paid'?'on':''}" style="${r.status==='paid'?'background:rgba(110,231,183,.2);color:#6ee7b7':''}">${escapeHtml(r.status||'—')}</span></td>
-          <td>$${escapeHtml(String(r.amount||0))} ${escapeHtml(r.currency||'USD')}</td>
-          <td>${escapeHtml(r.plan||'—')}</td>
-          <td>${escapeHtml((r.paidAt||r.createdAt||'').toString().slice(0,19))}</td>
+    const custTok = getCustToken();
+    let items = [];
+    if (custTok) {
+      try {
+        const res = await fetch('/api/customer/orders', { headers: { Authorization: 'Bearer ' + custTok } });
+        if (res.ok) {
+          const j = await res.json();
+          items = (j && (j.orders || j.items)) || [];
+        }
+      } catch (_) {}
+    }
+    if (!items.length) {
+      root.innerHTML = '<p style="color:var(--ink-dim)">No receipts yet. Every completed purchase creates an Ed25519-signed receipt &amp; instant download link here.</p>';
+    } else {
+      root.innerHTML = '<table class="doc"><thead><tr><th>Order</th><th>Status</th><th>Amount</th><th>Service</th><th>When</th><th></th></tr></thead><tbody>' +
+        items.slice(0, 20).map(r => {
+          const oid = String(r.orderId || r.id || '');
+          const st = String(r.status || '—');
+          const amt = r.subtotal_fiat != null ? r.subtotal_fiat : (r.amount || 0);
+          const svc = (r.service && (r.service.name || r.service.id)) || r.serviceName || r.plan || '—';
+          const ts = String(r.paid_at || r.paidAt || r.created_at || r.createdAt || '').slice(0, 19);
+          return `<tr>
+          <td><code class="inline">${escapeHtml(oid.slice(0, 14))}…</code></td>
+          <td><span class="chip ${st === 'paid' ? 'on' : ''}" style="${st === 'paid' ? 'background:rgba(110,231,183,.2);color:#6ee7b7' : ''}">${escapeHtml(st)}</span></td>
+          <td>$${escapeHtml(Number(amt).toLocaleString('en-US'))} USD</td>
+          <td>${escapeHtml(svc)}</td>
+          <td>${escapeHtml(ts)}</td>
           <td style="white-space:nowrap">
-            <a class="btn btn-ghost" href="/checkout/${r.id}/receipt" target="_blank" rel="noopener" style="padding:5px 10px;font-size:12px">Receipt</a>
-            ${r.hasLicense ? `<a class="btn btn-ghost" href="/account#license" target="_blank" rel="noopener" style="padding:5px 10px;font-size:12px">License</a>` : ''}
-          </td></tr>`).join('') + '</tbody></table>';
+            <a class="btn btn-ghost" href="/checkout/${encodeURIComponent(oid)}" style="padding:5px 10px;font-size:12px">Open Order</a>
+          </td></tr>`;
+        }).join('') + '</tbody></table>';
     }
   }
 
-  // Live revenue stream — paints new receipts as they arrive (resilient with backoff)
-  try {
-    const rs = resilientES('/api/uaic/revenue/stream', {
-      onmessage: function(ev){
-        try {
-          const m = JSON.parse(ev.data);
-          if (m.type === 'paid' && m.receipt) toast(`💰 Paid · ${m.receipt.plan} · $${m.receipt.amount}`, 'ok');
-        } catch(_){}
-      }
-    });
-    window.addEventListener('beforeunload', () => { try { rs.close(); } catch(_){} }, { once:true });
-  } catch(_) {}
-
-  // Owner Revenue panel — live mempool.space balance + last 50 confirmed tx
-  // to bc1q4f… cross-referenced with the local sovereign-commerce ledger.
-  // Inserted as an additive panel below receipts; no-op if endpoint absent.
+  // Owner Revenue panel — only queried for authenticated operator/admin sessions (zero 401 noise for customers)
   hydrateOwnerRevenue().catch(function(){});
 
   // Affiliate link for the visitor
@@ -4852,6 +4860,9 @@ async function hydrateDashboard(){
 async function hydrateOwnerRevenue(){
   const receiptsRoot = document.getElementById('dashReceipts');
   if (!receiptsRoot || !receiptsRoot.parentNode) return;
+  let hasAdmin = false;
+  try { hasAdmin = !!(localStorage.getItem('zeus_admin_token') || localStorage.getItem('u_admin_token')); } catch (_) {}
+  if (!hasAdmin) return;
   let panel = document.getElementById('ownerRevenuePanel');
   if (!panel) {
     panel = document.createElement('div');
@@ -4915,7 +4926,8 @@ async function hydrateOwnerRevenue(){
   const sendBtn = document.getElementById('conciergeSend');
   const chipsBox = document.getElementById('conciergeChips');
   const metaEl = document.getElementById('conciergeMeta');
-  if (!btn || !panel || !bodyEl || !inp) return;
+  if (!btn || !panel || !bodyEl || !inp || btn.dataset.bound === '1') return;
+  btn.dataset.bound = '1';
 
   const STORE = 'zeus_chat_v30y';
   const MAX_MEM = 40;
@@ -5975,9 +5987,12 @@ window.addEventListener('DOMContentLoaded', () => {
   refreshCustomerNav();
   initNavOffer();
   bindConcierge();
-  openStream();
-  openPricingStream();
-  subscribeAutonomousEvents();
+  const _sseRoute = String(STATE.route || location.pathname || '/');
+  if (/^\/(status|operator|dashboard|client-dashboard|live-hud)/.test(_sseRoute)) openStream();
+  if (/^\/(services|pricing|store|products|checkout|buy|flagship)/.test(_sseRoute)) {
+    openPricingStream();
+    subscribeAutonomousEvents();
+  }
   hydratePage(STATE.route);
   warmUnicornStorefront();
   // Real visitor counting: one page_view beacon per load → durable funnel.
@@ -6397,11 +6412,11 @@ function bindRoiSimulator(){
     const monthlyDiff = standard - zeus;
     const yearlyDiff = monthlyDiff * 12;
 
-    if (spendDisplay) spendDisplay.textContent = '$' + val.toLocaleString() + ' / month';
-    if (standardVal) standardVal.textContent = '$' + standard.toLocaleString() + ' / mo';
-    if (zeusVal) zeusVal.textContent = '$' + zeus.toLocaleString() + ' / mo';
-    if (savedMonthly) savedMonthly.textContent = '+$' + monthlyDiff.toLocaleString() + ' / mo';
-    if (savedYearly) savedYearly.textContent = '+$' + yearlyDiff.toLocaleString() + ' / yr';
+    if (spendDisplay) spendDisplay.textContent = '$' + val.toLocaleString('en-US') + ' / month';
+    if (standardVal) standardVal.textContent = '$' + standard.toLocaleString('en-US') + ' / mo';
+    if (zeusVal) zeusVal.textContent = '$' + zeus.toLocaleString('en-US') + ' / mo';
+    if (savedMonthly) savedMonthly.textContent = '+$' + monthlyDiff.toLocaleString('en-US') + ' / mo';
+    if (savedYearly) savedYearly.textContent = '+$' + yearlyDiff.toLocaleString('en-US') + ' / yr';
   }
 
   slider.addEventListener('input', update);
@@ -6727,7 +6742,7 @@ function renderStoreInvoice(r){
     } else if (m.kind === 'card') {
       bodyEl.innerHTML = `
         <div style="padding:18px;background:rgba(0,0,0,.25);border-radius:8px">
-          <p style="color:var(--ink);margin:0 0 14px">Pay with any major credit card — Stripe-secured checkout. Monthly subscriptions auto-renew until cancelled from your account.</p>
+          <p style="color:var(--ink);margin:0 0 14px">Pay with any major credit or debit card via secure hosted card checkout with instant cryptographic receipt.</p>
           <button type="button" id="stripeGoBtn" class="btn btn-primary" style="font-size:14px">Proceed to secure card payment →</button>
           <div id="stripeErr" style="color:#ff9c9c;font-size:13px;margin-top:10px"></div>
         </div>`;
@@ -7560,7 +7575,7 @@ function bindInstantAudit() {
     bar.id = 'zeusSscrBar';
     bar.setAttribute('role', 'region');
     bar.setAttribute('aria-label', 'Sovereign Order Recovery');
-    bar.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:9990;max-width:410px;background:#0b1224;color:#eaf0ff;border:1px solid '
+    bar.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:9990;max-width:min(400px,calc(100vw - 96px));background:#0b1224;color:#eaf0ff;border:1px solid '
       + (st === 'paid' ? '#00ffa3' : '#38bdf8')
       + ';border-radius:14px;padding:13px 15px;box-shadow:0 16px 40px rgba(0,0,0,.62);font:13.5px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
 

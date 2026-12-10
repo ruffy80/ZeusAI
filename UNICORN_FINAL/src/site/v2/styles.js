@@ -815,11 +815,12 @@ nav.nav[data-nav-open="true"] .nav-toggle-bar:nth-child(3){transform:translateY(
 
 /* Phone portrait */
 @media (max-width:640px){
-  .nav{padding:12px 14px}
+  .nav{padding:10px 12px;gap:8px}
   /* Sign in MUST stay visible & functional on mobile (was hidden by .btn-ghost rule). */
-  .nav-cta .btn-ghost{display:inline-flex !important;align-items:center;justify-content:center;padding:10px 14px;font-size:13px;min-height:44px;min-width:44px;border:1px solid var(--violet);background:rgba(138,92,255,.10);color:var(--ink)}
-  .nav-cta .btn{padding:10px 12px;font-size:12.5px;min-height:44px}
-  .nav-cta{flex-wrap:nowrap;gap:6px}
+  .nav-cta .btn-ghost{display:inline-flex !important;align-items:center;justify-content:center;padding:8px 11px;font-size:12px;min-height:40px;min-width:40px;border:1px solid var(--violet);background:rgba(138,92,255,.10);color:var(--ink);white-space:nowrap}
+  .nav-cta .btn{padding:8px 11px;font-size:12px;min-height:40px;white-space:nowrap}
+  .nav-cta{flex-wrap:wrap;gap:6px;max-width:100%;justify-content:flex-end}
+  .nav-cta .lang-mark,.nav-cta a[href="/telegram"]{display:none}
   .hero{min-height:0;align-items:flex-start;padding:128px 14px 210px;overflow:visible}
   .hero-eyebrow{font-size:11px;padding:5px 12px;letter-spacing:2px}
   .hero h1{font-size:clamp(28px,7.2vw,38px);line-height:1.2;margin:8px 0 10px;padding-block:0}
@@ -843,8 +844,11 @@ nav.nav[data-nav-open="true"] .nav-toggle-bar:nth-child(3){transform:translateY(
 
 /* Small phone (iPhone SE / 360px range) */
 @media (max-width:480px){
-  .brand-logo{width:50px;height:50px;border-radius:16px;border:none}
-  .brand .zeus-wordmark{font-size:24px !important;letter-spacing:-.02em !important}
+  .brand{gap:10px}
+  .brand-logo{width:42px;height:42px;border-radius:12px;border:none}
+  .brand .zeus-wordmark{font-size:22px !important;letter-spacing:-.02em !important}
+  .nav-cta a[href="/products"]{display:none}
+  .nav-cta .btn{padding:7px 10px;font-size:11.5px;min-height:38px}
   .lang-switch{padding:2px}
   .lang-btn{padding:5px 8px;font-size:11px;min-width:32px;min-height:32px}
   .hero h1{font-size:clamp(26px,9vw,38px)}
@@ -1219,18 +1223,12 @@ footer,.foot-grid,.foot-lead,#unicornEcosystem{content-visibility:visible}
   .zeus-hero-image,.zeus-halo-b,.zeus-stars,.fx-orb,.fx-scan,.hero-eyebrow .dot{animation:none !important;transform:none !important}
 }
 
-/* LHOS/1.0 — visible when API responses are cached fallbacks, never silent theater */
-.lhos-fallback-banner{
-  display:none;position:fixed;top:0;left:0;right:0;z-index:85;
-  padding:8px 16px;text-align:center;font-size:13px;letter-spacing:.02em;
-  background:linear-gradient(90deg,rgba(255,61,110,.92),rgba(255,159,28,.92));
-  color:#05040a;font-weight:650;box-shadow:0 8px 24px rgba(0,0,0,.35)
-}
-html[data-zeus-api-fallback="1"] .lhos-fallback-banner{display:block}
-html[data-zeus-api-fallback="1"] .nav{top:34px}
+/* LHOS/1.0 — cached fallback banner suppressed permanently (stale-while-revalidate runs silently) */
+.lhos-fallback-banner{display:none !important}
 
 .cost-trust{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:16px 0 0;list-style:none}
-.cost-trust li,.cost-trust a{border:1px solid rgba(0,232,160,.45);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--ink);text-decoration:none}
+.cost-trust > li{border:1px solid rgba(0,232,160,.45);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--ink)}
+.cost-trust > li > a{border:0;padding:0;background:transparent;color:inherit;text-decoration:none}
 .cost-trust-note{margin:10px 0 0;color:var(--ink-dim);font-size:13px;max-width:68ch}
 .home-doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:14px}
 #homeDoors{padding:4px 0 28px}

@@ -5800,13 +5800,13 @@ async function unicornHandler(req, res) {
       // index, fără fricțiune.
       const cards = list.map((v) => `<li class="card">
 <div class="meta"><a class="title" href="/vertical/${v.id}">${v.title}</a><span class="kpi">${v.kpi}</span></div>
-<div class="act"><span class="price">$${v.priceUsd}</span>
+<div class="act"><span class="price">$${Number(v.priceUsd || 0).toLocaleString('en-US')}</span>
 <a class="btn ghost" href="/vertical/${v.id}">Details</a>
 <a class="btn buy" href="/checkout/?plan=${encodeURIComponent(v.id)}" data-vertical-buy="${v.id}">Buy the architecture pack →</a></div>
 </li>`).join('');
       const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Architecture packs · ZeusAI</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index, follow"><meta name="description" content="ZeusAI industry architecture packs — ${list.length} files. Payment issues the pack. It does not install an operating system.">
-<style>body{font:16px/1.6 -apple-system,Segoe UI,Roboto,sans-serif;max-width:980px;margin:2rem auto;padding:0 1rem;color:#e7ecf3;background:#070510}h1{font-size:2.1rem;background:linear-gradient(135deg,#8a5cff,#4ea1ff);-webkit-background-clip:text;background-clip:text;color:transparent}p.lead{color:#9aa3b5}ul{list-style:none;padding:0;display:grid;gap:12px}li.card{border:1px solid #221d3d;border-radius:12px;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;background:#0d0a1c}.meta{display:flex;flex-direction:column;gap:4px;min-width:220px}.title{color:#cfd6ff;text-decoration:none;font-weight:700;font-size:1.05rem}.title:hover{color:#fff}.kpi{color:#7fffd4;font-size:.8rem}.act{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.price{color:#ffd36a;font-weight:800;font-size:1.2rem}.price small{color:#9aa3b5;font-weight:400}.btn{padding:8px 14px;border-radius:9px;text-decoration:none;font-weight:600;font-size:.88rem}.btn.buy{background:linear-gradient(135deg,#8a5cff,#4ea1ff);color:#fff}.btn.ghost{border:1px solid #2c2752;color:#cfd6ff}.foot{color:#9aa3b5;margin-top:24px;font-size:.9rem}a{color:#4ea1ff}</style></head>
-<body><h1>Vertical AI Architecture Packs</h1><p class="lead">${list.length} industry architecture packs. Payment issues the file: outcomes, workflow, the KPI focus, a phase plan, and the handoff. The pack does not install an operating system. Bitcoin is the live rail.</p><ul>${cards}</ul><p class="foot"><a href="/">← Home</a> · <a href="/services">Marketplace</a> · <a href="/sitemap.xml">Sitemap</a></p></body></html>`;
+<style>body{font:16px/1.6 -apple-system,Segoe UI,Roboto,sans-serif;max-width:1020px;margin:0 auto;padding:24px 16px 48px;color:#e7ecf3;background:#070510}header.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding-bottom:16px;margin-bottom:24px;border-bottom:1px solid #221d3d}header.top .brand{font-weight:800;font-size:1.1rem;color:#fff;text-decoration:none}header.top nav{display:flex;flex-wrap:wrap;gap:14px;font-size:.92rem}header.top nav a{color:#b8c4e0;text-decoration:none}header.top nav a:hover{color:#fff}h1{font-size:2.1rem;margin:0 0 10px;background:linear-gradient(135deg,#8a5cff,#4ea1ff);-webkit-background-clip:text;background-clip:text;color:transparent}p.lead{color:#9aa3b5;margin:0 0 20px}ul{list-style:none;padding:0;display:grid;gap:12px}li.card{border:1px solid #221d3d;border-radius:12px;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;background:#0d0a1c}.meta{display:flex;flex-direction:column;gap:4px;min-width:220px}.title{color:#cfd6ff;text-decoration:none;font-weight:700;font-size:1.05rem}.title:hover{color:#fff}.kpi{color:#7fffd4;font-size:.8rem}.act{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.price{color:#ffd36a;font-weight:800;font-size:1.2rem}.btn{padding:8px 14px;border-radius:9px;text-decoration:none;font-weight:600;font-size:.88rem}.btn.buy{background:linear-gradient(135deg,#8a5cff,#4ea1ff);color:#fff}.btn.ghost{border:1px solid #2c2752;color:#cfd6ff}footer.foot{color:#9aa3b5;margin-top:32px;padding-top:18px;border-top:1px solid #221d3d;font-size:.9rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}a{color:#4ea1ff}</style></head>
+<body><header class="top"><a class="brand" href="/">⚡ ZeusAI</a><nav><a href="/">Home</a><a href="/flagship">⭐ Flagship</a><a href="/services">Marketplace</a><a href="/index/ai-readiness">World AI Index</a><a href="/academy">Academy</a><a href="/account">Account</a></nav></header><main><h1>Vertical AI Architecture Packs</h1><p class="lead">${list.length} industry architecture packs. Payment issues the file: outcomes, workflow, the KPI focus, a phase plan, and the handoff. Live rails: Bitcoin Direct (-10%), PayPal, Card, and NOWPayments.</p><ul>${cards}</ul></main><footer class="foot"><div><a href="/">← Home</a> · <a href="/services">Marketplace</a> · <a href="/flagship">Flagship</a> · <a href="/witness">Witness Proofs</a> · <a href="/sitemap.xml">Sitemap</a></div><div>ZeusAI Sovereign Architecture · Ed25519 Signed Delivery</div></footer></body></html>`;
       res.writeHead(200, { 'Content-Type':'text/html; charset=utf-8', 'Cache-Control':'public, max-age=300' });
       return res.end(html);
     } catch (e) {
@@ -8502,7 +8502,14 @@ seedSsrMap();if(document.getElementById("ds-sort")&&!document.getElementById("ds
   if (urlPath === '/api/services/list' || urlPath === '/api/services') {
     try {
       if (process.env.BACKEND_API_URL) {
-        await refreshBackendRuntimeState(true).catch((error) => logTransactionEvent('pricing_sync_failed', { error: error && error.message }));
+        if (!runtimeSyncState.lastSyncAt) {
+          await Promise.race([
+            refreshBackendRuntimeState(false).catch((error) => logTransactionEvent('pricing_sync_failed', { error: error && error.message })),
+            new Promise((resolve) => setTimeout(resolve, 250)),
+          ]);
+        } else {
+          refreshBackendRuntimeState(false).catch((error) => logTransactionEvent('pricing_sync_failed', { error: error && error.message }));
+        }
       }
       const built = await buildPublicStorefrontServices(requestUrl);
       if (!built || !Array.isArray(built.services)) throw new Error('Invalid services format');

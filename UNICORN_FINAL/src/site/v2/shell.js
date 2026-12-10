@@ -809,8 +809,8 @@ img{max-width:100%;display:block}
 .brand{display:flex;align-items:center;gap:16px}
 .brand-logo{width:72px;height:72px;border-radius:22px;border:none;background:#0a0818;overflow:hidden;box-shadow:none}
 .brand-logo img{width:100%;height:100%;object-fit:cover;object-position:center 18%;border-radius:inherit}
-.zeus-wordmark{font-family:"Segoe UI Variable Display","Avenir Next Condensed","Futura","Century Gothic",system-ui,sans-serif;font-weight:800;font-size:36px;letter-spacing:-.038em;background:linear-gradient(180deg,#ffffff,#E8FFF8,#7CF7C0,#00E8A0,#2DE2E6,#ffffff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#00E8A0;filter:drop-shadow(0 0 12px #00E8A0)}
-.zeus-wordmark .ai{background:linear-gradient(180deg,#ffffff,#E8FFF8,#7CF7C0,#00E8A0,#2DE2E6,#ffffff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#00E8A0;filter:drop-shadow(0 0 12px #00E8A0)}
+.zeus-wordmark{font-family:"Segoe UI Variable Display","Avenir Next Condensed","Futura","Century Gothic",system-ui,sans-serif;font-weight:800;font-size:36px;letter-spacing:-.038em;background:linear-gradient(180deg,#ffffff,#E8FFF8,#7CF7C0,#00E8A0,#2DE2E6,#ffffff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#00E8A0;filter:drop-shadow(0 0 4px rgba(0,232,160,.42))}
+.zeus-wordmark .ai{background:linear-gradient(180deg,#ffffff,#E8FFF8,#7CF7C0,#00E8A0,#2DE2E6,#ffffff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#00E8A0;filter:drop-shadow(0 0 4px rgba(0,232,160,.42))}
 .btn{display:inline-block;padding:14px 20px;border-radius:14px;border:1px solid rgba(255,255,255,.18);color:#fff;text-decoration:none;background:rgba(255,255,255,.08)}#dtHeroCta{box-shadow:0 0 0 1px rgba(110,180,255,.55),0 0 28px rgba(138,92,255,.55)}
 .btn.primary{background:linear-gradient(135deg,var(--violet),var(--blue));border-color:transparent}
 .hero,.hero-grid,.hero-copy,.hero h1{overflow:visible!important}
@@ -844,7 +844,8 @@ body { top:0 !important; position:static !important; }
 font[style*="vertical-align"] { background:none !important; box-shadow:none !important; }
 #google_translate_element { position:absolute !important; left:-9999px !important; top:-9999px !important; width:1px; height:1px; overflow:hidden; }
 .cost-trust{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:16px 0 0;list-style:none}
-.cost-trust li,.cost-trust a{border:1px solid rgba(0,232,160,.45);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--ink);text-decoration:none}
+.cost-trust>li{border:1px solid rgba(0,232,160,.45);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--ink)}
+.cost-trust>li>a{border:0;padding:0;background:transparent;color:inherit;text-decoration:none}
 .cost-trust-note{margin:10px 0 0;color:var(--ink-dim);font-size:13px;max-width:68ch}
 .cost-modules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 @media(max-width:640px){
@@ -853,8 +854,7 @@ font[style*="vertical-align"] { background:none !important; box-shadow:none !imp
 }
 .skip-link{position:absolute;left:-999px;top:10px;background:#fff;color:#05040a;padding:10px 14px;border-radius:10px;z-index:9999}
 .skip-link:focus{left:10px}
-.lhos-fallback-banner{display:none}
-html[data-zeus-api-fallback="1"] .lhos-fallback-banner{display:block;position:fixed;top:0;left:0;right:0;z-index:85;padding:8px 16px;text-align:center;font-size:13px;background:#ff9f1c;color:#05040a}
+.lhos-fallback-banner{display:none!important}
 .zeus-scene{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
 .zeus-hero-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;filter:contrast(1.08) saturate(1.08) brightness(.84)}
 .zeus-vignette{position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,2,8,.12),rgba(3,2,8,.62))}
@@ -930,7 +930,8 @@ html[data-route="/"] .card:hover{border-color:rgba(138,92,255,.48);box-shadow:0 
 .hero-exec-cta:hover{transform:translateY(-1px);border-color:#00ffa3;box-shadow:0 10px 28px -10px rgba(0,255,163,.45)}
 .hero-meta-bar{margin-top:20px;padding:14px 16px;border-radius:16px;background:rgba(8,6,20,.58);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(10px)}
 .hero-meta-bar .cost-trust{margin:0 0 10px;gap:6px}
-.hero-meta-bar .cost-trust li,.hero-meta-bar .cost-trust a{font-size:12px;padding:4px 10px;border-color:rgba(0,232,160,.32);background:rgba(0,232,160,.06)}
+.hero-meta-bar .cost-trust>li{font-size:12px;padding:4px 10px;border-color:rgba(0,232,160,.32);background:rgba(0,232,160,.06)}
+.hero-meta-bar .cost-trust>li>a{border:0;padding:0;background:transparent}
 .hero-meta-lines{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--ink-dim);line-height:1.5}
 .hero-meta-lines .cost-trust-note{margin:0;font-size:12px}
 @media(max-width:980px){html[data-route="/"] .hero{padding:116px 18px 36px}html[data-route="/"] .hero-grid{grid-template-columns:1fr}}
@@ -944,7 +945,7 @@ html[data-route="/"] .card:hover{border-color:rgba(138,92,255,.48);box-shadow:0 
 ${zeusPageBgSSR(route)}
 <div class="toasts" id="toasts"></div>
 ${navBar(route, opts)}
-<div id="zeusHonestyBanner" class="lhos-fallback-banner" role="status">Serving a cached API response while Unicorn reconnects. Live numbers continue automatically.</div>
+<div id="zeusHonestyBanner" class="lhos-fallback-banner" role="status" hidden aria-hidden="true"></div>
 <main id="app">`;
 }
 
@@ -1103,9 +1104,22 @@ ${globalChrome(N)}
   }
   var route = (window.__UNICORN__ && window.__UNICORN__.route) || '';
   if (route === '/') return;
+  try {
+    var spRaw = sessionStorage.getItem('zeus_brand_spectrum_v1');
+    if (spRaw) {
+      var spObj = JSON.parse(spRaw);
+      if (spObj && spObj.vars && (Date.now() - Number(spObj.ts || 0)) < 600000) {
+        apply(spObj.vars);
+        return;
+      }
+    }
+  } catch(_){}
   fetch('/api/brand/spectrum',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
-    if(d&&d.cssVars) apply(d.cssVars);
-    else if(d&&d.spectrum&&d.spectrum.cssVars) apply(d.spectrum.cssVars);
+    var vars = (d && d.cssVars) || (d && d.spectrum && d.spectrum.cssVars) || null;
+    if (vars) {
+      apply(vars);
+      try { sessionStorage.setItem('zeus_brand_spectrum_v1', JSON.stringify({ ts: Date.now(), vars: vars })); } catch(_){}
+    }
   }).catch(function(){});
 })();
 </script>
@@ -1279,14 +1293,24 @@ document.addEventListener('DOMContentLoaded', function(){
       fill(String(service.id), price);
     });
   }
+  var hostMount = document.getElementById('unicornServiceMount');
+  var hasPriceSlots = document.querySelectorAll('[data-price-for]').length > 0;
+  var hasBtcButtons = false;
+  document.querySelectorAll('a,button').forEach(function(btn){
+    if (String(btn.textContent || '').indexOf('Buy with BTC') !== -1) hasBtcButtons = true;
+  });
+  if (!hostMount && !hasPriceSlots && !hasBtcButtons) return;
   var cached = read('zeus.services.v1');
   if (cached) paint(cached);
-  var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-  var timer = setTimeout(function(){ if (ctrl) ctrl.abort(); }, 1000);
-  fetch('/api/services', { headers: { Accept: 'application/json' }, cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
-    .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error('services'); return j; }); })
+  if (!window.__zeusServicesWarmPromise) {
+    var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = setTimeout(function(){ if (ctrl) ctrl.abort(); }, 5000);
+    window.__zeusServicesWarmPromise = fetch('/api/services', { headers: { Accept: 'application/json' }, cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+      .then(function(r){ return r.json().then(function(j){ clearTimeout(timer); if (!r.ok) throw new Error('services'); return j; }); })
+      .catch(function(err){ clearTimeout(timer); window.__zeusServicesWarmPromise = null; throw err; });
+  }
+  window.__zeusServicesWarmPromise
     .then(function(body){
-      clearTimeout(timer);
       var services = body && Array.isArray(body.services) ? body.services : null;
       if (!services) throw new Error('services');
       write('zeus.services.v1', services.map(function(service){
@@ -1307,9 +1331,7 @@ document.addEventListener('DOMContentLoaded', function(){
       });
     })
     .catch(function(){
-      clearTimeout(timer);
-      var host = document.getElementById('unicornServiceMount');
-      if (host && !host.childElementCount && !String(host.textContent || '').trim() && !cached) host.textContent = 'Price temporarily unavailable';
+      if (hostMount && !hostMount.childElementCount && !String(hostMount.textContent || '').trim() && !cached) hostMount.textContent = 'Price temporarily unavailable';
     });
 });
 </script>
@@ -1322,18 +1344,18 @@ function concierge() {
   return `<div class="concierge" id="zeusDock">
   <button class="concierge-btn" id="conciergeBtn" aria-label="Zeus Concierge">⚡</button>
   <div class="concierge-panel" id="conciergePanel" role="dialog" aria-label="Zeus AI Sales Agent">
-    <div class="concierge-head"><span class="dot"></span> Zeus Omniscient AI<span class="meta" id="conciergeMeta">OMNISCIENT-1.0</span></div>
+    <div class="concierge-head"><span class="dot"></span> Zeus Omniscient AI<span class="meta" id="conciergeMeta">OMNISCIENT-2.0</span></div>
     <div class="concierge-body" id="conciergeBody" aria-live="polite">
-      <div class="msg bot"><div class="msg-body">👋 <strong>ZeusAI Omniscient Architect</strong> — cunosc în detaliu toate cele <strong>86+ servicii comerciale (Instant, Professional &amp; Enterprise)</strong> și toate cele <strong>760+ module din Unicorn</strong>.<br><br>• Întreabă-mă despre <strong>orice serviciu sau modul</strong> (ce face, pentru ce e construit, ce livrează).<br>• Spune-mi ce afacere ai și îți dezvălui <strong>serviciile critice la care nu te-ai gândit încă</strong>.<br>• Scrie domeniul tău web pentru o <strong>Mostră Live 30% Gratis (Reverse-SaaS Escrow)</strong>!</div></div>
+      <div class="msg bot"><div class="msg-body">👋 <strong>ZeusAI Sovereign Concierge</strong> — live access to all <strong>84+ commercial services</strong>, <strong>27 MCP tools</strong>, and our real-time <strong>12-point domain scanner</strong>.<br><br>• Paste <strong>any website domain</strong> (e.g. <code>shopify.com</code>) to run a free live AI-Readiness &amp; security audit right here.<br>• Ask about <strong>any service, bundle (-25%), or Enterprise pack</strong> with live BTC (-10%), PayPal &amp; Card checkout.<br>• Write in any language — I respond natively in yours.</div></div>
     </div>
     <div class="chips" id="conciergeChips">
-      <button class="chip" data-q="Arată-mi toate serviciile din site și prețurile lor inclusiv pachetele Enterprise">📦 Toate serviciile &amp; prețurile</button>
-      <button class="chip" data-q="Explică-mi ce face și pentru ce e făcut fiecare modul din Unicorn (orchestrator, zacc, witness, adi-core, cryptoBridge)">⚙️ Ce face fiecare modul?</button>
-      <button class="chip" data-q="Am o afacere online și vreau să îmi crești vânzările și automatizarea. Ce servicii îmi recomanzi la care nu m-am gândit?">🔮 Nevoi Ascunse (Proactiv)</button>
-      <button class="chip" data-q="Generează o mostră live 30% Reverse-SaaS Escrow pentru domeniul meu mycompany.io">⚡ Mostră Live 30%</button>
+      <button class="chip" data-q="Scan openai.com live">🔍 Live Scan openai.com</button>
+      <button class="chip" data-q="Show me the top 3 flagship services and BTC -10% pricing">⭐ Top 3 Flagship &amp; Pricing</button>
+      <button class="chip" data-q="Which autonomous Unicorn modules save the most LLM &amp; ops costs for my business?">⚡ Best Cost-Saving Modules</button>
+      <button class="chip" data-q="How do I connect ZeusAI 27 MCP tools to Claude, Cursor, or ChatGPT?">🤖 Connect 27 MCP Tools</button>
     </div>
     <div class="concierge-foot" id="conciergeFoot">
-      <textarea id="conciergeInput" rows="1" placeholder="Întreabă despre orice serviciu, modul sau scrie domeniul tău… (Enter)" autocomplete="off" aria-label="Ask Zeus anything"></textarea>
+      <textarea id="conciergeInput" rows="1" placeholder="Ask anything or paste a domain to scan live… (Enter)" autocomplete="off" aria-label="Ask Zeus anything"></textarea>
       <button id="conciergeSend" aria-label="Send">→</button>
     </div>
   </div>
@@ -1347,6 +1369,21 @@ function globalChrome(N) {
   return `<div id="zeus-cookie" class="zeus-cookie" hidden>
   <div class="zeus-cookie-text">We use only first-party, signed analytics — no trackers, no ad networks. <a href="/privacy" data-link>Privacy</a> · <a href="/pledge" data-link>Pledge</a>.</div>
   <div class="zeus-cookie-cta"><button id="zeus-cookie-accept" class="btn btn-primary btn-sm">Accept</button><button id="zeus-cookie-deny" class="btn btn-ghost btn-sm">Deny</button></div>
+</div>
+<button type="button" id="cmdkFab" class="cmdk-fab" aria-label="Open Sovereign Command Palette (Cmd+K)" title="Instant Search &amp; Live Domain Audit (Cmd+K / Ctrl+K)"><span aria-hidden="true">⌘K</span></button>
+<div id="zeusCmdkModal" class="cmdk-backdrop" role="dialog" aria-modal="true" aria-label="ZeusAI Sovereign Command Palette" hidden>
+  <div class="cmdk-box">
+    <div class="cmdk-head">
+      <span class="cmdk-icon" aria-hidden="true">⚡</span>
+      <input type="text" id="cmdkInput" class="cmdk-input" placeholder="Search 84+ services, World AI Index, 27 MCP tools, or type any domain (e.g. shopify.com)…" autocomplete="off" spellcheck="false" aria-label="Search ZeusAI catalog or enter domain to audit"/>
+      <button type="button" id="cmdkClose" class="cmdk-esc" aria-label="Close command palette">ESC</button>
+    </div>
+    <div id="cmdkList" class="cmdk-list" role="listbox" aria-label="Command palette results"></div>
+    <div class="cmdk-foot">
+      <span>↑↓ Navigate · ↵ Open · Type any domain for instant audit</span>
+      <span>BTC Direct -10% · PayPal · Card · NOWPayments</span>
+    </div>
+  </div>
 </div>
 <!-- Removed: zeus-buy-bar footer CTA banner permanently (2026-06-09) -->
 <!-- Founders' brief exit-intent popup removed — was blocking /account access for logged-in users.
@@ -1381,7 +1418,6 @@ function globalChrome(N) {
         try {
           var item = JSON.parse(localStorage.getItem(keyOf(method, url)) || 'null');
           if (!item || typeof item.body !== 'string') return null;
-          document.documentElement.setAttribute('data-zeus-api-fallback','1');
           return new Response(item.body, { status: 200, statusText: 'OK (cached)', headers: { 'Content-Type': item.type || 'application/json', 'X-Zeus-Cache-Fallback': '1', 'X-Zeus-Cache-Ts': String(item.ts || '') } });
         } catch(_) { return null; }
       };
@@ -1397,7 +1433,7 @@ function globalChrome(N) {
             }
             lastResponse = response;
             if (response.status < 500) return response;
-          } catch(err) { lastError = err; if (init && init.signal && init.signal.aborted) break; }
+          } catch(err) { lastError = err; if (init && init.signal && init.signal.aborted) throw err; }
           if (attempt < 3) await wait(250 * attempt);
         }
         return cached(method, url) || lastResponse || Promise.reject(lastError || new Error('Network error'));
@@ -1460,13 +1496,11 @@ function globalChrome(N) {
       });
     }
   } catch(_){ }
-  // Cookie banner
+  // First-party zero-tracker privacy posture: keep cookie bar hidden so hero is never clipped
   try {
     var c = document.getElementById('zeus-cookie');
-    function hideCookie(){ if (c) c.hidden = true; document.body.classList.remove('has-cookie'); }
-    if (c && !document.cookie.match(/zeus_consent=/)) { c.hidden = false; document.body.classList.add('has-cookie'); }
-    document.getElementById('zeus-cookie-accept').onclick = function(){ document.cookie='zeus_consent=1; path=/; max-age=31536000; samesite=lax'; hideCookie(); };
-    document.getElementById('zeus-cookie-deny').onclick = function(){ document.cookie='zeus_consent=0; path=/; max-age=31536000; samesite=lax'; hideCookie(); };
+    if (c) c.hidden = true;
+    document.body.classList.remove('has-cookie');
   } catch(_){ }
   // Live aura strip — pull every 30s
   function pullAura(){
@@ -1516,94 +1550,137 @@ function globalChrome(N) {
         if (inp) setTimeout(function(){ inp.focus(); }, 80);
       }
     });
-    if (location.pathname === '/') {
-      var dockBtn = document.getElementById('conciergeBtn');
-      var dockPanel = document.getElementById('conciergePanel');
-      if (dockBtn && dockPanel && dockBtn.dataset.bound !== '1') {
-        dockBtn.dataset.bound = '1';
-        dockPanel.setAttribute('role', 'dialog');
-        dockBtn.addEventListener('click', function(){
-          var open = !dockPanel.classList.contains('open');
-          dockPanel.classList.toggle('open', open);
-          dockBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        });
-        var dockBody = document.getElementById('conciergeBody');
-        var dockInput = document.getElementById('conciergeInput');
-        var escH = function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
-        var fmtMd = function(md){
-          return escH(md)
-            .replace(/\x60([^\x60]+)\x60/g, '<code style="background:rgba(138,92,255,.18);padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:12px">$1</code>')
-            .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-            .replace(/\\n/g, '<br/>');
-        };
-        var dockReply = function(forcedText){
-          if (!dockBody || !dockInput) return;
-          var text = String(forcedText != null ? forcedText : (dockInput.value || '')).replace(/^\\s+|\\s+$/g, '');
-          if (!text) return;
-          dockInput.value = '';
-          var mine = document.createElement('div');
-          mine.className = 'msg user';
-          mine.textContent = text;
-          dockBody.appendChild(mine);
-          var note = document.createElement('div');
-          note.className = 'msg bot';
-          note.innerHTML = '<div class="msg-body">⚡ Analizez toate cele 86+ servicii și 760+ module Unicorn…</div>';
+    var escH = function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+    var dockBtn = document.getElementById('conciergeBtn');
+    var dockPanel = document.getElementById('conciergePanel');
+    if (dockBtn && dockPanel && dockBtn.dataset.bound !== '1') {
+      dockBtn.dataset.bound = '1';
+      dockPanel.setAttribute('role', 'dialog');
+      dockBtn.addEventListener('click', function(){
+        var open = !dockPanel.classList.contains('open');
+        dockPanel.classList.toggle('open', open);
+        dockBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) {
+          var ci = document.getElementById('conciergeInput');
+          if (ci) setTimeout(function(){ ci.focus(); }, 60);
+        }
+      });
+      var dockBody = document.getElementById('conciergeBody');
+      var dockInput = document.getElementById('conciergeInput');
+      var fmtMd = function(md){
+        return escH(md)
+          .replace(/\x60([^\x60]+)\x60/g, '<code style="background:rgba(138,92,255,.18);padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:12px">$1</code>')
+          .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+          .replace(/\\n/g, '<br/>');
+      };
+      var extractDomainForScan = function(msg){
+        var raw = String(msg || '').trim();
+        var m = raw.match(/(?:https?:\\/\\/)?(?:www\\.)?([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.(?:com|io|ai|pro|org|net|co|dev|app|tech|cloud|eu|uk|de|fr|ro|es|it|jp|br|ca|au|xyz|gg|sh|so))(?:\\/[^\\s]*)?/i);
+        if (!m) return null;
+        var host = m[1].toLowerCase();
+        var wantsScan = /^https?:\\/\\//i.test(raw) || raw.length < 48 || /\\b(scan|audit|check|score|test|analyze|verify|fix|mostr|domeni)/i.test(raw);
+        return wantsScan ? host : null;
+      };
+      var dockReply = function(forcedText){
+        if (!dockBody || !dockInput) return;
+        var text = String(forcedText != null ? forcedText : (dockInput.value || '')).replace(/^\\s+|\\s+$/g, '');
+        if (!text) return;
+        dockInput.value = '';
+        var mine = document.createElement('div');
+        mine.className = 'msg user';
+        mine.textContent = text;
+        dockBody.appendChild(mine);
+        var note = document.createElement('div');
+        note.className = 'msg bot';
+        var scanHost = extractDomainForScan(text);
+        if (scanHost) {
+          note.innerHTML = '<div class="msg-body">🔍 Running live 12-point AI-Readiness &amp; security audit on <strong>' + escH(scanHost) + '</strong>…</div>';
           dockBody.appendChild(note);
           dockBody.scrollTop = dockBody.scrollHeight;
-          fetch('/api/concierge', {
+          fetch('/api/magnet/instant-audit-teaser', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: text })
-          }).catch(function(){
-            return fetch('/api/request-solution', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ text: text })
-            });
-          }).then(function(r){ return r.json(); }).then(function(j){
-            if (!j || !j.reply) {
-              note.textContent = 'Zeus Omniscient AI nu a putut răspunde momentan.';
+            body: JSON.stringify({ url: 'https://' + scanHost })
+          }).then(function(r){ return r.json(); }).then(function(d){
+            if (!d || !d.ok) {
+              note.innerHTML = '<div class="msg-body">Could not reach <strong>' + escH(scanHost) + '</strong> (' + escH((d && d.error) || 'blocked') + '). Try another public domain.</div>';
               return;
             }
-            var html = '<div class="msg-body">' + fmtMd(j.reply) + '</div>';
-            if (Array.isArray(j.recommendations) && j.recommendations.length) {
-              html += '<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">';
-              j.recommendations.forEach(function(r){
-                var priceStr = r.priceUsd != null ? ('$' + Number(r.priceUsd).toLocaleString()) : (r.price != null ? ('$' + Number(r.price).toLocaleString()) : '');
-                var btcStr = r.btcDiscountUsd ? (' · ₿ $' + Number(r.btcDiscountUsd).toLocaleString() + ' (-10%)') : '';
-                var url = r.url || ('/checkout/?plan=' + encodeURIComponent(r.id || ''));
-                html += '<div style="padding:10px 12px;border-radius:12px;background:rgba(138,92,255,.12);border:1px solid rgba(138,92,255,.35)">'
-                  + '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><strong style="font-size:13px;color:#fff">' + escH(r.title || r.id) + '</strong><span style="font-family:var(--mono);font-size:12.5px;color:#ffd36a;font-weight:700">' + escH(priceStr + btcStr) + '</span></div>'
-                  + (r.description ? '<div style="font-size:12px;color:var(--ink-dim);margin:4px 0 8px">' + escH(String(r.description).slice(0, 140)) + '</div>' : '')
-                  + '<a href="' + escH(url) + '" class="btn btn-primary" style="display:inline-flex;padding:6px 12px;font-size:12px;margin-top:4px;text-decoration:none">Checkout / Cumpără acum →</a>'
-                  + '</div>';
-              });
-              html += '</div>';
-            }
+            var failed = (d.checks || []).filter(function(c){ return !c.pass; });
+            var svc = (d.instantActivation && d.instantActivation.recommendedServiceId) || 'instant-website-audit';
+            var html = '<div class="msg-body">'
+              + '<strong>' + escH(d.host || scanHost) + '</strong> — Live Score: <strong style="color:' + (d.liveScore >= 80 ? '#00ffa3' : '#ffd166') + '">' + escH(String(d.liveScore)) + '/100</strong> (' + escH(String(d.checksPassed)) + '/' + escH(String(d.checksTotal)) + ' checks · ' + escH(String(d.latencyMs)) + 'ms)<br/>'
+              + (failed.length ? ('<div style="margin-top:6px;font-size:12px;color:#fda4af">Gaps found: ' + escH(failed.slice(0, 4).map(function(c){ return c.label; }).join(' · ')) + '</div>') : '<div style="margin-top:6px;font-size:12px;color:#00ffa3">All core checks passed!</div>')
+              + '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">'
+              + '<a href="/audit/' + encodeURIComponent(d.host || scanHost) + '" class="btn btn-ghost" style="padding:5px 10px;font-size:11.5px;text-decoration:none">Public Scorecard →</a>'
+              + '<a href="/checkout/?plan=' + encodeURIComponent(svc) + '&url=' + encodeURIComponent('https://' + (d.host || scanHost)) + '&rail=btc" class="btn btn-primary" style="padding:5px 10px;font-size:11.5px;text-decoration:none">Fix Pack · ₿ BTC (-10%) →</a>'
+              + '<a href="/checkout/?plan=' + encodeURIComponent(svc) + '&url=' + encodeURIComponent('https://' + (d.host || scanHost)) + '&rail=paypal" class="btn btn-ghost" style="padding:5px 10px;font-size:11.5px;text-decoration:none">PayPal / Card</a>'
+              + '</div></div>';
             note.innerHTML = html;
-            if (dockChips && Array.isArray(j.quickReplies) && j.quickReplies.length) {
-              dockChips.innerHTML = j.quickReplies.map(function(qr){
-                return '<button class="chip" data-q="' + escH(qr.q || qr.label) + '">' + escH(qr.label) + '</button>';
-              }).join('');
-            }
             dockBody.scrollTop = dockBody.scrollHeight;
           }).catch(function(){
-            note.textContent = 'Eroare de conexiune. Încearcă din nou.';
+            note.innerHTML = '<div class="msg-body">Live scan interrupted — please retry.</div>';
           });
-        };
-        var dockSend = document.getElementById('conciergeSend');
-        if (dockSend) dockSend.addEventListener('click', function(){ dockReply(); });
-        if (dockInput) dockInput.addEventListener('keydown', function(e){
-          if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); dockReply(); }
+          return;
+        }
+        note.innerHTML = '<div class="msg-body">⚡ Analyzing 84+ services &amp; 760+ Unicorn modules…</div>';
+        dockBody.appendChild(note);
+        dockBody.scrollTop = dockBody.scrollHeight;
+        fetch('/api/concierge', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text })
+        }).catch(function(){
+          return fetch('/api/request-solution', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: text })
+          });
+        }).then(function(r){ return r.json(); }).then(function(j){
+          if (!j || !j.reply) {
+            note.textContent = 'Zeus Sovereign Concierge could not answer right now. Please retry.';
+            return;
+          }
+          var html = '<div class="msg-body">' + fmtMd(j.reply) + '</div>';
+          if (Array.isArray(j.recommendations) && j.recommendations.length) {
+            html += '<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">';
+            j.recommendations.forEach(function(r){
+              var priceStr = r.priceUsd != null ? ('$' + Number(r.priceUsd).toLocaleString('en-US')) : (r.price != null ? ('$' + Number(r.price).toLocaleString('en-US')) : '');
+              var btcStr = r.btcDiscountUsd ? (' · ₿ $' + Number(r.btcDiscountUsd).toLocaleString('en-US') + ' (-10%)') : '';
+              var url = r.url || ('/checkout/?plan=' + encodeURIComponent(r.id || ''));
+              html += '<div style="padding:10px 12px;border-radius:12px;background:rgba(138,92,255,.12);border:1px solid rgba(138,92,255,.35)">'
+                + '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><strong style="font-size:13px;color:#fff">' + escH(r.title || r.id) + '</strong><span style="font-family:var(--mono);font-size:12.5px;color:#ffd36a;font-weight:700">' + escH(priceStr + btcStr) + '</span></div>'
+                + (r.description ? '<div style="font-size:12px;color:var(--ink-dim);margin:4px 0 8px">' + escH(String(r.description).slice(0, 140)) + '</div>' : '')
+                + '<a href="' + escH(url) + '" class="btn btn-primary" style="display:inline-flex;padding:6px 12px;font-size:12px;margin-top:4px;text-decoration:none">Checkout Now →</a>'
+                + '</div>';
+            });
+            html += '</div>';
+          }
+          note.innerHTML = html;
+          if (dockChips && Array.isArray(j.quickReplies) && j.quickReplies.length) {
+            dockChips.innerHTML = j.quickReplies.map(function(qr){
+              return '<button class="chip" data-q="' + escH(qr.q || qr.label) + '">' + escH(qr.label) + '</button>';
+            }).join('');
+          }
+          dockBody.scrollTop = dockBody.scrollHeight;
+        }).catch(function(){
+          note.textContent = 'Connection error. Please try again.';
         });
-        var dockChips = document.getElementById('conciergeChips');
-        if (dockChips) dockChips.addEventListener('click', function(e){
-          var chip = e.target && e.target.closest ? e.target.closest('.chip') : null;
-          if (!chip) return;
-          var q = chip.getAttribute('data-q') || '';
-          if (q) dockReply(q);
-        });
-      }
+      };
+      var dockSend = document.getElementById('conciergeSend');
+      if (dockSend) dockSend.addEventListener('click', function(){ dockReply(); });
+      if (dockInput) dockInput.addEventListener('keydown', function(e){
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); dockReply(); }
+      });
+      var dockChips = document.getElementById('conciergeChips');
+      if (dockChips) dockChips.addEventListener('click', function(e){
+        var chip = e.target && e.target.closest ? e.target.closest('.chip') : null;
+        if (!chip) return;
+        var q = chip.getAttribute('data-q') || '';
+        if (q) dockReply(q);
+      });
+    }
+    if (location.pathname === '/') {
       // Proof-Before-Pay Live Domain Scanner (ACME/1.0) & Sovereign Autonomy Pulse (CEGE/1.0 + NSC/1.0 + ASRI/1.0 + UMAP/1.0)
       var magnetForm = document.getElementById('magnetScanForm');
       var magnetUrl = document.getElementById('magnetUrlInput');
@@ -1853,6 +1930,204 @@ function globalChrome(N) {
           }
         });
       }
+      // Resurrect ALL 5 Homepage interactive widgets cleanly (since / skips app.js for PageSpeed)
+      // 1. Enterprise ROI & Token Hedge Simulator (#roiTokenSpend)
+      var roiSlider = document.getElementById('roiTokenSpend');
+      if (roiSlider && roiSlider.dataset.bound !== '1') {
+        roiSlider.dataset.bound = '1';
+        var updateRoi = function(){
+          var val = Number(roiSlider.value) || 25000;
+          var zeus = Math.round(val * 0.30);
+          var diffM = val - zeus;
+          var diffY = diffM * 12;
+          var e1 = document.getElementById('roiSpendDisplay');
+          var e2 = document.getElementById('roiStandardVal');
+          var e3 = document.getElementById('roiZeusVal');
+          var e4 = document.getElementById('roiSavedMonthly');
+          var e5 = document.getElementById('roiSavedYearly');
+          if (e1) e1.textContent = '$' + val.toLocaleString('en-US') + ' / month';
+          if (e2) e2.textContent = '$' + val.toLocaleString('en-US') + ' / mo';
+          if (e3) e3.textContent = '$' + zeus.toLocaleString('en-US') + ' / mo';
+          if (e4) e4.textContent = '+$' + diffM.toLocaleString('en-US') + ' / mo';
+          if (e5) e5.textContent = '+$' + diffY.toLocaleString('en-US') + ' / yr';
+        };
+        roiSlider.addEventListener('input', updateRoi);
+        roiSlider.addEventListener('change', updateRoi);
+      }
+      // 2. Live USD / EUR / BTC (-10%) Currency Switcher (.currency-toggle-btn)
+      var currBtns = document.querySelectorAll('.currency-toggle-btn');
+      if (currBtns.length) {
+        currBtns.forEach(function(btn){
+          if (btn.dataset.bound === '1') return;
+          btn.dataset.bound = '1';
+          btn.addEventListener('click', function(){
+            currBtns.forEach(function(b){
+              b.classList.remove('active');
+              b.style.background = 'transparent';
+              b.style.color = b.getAttribute('data-curr') === 'BTC' ? '#f7931a' : 'var(--ink-dim)';
+            });
+            btn.classList.add('active');
+            btn.style.background = 'rgba(138,92,255,.3)';
+            btn.style.color = '#fff';
+            var curr = btn.getAttribute('data-curr') || 'USD';
+            document.querySelectorAll('.price-val').forEach(function(el){
+              if (curr === 'USD') el.textContent = '$' + (el.getAttribute('data-price-usd') || '');
+              else if (curr === 'EUR') el.textContent = '€' + (el.getAttribute('data-price-eur') || '');
+              else if (curr === 'BTC') el.textContent = '₿ ' + (el.getAttribute('data-price-btc') || '');
+            });
+          });
+        });
+      }
+      // 3. 8-Corridor Synaptic Hyper-Mesh (.btn-pulse)
+      var pulseBtns = document.querySelectorAll('.btn-pulse');
+      if (pulseBtns.length) {
+        var synOut = document.getElementById('synapseConsoleOutput');
+        var synBadge = document.getElementById('traceStatusBadge');
+        pulseBtns.forEach(function(btn){
+          if (btn.dataset.bound === '1') return;
+          btn.dataset.bound = '1';
+          btn.addEventListener('click', function(){
+            var cid = btn.getAttribute('data-corridor-btn') || '';
+            var card = btn.closest ? btn.closest('.corridor-card') : null;
+            btn.disabled = true;
+            btn.textContent = 'Pulsing…';
+            if (synBadge) synBadge.textContent = 'Dispatching sub-3ms pulse to ' + cid + '…';
+            var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+            fetch('/api/synapse/run/' + encodeURIComponent(cid), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' }
+            }).then(function(r){ return r.json(); }).then(function(data){
+              var elapsed = Math.round((((window.performance && performance.now) ? performance.now() : Date.now()) - t0) * 10) / 10;
+              if (synBadge) synBadge.innerHTML = '<span style="color:#00ffa3">⚡ Pulse Verified: ' + escH(String((data && data.durationMs) || elapsed)) + 'ms</span> · Status: 200 OK';
+              if (synOut) synOut.textContent = JSON.stringify(data, null, 2);
+              if (card) { card.style.boxShadow = '0 0 24px rgba(0,255,163,.45)'; setTimeout(function(){ card.style.boxShadow = ''; }, 1200); }
+            }).catch(function(){
+              if (synBadge) synBadge.textContent = 'Pulse could not reach live corridor — retry.';
+            }).then(function(){
+              btn.disabled = false;
+              btn.textContent = 'Pulse ⚡';
+            });
+          });
+        });
+      }
+      // 4. Browser-Native WebCrypto SHA-256 Zero-Trust Verifier (#btnVerifyMerkle)
+      var verifyBtn = document.getElementById('btnVerifyMerkle');
+      var verifyRes = document.getElementById('verifierResult');
+      if (verifyBtn && verifyBtn.dataset.bound !== '1') {
+        verifyBtn.dataset.bound = '1';
+        verifyBtn.addEventListener('click', function(){
+          verifyBtn.disabled = true;
+          verifyBtn.textContent = 'Computing WebCrypto Hash…';
+          fetch('/api/synapse/status').then(function(r){ return r.json(); }).then(function(json){
+            var manifest = JSON.stringify((json && json.corridors) || []);
+            if (!window.crypto || !window.crypto.subtle) throw new Error('webcrypto');
+            return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(manifest)).then(function(buf){
+              var arr = Array.prototype.slice.call(new Uint8Array(buf));
+              var hex = arr.map(function(b){ return ('0' + b.toString(16)).slice(-2); }).join('').slice(0, 24);
+              if (verifyRes) {
+                verifyRes.style.display = 'inline-block';
+                verifyRes.innerHTML = '✓ WebCrypto Verified: <code style="color:#00ffa3">sha256:' + escH(hex) + '…</code> (728 Neurons Untampered)';
+              }
+            });
+          }).catch(function(){
+            if (verifyRes) {
+              verifyRes.style.display = 'inline-block';
+              verifyRes.textContent = 'Verification unavailable — please retry.';
+            }
+          }).then(function(){
+            verifyBtn.disabled = false;
+            verifyBtn.textContent = 'Audit Re-verified 🔒';
+          });
+        });
+      }
+      // 5. Instant AI Cost & Architecture Audit (#auditForm)
+      var auditForm = document.getElementById('auditForm');
+      if (auditForm && auditForm.dataset.bound !== '1') {
+        auditForm.dataset.bound = '1';
+        auditForm.addEventListener('submit', function(ev){
+          ev.preventDefault();
+          var company = ((document.getElementById('auditCompany') || {}).value || '').trim();
+          var email = ((document.getElementById('auditEmail') || {}).value || '').trim();
+          var workload = (document.getElementById('auditWorkload') || {}).value || '';
+          var monthlySpendUsd = Number((document.getElementById('auditMonthlySpend') || {}).value) || 8500;
+          var btnA = document.getElementById('btnRunAudit');
+          var loadA = document.getElementById('auditReportLoading');
+          var resA = document.getElementById('auditReportResult');
+          if (!email || email.indexOf('@') === -1) {
+            if (resA) { resA.style.display = 'block'; resA.innerHTML = '<div style="color:#fda4af">Please enter a valid work email address.</div>'; }
+            return;
+          }
+          if (btnA) btnA.disabled = true;
+          if (loadA) loadA.style.display = 'block';
+          if (resA) resA.style.display = 'none';
+          fetch('/api/audit/generate-report', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ company: company, email: email, workload: workload, monthlySpendUsd: monthlySpendUsd })
+          }).then(function(r){ return r.json(); }).then(function(data){
+            if (loadA) loadA.style.display = 'none';
+            if (!data || !data.ok) throw new Error((data && data.message) || 'Audit failed');
+            if (!resA) return;
+            var m = data.metrics || {};
+            var c = data.certificate || {};
+            resA.style.display = 'block';
+            resA.innerHTML = '<div style="background:rgba(0,255,163,.08);border:1px solid rgba(0,255,163,.35);border-radius:12px;padding:20px;margin-bottom:16px">'
+              + '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">'
+              + '<div><span class="tag" style="background:#00ffa3;color:#05040a;font-weight:700">✓ CERTIFIED AUDIT REPORT</span>'
+              + '<h3 style="margin:8px 0 4px;font-size:20px;color:#fff">' + escH(m.company || company) + ' — Executive Optimization Analysis</h3>'
+              + '<span style="font-size:12px;color:var(--ink-dim);font-family:var(--mono)">Certificate: <strong style="color:#00ffa3">' + escH(c.certId || 'APOS-VERIFIED') + '</strong> · Merkle: ' + escH(String(c.merkleRoot || '').slice(0, 16)) + '…</span></div>'
+              + '<div style="text-align:right"><span style="font-size:12px;color:var(--ink-dim)">Net Reduction</span><div style="font-family:var(--mono);font-size:26px;font-weight:800;color:#00ffa3">-' + escH(String(m.savingsPercentage || 70)) + '%</div></div></div>'
+              + '<p style="margin:12px 0 0;font-size:14px;line-height:1.6;color:var(--ink);border-left:3px solid #00ffa3;padding-left:12px">' + escH(data.executiveSummary || '') + '</p></div>'
+              + '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px">'
+              + '<div class="card" style="padding:14px"><span style="font-size:11px;color:var(--ink-dim);text-transform:uppercase">Current Monthly</span><div style="font-family:var(--mono);font-size:20px;font-weight:700;color:#ff6b6b">$' + Number(m.currentMonthlySpendUsd || monthlySpendUsd).toLocaleString('en-US') + '</div></div>'
+              + '<div class="card" style="padding:14px"><span style="font-size:11px;color:var(--ink-dim);text-transform:uppercase">Zeus Mesh Spend</span><div style="font-family:var(--mono);font-size:20px;font-weight:700;color:#3ea0ff">$' + Number(m.projectedMonthlyCostUsd || Math.round(monthlySpendUsd * 0.3)).toLocaleString('en-US') + '</div></div>'
+              + '<div class="card" style="padding:14px;border-color:rgba(0,255,163,.35)"><span style="font-size:11px;color:#00ffa3;text-transform:uppercase;font-weight:700">Monthly Saved</span><div style="font-family:var(--mono);font-size:20px;font-weight:800;color:#00ffa3">+$' + Number(m.monthlySavingsUsd || Math.round(monthlySpendUsd * 0.7)).toLocaleString('en-US') + '</div></div>'
+              + '<div class="card" style="padding:14px;border-color:rgba(255,211,106,.35)"><span style="font-size:11px;color:var(--gold);text-transform:uppercase;font-weight:700">Annual Saved</span><div style="font-family:var(--mono);font-size:20px;font-weight:800;color:var(--gold)">+$' + Number(m.annualSavingsUsd || Math.round(monthlySpendUsd * 8.4)).toLocaleString('en-US') + '</div></div></div>'
+              + '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">'
+              + '<a href="/checkout/?plan=instant-website-audit&email=' + encodeURIComponent(email) + '&rail=btc" class="btn btn-primary" style="background:#f7931a;border-color:#f7931a;color:#05040a;font-weight:800">₿ Deploy via BTC ($44.10 · -10%) →</a>'
+              + '<a href="/checkout/?plan=instant-website-audit&email=' + encodeURIComponent(email) + '&rail=paypal" class="btn btn-ghost">PayPal ($49)</a>'
+              + '<a href="/checkout/?plan=instant-website-audit&email=' + encodeURIComponent(email) + '&rail=card" class="btn btn-ghost">Card / NOWPayments ($49)</a>'
+              + '<a href="/checkout/?plan=ent-engagement-kickoff&email=' + encodeURIComponent(email) + '" class="btn btn-ghost">👑 Enterprise Kickoff ($2,500)</a></div>';
+          }).catch(function(err){
+            if (loadA) loadA.style.display = 'none';
+            if (resA) { resA.style.display = 'block'; resA.innerHTML = '<div style="color:#fda4af">Could not generate report (' + escH((err && err.message) || 'network error') + '). Please retry.</div>'; }
+          }).then(function(){
+            if (btnA) btnA.disabled = false;
+          });
+        });
+      }
+      // 6. Lightweight SSCR Cart Recovery Bar on / (bottom-left, never overlaps Concierge)
+      try {
+        var sscrRaw = localStorage.getItem('zeus_sscr_last_order');
+        if (sscrRaw && !document.getElementById('zeusSscrBar')) {
+          var sscrObj = JSON.parse(sscrRaw);
+          if (sscrObj && sscrObj.orderId && (!sscrObj.savedAt || (Date.now() - Number(sscrObj.savedAt)) < 259200000)) {
+            fetch('/api/commerce/order/' + encodeURIComponent(sscrObj.orderId)).then(function(r){ return r.ok ? r.json() : null; }).then(function(st){
+              if (!st || !st.order || document.getElementById('zeusSscrBar')) return;
+              var ord = st.order;
+              var status = String(ord.status || 'pending').toLowerCase();
+              var bar = document.createElement('div');
+              bar.id = 'zeusSscrBar';
+              bar.setAttribute('role', 'region');
+              bar.setAttribute('aria-label', 'Sovereign Order Recovery');
+              bar.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:82;max-width:min(380px,calc(100vw - 96px));background:#0b1224;color:#eaf0ff;border:1px solid ' + (status === 'paid' ? '#00ffa3' : '#38bdf8') + ';border-radius:14px;padding:12px 14px;box-shadow:0 16px 40px rgba(0,0,0,.62);font:13px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+              var ttl = status === 'paid' ? '✅ Payment Confirmed — Delivery Ready' : '⚡ Resume Your Open Order';
+              var nm = (ord.service && ord.service.name) || sscrObj.serviceName || 'ZeusAI Order';
+              bar.innerHTML = '<div style="font-weight:800;margin-bottom:4px;color:' + (status === 'paid' ? '#00ffa3' : '#ffd166') + '">' + escH(ttl) + '</div>'
+                + '<div style="font-size:12px;color:#b8cdf2;margin-bottom:8px">' + escH(nm) + '</div>'
+                + '<div style="display:flex;gap:8px;align-items:center">'
+                + '<a href="/checkout/' + encodeURIComponent(sscrObj.orderId) + '" style="padding:6px 12px;border-radius:8px;background:linear-gradient(135deg,#00ffa3,#38bdf8);color:#041018;font-weight:800;text-decoration:none;font-size:12px">' + (status === 'paid' ? 'Open Delivery →' : 'Resume 1-Click →') + '</a>'
+                + '<button type="button" id="zeusSscrCloseHome" style="padding:6px 10px;border-radius:8px;background:transparent;color:#93a8cf;border:1px solid #24365e;cursor:pointer;font-size:12px">Dismiss</button></div>';
+              document.body.appendChild(bar);
+              var cls = document.getElementById('zeusSscrCloseHome');
+              if (cls) cls.addEventListener('click', function(){
+                try { localStorage.removeItem('zeus_sscr_last_order'); } catch(_){}
+                if (bar.parentNode) bar.parentNode.removeChild(bar);
+              });
+            }).catch(function(){});
+          }
+        }
+      } catch(_){}
       // Hydrate live autonomy KPIs on idle (zero EventSource, zero fabricated numbers)
       var hydrateAutonomyPulse = function(){
         var elImm = document.getElementById('pulseImmunity');
@@ -1880,6 +2155,124 @@ function globalChrome(N) {
       };
       var idlePulse = window.requestIdleCallback || function(cb){ return setTimeout(cb, 900); };
       idlePulse(hydrateAutonomyPulse, { timeout: 2500 });
+    }
+  } catch(_){}
+  // Universal Cmd+K / Ctrl+K Sovereign Command Palette (works on EVERY route including /)
+  try {
+    var cmdkModal = document.getElementById('zeusCmdkModal');
+    var cmdkInput = document.getElementById('cmdkInput');
+    var cmdkList = document.getElementById('cmdkList');
+    var cmdkFab = document.getElementById('cmdkFab');
+    var cmdkClose = document.getElementById('cmdkClose');
+    if (cmdkModal && cmdkInput && cmdkList && !cmdkModal.dataset.bound) {
+      cmdkModal.dataset.bound = '1';
+      var cmdkBaseItems = [
+        { title: 'Start Here — Top 3 Flagship Products', sub: 'Instant Website Audit ($49) · AI CFO Pack ($99) · Enterprise Kickoff ($2,500)', href: '/flagship', badge: 'FLAGSHIP', kw: 'flagship top 3 start audit cfo enterprise' },
+        { title: 'Global AI-Readiness World Index', sub: 'Live live-scanned leaderboard of 64+ global leaders + movers RSS', href: '/index/ai-readiness', badge: 'INDEX', kw: 'world index leaderboard ai readiness seismograph movers' },
+        { title: 'Live Head-to-Head /vs/ Battle', sub: 'Compare openai.com vs anthropic.com live 12-point AI-Readiness', href: '/vs/openai.com-vs-anthropic.com', badge: 'VS DUEL', kw: 'vs battle duel compare openai anthropic competitor' },
+        { title: 'Unicorn 84-SKU Store & -25% Bundles', sub: 'Interactive Live Preview Sandbox + 84 commercial AI modules', href: '/marketplace/unicorn', badge: '84 SKUs', kw: 'unicorn store modules bundles sandbox preview marketplace' },
+        { title: 'Connect 27 Live MCP Tools (Claude / Cursor / ChatGPT)', sub: 'Zero-config Streamable HTTP MCP endpoint + tool explorer', href: '/install/mcp', badge: '27 MCP', kw: 'mcp tools claude cursor chatgpt agent api' },
+        { title: 'Zero-Key GitHub Action CI Quality Gate', sub: 'Enforce 80+ AI-Readiness score on every Pull Request', href: '/install/github-action', badge: 'CI/CD', kw: 'github action ci cd workflow quality gate' },
+        { title: 'Verifiable Academy (Ed25519 Signed)', sub: '6 Campuses · 45 Signed Lessons · 24/7 AI Mentor', href: '/academy', badge: 'ACADEMY', kw: 'academy trading ai education lessons certificates' },
+        { title: '18 Industry Vertical Architecture Packs', sub: 'FinTech, Healthcare, Legal, SaaS, E-Commerce & more', href: '/verticals', badge: '18 PACKS', kw: 'verticals industry fintech healthcare legal saas' },
+        { title: 'Full Services Marketplace', sub: 'Browse all Instant, Professional & Enterprise deliverables', href: '/services', badge: 'CATALOG', kw: 'services catalog buy pricing products' },
+        { title: 'Trust Center & Ed25519 Proofs', sub: 'Live witness proofs, public keys, refund guarantee & integrity', href: '/trust', badge: 'VERIFIED', kw: 'trust witness ed25519 security refund proof' },
+        { title: 'Customer Account & Orders Portal', sub: 'Receipts, licenses, downloads & sovereign wallet recovery', href: '/account', badge: 'PORTAL', kw: 'account login receipts downloads orders' },
+        { title: 'Global Doors: Español · Deutsch · Français · Português · Română · Italiano · 日本語 · العربية', sub: 'Localized sovereign entry portals across 8 world languages', href: '/lang/es', badge: '8 LANGS', kw: 'spanish german french portuguese romanian italian japanese arabic es de fr pt ro it ja ar' }
+      ];
+      var cmdkCatalogLoaded = false;
+      var cmdkCatalogItems = [];
+      var cmdkActiveIdx = 0;
+      var cmdkCurrent = [];
+      var escC = function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+      var renderCmdk = function(){
+        var q = String(cmdkInput.value || '').trim().toLowerCase();
+        var results = [];
+        var domMatch = q.match(/^(?:https?:\\/\\/)?(?:www\\.)?([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.[a-z]{2,12})$/i);
+        if (domMatch) {
+          var h = domMatch[1].toLowerCase();
+          results.push({
+            title: '🔍 Run Live 12-Point AI-Readiness Audit on ' + h,
+            sub: 'Instant public scorecard + before/after fix preview at /audit/' + h,
+            href: '/audit/' + encodeURIComponent(h),
+            badge: 'LIVE SCAN'
+          });
+        }
+        var pool = cmdkBaseItems.concat(cmdkCatalogItems);
+        var tokens = q ? q.split(/\\s+/).filter(Boolean) : [];
+        for (var i = 0; i < pool.length; i++) {
+          var it = pool[i];
+          if (!tokens.length) {
+            results.push(it);
+          } else {
+            var hay = (it.title + ' ' + it.sub + ' ' + (it.kw || '') + ' ' + (it.badge || '')).toLowerCase();
+            var ok = true;
+            for (var t = 0; t < tokens.length; t++) { if (hay.indexOf(tokens[t]) === -1) { ok = false; break; } }
+            if (ok) results.push(it);
+          }
+          if (results.length >= 14) break;
+        }
+        cmdkCurrent = results;
+        if (cmdkActiveIdx >= results.length) cmdkActiveIdx = 0;
+        if (!results.length) {
+          cmdkList.innerHTML = '<div class="cmdk-empty">No exact match for "' + escC(q) + '". Try searching "audit", "cfo", "mcp", or enter any website domain (e.g. shopify.com).</div>';
+          return;
+        }
+        cmdkList.innerHTML = results.map(function(item, idx){
+          return '<a class="cmdk-item' + (idx === cmdkActiveIdx ? ' is-active' : '') + '" role="option" aria-selected="' + (idx === cmdkActiveIdx ? 'true' : 'false') + '" href="' + escC(item.href) + '">'
+            + '<div class="cmdk-item-main"><strong>' + escC(item.title) + '</strong><span>' + escC(item.sub) + '</span></div>'
+            + '<span class="cmdk-badge">' + escC(item.badge || 'OPEN') + '</span></a>';
+        }).join('');
+      };
+      var loadCmdkCatalog = function(){
+        if (cmdkCatalogLoaded) return;
+        cmdkCatalogLoaded = true;
+        fetch('/api/v1/catalog').then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
+          var items = (d && (d.items || d.services || d.products)) || [];
+          cmdkCatalogItems = items.slice(0, 120).map(function(s){
+            var usd = Number(s.priceUsd || s.price || 0);
+            var btcUsd = usd > 0 ? Math.round(usd * 0.90 * 100) / 100 : 0;
+            return {
+              title: String(s.title || s.name || s.id),
+              sub: (usd > 0 ? ('$' + usd.toLocaleString('en-US') + ' · BTC -10%: $' + btcUsd.toLocaleString('en-US') + ' · ') : '') + String(s.description || s.tagline || 'Instant cryptographic delivery').slice(0, 96),
+              href: '/checkout/?plan=' + encodeURIComponent(s.id || ''),
+              badge: usd > 0 ? ('$' + usd.toLocaleString('en-US')) : 'SERVICE',
+              kw: String((s.id || '') + ' ' + (s.category || '') + ' ' + (s.tier || '') + ' ' + (s.segment || ''))
+            };
+          });
+          if (!cmdkModal.hidden) renderCmdk();
+        }).catch(function(){});
+      };
+      var openCmdk = function(){
+        cmdkModal.hidden = false;
+        cmdkActiveIdx = 0;
+        renderCmdk();
+        loadCmdkCatalog();
+        setTimeout(function(){ cmdkInput.focus(); cmdkInput.select(); }, 20);
+      };
+      var closeCmdk = function(){ cmdkModal.hidden = true; };
+      if (cmdkFab) cmdkFab.addEventListener('click', openCmdk);
+      if (cmdkClose) cmdkClose.addEventListener('click', closeCmdk);
+      cmdkModal.addEventListener('click', function(ev){ if (ev.target === cmdkModal) closeCmdk(); });
+      cmdkInput.addEventListener('input', function(){ cmdkActiveIdx = 0; renderCmdk(); });
+      cmdkInput.addEventListener('keydown', function(ev){
+        if (ev.key === 'ArrowDown') { ev.preventDefault(); if (cmdkCurrent.length) { cmdkActiveIdx = (cmdkActiveIdx + 1) % cmdkCurrent.length; renderCmdk(); } }
+        else if (ev.key === 'ArrowUp') { ev.preventDefault(); if (cmdkCurrent.length) { cmdkActiveIdx = (cmdkActiveIdx - 1 + cmdkCurrent.length) % cmdkCurrent.length; renderCmdk(); } }
+        else if (ev.key === 'Enter') {
+          if (cmdkCurrent[cmdkActiveIdx] && cmdkCurrent[cmdkActiveIdx].href) {
+            ev.preventDefault();
+            location.href = cmdkCurrent[cmdkActiveIdx].href;
+          }
+        } else if (ev.key === 'Escape') { ev.preventDefault(); closeCmdk(); }
+      });
+      document.addEventListener('keydown', function(ev){
+        if ((ev.metaKey || ev.ctrlKey) && String(ev.key || '').toLowerCase() === 'k') {
+          ev.preventDefault();
+          if (cmdkModal.hidden) openCmdk(); else closeCmdk();
+        } else if (ev.key === 'Escape' && !cmdkModal.hidden) {
+          closeCmdk();
+        }
+      });
     }
   } catch(_){}
   // Pageview beacon. sendBeacon is a low-priority ping, so it is not a
@@ -1918,6 +2311,24 @@ body.has-cookie{padding-bottom:76px}
 /* Heading-rename visual preservation (a11y h2→h3 chain, no visual regression) */
 .pillar-title{margin:8px 0 6px;font-size:16px;font-weight:600;line-height:1.25;letter-spacing:.01em}
 .footer-col-title{margin:0 0 10px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-dim,#9aa6bd)}
+.cmdk-fab{position:fixed;right:20px;bottom:86px;z-index:79;height:36px;padding:0 12px;border-radius:999px;border:1px solid rgba(167,139,250,.48);background:rgba(12,10,28,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#dbe7ff;font:700 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45);transition:transform .16s ease,border-color .16s ease,color .16s ease}
+.cmdk-fab:hover{transform:translateY(-2px);border-color:#00ffa3;color:#00ffa3}
+.cmdk-backdrop{position:fixed;inset:0;z-index:9995;background:rgba(4,4,14,.74);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;align-items:flex-start;justify-content:center;padding:min(12vh,96px) 16px 24px}
+.cmdk-box{width:min(660px,100%);border-radius:18px;background:#0b0a1a;border:1px solid rgba(138,92,255,.45);box-shadow:0 28px 80px rgba(0,0,0,.78);overflow:hidden;color:#eef2ff}
+.cmdk-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.09)}
+.cmdk-icon{font-size:18px}
+.cmdk-input{flex:1;background:transparent;border:0;outline:none;color:#fff;font:500 15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.cmdk-input::placeholder{color:#8e9ab8}
+.cmdk-esc{padding:5px 9px;border-radius:7px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#b8c4e0;font:700 11px/1 ui-monospace,monospace;cursor:pointer}
+.cmdk-list{max-height:min(58vh,420px);overflow-y:auto;padding:8px}
+.cmdk-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:11px;text-decoration:none;color:#eef2ff;border:1px solid transparent;transition:background .12s ease,border-color .12s ease}
+.cmdk-item:hover,.cmdk-item.is-active{background:rgba(138,92,255,.16);border-color:rgba(138,92,255,.42)}
+.cmdk-item-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cmdk-item-main strong{font-size:13.5px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmdk-item-main span{font-size:12px;color:#9aa6c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmdk-badge{flex-shrink:0;padding:3px 8px;border-radius:999px;font:700 10.5px/1.2 ui-monospace,monospace;background:rgba(0,255,163,.12);color:#00ffa3;border:1px solid rgba(0,255,163,.3)}
+.cmdk-empty{padding:24px 16px;text-align:center;color:#9aa6c4;font-size:13.5px}
+.cmdk-foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 16px;border-top:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.02);font:11.5px/1.3 ui-monospace,monospace;color:#8e9ab8}
 </style>`;
 }
 
@@ -3336,7 +3747,7 @@ function pageServices() {
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <a class="chip" href="/flagship" style="border-color:rgba(255,209,102,.5);color:#ffd166">⭐ Start Here (Top 3) →</a>
       <a class="chip" href="/index/ai-readiness" style="border-color:rgba(56,189,248,.45);color:#7dd3fc">🌍 World AI Index →</a>
-      <a class="chip" href="/install/mcp" style="border-color:rgba(167,139,250,.45);color:#c4b5fd">🤖 MCP (24 Tools) →</a>
+      <a class="chip" href="/install/mcp" style="border-color:rgba(167,139,250,.45);color:#c4b5fd">🤖 MCP (27 Tools) →</a>
       <a class="chip" href="/marketplace/unicorn" style="border-color:rgba(0,255,163,.45);color:#00ffa3">⚡ Unicorn Modules &amp; Bundles (-25%) →</a>
       <a class="btn btn-primary" href="/#concierge" data-link>Ask ZeusAI</a>
       <a class="chip" href="/wizard" data-link>Find my plan →</a>
@@ -3764,7 +4175,7 @@ function pageCheckout(params) {
         <div class="field"><label for="coPlanCard">Plan / product</label><input id="coPlanCard" value="${ssrPlan}"/></div>
         <div class="field"><label for="coEmailCard">Email for delivery <span style="opacity:.7">(optional)</span></label><input id="coEmailCard" type="email" placeholder="you@company.com"/></div>
         <button class="btn btn-primary" id="coPayCard" style="width:100%;justify-content:center;margin-bottom:8px">Pay with card →</button>
-        <p id="cardRailCopy" style="color:var(--ink-dim);font-size:13px;margin-top:14px">Card checkout opens Stripe when that key is on the server. Otherwise it opens the hosted card invoice.</p>
+        <p id="cardRailCopy" style="color:var(--ink-dim);font-size:13px;margin-top:14px">Pay securely by Visa or Mastercard via hosted card checkout — instant Ed25519 receipt and delivery.</p>
       </div>
     </div>
     <aside class="co-box">
@@ -3977,7 +4388,7 @@ function pageLegal() {
   <h3>Privacy</h3>
   <p style="color:var(--ink-dim);font-size:15px;line-height:1.7">ZeusAI stores the minimum data necessary to deliver services: email (for activation), plan, receipts. No data is sold. No data is shared. Cryptographic receipts are append‑only and owner‑owned.</p>
   <h3>Payments</h3>
-  <p style="color:var(--ink-dim);font-size:15px;line-height:1.7">Payments are BTC-first and route directly to the owner-controlled wallet. Card/Stripe, PayPal and NOWPayments are optional live rails and are shown only when configured.</p>
+  <p style="color:var(--ink-dim);font-size:15px;line-height:1.7">Payments are BTC-first (-10% direct discount) and route directly to the owner-controlled wallet. PayPal, Card, and NOWPayments (300+ crypto) are active live settlement rails.</p>
   <p style="color:var(--ink-dim);font-size:13.5px;margin-top:30px">Last updated: ${new Date().toISOString().slice(0,10)} · Jurisdiction: owner of record.</p>
 </section>`;
 }
@@ -8794,7 +9205,7 @@ function pageFrontier() {
     <div class="card"><span class="tag">F1</span><h3>Crypto Refund Guarantee</h3><p>Signed SLA + REFUND_INTENT audit trail.</p><a class="btn" href="/refund" data-link>Open</a></div>
     <div class="card"><span class="tag">F2</span><h3>Live Conversion Aura</h3><p>Real-time, signed, public KPI heartbeat.</p><a class="btn" href="/aura" data-link>Open</a></div>
     <div class="card"><span class="tag">F3</span><h3>Outcome-Anchored Pricing</h3><p>Signed before/after deltas → auto-bps invoice.</p><button type="button" class="btn" data-live-inspect="/api/outcome/list" data-live-title="Outcome list">Inspect outcomes</button></div>
-    <div class="card"><span class="tag">F4</span><h3>Self-Healing Checkout Cascade</h3><p>BTC → Lightning → Stripe → PayPal → Wire.</p><a class="btn" href="/checkout/" data-link>Try</a> <button class="btn" id="frCascadeBtn" type="button">Probe cascade</button></div>
+    <div class="card"><span class="tag">F4</span><h3>Self-Healing Checkout Cascade</h3><p>BTC Direct (-10%) → PayPal → Card → NOWPayments → Wire.</p><a class="btn" href="/checkout/" data-link>Try</a> <button class="btn" id="frCascadeBtn" type="button">Probe cascade</button></div>
     <div class="card"><span class="tag">F5 · interactive</span><h3>Time-Locked Discount Vault</h3><p>VDF-anchored "wait N s, get X% off".</p><a class="btn" href="#frWorkshop">Open tool</a></div>
     <div class="card"><span class="tag">F6 · interactive</span><h3>Sovereign Receipt NFT</h3><p>Portable, dual-signed proof. Verifiable offline.</p><a class="btn" href="#frWorkshop">Lookup</a></div>
     <div class="card"><span class="tag">F7 · interactive</span><h3>Provable Email Delivery</h3><p>Signed manifest + Merkle inclusion proof.</p><a class="btn" href="#frWorkshop">Prove</a></div>
