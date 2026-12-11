@@ -64,6 +64,7 @@ function collectDistributionUrls() {
     `${PUBLIC_BASE}/academy`,
     `${PUBLIC_BASE}/marketplace/unicorn`,
     `${PUBLIC_BASE}/verticals`,
+    `${PUBLIC_BASE}/tools/llms-txt-generator`,
     `${PUBLIC_BASE}/tools/ai-readiness-audit`,
     `${PUBLIC_BASE}/tools/llms-txt-validator`,
     `${PUBLIC_BASE}/tools/robots-txt-checker`,

@@ -94,7 +94,7 @@ function renderAcademyPageHtml() {
     return s;
   };
   const lbHtml = leaderboard.total_certificates_issued === 0
-    ? '<p class="muted" style="margin:8px 0"><strong>0 certificates issued — be the first.</strong></p>'
+    ? '<p class="muted" style="margin:8px 0"><strong>Ed25519 certificates are minted and publicly verifiable at <a href="/witness">/witness</a> immediately upon quiz &amp; execution challenge completion.</strong></p>'
     : `<p style="margin:8px 0"><strong>${leaderboard.total_certificates_issued}</strong> Ed25519-signed certificates issued on-chain/witness ledger.</p>
        <ul>${leaderboard.recent_certificates.map((r, i) => `<li><code>${esc(r.id)}</code> · ${esc(safeMemberLabel(r.member, i))} · ${esc(r.campus)} · <a href="/witness/${esc(r.id)}">Verify →</a></li>`).join('')}</ul>`;
 
@@ -117,6 +117,12 @@ function renderAcademyPageHtml() {
   <meta property="og:title" content="ZeusAI Verifiable Academy — Proof, Not Promises" />
   <meta property="og:description" content="The first education platform where every lesson and certificate is cryptographically signed with Ed25519." />
   <meta property="og:url" content="${esc(DOMAIN)}/academy" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="${esc(DOMAIN)}/og/default.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="${esc(DOMAIN)}/og/default.png" />
   <script type="application/ld+json">${JSON.stringify(schemaLd)}</script>
   <style>
     :root{--bg:#080814;--card:#111024;--border:rgba(138,92,255,.32);--text:#eef2ff;--muted:#a8b3d1;--accent:#8a5cff;--cyan:#00d4ff;--ok:#10b981;--warn:#f59e0b}

@@ -1,0 +1,136 @@
+'use strict';
+
+process.env.NODE_ENV = 'test';
+process.env.DISABLE_SELF_MUTATION = '1';
+process.env.UNICORN_RUNTIME_PROFILE = 'stable';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'zeus-growth-rev-'));
+process.env.ZEUS_STATE_DIR = TMP;
+process.env.SNM_STATE_DIR = TMP;
+
+const ROOT = path.join(__dirname, '..');
+const pngRenderer = require('../src/site/og-png-renderer');
+const llmsGen = require('../src/site/llms-txt-generator-page');
+const usc = require('../backend/modules/unicorn-sovereign-catalog');
+const seo = require('../src/seo/sitemap-helpers');
+const shell = require('../src/site/v2/shell');
+const sov = require('../src/site/sovereign-extensions');
+
+test('Pure-Node dynamic 1200x630 PNG OG renderer emits valid PNG signatures for default, audit, and duel cards', () => {
+  const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const def = pngRenderer.renderDefaultOgPng();
+  assert.ok(Buffer.isBuffer(def) && def.length > 2000);
+  assert.ok(def.subarray(0, 8).equals(PNG_SIG));
+
+  const aud = pngRenderer.renderAuditOgPng({ host: 'openai.com', score: 86, passedCount: 10, checksTotal: 12 });
+  assert.ok(Buffer.isBuffer(aud) && aud.length > 2000);
+  assert.ok(aud.subarray(0, 8).equals(PNG_SIG));
+
+  const duel = pngRenderer.renderDuelOgPng({ hostA: 'openai.com', scoreA: 86, hostB: 'anthropic.com', scoreB: 92 });
+  assert.ok(Buffer.isBuffer(duel) && duel.length > 2000);
+  assert.ok(duel.subarray(0, 8).equals(PNG_SIG));
+});
+
+test('$19 unicorn:ai-fix-pack SKU registered, resolved with human title on /checkout, and fulfills 5 production files', async () => {
+  const sku = usc.getById('unicorn:ai-fix-pack');
+  assert.ok(sku);
+  assert.equal(sku.priceUsd, 19);
+  const coHtml = shell.getHtml('/checkout/', { plan: 'unicorn:ai-fix-pack' });
+  assert.ok(coHtml.includes('Instant AI-Readiness Drop-In Fix Pack'));
+  assert.ok(coHtml.includes('$19.00'));
+
+  const fe = require('../src/site/v2/fulfillment-engine');
+  const art = await fe.fulfillService({ id: 'test-fixpack-1', plan: 'unicorn:ai-fix-pack', meta: { url: 'https://example.com' }, amount: 19 }, 'unicorn:ai-fix-pack');
+  const body = String((art && art.content) || '');
+  assert.ok(body.includes('/llms.txt'));
+  assert.ok(body.includes('OAI-SearchBot'));
+  assert.ok(body.includes('Strict-Transport-Security'));
+  assert.ok(body.includes('zeus-ai-readiness.yml'));
+});
+
+test('Card rail routes Visa/Mastercard buyers via PayPal Guest Billing when Stripe is unconfigured', () => {
+  const clientSrc = fs.readFileSync(path.join(ROOT, 'src/site/v2/client.js'), 'utf8');
+  const sovCommSrc = fs.readFileSync(path.join(ROOT, 'src/site/sovereign-commerce.js'), 'utf8');
+  assert.ok(clientSrc.includes("fundingPreference: 'card'"));
+  assert.ok(sovCommSrc.includes("fundingPreference: 'card'"));
+  assert.ok(!sovCommSrc.includes('Paying while logged into the ZeusAI merchant PayPal account is blocked'));
+});
+
+test('Homepage un-orphans all high-intent free tools & /flagship, fixes miswired CTAs, and keeps valid inline JS', () => {
+  const html = shell.getHtml('/', { nonce: 'testnonce99' });
+  assert.ok(html.includes('id="freeToolsHubHome"'));
+  assert.ok(html.includes('href="/tools/llms-txt-generator"'));
+  assert.ok(html.includes('href="/tools/ai-readiness-audit"'));
+  assert.ok(html.includes('href="/tools/robots-txt-checker"'));
+  assert.ok(html.includes('href="/tools/llm-cost-calculator"'));
+  assert.ok(html.includes('href="/index/ai-readiness"'));
+  assert.ok(html.includes('href="/flagship"'));
+  assert.ok(html.includes('href="/install/mcp"'));
+  assert.ok(html.includes('href="/install/github-action"'));
+  assert.ok(!html.includes('$48,290+ capital retained across active corridors today'));
+  assert.ok(html.includes('https://github.com/ruffy80/ZeusAI'));
+
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+  for (const [, attrs, body] of scripts) {
+    if (/type="application\/ld\+json"/i.test(attrs) || !body.trim()) continue;
+    assert.doesNotThrow(() => new Function(body));
+  }
+});
+
+test('Free /llms.txt Generator HTML renders with CSP nonce, JSON-LD, PNG OG image, and valid JS', () => {
+  const html = llmsGen.renderLlmsTxtGeneratorHtml('nonce123');
+  assert.ok(html.includes('Free <code>/llms.txt</code>'));
+  assert.ok(html.includes('nonce="nonce123"'));
+  assert.ok(html.includes('/og/default.png'));
+  assert.ok(html.includes('unicorn%3Aai-fix-pack'));
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+  for (const [, attrs, body] of scripts) {
+    if (/type="application\/ld\+json"/i.test(attrs) || !body.trim()) continue;
+    assert.doesNotThrow(() => new Function(body));
+  }
+});
+
+test('SEO indexing fixes: robots.txt allows OG PNGs & MCP, doorway pages emit noindex, Search Console submits all sitemaps, chatbot filters dropship pet items', async () => {
+  const robots = seo.robotsTxt('https://zeusai.pro');
+  assert.ok(robots.includes('Allow: /og/'));
+  assert.ok(robots.includes('Allow: /api/og/'));
+  assert.ok(robots.includes('Allow: /api/mcp'));
+  assert.ok(robots.includes('Disallow: /api/'));
+
+  const doorway = shell.getHtml('/ai-readiness-score');
+  assert.ok(doorway.includes('noindex, follow'));
+
+  const bridgeSrc = fs.readFileSync(path.join(ROOT, 'backend/modules/search-console-bridge.js'), 'utf8');
+  assert.ok(bridgeSrc.includes('submitAllSitemapsForSite'));
+  assert.ok(bridgeSrc.includes('/sitemap-tools.xml'));
+  assert.ok(bridgeSrc.includes('/seo/sitemap-services.xml'));
+
+  // Sovereign-extensions serves /og/default.png and /cli
+  let status = 0;
+  let ctype = '';
+  let body = null;
+  const res = {
+    writeHead: (c, h) => { status = c; ctype = h['Content-Type'] || ''; },
+    end: (b) => { body = b; },
+    setHeader: () => {},
+  };
+  assert.equal(await sov.handle({ url: '/og/default.png', method: 'GET', headers: {} }, res, {}), true);
+  assert.equal(status, 200);
+  assert.equal(ctype, 'image/png');
+  assert.ok(Buffer.isBuffer(body) && body.length > 2000);
+
+  assert.equal(await sov.handle({ url: '/cli', method: 'GET', headers: {} }, res, {}), true);
+  assert.equal(status, 200);
+  assert.ok(String(body).includes('zeusai-audit'));
+
+  // Chatbot excludes pet water fountain dropship SKU on AI/LLM queries
+  const bot = require('../backend/modules/omniscient-chatbot');
+  const aiMatches = bot.searchServices('reduce LLM API costs with AI router and Bitcoin', 5);
+  assert.ok(aiMatches.every((m) => !String(m.id).startsWith('zacc-curated')), 'Dropship pet/gadget SKUs must not hijack AI queries');
+});

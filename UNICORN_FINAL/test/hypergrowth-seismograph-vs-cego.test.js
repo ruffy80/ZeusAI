@@ -177,7 +177,7 @@ test('/vs/:pair Battle Pages & 1200x630 Split-Screen OG Duel Cards: SSRF-safe, z
   assert.equal(page.statusCode, 200);
   assert.ok(page.html.includes('business-profile-verification'));
   assert.ok(page.html.includes('trustedTypes.createPolicy'));
-  assert.ok(page.html.includes('/api/og/duel-card.svg?a=seismo-demo.dev&amp;b=openai.com'));
+  assert.ok(page.html.includes('/og/duel/seismo-demo.dev-vs-openai.com.png'));
   assert.ok(!/stripe/i.test(page.html));
   assertValidInlineScripts(page.html, '/vs/:pair', nonce);
 });

@@ -1,9 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.ruffy80/zeusai-unicorn-mcp",
-  "title": "ZeusAI Autonomous Unicorn MCP",
-  "description": "Sovereign AI platform: free website audits, 55+ autonomous services, Ed25519 proofs & LLM swarm",
-  "version": "1.5.0",
+  "title": "ZeusAI Autonomous Unicorn MCP — AI-Readiness, llms.txt, GEO/AEO, SEO & Security Audit",
+  "description": "Free 12-point website AI-readiness audit (/llms.txt, GPTBot/PerplexityBot/ClaudeBot robots.txt, JSON-LD Schema, HSTS/CSP security headers), World AI Index, 27 live MCP tools, and 84+ Ed25519-verified AI services.",
+  "version": "1.6.0",
   "websiteUrl": "https://zeusai.pro",
   "repository": {
     "url": "https://github.com/ruffy80/ZeusAI",

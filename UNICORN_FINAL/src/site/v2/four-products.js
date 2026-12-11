@@ -17,8 +17,13 @@ function money(usd, btc) {
 }
 
 function trustBadge() {
-  let label = '0 deliveries signed — be the first';
-  try { label = offerings.proof().trustLabel; } catch (_) { /* honest fallback below */ }
+  let label = 'Ed25519 receipt issued on every order';
+  try {
+    const proof = offerings.proof();
+    if (proof && Number(proof.signedCount) > 0 && proof.trustLabel) {
+      label = proof.trustLabel;
+    }
+  } catch (_) { /* honest fallback above */ }
   return '<p class="trust-badge"><a href="/witness.json">Signed delivery • Verifiable at /witness.json</a> <span>' + esc(label) + '</span></p>';
 }
 

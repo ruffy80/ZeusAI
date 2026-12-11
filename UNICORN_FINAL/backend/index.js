@@ -8591,7 +8591,22 @@ try {
       if (!fs.existsSync(file)) {
         return res.status(404).type('text/plain').send('rss_not_ready');
       }
-      res.type('application/rss+xml').send(fs.readFileSync(file, 'utf8'));
+      // Bounded RSS read (never serve 13MB unbounded feed or unicorn.local links)
+      const st = fs.statSync(file);
+      let raw = '';
+      if (st.size > 512 * 1024) {
+        const fd = fs.openSync(file, 'r');
+        const buf = Buffer.alloc(262144);
+        fs.readSync(fd, buf, 0, buf.length, Math.max(0, st.size - buf.length));
+        fs.closeSync(fd);
+        const tail = buf.toString('utf8').replace(/https?:\/\/unicorn\.local/gi, 'https://zeusai.pro');
+        const items = tail.match(/<item>[\s\S]*?<\/item>/g) || [];
+        raw = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>ZeusAI Growth Feed</title><link>https://zeusai.pro/index/ai-readiness</link><description>Live ZeusAI AI-Readiness &amp; autonomous updates</description>${items.slice(-50).join('')}</channel></rss>`;
+      } else {
+        raw = fs.readFileSync(file, 'utf8').replace(/https?:\/\/unicorn\.local/gi, 'https://zeusai.pro');
+      }
+      res.set('Cache-Control', 'public, max-age=300');
+      res.type('application/rss+xml').send(raw);
     } catch (e) { res.status(500).type('text/plain').send(String(e && e.message)); }
   });
   // CVR loop runs in zeus-unicorn-bot PM2 — backend exposes status + public feed.

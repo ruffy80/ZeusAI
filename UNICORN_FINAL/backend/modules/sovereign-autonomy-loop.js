@@ -28,7 +28,7 @@ const state = {
     arre: { intervalMs: 60 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
     aoso: { intervalMs: 10 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
     acre: { intervalMs: 10 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
-    aode: { intervalMs: 24 * 60 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
+    aode: { intervalMs: 6 * 60 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
     ussb: { intervalMs: 5 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
     aiwi: { intervalMs: 30 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
     cego: { intervalMs: 60 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
@@ -92,6 +92,12 @@ async function runLoopTick(name) {
       if (aode && typeof aode.pushIndexNow === 'function') {
         await Promise.resolve(aode.pushIndexNow());
       }
+      try {
+        const gsc = require('./search-console-bridge');
+        if (gsc && typeof gsc.runGoogle === 'function' && gsc.armedEngines().includes('google')) {
+          await Promise.resolve(gsc.runGoogle({})).catch(() => {});
+        }
+      } catch (_) {}
     } else if (name === 'ussb') {
       const ussb = require('./unicorn-site-synaptic-bridge');
       if (ussb && typeof ussb.runSynapticSync === 'function') {
@@ -142,6 +148,12 @@ function start() {
     if (typeof t.unref === 'function') t.unref();
     timers.push(t);
   }
+  // Fire AODE/1.0 + Search Console sitemap sync once 45s after boot so deploys never starve indexing!
+  const bootAode = setTimeout(() => {
+    runLoopTick('aode').catch(() => {});
+  }, 45 * 1000);
+  if (typeof bootAode.unref === 'function') bootAode.unref();
+  timers.push(bootAode);
   return getStatus();
 }
 

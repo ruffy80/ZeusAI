@@ -120,7 +120,7 @@ function renderWorldIndexHtml(nonce = '') {
   const stats = snap.stats || {};
   const mvSum = moversSnap.summary || {};
   const rowsHtml = (snap.entries || []).map((it) => renderRowHtml(it, ctaCopy.rowCta, cgQuery)).join('');
-  const ogImg = `${DOMAIN}/api/og/audit-card.svg?domain=zeusai.pro`;
+  const ogImg = `${DOMAIN}/og/default.png`;
 
   const moversHtml = (moversSnap.movers && moversSnap.movers.length > 0)
     ? moversSnap.movers.slice(0, 6).map((m) => `<div class="mv-card">

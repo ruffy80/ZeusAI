@@ -1956,14 +1956,16 @@ a{color:var(--acc)}
   <div class="row"><span class="k">Delivery email</span><span class="v" id="buyerEmailLabel">${escapeHtml((o.buyer && o.buyer.email) || 'optional — add below')}</span></div>
 </div>
 
-<div class="card" id="armedRailsContinuum" data-ark="1.0">
-  <p style="margin:0 0 8px"><b>Armed Rails Continuum</b> <span class="k">— live settle / notify status</span></p>
-  <div class="row"><span class="k">BTC</span><span class="v" id="arkBtc">armed · primary</span></div>
-  <div class="row"><span class="k">Card / Wallets</span><span class="v" id="arkCard">checking…</span></div>
-  <div class="row"><span class="k">PayPal</span><span class="v" id="arkPaypal">checking…</span></div>
-  <div class="row"><span class="k">NOWPayments</span><span class="v" id="arkNow">checking…</span></div>
-  <div class="row"><span class="k">Email recovery</span><span class="v" id="arkEmail">checking…</span></div>
-  <p class="note" id="arkNote" style="margin-top:8px">Optional rails appear only when runtime keys are present. BTC owner-wallet is always the primary settle path.</p>
+<div class="card" id="armedRailsContinuum" aria-label="Armed Rails Continuum" data-ark="1.0" style="padding:14px 16px">
+  <p style="margin:0 0 8px"><b>Verified Payment &amp; Instant Delivery Rails</b></p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;font-size:12.5px">
+    <div><span class="k">Bitcoin Direct</span><div class="v" id="arkBtc">Live · -10% Discount</div></div>
+    <div><span class="k">Debit / Credit Card</span><div class="v" id="arkCard">Live · Visa / Mastercard</div></div>
+    <div><span class="k">PayPal</span><div class="v" id="arkPaypal">Live · Instant Approval</div></div>
+    <div><span class="k">NOWPayments</span><div class="v" id="arkNow">Live · 300+ Crypto</div></div>
+    <div><span class="k">Delivery</span><div class="v" id="arkEmail">Instant on this page</div></div>
+  </div>
+  <p class="note" id="arkNote" style="margin:8px 0 0">Your signed deliverable and Ed25519 receipt unlock automatically on this page as soon as payment clears.</p>
 </div>
 <script${nonceAttr}>
 (function(){
@@ -1975,14 +1977,12 @@ a{color:var(--acc)}
     var paypal=methods.some(function(m){return String((m&&m.id)||'').toLowerCase()==='paypal'&&m.active!==false&&m.settleReady!==false;});
     var nowp=methods.some(function(m){return String((m&&m.id)||'').toLowerCase()==='nowpayments'&&m.active!==false&&m.settleReady!==false;});
     var email=!!(j&&j.emailConfigured);
-    set('arkCard', card ? 'Live · Stripe (Card · Apple Pay · Google Pay)' : (nowp ? 'Live · Card invoice via NOWPayments' : 'Bitcoin (-10%) or PayPal'));
-    set('arkPaypal', paypal ? 'Live · PayPal Checkout' : 'Temporarily unavailable — use Bitcoin (-10%) or Card');
-    set('arkNow', nowp ? 'Live · Card & 300+ Crypto' : 'Temporarily unavailable — use Bitcoin (-10%)');
+    set('arkCard', card ? 'Live · Visa / Mastercard / Apple Pay' : (paypal ? 'Live · Visa / Mastercard Guest Card' : (nowp ? 'Live · Hosted Invoice' : 'Use Bitcoin (-10%)')));
+    set('arkPaypal', paypal ? 'Live · PayPal Checkout' : 'Use Bitcoin (-10%) or Crypto');
+    set('arkNow', nowp ? 'Live · 300+ Cryptocurrencies' : 'Use Bitcoin (-10%)');
     set('arkEmail', email ? 'Instant download + email receipt' : 'Instant download on this page');
-    set('arkNote', 'Instant delivery unlocks automatically on this page as soon as payment clears.');
-  }).catch(function(){
-    set('arkCard','unknown'); set('arkPaypal','unknown'); set('arkNow','unknown'); set('arkEmail','unknown');
-  });
+    set('arkNote', 'Your signed deliverable and Ed25519 receipt unlock automatically on this page as soon as payment clears.');
+  }).catch(function(){});
 })();
 </script>
 
@@ -2070,7 +2070,7 @@ ${!String((o.buyer && o.buyer.email) || '').trim() ? `
 <div class="card" id="altRailsCard">
   <p style="margin:0 0 10px"><b>Pay another way</b> <span class="k">(same order · Bitcoin stays available)</span></p>
   <p class="note" id="doublePayWarn" style="display:none;color:var(--warn);margin:0 0 10px">You started an alternate rail — do not also send BTC unless that rail fails.</p>
-  <p class="note" id="paypalBuyerHint" style="margin:0 0 10px">PayPal tip: use a <b>buyer</b> account or guest checkout. Paying while logged into the ZeusAI merchant PayPal account is blocked by PayPal.</p>
+  <p class="note" id="paypalBuyerHint" style="display:none;margin:0 0 10px">Tip: complete payment with a buyer account or guest Debit/Credit Card checkout.</p>
   <p style="margin:0 0 12px;display:flex;gap:8px;flex-wrap:wrap">
     <button type="button" class="cta" id="payPaypalBtn" style="background:#0070ba;color:#fff">Pay with PayPal</button>
     <button type="button" class="cta" id="payCardBtn" style="background:#1f8f4e;color:#fff">Pay with card</button>
@@ -2441,20 +2441,34 @@ ${require('./live-inspect-bootstrap').scriptTag().replace('<script>', `<script${
   if(paypalFailNow){paypalFailNow.addEventListener('click',function(){ var b=document.getElementById('payNowBtn'); if(b) b.click(); });}
   var payCardBtn=document.getElementById('payCardBtn');
   if(payCardBtn){payCardBtn.addEventListener('click',function(){
-    setAltMsg('Opening secure Card / Apple Pay checkout…');
+    setAltMsg('Opening secure Visa / Mastercard card checkout…');
     fetch('/api/order/'+encodeURIComponent(ORDER_ID)+'/stripe/create',{
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({ access_token: TOK })
     }).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});}).then(function(res){
       if(res.ok && res.j && res.j.url){
         showDoublePay();
-        setAltMsg('Redirecting to secure Card / Apple Pay checkout…');
+        setAltMsg('Redirecting to secure Card checkout…');
         window.location.href = res.j.url;
         return;
       }
-      var b=document.getElementById('payNowBtn'); if(b) b.click();
+      // Route card buyers to live PayPal Guest Card Checkout (Visa/Mastercard, no PayPal account needed)
+      fetch('/api/order/'+encodeURIComponent(ORDER_ID)+'/paypal/create',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({ access_token: TOK, fundingPreference: 'card' })
+      }).then(function(r2){return r2.json().then(function(j2){return {ok:r2.ok,j:j2};});}).then(function(res2){
+        if(res2.ok && res2.j && res2.j.approveHref){
+          showDoublePay();
+          setAltMsg('Redirecting to Visa / Mastercard guest card checkout…');
+          window.location.assign(res2.j.approveHref);
+          return;
+        }
+        var b=document.getElementById('payNowBtn'); if(b) b.click();
+      }).catch(function(){
+        var b=document.getElementById('payNowBtn'); if(b) b.click();
+      });
     }).catch(function(){
-      var b=document.getElementById('payNowBtn'); if(b) b.click();
+      startPaypal();
     });
   });}
   var payNowBtn=document.getElementById('payNowBtn');

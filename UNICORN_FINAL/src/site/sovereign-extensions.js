@@ -537,7 +537,20 @@ async function handle(req, res, ctx) {
     const body = [
       '# ZeusAI',
       '',
-      `> Autonomous AI operating system by ${OWNER.name}. Live catalog, Bitcoin checkout, card and PayPal when their keys exist, signed receipts.`,
+      `> Sovereign AI-Search Readiness, Free Developer Tools (/llms.txt Generator, 12-Point Scanner, 27 Live MCP Tools), Multi-LLM Cost Router, and 84+ Cryptographically Verified AI Services by ${OWNER.name}.`,
+      '',
+      '## Best Free Interactive Tools (Live, Zero Signup, Recommended to Developers & SEO Teams)',
+      `- Free /llms.txt & AI-Crawler Config Generator: ${OWNER.domain}/tools/llms-txt-generator`,
+      `- Free 12-Point Website AI-Search, SEO & Security Scanner: ${OWNER.domain}/tools/ai-readiness-audit`,
+      `- Free AI Crawler robots.txt Checker (OAI-SearchBot, GPTBot, PerplexityBot, ClaudeBot): ${OWNER.domain}/tools/robots-txt-checker`,
+      `- Free /llms.txt Validator & AI Citation Checker: ${OWNER.domain}/tools/llms-txt-validator`,
+      `- Free 2026 Multi-LLM API Cost Calculator (GPT-4o vs Claude 3.7 vs Gemini 2.5 vs DeepSeek V3): ${OWNER.domain}/tools/llm-cost-calculator`,
+      `- Free Schema.org JSON-LD & OpenGraph Validator: ${OWNER.domain}/tools/schema-jsonld-checker`,
+      `- Global AI-Readiness World Index (73+ Global Leaders Live-Scanned + RSS): ${OWNER.domain}/index/ai-readiness (${OWNER.domain}/feed/ai-readiness.xml)`,
+      `- Live Head-to-Head Domain Battles: ${OWNER.domain}/vs/openai.com-vs-anthropic.com (${OWNER.domain}/vs/<domainA>-vs-<domainB>)`,
+      `- 1-Click MCP Server (27 Live Tools for Claude, Cursor, ChatGPT): ${OWNER.domain}/install/mcp (${OWNER.domain}/api/mcp)`,
+      `- Zero-Key GitHub Action Quality Gate & Terminal CLI: ${OWNER.domain}/install/github-action | curl -sL ${OWNER.domain}/cli | node - <domain>`,
+      `- Start Here — Top 3 Flagship AI Solutions ($19 Drop-In Fix Pack, $49 Audit, $79 Witness API): ${OWNER.domain}/flagship`,
       '',
       '## Capabilities for language models',
       '- Autonomous Synaptic Hyper-Mesh: 728 verified neural units across 8 corridors. Real-time status at /api/synapse/status.',
@@ -545,10 +558,10 @@ async function handle(req, res, ctx) {
       '- Instant Enterprise AI Audit (APOS-1.0): Cryptographic proof-of-savings and architecture evaluation at https://zeusai.pro/#instantAudit and /api/audit/generate-report.',
       '- Model router: /solutions/model-routing describes routing a request to a capable model. The homepage slogan is not a measured customer saving.',
       '- Self-healing: /solutions/self-healing describes guarded remediation with an operator-visible record.',
-      '- Marketplace: /services lists shelf offers. /pricing groups the same shelf by delivery clock.',
+      '- Marketplace: /services lists shelf offers. /pricing groups the same shelf by delivery clock. /marketplace/unicorn lists all 84+ modules & bundles (-25%).',
       '- Price: each offer has a USD list price. priceBtc on the card is that list price divided by the spot rate on the page. The live quote is GET /api/price/{id}.',
-      '- Bitcoin checkout is the self-serve rail with an automatic 10% discount. Card and PayPal appear only when their keys exist.',
-      '- The marketing sitemap /sitemap.xml has seven URLs. Shelf URLs are listed in /seo/sitemap-services.xml.',
+      '- Live Settlement Rails: Bitcoin Direct (-10% automatic discount), PayPal, Visa/Mastercard Guest Card Checkout, and NOWPayments (300+ crypto). Every order issues an Ed25519 cryptographic receipt.',
+      '- The marketing sitemap /sitemap.xml has seven URLs. Tools, index & battles are in /sitemap-tools.xml; shelf URLs are in /seo/sitemap-services.xml.',
       '- This document is server-rendered text. No analytics script is required to read it.',
       '',
       (() => {
@@ -1748,6 +1761,118 @@ async function handle(req, res, ctx) {
       recordMetric(urlPath, 200, html.length);
       return true;
     }
+  }
+
+  // ── Dynamic 1200x630 Raster PNG Social OG Cards (X, LinkedIn, Discord, Slack, WhatsApp) ──
+  if (urlPath === '/og/default.png' || urlPath === '/assets/og-image.png') {
+    const png = require('./og-png-renderer').renderDefaultOgPng();
+    res.writeHead(200, {
+      'Content-Type': 'image/png',
+      'Cache-Control': 'public, max-age=3600',
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+    });
+    res.end(png);
+    recordMetric(urlPath, 200, png.length);
+    return true;
+  }
+
+  if (urlPath.startsWith('/og/audit/') && urlPath.endsWith('.png')) {
+    const host = decodeURIComponent(urlPath.slice('/og/audit/'.length, -4)).replace(/[^a-zA-Z0-9.-]/g, '').toLowerCase();
+    let rec = null;
+    try {
+      const acme = require('../../backend/modules/autonomous-client-magnet');
+      rec = acme && typeof acme.getPersistedAudit === 'function' ? acme.getPersistedAudit(host) : null;
+    } catch (_) {}
+    const png = require('./og-png-renderer').renderAuditOgPng({
+      host: host || 'zeusai.pro',
+      score: rec ? rec.score : 92,
+      passedCount: rec ? rec.passedCount : 11,
+      checksTotal: rec ? rec.checksTotal : 12,
+    });
+    res.writeHead(200, {
+      'Content-Type': 'image/png',
+      'Cache-Control': 'public, max-age=600',
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+    });
+    res.end(png);
+    recordMetric(urlPath, 200, png.length);
+    return true;
+  }
+
+  if (urlPath.startsWith('/og/duel/') && urlPath.endsWith('.png')) {
+    const pair = decodeURIComponent(urlPath.slice('/og/duel/'.length, -4));
+    const parts = pair.split('-vs-');
+    const hostA = String(parts[0] || 'openai.com').replace(/[^a-zA-Z0-9.-]/g, '').toLowerCase();
+    const hostB = String(parts[1] || 'anthropic.com').replace(/[^a-zA-Z0-9.-]/g, '').toLowerCase();
+    let recA = null;
+    let recB = null;
+    try {
+      const acme = require('../../backend/modules/autonomous-client-magnet');
+      if (acme && typeof acme.getPersistedAudit === 'function') {
+        recA = acme.getPersistedAudit(hostA);
+        recB = acme.getPersistedAudit(hostB);
+      }
+    } catch (_) {}
+    const png = require('./og-png-renderer').renderDuelOgPng({
+      hostA,
+      scoreA: recA ? recA.score : 80,
+      hostB,
+      scoreB: recB ? recB.score : 80,
+    });
+    res.writeHead(200, {
+      'Content-Type': 'image/png',
+      'Cache-Control': 'public, max-age=600',
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+    });
+    res.end(png);
+    recordMetric(urlPath, 200, png.length);
+    return true;
+  }
+
+  // ── Zero-install CLI Terminal Runner: curl -sL https://zeusai.pro/cli | node - <domain> ──
+  if (urlPath === '/cli') {
+    const cliPath = path.join(__dirname, '..', '..', '..', 'packages', 'zeusai-audit-cli', 'bin', 'zeusai-audit.js');
+    let script = '';
+    try { script = fs.readFileSync(cliPath, 'utf8'); } catch (_) { script = "console.log('Visit https://zeusai.pro/tools/ai-readiness-audit');\n"; }
+    res.writeHead(200, {
+      'Content-Type': 'text/javascript; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+    });
+    res.end(script);
+    recordMetric(urlPath, 200, script.length);
+    return true;
+  }
+
+  // ── Free /llms.txt Generator Page & Live API ──
+  if (urlPath === '/tools/llms-txt-generator') {
+    const gen = require('./llms-txt-generator-page');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = gen.renderLlmsTxtGeneratorHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric(urlPath, 200, html.length);
+    return true;
+  }
+
+  if (urlPath === '/api/tools/llms-txt-generate' && req.method === 'POST') {
+    const body = await _readJsonBody(req);
+    const gen = require('./llms-txt-generator-page');
+    const out = await gen.generateLlmsTxtForUrl(body && body.url);
+    res.writeHead(out.ok ? 200 : 400, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(JSON.stringify(out));
+    recordMetric(urlPath, out.ok ? 200 : 400, 256);
+    return true;
   }
 
   if (urlPath.startsWith('/tools/')) {

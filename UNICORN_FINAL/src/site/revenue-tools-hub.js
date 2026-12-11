@@ -93,7 +93,7 @@ function getToolSlugs() {
 
 function renderBaseLayout({ title, description, canonicalPath, bodyHtml, jsonLdList = [], nonce = '', ogImage = '' }) {
   const canonicalUrl = `${DOMAIN}${canonicalPath}`;
-  const ogImgUrl = ogImage || `${DOMAIN}/api/og/audit-card.svg?domain=zeusai.pro`;
+  const ogImgUrl = ogImage || `${DOMAIN}/og/default.png`;
   const safeNonce = String(nonce || '').replace(/[^a-zA-Z0-9+/=_-]/g, '');
   const nonceAttr = safeNonce ? ` nonce="${safeNonce}"` : '';
   const ldScripts = jsonLdList
@@ -211,33 +211,62 @@ function renderToolPageHtml(slug, nonce = '') {
       <h1>${esc(tool.h1)}</h1>
       <p class="sub">${esc(tool.subtitle)}</p>
       <div class="grid">
+        <label>Primary Frontier Model
+          <select id="calcModel" class="inp" style="width:100%;margin-top:6px">
+            <option value="gpt4o" data-in="2.50" data-out="10.00">OpenAI GPT-4o ($2.50 in / $10.00 out per 1M)</option>
+            <option value="claude37" data-in="3.00" data-out="15.00">Anthropic Claude 3.7 Sonnet ($3.00 in / $15.00 out)</option>
+            <option value="gemini25" data-in="1.25" data-out="10.00">Google Gemini 2.5 Pro ($1.25 in / $10.00 out)</option>
+            <option value="o3mini" data-in="1.10" data-out="4.40">OpenAI o3-mini ($1.10 in / $4.40 out)</option>
+          </select>
+        </label>
         <label>Monthly Requests<input id="calcReqs" class="inp" type="number" value="250000" min="1000" step="1000" style="width:100%;margin-top:6px" /></label>
-        <label>Avg Tokens / Request<input id="calcTok" class="inp" type="number" value="1200" min="100" step="100" style="width:100%;margin-top:6px" /></label>
-        <label>Simple/Routine Share (%)<input id="calcSimple" class="inp" type="number" value="75" min="10" max="95" style="width:100%;margin-top:6px" /></label>
+        <label>Avg Tokens / Request (70% in / 30% out)<input id="calcTok" class="inp" type="number" value="1200" min="100" step="100" style="width:100%;margin-top:6px" /></label>
+        <label>Routine Prompts Routed to DeepSeek/Groq (%)<input id="calcSimple" class="inp" type="number" value="75" min="10" max="95" style="width:100%;margin-top:6px" /></label>
       </div>
       <div id="calcOut" class="grid" style="margin-top:20px"></div>
+      <div id="calcTable" style="margin-top:16px;overflow-x:auto"></div>
       <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap">
-        <a class="btn btn-green" href="/checkout/?plan=instant-website-audit">Audit Your Site &amp; AI Stack ($49) →</a>
-        <a class="btn btn-ghost" href="/tools/ai-readiness-audit">Run Free 12-Point AI-Readiness Scan</a>
+        <a class="btn btn-green" href="/checkout/?plan=unicorn%3Amulti-llm-council-api&amp;rail=btc">⚡ Deploy Multi-LLM Council API ($179.10 BTC -10%) →</a>
+        <a class="btn" href="/checkout/?plan=unicorn%3Amulti-llm-council-api&amp;rail=paypal&amp;go=1">PayPal ($199) →</a>
+        <a class="btn btn-ghost" href="/tools/llms-txt-generator">Free /llms.txt Generator</a>
+        <a class="btn btn-ghost" href="/tools/ai-readiness-audit">Free 12-Point AI-Readiness Scan</a>
       </div>
     </div>
     <script${nonceAttr}>
     (function(){
+      var MODELS = [
+        { name: 'OpenAI GPT-4o', inRate: 2.50, outRate: 10.00 },
+        { name: 'Claude 3.7 Sonnet', inRate: 3.00, outRate: 15.00 },
+        { name: 'Gemini 2.5 Pro', inRate: 1.25, outRate: 10.00 },
+        { name: 'DeepSeek V3', inRate: 0.27, outRate: 1.10 },
+        { name: 'Groq Llama 3.3 70B', inRate: 0.59, outRate: 0.79 }
+      ];
       function recalc(){
+        var sel = document.getElementById('calcModel');
+        var opt = sel && sel.options[sel.selectedIndex];
+        var inR = Number((opt && opt.getAttribute('data-in')) || 2.5);
+        var outR = Number((opt && opt.getAttribute('data-out')) || 10.0);
         var reqs = Math.max(1000, Number(document.getElementById('calcReqs').value || 0));
         var tok = Math.max(100, Number(document.getElementById('calcTok').value || 0));
         var simplePct = Math.min(95, Math.max(10, Number(document.getElementById('calcSimple').value || 75))) / 100;
-        var mTokens = (reqs * tok) / 1e6;
-        var frontierCost = mTokens * 10.0;
-        var routedCost = (mTokens * simplePct * 0.35) + (mTokens * (1 - simplePct) * 10.0);
+        var mIn = (reqs * tok * 0.70) / 1e6;
+        var mOut = (reqs * tok * 0.30) / 1e6;
+        var frontierCost = (mIn * inR) + (mOut * outR);
+        var cheapCost = (mIn * 0.27) + (mOut * 1.10);
+        var routedCost = (cheapCost * simplePct) + (frontierCost * (1 - simplePct));
         var saved = Math.max(0, frontierCost - routedCost);
         var pct = frontierCost > 0 ? Math.round((saved / frontierCost) * 100) : 0;
         document.getElementById('calcOut').innerHTML =
-          '<div class="card" style="margin:0"><div class="muted">Single Frontier Model / mo</div><div class="score-big">$' + frontierCost.toFixed(0) + '</div></div>' +
-          '<div class="card" style="margin:0"><div class="muted">Routed Multi-LLM / mo</div><div class="score-big" style="color:#6ee7b7">$' + routedCost.toFixed(0) + '</div></div>' +
-          '<div class="card" style="margin:0"><div class="muted">Estimated Monthly Savings</div><div class="score-big" style="color:#7dd3fc">$' + saved.toFixed(0) + ' (' + pct + '%)</div></div>';
+          '<div class="card" style="margin:0"><div class="muted">Single Model / mo</div><div class="score-big">$' + Math.round(frontierCost).toLocaleString('en-US') + '</div></div>' +
+          '<div class="card" style="margin:0"><div class="muted">ZeusAI Hybrid Routed / mo</div><div class="score-big" style="color:#6ee7b7">$' + Math.round(routedCost).toLocaleString('en-US') + '</div></div>' +
+          '<div class="card" style="margin:0"><div class="muted">Monthly Savings (' + pct + '%)</div><div class="score-big" style="color:#7dd3fc">+$' + Math.round(saved).toLocaleString('en-US') + '/mo</div></div>';
+        var rows = MODELS.map(function(m){
+          var c = (mIn * m.inRate) + (mOut * m.outRate);
+          return '<tr style="border-bottom:1px solid rgba(255,255,255,.08)"><td style="padding:8px 10px;font-weight:600">' + m.name + '</td><td style="padding:8px 10px">$' + m.inRate.toFixed(2) + '</td><td style="padding:8px 10px">$' + m.outRate.toFixed(2) + '</td><td style="padding:8px 10px;font-weight:700;color:#ffd166">$' + Math.round(c).toLocaleString('en-US') + '/mo</td></tr>';
+        }).join('');
+        document.getElementById('calcTable').innerHTML = '<table style="width:100%;border-collapse:collapse;font-size:13.5px;text-align:left"><thead><tr style="border-bottom:1px solid rgba(255,255,255,.15);color:var(--muted)"><th style="padding:8px 10px">Model</th><th style="padding:8px 10px">Input / 1M</th><th style="padding:8px 10px">Output / 1M</th><th style="padding:8px 10px">Your Monthly Cost</th></tr></thead><tbody>' + rows + '</tbody></table>';
       }
-      ['calcReqs','calcTok','calcSimple'].forEach(function(id){ document.getElementById(id).addEventListener('input', recalc); });
+      ['calcModel','calcReqs','calcTok','calcSimple'].forEach(function(id){ var el = document.getElementById(id); if (el) el.addEventListener('input', recalc); if (el) el.addEventListener('change', recalc); });
       recalc();
     })();
     </script>`;
@@ -444,7 +473,7 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
         title: `AI-Readiness Audit for ${cleanHost}`,
         description: `Run a live 12-point AI-Search, SEO, and Security audit for ${cleanHost}.`,
         canonicalPath: `/audit/${encodeURIComponent(cleanHost)}`,
-        ogImage: `${DOMAIN}/api/og/audit-card.svg?domain=${encodeURIComponent(cleanHost)}`,
+        ogImage: `${DOMAIN}/og/audit/${encodeURIComponent(cleanHost)}.png`,
         bodyHtml,
         nonce,
       }),
@@ -455,14 +484,15 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
     ? (auditRecord.detectedGaps || []).map((g) => `<li><strong>${esc(g.issue)}</strong>: ${esc(g.remediation)}</li>`).join('')
     : '<li>All 12 baseline AI-Search &amp; Security checks passed!</li>';
   const targetUrl = auditRecord.url || `https://${cleanHost}`;
-  const checkoutUrl = `/checkout/?plan=instant-website-audit&url=${encodeURIComponent(targetUrl)}&rail=btc`;
-  const paypalUrl = `/checkout/?plan=instant-website-audit&url=${encodeURIComponent(targetUrl)}&rail=paypal`;
-  const nowUrl = `/checkout/?plan=instant-website-audit&url=${encodeURIComponent(targetUrl)}&rail=nowpayments`;
-  const bundleUrl = `/checkout/?plan=instant-website-audit&add=instant-seo-content-pack&url=${encodeURIComponent(targetUrl)}&rail=btc`;
+  const fixBtcUrl = `/checkout/?plan=unicorn%3Aai-fix-pack&url=${encodeURIComponent(targetUrl)}&rail=btc`;
+  const fixPaypalUrl = `/checkout/?plan=unicorn%3Aai-fix-pack&url=${encodeURIComponent(targetUrl)}&rail=paypal&go=1`;
+  const fixCardUrl = `/checkout/?plan=unicorn%3Aai-fix-pack&url=${encodeURIComponent(targetUrl)}&rail=card&go=1`;
+  const fixNowUrl = `/checkout/?plan=unicorn%3Aai-fix-pack&url=${encodeURIComponent(targetUrl)}&rail=nowpayments&go=1`;
+  const auditBtcUrl = `/checkout/?plan=instant-website-audit&url=${encodeURIComponent(targetUrl)}&rail=btc`;
   const duelUrl = `/tools/ai-readiness-audit?vs=${encodeURIComponent(targetUrl)}`;
   const vsZeusUrl = cleanHost === 'zeusai.pro' ? '/vs/zeusai.pro-vs-openai.com' : `/vs/zeusai.pro-vs-${encodeURIComponent(cleanHost)}`;
   const badgeUrl = `${DOMAIN}/api/magnet/badge?domain=${encodeURIComponent(cleanHost)}`;
-  const ogCardUrl = `${DOMAIN}/api/og/audit-card.svg?domain=${encodeURIComponent(cleanHost)}`;
+  const ogCardUrl = `${DOMAIN}/og/audit/${encodeURIComponent(cleanHost)}.png`;
   const badgeMd = `[![ZeusAI AI-Readiness ${auditRecord.score}/100](${badgeUrl})](${DOMAIN}/audit/${encodeURIComponent(cleanHost)})`;
 
   let fixPreviewHtml = '';
@@ -473,12 +503,23 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
       : null;
     if (fp && fp.files && fp.files.length > 0) {
       fixPreviewHtml = `<div style="margin:18px 0;padding:16px;border-radius:14px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.35)">
-        <h3 style="margin:0 0 6px">🔍 Live Before/After Fix-Pack Diff Preview (${fp.currentScore}/100 → <span style="color:#6ee7b7">${fp.projectedScore}/100, +${fp.scoreDelta} pts</span>)</h3>
-        <p class="muted" style="margin:0 0 12px;font-size:13.5px">Exact missing production files detected on <b>${esc(cleanHost)}</b>:</p>
-        ${fp.files.slice(0, 4).map((f) => `<div style="margin-bottom:10px"><strong><code>${esc(f.filename)}</code></strong> <span class="pill pass">+${f.pointsImpact} pts</span><pre>${esc((f.diffLines || []).join('\n'))}</pre></div>`).join('')}
+        <h3 style="margin:0 0 6px">🔍 Live Before/After Fix-Pack Preview (${fp.currentScore}/100 → <span style="color:#6ee7b7">${fp.projectedScore}/100, +${fp.scoreDelta} pts</span>)</h3>
+        <p class="muted" style="margin:0 0 12px;font-size:13.5px">${fp.files.length} production files ready to deploy for <b>${esc(cleanHost)}</b> (first 3 lines shown free — unlock all 5 full production files for $19 / $17.10 BTC):</p>
+        ${fp.files.slice(0, 3).map((f) => `<div style="margin-bottom:10px"><strong><code>${esc(f.filename)}</code></strong> <span class="pill pass">+${f.pointsImpact} pts</span><pre>${esc((f.diffLines || []).slice(0, 3).join('\n'))}\n# … Unlock complete production file in the $19 Instant Fix Pack</pre></div>`).join('')}
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+          <a class="btn btn-green" href="${fixBtcUrl}">⚡ Unlock Complete 5-File Fix Pack · ₿ $17.10 (-10%) →</a>
+          <a class="btn" href="${fixPaypalUrl}">PayPal ($19) →</a>
+          <a class="btn btn-ghost" href="${fixCardUrl}">💳 Visa / Mastercard ($19) →</a>
+          <a class="btn btn-ghost" href="${fixNowUrl}">300+ Crypto ($19)</a>
+        </div>
       </div>`;
     }
   } catch (_) {}
+
+  const teaserSnippet = auditRecord.freeTailoredFix
+    ? String(auditRecord.freeTailoredFix).split('\n').slice(0, 6).join('\n')
+      + '\n# ... Full 5-file Drop-In Fix Pack (llms.txt + robots.txt + Schema JSON-LD + HSTS/CSP + GitHub Action) unlocked immediately after $19 checkout'
+    : '';
 
   const bodyHtml = `
   <div class="card">
@@ -490,25 +531,26 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
         <div class="muted">${Number(auditRecord.passedCount || 0)} of ${Number(auditRecord.checksTotal || 12)} live checks passed</div>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <a class="btn btn-green" href="${checkoutUrl}">⚡ Fix Pack BTC ($44.10 · -10%)</a>
-        <a class="btn btn-ghost" href="${paypalUrl}">PayPal ($49)</a>
-        <a class="btn btn-ghost" href="${nowUrl}">Card / NOWPayments ($49)</a>
-        <a class="btn" href="${bundleUrl}">Audit + SEO Bundle (-15% + BTC) →</a>
+        <a class="btn btn-green" href="${fixBtcUrl}">⚡ Drop-In Fix Pack · ₿ $17.10 (-10%)</a>
+        <a class="btn" href="${fixPaypalUrl}">PayPal ($19)</a>
+        <a class="btn btn-ghost" href="${fixCardUrl}">💳 Card ($19)</a>
+        <a class="btn btn-ghost" href="${auditBtcUrl}">Full 12-Point Executive Audit ($44.10 BTC) →</a>
       </div>
     </div>
-    <h3>Detected Gaps &amp; Actionable Fixes</h3>
+    <h3>Detected Gaps &amp; Remediation Summary</h3>
     <ul>${gapsHtml}</ul>
     ${fixPreviewHtml}
-    ${auditRecord.freeTailoredFix ? `<h3>🎁 Free Tailored Code Fix for ${esc(cleanHost)}</h3><pre>${esc(auditRecord.freeTailoredFix)}</pre>` : ''}
-    <h3>📣 Shareable Social Scorecard (LinkedIn / X / Slack Preview)</h3>
+    ${teaserSnippet ? `<h3>🎁 Free Code Preview for ${esc(cleanHost)}</h3><pre>${esc(teaserSnippet)}</pre>` : ''}
+    <h3>📣 Shareable 1200×630 PNG Social Scorecard (X / LinkedIn / Slack / Discord)</h3>
     <p><img src="${esc(ogCardUrl)}" alt="ZeusAI Social Scorecard for ${esc(cleanHost)}" style="width:100%;max-width:720px;border-radius:14px;border:1px solid rgba(138,92,255,.35)" /></p>
     <h3>Embed Live Score Badge</h3>
     <p><img src="${esc(badgeUrl)}" alt="ZeusAI AI-Readiness Badge for ${esc(cleanHost)}" /></p>
     <pre>${esc(badgeMd)}</pre>
     <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+      <a class="btn btn-ghost" href="/tools/llms-txt-generator">⚡ Free /llms.txt Generator</a>
       <a class="btn btn-ghost" href="${vsZeusUrl}">⚔️ Head-to-Head Battle vs ZeusAI</a>
       <a class="btn btn-ghost" href="${duelUrl}">⚔️ Duel ${esc(cleanHost)} vs Your Site</a>
-      <a class="btn btn-ghost" href="/index/ai-readiness">🌍 View World AI-Readiness Index</a>
+      <a class="btn btn-ghost" href="/index/ai-readiness">🌍 World AI-Readiness Index</a>
       <a class="btn btn-ghost" href="/install/github-action">⚙️ Automate via GitHub Action</a>
     </div>
   </div>`;

@@ -390,6 +390,26 @@ async function runGoogle(opts) {
   }
   const bearer = { Authorization: 'Bearer ' + auth.accessToken };
 
+  const ALL_SITEMAPS = [
+    SITEMAP_URL,
+    APP_URL + '/sitemap-tools.xml',
+    APP_URL + '/seo/sitemap-services.xml',
+  ];
+
+  async function submitAllSitemapsForSite(targetSiteUrl) {
+    const enc = encodeURIComponent(targetSiteUrl);
+    let anyOk = false;
+    for (const sm of ALL_SITEMAPS) {
+      const sub = await _request(
+        'https://www.googleapis.com/webmasters/v3/sites/' + enc + '/sitemaps/' + encodeURIComponent(sm),
+        { method: 'PUT', headers: bearer }
+      );
+      steps.push({ step: 'sitemaps.submit', ok: sub.ok, status: sub.status, siteUrl: targetSiteUrl, sitemap: sm, detail: sub.detail, error: sub.error });
+      if (sub.ok) anyOk = true;
+    }
+    return anyOk;
+  }
+
   // 1. Ask Google for a FILE verification token.
   const tok = await _postJson('https://www.googleapis.com/siteVerification/v1/token', {
     verificationMethod: 'FILE',
@@ -398,6 +418,30 @@ async function runGoogle(opts) {
   const fileName = tok.json && tok.json.token ? String(tok.json.token) : '';
   steps.push({ step: 'getToken', ok: tok.ok && !!fileName, status: tok.status, fileName: fileName || undefined, detail: tok.detail, error: tok.error });
   if (!tok.ok || !fileName) {
+    // Fallback: if the property (e.g. sc-domain:zeusai.pro or https://zeusai.pro/) is ALREADY verified
+    // in Search Console, do NOT abort when Site Verification API is disabled — submit all real sitemaps directly!
+    for (const cand of propertyCandidates()) {
+      const probe = await _request('https://www.googleapis.com/webmasters/v3/sites/' + encodeURIComponent(cand), {
+        method: 'GET',
+        headers: bearer,
+      });
+      steps.push({ step: 'sites.probe', ok: probe.ok, status: probe.status, siteUrl: cand });
+      if (probe.ok) {
+        const submitted = await submitAllSitemapsForSite(cand);
+        return {
+          engine: 'google',
+          armed: true,
+          at: new Date().toISOString(),
+          ok: submitted,
+          verified: true,
+          siteUrl: cand,
+          sitemapsSubmitted: ALL_SITEMAPS,
+          steps,
+          note: 'Property already verified in Search Console — submitted all public sitemaps directly.',
+          invented: false,
+        };
+      }
+    }
     return { engine: 'google', armed: true, at: new Date().toISOString(), ok: false, steps, invented: false };
   }
 
@@ -429,7 +473,7 @@ async function runGoogle(opts) {
     return { engine: 'google', armed: true, at: new Date().toISOString(), ok: false, steps, invented: false };
   }
 
-  // 4. Add the Search Console property, then submit the sitemap.
+  // 4. Add the Search Console property, then submit all public sitemaps.
   const encodedSite = encodeURIComponent(SITE_URL);
   const addSite = await _request('https://www.googleapis.com/webmasters/v3/sites/' + encodedSite, {
     method: 'PUT',
@@ -437,18 +481,15 @@ async function runGoogle(opts) {
   });
   steps.push({ step: 'sites.add', ok: addSite.ok, status: addSite.status, detail: addSite.detail, error: addSite.error });
 
-  const submit = await _request(
-    'https://www.googleapis.com/webmasters/v3/sites/' + encodedSite + '/sitemaps/' + encodeURIComponent(SITEMAP_URL),
-    { method: 'PUT', headers: bearer }
-  );
-  steps.push({ step: 'sitemaps.submit', ok: submit.ok, status: submit.status, sitemap: SITEMAP_URL, detail: submit.detail, error: submit.error });
+  const allOk = await submitAllSitemapsForSite(SITE_URL);
 
   return {
     engine: 'google',
     armed: true,
     at: new Date().toISOString(),
-    ok: submit.ok,
+    ok: allOk,
     verified: insert.ok,
+    sitemapsSubmitted: ALL_SITEMAPS,
     steps,
     note: 'A submitted sitemap is not a ranking and not a visitor. Google decides if and when to crawl and rank.',
     invented: false,

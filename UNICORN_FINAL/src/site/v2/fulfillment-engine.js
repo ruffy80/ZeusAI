@@ -696,6 +696,77 @@ function writtenDeliverable(serviceId, receipt, recipe, opts) {
   if (recipeId === 'security-desk') {
     return require('../../commerce/security-desk').deliver(serviceId, quoted);
   }
+  if (String(serviceId || '') === 'unicorn:ai-fix-pack') {
+    const cleanHost = String(seed || 'yourcompany.com').replace(/^https?:\/\//i, '').split('/')[0].replace(/[^a-zA-Z0-9.-]/g, '') || 'yourcompany.com';
+    const origin = 'https://' + cleanHost;
+    return [
+      '# Instant AI-Readiness Drop-In Fix Pack — ' + cleanHost,
+      '',
+      'Copy these 5 production files directly into your repository / web root to achieve full AI-Search visibility (ChatGPT, Perplexity, Claude, Gemini) and A+ security posture.',
+      '',
+      '## 1. `/llms.txt` (Deploy at `' + origin + '/llms.txt`)',
+      '```markdown',
+      '# ' + cleanHost,
+      '',
+      '> Official documentation, product catalog, and verified endpoints for ' + cleanHost + '.',
+      '',
+      '## Core Pages',
+      '- [Home](' + origin + '/)',
+      '- [Pricing & Plans](' + origin + '/pricing)',
+      '- [Documentation](' + origin + '/docs)',
+      '- [Sitemap](' + origin + '/sitemap.xml)',
+      '',
+      '## AI Search Engine Policy',
+      '- Crawling permitted for OAI-SearchBot, GPTBot, PerplexityBot, ClaudeBot, and Google-Extended.',
+      '```',
+      '',
+      '## 2. `/robots.txt` AI-Crawler Allow Block',
+      '```txt',
+      'User-agent: OAI-SearchBot',
+      'Allow: /',
+      '',
+      'User-agent: GPTBot',
+      'Allow: /',
+      '',
+      'User-agent: PerplexityBot',
+      'Allow: /',
+      '',
+      'User-agent: ClaudeBot',
+      'Allow: /',
+      '',
+      'Sitemap: ' + origin + '/sitemap.xml',
+      '```',
+      '',
+      '## 3. Organization + WebSite Schema (`<script type="application/ld+json">`)',
+      '```json',
+      JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'Organization',
+        name: cleanHost,
+        url: origin,
+      }, null, 2),
+      '```',
+      '',
+      '## 4. Security Headers (Nginx / Cloudflare / Vercel)',
+      '```nginx',
+      'add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;',
+      'add_header Content-Security-Policy "default-src \'self\'; frame-ancestors \'none\'; base-uri \'self\';" always;',
+      'add_header X-Content-Type-Options "nosniff" always;',
+      'add_header Referrer-Policy "strict-origin-when-cross-origin" always;',
+      '```',
+      '',
+      '## 5. GitHub Action CI Quality Gate (`.github/workflows/zeus-ai-readiness.yml`)',
+      '```yaml',
+      'name: AI-Readiness Gate',
+      'on: [pull_request, push]',
+      'jobs:',
+      '  ai-readiness:',
+      '    runs-on: ubuntu-latest',
+      '    steps:',
+      '      - run: curl -sL https://zeusai.pro/cli | node - ' + cleanHost + ' --fail-under 80',
+      '```',
+    ].join('\n');
+  }
   if (recipeId === 'website-audit') {
     const scan = receipt && (receipt.auditScan || (receipt.meta && receipt.meta.auditScan));
     let body = '';
@@ -706,6 +777,18 @@ function writtenDeliverable(serviceId, receipt, recipe, opts) {
         '## Scorecard',
         'Subject: ' + seed,
         'No score is filled in. Fetch failed: ' + clipText(err && err.message, 80) + '.',
+      ].join('\n');
+    }
+    const cleanHost = String(seed || '').replace(/^https?:\/\//i, '').split('/')[0].replace(/[^a-zA-Z0-9.-]/g, '');
+    if (cleanHost && cleanHost.includes('.')) {
+      body += [
+        '',
+        '## Production Drop-In AI-Search & Security Remediation Pack (' + cleanHost + ')',
+        '1. Publish `https://' + cleanHost + '/llms.txt` with your canonical pages, pricing, and product descriptions.',
+        '2. Ensure `https://' + cleanHost + '/robots.txt` explicitly allows `OAI-SearchBot`, `GPTBot`, `PerplexityBot`, and `ClaudeBot` and links `Sitemap: https://' + cleanHost + '/sitemap.xml`.',
+        '3. Embed Schema.org `Organization`, `WebSite`, and `FAQPage` JSON-LD plus `1200x630` PNG `og:image` in `<head>`.',
+        '4. Enable `Strict-Transport-Security: max-age=31536000; includeSubDomains; preload` and `Content-Security-Policy` headers.',
+        '5. Re-verify anytime live at `https://zeusai.pro/audit/' + cleanHost + '`.',
       ].join('\n');
     }
     try { body += '\n' + require('../../../modules/witness/routes').citationBlock(serviceId || 'instant-website-audit'); }

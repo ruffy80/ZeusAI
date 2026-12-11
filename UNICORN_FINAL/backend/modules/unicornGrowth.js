@@ -175,7 +175,31 @@ const verticalGrowthEngine = {
 // ---- Main cycle ----
 function tick() {
   state.cycles += 1;
-  growthBus.emit('growth:tick', { cycle: state.cycles, campaigns: state.campaigns, pagesGenerated: state.pagesGenerated });
+  // Reflect real measured live organic surfaces (zero synthetic counters)
+  try {
+    const aiwi = safeRequire('ai-readiness-world-index');
+    if (aiwi && typeof aiwi.getLeaderboard === 'function') {
+      const snap = aiwi.getLeaderboard({ limit: 1 });
+      if (snap && snap.stats && Number.isFinite(Number(snap.stats.scannedCount))) {
+        state.pagesGenerated = Number(snap.stats.scannedCount);
+      }
+    }
+    const aode = safeRequire('autonomous-organic-distribution');
+    if (aode && typeof aode.getStatus === 'function') {
+      const dst = aode.getStatus();
+      if (dst && Number.isFinite(Number(dst.totalPushes))) {
+        state.viralEvents = Number(dst.totalPushes);
+      }
+    }
+    const cego = safeRequire('cognitive-growth-optimizer');
+    if (cego && typeof cego.getEvolutionStatus === 'function') {
+      const evo = cego.getEvolutionStatus();
+      if (evo && Array.isArray(evo.experiments)) {
+        state.campaigns = evo.experiments.length;
+      }
+    }
+  } catch (_) { /* non-blocking telemetry */ }
+  growthBus.emit('growth:tick', { cycle: state.cycles, campaigns: state.campaigns, pagesGenerated: state.pagesGenerated, viralEvents: state.viralEvents });
 }
 
 let interval = null;

@@ -54,6 +54,18 @@ function renderFlagshipHtml(nonce = '') {
 <meta property="og:description" content="Test live before you pay: 12-point website AI audit, AI CFO + AI SDR bundle calculator, and live MCP API playground. Pay with Bitcoin (-10%), PayPal, or NOWPayments (Card &amp; 300+ Crypto).">
 <meta property="og:url" content="https://zeusai.pro/flagship">
 <meta property="og:type" content="website">
+<meta property="og:image" content="https://zeusai.pro/og/default.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://zeusai.pro/og/default.png">
+<script type="application/ld+json"${nonceAttr}>${JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'ZeusAI Flagship AI Solutions',
+  url: 'https://zeusai.pro/flagship',
+  description: 'Instant Drop-In AI-Readiness Fix Pack ($19), 12-Point Website Audit ($49), AI CFO + AI SDR Suite, and 27-Tool Sovereign MCP API.',
+})}</script>
 <style>
   :root{--bg:#060912;--card:#0d1323;--line:#1d2a44;--fg:#eaf0ff;--mut:#93a8cf;--acc:#00ffa3;--blue:#38bdf8;--gold:#ffd166;--vio:#a78bfa}
   *{box-sizing:border-box}
@@ -142,16 +154,16 @@ function renderFlagshipHtml(nonce = '') {
         <div id="flAuditOut" class="mut" style="margin-top:8px;font-size:12.5px">Live HTTP fetch · checks GPTBot, PerplexityBot, /llms.txt, JSON-LD, HSTS, CSP.</div>
       </div>
       <div class="price-row">
-        <div class="price">$49 <small>USD one-time</small></div>
-        <div class="btc-note">⚡ $44.10 with BTC (-10%)</div>
+        <div class="price">$19 <small>Drop-In Fix Pack</small></div>
+        <div class="btc-note">⚡ $17.10 with BTC (-10%) · Full Audit $49</div>
       </div>
       <div class="rails">
-        <a class="btn btn-btc" id="fl1Btc" data-cego-checkout="1" href="/checkout/?plan=instant-website-audit&amp;rail=btc${cgParam}">${esc(heroCopy.ctaLabel)}</a>
+        <a class="btn btn-btc" id="fl1Btc" data-cego-checkout="1" href="/checkout/?plan=unicorn%3Aai-fix-pack&amp;rail=btc${cgParam}">${esc(heroCopy.ctaLabel)}</a>
         <div class="rails-sub">
-          <a class="btn btn-pp" id="fl1Pp" data-cego-checkout="1" href="/checkout/?plan=instant-website-audit&amp;rail=paypal${cgParam}">PayPal ($49)</a>
-          <a class="btn btn-now" id="fl1Now" data-cego-checkout="1" href="/checkout/?plan=instant-website-audit&amp;rail=nowpayments${cgParam}">Card / Crypto ($49)</a>
+          <a class="btn btn-pp" id="fl1Pp" data-cego-checkout="1" href="/checkout/?plan=unicorn%3Aai-fix-pack&amp;rail=paypal&amp;go=1${cgParam}">PayPal ($19)</a>
+          <a class="btn btn-now" id="fl1Now" data-cego-checkout="1" href="/checkout/?plan=unicorn%3Aai-fix-pack&amp;rail=card&amp;go=1${cgParam}">💳 Card / Crypto ($19)</a>
         </div>
-        <a class="btn btn-ghost" href="/tools/ai-readiness-audit" style="font-size:12.5px">⚔️ Open Competitor AI-Readiness Duel →</a>
+        <a class="btn btn-ghost" href="/tools/llms-txt-generator" style="font-size:12.5px">⚡ Free /llms.txt Generator &amp; AI Duel →</a>
       </div>
     </article>
 
@@ -189,11 +201,11 @@ function renderFlagshipHtml(nonce = '') {
     <article class="card">
       <span class="badge b-blue">#3 · DEVELOPERS &amp; AI AGENTS</span>
       <h2>Sovereign MCP &amp; Ed25519 Verifiable Delivery API</h2>
-      <p class="mut">Connect ChatGPT Business, Claude, or custom agents to 21 live MCP tools and cryptographically notarized Ed25519 delivery receipts. Test our live MCP server right now:</p>
+      <p class="mut">Connect ChatGPT Business, Claude, or custom agents to 27 live MCP tools and cryptographically notarized Ed25519 delivery receipts. Test our live MCP server right now:</p>
       <div class="box">
         <div class="row" style="margin-bottom:6px">
           <button type="button" class="btn btn-ghost" data-mcp-demo="immunity" style="padding:6px 10px;font-size:12px">🛡️ Runtime Immunity</button>
-          <button type="button" class="btn btn-ghost" data-mcp-demo="tools" style="padding:6px 10px;font-size:12px">🔧 List 21 MCP Tools</button>
+          <button type="button" class="btn btn-ghost" data-mcp-demo="tools" style="padding:6px 10px;font-size:12px">🔧 List 27 MCP Tools</button>
           <button type="button" class="btn btn-ghost" data-mcp-demo="swarm" style="padding:6px 10px;font-size:12px">🧠 LLM Swarm</button>
         </div>
         <pre id="mcpPlayOut">Click any button above to run a real live JSON-RPC 2.0 call against https://zeusai.pro/api/mcp…</pre>
@@ -205,8 +217,8 @@ function renderFlagshipHtml(nonce = '') {
       <div class="rails">
         <a class="btn btn-btc" href="/checkout/?plan=unicorn%3Awitness-notary-api&amp;amount=79&amp;rail=btc">⚡ Activate Witness API · Bitcoin ($71.10)</a>
         <div class="rails-sub">
-          <a class="btn btn-pp" href="/checkout/?plan=unicorn%3Awitness-notary-api&amp;amount=79&amp;rail=paypal">PayPal ($79)</a>
-          <a class="btn btn-now" href="/checkout/?plan=unicorn%3Awitness-notary-api&amp;amount=79&amp;rail=nowpayments">Card / Crypto ($79)</a>
+          <a class="btn btn-pp" href="/checkout/?plan=unicorn%3Awitness-notary-api&amp;amount=79&amp;rail=paypal&amp;go=1">PayPal ($79)</a>
+          <a class="btn btn-now" href="/checkout/?plan=unicorn%3Awitness-notary-api&amp;amount=79&amp;rail=card&amp;go=1">💳 Card / Crypto ($79)</a>
         </div>
         <a class="btn btn-ghost" href="/checkout/?plan=unicorn%3Amcp-a2a-enterprise-bridge&amp;amount=349&amp;rail=btc" style="font-size:12.5px">Enterprise MCP + A2A Bridge ($314.10 BTC) →</a>
       </div>

@@ -173,7 +173,7 @@ function renderLandingHtml(slug, opts) {
 }
 
 function buildSitemapEntries(baseUrl) {
-  const base = String(baseUrl || 'https://zeusai-unicorn.com').replace(/\/+$/, '');
+  const base = String(baseUrl || 'https://zeusai.pro').replace(/\/+$/, '');
   return VERTICALS.map(([id]) => ({ loc: `${base}/vertical/${id}`, changefreq: 'weekly', priority: '0.8' }));
 }
 
