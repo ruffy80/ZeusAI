@@ -282,6 +282,18 @@ async function handle(req, res, ctx) {
     return true;
   }
 
+  // ── /BingSiteAuth.xml (Bing Webmaster Tools domain ownership file) ─────
+  if (urlPath === '/BingSiteAuth.xml') {
+    const bingCode = String(process.env.BING_SITE_VERIFICATION || '7AC26F70B7FCB1C9AA0AAE76BB51458E')
+      .replace(/[^A-Za-z0-9_-]/g, '')
+      .slice(0, 64);
+    const xml = `<?xml version="1.0"?>\n<users>\n\t<user>${bingCode}</user>\n</users>\n`;
+    res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+    res.end(xml);
+    recordMetric(urlPath, 200, xml.length);
+    return true;
+  }
+
   // ── /sitemap.xml ───────────────────────────────────────────────────────
   if (urlPath === '/sitemap.xml') {
     const seo = require('../seo/sitemap-helpers');

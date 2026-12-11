@@ -147,13 +147,27 @@ function _postJson(url, body, headers) {
 
 // ── Bing Webmaster ───────────────────────────────────────────────────
 function bingApiKey() {
-  return String(process.env.BING_WEBMASTER_API_KEY || process.env.BING_API_KEY || '').trim();
+  const fromEnv = String(process.env.BING_WEBMASTER_API_KEY || process.env.BING_API_KEY || '').trim();
+  if (fromEnv) return fromEnv;
+  if (process.env.NODE_ENV !== 'test') {
+    try {
+      const envPath = '/var/www/unicorn/shared/search-console.env';
+      const st = fs.statSync(envPath);
+      if (st.isFile() && (st.mode & 0o077) === 0) {
+        const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+        for (const line of lines) {
+          const m = line.match(/^BING_WEBMASTER_API_KEY=(.+)$/);
+          if (m && m[1].trim()) return m[1].trim().replace(/^['"]|['"]$/g, '');
+        }
+      }
+    } catch (_) { /* optional persistent server env */ }
+  }
+  return '';
 }
 
 /**
- * Add the site to Bing Webmaster Tools and submit the sitemap + URL batch.
- * Bing verifies ownership via the IndexNow key file we already serve, so a
- * single API key is enough to end the 403 UserForbiddedToAccessSite loop.
+ * Add the site to Bing Webmaster Tools and submit all public sitemaps + URL batch.
+ * Bing verifies ownership via /BingSiteAuth.xml + msvalidate.01 + IndexNow key file.
  */
 async function runBing(opts) {
   const o = opts || {};
@@ -170,7 +184,16 @@ async function runBing(opts) {
   }
   const urlList = Array.isArray(o.urls) && o.urls.length > 0
     ? o.urls.slice(0, 100)
-    : [APP_URL + '/', APP_URL + '/buy', APP_URL + '/first-dollar', APP_URL + '/visible-world'];
+    : [
+      APP_URL + '/',
+      APP_URL + '/flagship',
+      APP_URL + '/tools/llms-txt-generator',
+      APP_URL + '/tools/ai-readiness-audit',
+      APP_URL + '/index/ai-readiness',
+      APP_URL + '/install/mcp',
+      APP_URL + '/services',
+      APP_URL + '/pricing',
+    ];
   if (o.dryRun) {
     return {
       engine: 'bing',
@@ -196,11 +219,18 @@ async function runBing(opts) {
     error: addSite.error,
   });
 
-  const feed = await _postJson(BING_API + '/SubmitFeed?apikey=' + encodeURIComponent(key), {
-    siteUrl: SITE_URL,
-    feedUrl: SITEMAP_URL,
-  });
-  steps.push({ step: 'SubmitFeed', status: feed.status, ok: feed.ok, detail: feed.detail, error: feed.error });
+  const bingFeeds = [
+    SITEMAP_URL,
+    APP_URL + '/sitemap-tools.xml',
+    APP_URL + '/seo/sitemap-services.xml',
+  ];
+  for (const feedUrl of bingFeeds) {
+    const feed = await _postJson(BING_API + '/SubmitFeed?apikey=' + encodeURIComponent(key), {
+      siteUrl: SITE_URL,
+      feedUrl,
+    });
+    steps.push({ step: 'SubmitFeed', feedUrl, status: feed.status, ok: feed.ok, detail: feed.detail, error: feed.error });
+  }
 
   const batch = await _postJson(BING_API + '/SubmitUrlbatch?apikey=' + encodeURIComponent(key), {
     siteUrl: SITE_URL,
