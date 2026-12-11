@@ -154,6 +154,8 @@ function renderMcpInstallHtml(nonce = '') {
     <div class="row">
       <button type="button" class="btn btn-acc" id="mcpLivePingBtn">⚡ Test Live MCP Server Now (${tools.length || 27} Tools)</button>
       <a class="btn btn-ghost" href="/install/github-action">⚙️ 1-Click GitHub Action CI Gate →</a>
+      <a class="btn btn-ghost" href="https://glama.ai/mcp/connectors/io.github.ruffy80/zeusai-unicorn-mcp" target="_blank" rel="noopener">🏅 Verified on Glama MCP Directory →</a>
+      <a class="btn btn-ghost" href="https://registry.modelcontextprotocol.io/v0/servers?search=io.github.ruffy80/zeusai-unicorn-mcp" target="_blank" rel="noopener">🌐 Official MCP Registry →</a>
       <button type="button" class="btn btn-ghost" data-live-inspect="/.well-known/mcp/server-card.json" data-live-title="MCP Server Card (SEP-1649)">🔍 Inspect MCP Server Card</button>
       <button type="button" class="btn btn-ghost" data-live-inspect="/.well-known/smithery.json" data-live-title="Smithery Manifest">🔍 Inspect Smithery Manifest</button>
       <button type="button" class="btn btn-ghost" data-live-inspect="/.well-known/agent.json" data-live-title="Google A2A Agent Card">🔍 Inspect A2A Card</button>
