@@ -22,7 +22,9 @@ function esc(s) {
     .replace(/'/g, '&#39;');
 }
 
-function renderAcademyPageHtml() {
+function renderAcademyPageHtml(nonce = '') {
+  const safeNonce = String(nonce || '').replace(/[^a-zA-Z0-9+/=_-]/g, '');
+  const N = safeNonce ? ` nonce="${safeNonce}"` : '';
   const campuses = academy.getCampuses();
   const tiers = academy.BASE_TIERS;
   const leaderboard = academy.getLeaderboard();
@@ -434,7 +436,7 @@ function renderAcademyPageHtml() {
     </div>
   </footer>
 
-  <script>
+  <script${N}>
   (function(){
     if (window.trustedTypes && typeof window.trustedTypes.createPolicy === 'function') {
       try {
@@ -473,26 +475,30 @@ function renderAcademyPageHtml() {
         tok = localStorage.getItem('u_cust_token') || localStorage.getItem('u_token') || localStorage.getItem('customer_token') || localStorage.getItem('zeus_cryptoauth_token') || '';
         remembered = localStorage.getItem('u_email') || '';
       } catch (_) {}
-      var hdrs = tok ? { Authorization: 'Bearer ' + tok } : {};
-      fetch('/api/customer/me', { credentials: 'same-origin', headers: hdrs, cache: 'no-store' })
-        .then(function(r){ return r.ok ? r.json() : null; })
-        .then(function(d){
-          var em = (d && ((d.user && d.user.email) || (d.customer && d.customer.email) || d.email)) || '';
-          if (em) {
-            try { localStorage.setItem('u_email', em); } catch (_) {}
-            applyAccountUi(em);
-          } else if (remembered && tok) {
-            applyAccountUi(remembered);
-          } else {
-            applyAccountUi('');
-          }
-        }).catch(function(){
-          if (remembered && tok) applyAccountUi(remembered);
-        });
+      if (!tok && document.cookie.indexOf('zeus_') === -1 && document.cookie.indexOf('u_sess') === -1) {
+        applyAccountUi('');
+      } else {
+        var hdrs = tok ? { Authorization: 'Bearer ' + tok } : {};
+        fetch('/api/customer/me', { credentials: 'same-origin', headers: hdrs, cache: 'no-store' })
+          .then(function(r){ return r.ok ? r.json() : null; })
+          .then(function(d){
+            var em = (d && ((d.user && d.user.email) || (d.customer && d.customer.email) || d.email)) || '';
+            if (em) {
+              try { localStorage.setItem('u_email', em); } catch (_) {}
+              applyAccountUi(em);
+            } else if (remembered && tok) {
+              applyAccountUi(remembered);
+            } else {
+              applyAccountUi('');
+            }
+          }).catch(function(){
+            if (remembered && tok) applyAccountUi(remembered);
+          });
+      }
       var outBtn = document.getElementById('academyLogoutBtn');
       if (outBtn) {
         outBtn.addEventListener('click', function(){
-          fetch('/api/customer/logout', { method: 'POST', credentials: 'same-origin' }).catch(function(){});
+          fetch('/api/cryptoauth/logout', { method: 'POST', credentials: 'same-origin' }).catch(function(){});
           try {
             localStorage.removeItem('u_cust_token');
             localStorage.removeItem('u_token');

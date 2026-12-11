@@ -13981,7 +13981,7 @@ a{color:#8a5cff;text-decoration:none}
   try {
     const nonce = String(req.headers['x-csp-nonce'] || crypto.randomBytes(12).toString('base64'));
     const html404 = (v2 && typeof v2.getHtml === 'function')
-      ? v2.getHtml('/__not-found__', { missingPath: urlPath })
+      ? v2.getHtml('/__not-found__', { missingPath: urlPath, nonce })
       : '<!doctype html><title>Not found</title><h1>404</h1><p>Page not found.</p><a href="/">Home</a>';
     res.writeHead(404, {
       'Content-Type': 'text/html; charset=utf-8',

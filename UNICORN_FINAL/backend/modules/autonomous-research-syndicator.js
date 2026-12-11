@@ -13,6 +13,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { getGrowthSecret } = require('../../src/config/shared-growth-env');
+const liveInspect = require('../../src/site/live-inspect-bootstrap');
 
 const PROTOCOL = 'ARSP/1.0';
 const DOMAIN = String(process.env.PUBLIC_APP_URL || process.env.APP_BASE_URL || 'https://zeusai.pro')
@@ -58,7 +59,7 @@ function _saveState(st) {
 function _safeIndexSnapshot() {
   try {
     const aiwi = require('./ai-readiness-world-index');
-    const lb = aiwi.getLeaderboard({ category: 'all', limit: 100, scannedOnly: true });
+    const lb = aiwi.getLeaderboard({ category: 'all', limit: 600, scannedOnly: true });
     const mv = typeof aiwi.getMovers === 'function' ? aiwi.getMovers({ limit: 10 }) : { movers: [] };
     return {
       stats: (lb && lb.stats) || {},
@@ -114,7 +115,12 @@ function buildLiveResearchStudy(opts = {}) {
     ? [
         '## Live AI-Readiness Seismograph Movers',
         '',
-        ...movers.map((m) => `- **${m.host}**: ${m.previousScore} → **${m.score}/100** (${m.scoreDelta >= 0 ? '+' : ''}${m.scoreDelta} pts) — [Live Audit](${DOMAIN}/audit/${encodeURIComponent(m.host)})`),
+        ...movers.map((m) => {
+          const prev = m.fromScore != null ? m.fromScore : (m.previousScore != null ? m.previousScore : 0);
+          const curr = m.toScore != null ? m.toScore : (m.score != null ? m.score : 0);
+          const d = m.delta != null ? m.delta : (m.scoreDelta != null ? m.scoreDelta : (curr - prev));
+          return `- **${m.host}**: ${prev} → **${curr}/100** (${d >= 0 ? '+' : ''}${d} pts) — [Live Audit](${DOMAIN}/audit/${encodeURIComponent(m.host)})`;
+        }),
         '',
       ].join('\n')
     : '';
@@ -310,6 +316,7 @@ function renderPressStudyHtml(nonce = '') {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="business-profile-verification" content="493GEy6S9jOZHkTSGs_BdiVZD4I2mRoJYKfe7lHH97o">
+<link rel="me" href="https://mastodon.social/@zeusai">
 <title>${esc(study.title)} | ZeusAI Research</title>
 <meta name="description" content="Live empirical benchmark of ${esc(String(study.metrics.scanned))} top AI, SaaS &amp; DevTools domains for /llms.txt, AI search crawlers, JSON-LD Schema, and security headers.">
 <meta name="robots" content="index, follow">
@@ -395,6 +402,8 @@ function renderPressStudyHtml(nonce = '') {
     </table>
   </section>
 </main>
+<script${N}>(function(){try{if(window.trustedTypes&&window.trustedTypes.createPolicy&&!window.trustedTypes.defaultPolicy){window.trustedTypes.createPolicy('default',{createHTML:function(s){return String(s==null?'':s);},createScriptURL:function(s){return String(s==null?'':s);},createScript:function(s){return String(s==null?'':s);}});}}catch(_){}})();</script>
+${liveInspect.scriptTag(nonce)}
 </body>
 </html>`;
 }

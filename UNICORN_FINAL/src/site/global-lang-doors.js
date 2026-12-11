@@ -39,7 +39,7 @@ const LANG_DOORS = {
     cards: [
       { badge: '#1 · AUDITORÍA + PACK LISTO', title: 'Auditoría AI-Search / SEO / Seguridad + Fix Pack Desplegable', desc: 'Recibe tu archivo /llms.txt a medida, robots.txt para bots IA, Schema JSON-LD, OpenGraph y cabeceras HSTS/CSP listas para producción.', price: '$49', btc: '$44.10 BTC (-10%)', plan: 'instant-website-audit' },
       { badge: '#2 · SUITE INGRESOS B2B', title: 'AI CFO + AI SDR — Suite Autónoma de Ingresos y Finanzas', desc: 'Agente financiero de P&L + agente comercial outbound en paquete sellado (-15% combo + -10% Bitcoin directo).', price: '$678', btc: '$572.22 BTC', plan: 'unicorn:ai-cfo-agent', add: 'unicorn:ai-sdr-sales-agent' },
-      { badge: '#3 · API PARA AGENTES IA', title: 'API MCP (24 Herramientas) + Recibos Criptográficos Ed25519', desc: 'Firma, verifica y expone tus servicios a ChatGPT, Claude y Cursor mediante JSON-RPC 2.0 MCP y recibos públicos Ed25519.', price: '$79', btc: '$71.10 BTC (-10%)', plan: 'unicorn:witness-notary-api' },
+      { badge: '#3 · API PARA AGENTES IA', title: 'API MCP (27 Herramientas) + Recibos Criptográficos Ed25519', desc: 'Firma, verifica y expone tus servicios a ChatGPT, Claude y Cursor mediante JSON-RPC 2.0 MCP y recibos públicos Ed25519.', price: '$79', btc: '$71.10 BTC (-10%)', plan: 'unicorn:witness-notary-api' },
     ],
     ctaBtc: '⚡ Pagar con Bitcoin (-10%)',
     ctaPp: 'PayPal',
@@ -64,7 +64,7 @@ const LANG_DOORS = {
     cards: [
       { badge: '#1 · SOFORT-AUDIT + FIX PACK', title: 'AI-Search, SEO & Security Audit + Produktions-Fix-Pack', desc: 'Maßgeschneiderte /llms.txt, AI-Crawler robots.txt, Schema JSON-LD, OpenGraph & Nginx/Cloudflare-Sicherheitsheader.', price: '$49', btc: '$44.10 BTC (-10%)', plan: 'instant-website-audit' },
       { badge: '#2 · B2B UMSATZ-SUITE', title: 'Autonomer AI CFO + AI SDR Umsatz-Bundle', desc: 'Live-Finanz-Agent + Outbound-Vertriebs-Agent als versiegeltes Bundle (-15% Bundle + -10% Bitcoin).', price: '$678', btc: '$572.22 BTC', plan: 'unicorn:ai-cfo-agent', add: 'unicorn:ai-sdr-sales-agent' },
-      { badge: '#3 · MCP & ED25519 API', title: 'Souveräne MCP-API (24 Tools) & Ed25519-Beweisnotar', desc: 'Verbinde ChatGPT, Claude & Cursor direkt über MCP JSON-RPC 2.0 mit öffentlich verifizierbaren Ed25519-Zertifikaten.', price: '$79', btc: '$71.10 BTC (-10%)', plan: 'unicorn:witness-notary-api' },
+      { badge: '#3 · MCP & ED25519 API', title: 'Souveräne MCP-API (27 Tools) & Ed25519-Beweisnotar', desc: 'Verbinde ChatGPT, Claude & Cursor direkt über MCP JSON-RPC 2.0 mit öffentlich verifizierbaren Ed25519-Zertifikaten.', price: '$79', btc: '$71.10 BTC (-10%)', plan: 'unicorn:witness-notary-api' },
     ],
     ctaBtc: '⚡ Mit Bitcoin Zahlen (-10%)',
     ctaPp: 'PayPal',
@@ -89,7 +89,7 @@ const LANG_DOORS = {
     cards: [
       { badge: '#1 · AUDIT + FIX PACK', title: 'Audit AI-Search / SEO / Sécurité + Pack Prêt à Déployer', desc: 'Génération sur mesure de /llms.txt, robots.txt IA, Schema JSON-LD, OpenGraph et en-têtes HSTS/CSP.', price: '$49', btc: '$44.10 BTC (-10%)', plan: 'instant-website-audit' },
       { badge: '#2 · SUITE REVENUS B2B', title: 'Suite Autonome AI CFO + AI SDR (Bundle Scellé)', desc: 'Agent financier + agent commercial IA combinés avec -15% de remise bundle + -10% en Bitcoin direct.', price: '$678', btc: '$572.22 BTC', plan: 'unicorn:ai-cfo-agent', add: 'unicorn:ai-sdr-sales-agent' },
-      { badge: '#3 · API AGENTS & MCP', title: 'API Souveraine MCP (24 Outils) & Preuves Ed25519', desc: 'Connectez ChatGPT, Claude et Cursor à vos workflows avec des reçus cryptographiques vérifiables hors ligne.', price: '$79', btc: '$71.10 BTC (-10%)', plan: 'unicorn:witness-notary-api' },
+      { badge: '#3 · API AGENTS & MCP', title: 'API Souveraine MCP (27 Outils) & Preuves Ed25519', desc: 'Connectez ChatGPT, Claude et Cursor à vos workflows avec des reçus cryptographiques vérifiables hors ligne.', price: '$79', btc: '$71.10 BTC (-10%)', plan: 'unicorn:witness-notary-api' },
     ],
     ctaBtc: '⚡ Payer en Bitcoin (-10%)',
     ctaPp: 'PayPal',
@@ -114,7 +114,7 @@ const LANG_DOORS = {
     cards: [
       { badge: '#1 · AUDITORIA + FIX PACK', title: 'Auditoria AI-Search / SEO / Segurança + Pacote de Correção', desc: '/llms.txt personalizado, robots.txt para bots de IA, Schema JSON-LD, OpenGraph e cabeçalhos HSTS/CSP prontos.', price: '$49', btc: '$44.10 BTC (-10%)', plan: 'instant-website-audit' },
       { badge: '#2 · SUITE RECEITA B2B', title: 'AI CFO + AI SDR — Suite Autônoma de Receita e Finanças', desc: 'Agente financeiro + agente de vendas outbound em pacote selado (-15% combo + -10% Bitcoin direto).', price: '$678', btc: '$572.22 BTC', plan: 'unicorn:ai-cfo-agent', add: 'unicorn:ai-sdr-sales-agent' },
-      { badge: '#3 · API MCP + ED25519', title: 'API MCP (24 Ferramentas) + Notário Criptográfico Ed25519', desc: 'Integre ChatGPT, Claude e Cursor via JSON-RPC 2.0 MCP com recibos públicos Ed25519 verificáveis.', price: '$79', btc: '$71.10 BTC (-10%)', plan: 'unicorn:witness-notary-api' },
+      { badge: '#3 · API MCP + ED25519', title: 'API MCP (27 Ferramentas) + Notário Criptográfico Ed25519', desc: 'Integre ChatGPT, Claude e Cursor via JSON-RPC 2.0 MCP com recibos públicos Ed25519 verificáveis.', price: '$79', btc: '$71.10 BTC (-10%)', plan: 'unicorn:witness-notary-api' },
     ],
     ctaBtc: '⚡ Pagar com Bitcoin (-10%)',
     ctaPp: 'PayPal',
@@ -139,7 +139,7 @@ const LANG_DOORS = {
     cards: [
       { badge: '#1 · AUDIT + FIX PACK', title: 'Audit AI-Search / SEO / Securitate + Pachet Gata de Deploy', desc: 'Primești /llms.txt personalizat, robots.txt pentru crawlere AI, Schema JSON-LD, OpenGraph și headere HSTS/CSP.', price: '$49', btc: '$44.10 BTC (-10%)', plan: 'instant-website-audit' },
       { badge: '#2 · SUITĂ VENITURI B2B', title: 'AI CFO + AI SDR — Suită Autonomă Financiară și Vânzări', desc: 'Agent financiar P&L + agent outbound de vânzări în pachet sigilat (-15% bundle + -10% Bitcoin direct).', price: '$678', btc: '$572.22 BTC', plan: 'unicorn:ai-cfo-agent', add: 'unicorn:ai-sdr-sales-agent' },
-      { badge: '#3 · API MCP & ED25519', title: 'API Suveran MCP (24 Unelte) + Dovadă Criptografică Ed25519', desc: 'Conectezi ChatGPT, Claude și Cursor direct prin MCP JSON-RPC 2.0 cu chitanțe publice verificabile Ed25519.', price: '$79', btc: '$71.10 BTC (-10%)', plan: 'unicorn:witness-notary-api' },
+      { badge: '#3 · API MCP & ED25519', title: 'API Suveran MCP (27 Unelte) + Dovadă Criptografică Ed25519', desc: 'Conectezi ChatGPT, Claude și Cursor direct prin MCP JSON-RPC 2.0 cu chitanțe publice verificabile Ed25519.', price: '$79', btc: '$71.10 BTC (-10%)', plan: 'unicorn:witness-notary-api' },
     ],
     ctaBtc: '⚡ Plătește cu Bitcoin (-10%)',
     ctaPp: 'PayPal',
@@ -164,7 +164,7 @@ const LANG_DOORS = {
     cards: [
       { badge: '#1 · AUDIT + FIX PACK', title: 'Audit AI-Search / SEO / Sicurezza + Fix Pack Pronto', desc: 'File /llms.txt su misura, robots.txt per bot AI, Schema JSON-LD, OpenGraph e header HSTS/CSP pronti.', price: '$49', btc: '$44.10 BTC (-10%)', plan: 'instant-website-audit' },
       { badge: '#2 · SUITE RICAVI B2B', title: 'AI CFO + AI SDR — Suite Autonoma Finanza e Vendite', desc: 'Agente finanziario + agente vendite in bundle sigillato (-15% bundle + -10% Bitcoin diretto).', price: '$678', btc: '$572.22 BTC', plan: 'unicorn:ai-cfo-agent', add: 'unicorn:ai-sdr-sales-agent' },
-      { badge: '#3 · API MCP & ED25519', title: 'API Sovrana MCP (24 Strumenti) & Notaio Ed25519', desc: 'Collega ChatGPT, Claude e Cursor tramite MCP JSON-RPC 2.0 con prove crittografiche verificabili.', price: '$79', btc: '$71.10 BTC (-10%)', plan: 'unicorn:witness-notary-api' },
+      { badge: '#3 · API MCP & ED25519', title: 'API Sovrana MCP (27 Strumenti) & Notaio Ed25519', desc: 'Collega ChatGPT, Claude e Cursor tramite MCP JSON-RPC 2.0 con prove crittografiche verificabili.', price: '$79', btc: '$71.10 BTC (-10%)', plan: 'unicorn:witness-notary-api' },
     ],
     ctaBtc: '⚡ Paga con Bitcoin (-10%)',
     ctaPp: 'PayPal',
@@ -214,7 +214,7 @@ const LANG_DOORS = {
     cards: [
       { badge: '#1 · فحص + حزمة إصلاح جاهزة', title: 'فحص جاهزية الذكاء الاصطناعي والأمان + حزمة الإصلاح الفورية', desc: 'ملف /llms.txt مخصص، وإعدادات robots.txt لبوتات الذكاء الاصطناعي، وSchema JSON-LD، وترويسات الحماية HSTS/CSP.', price: '$49', btc: '$44.10 BTC (-10%)', plan: 'instant-website-audit' },
       { badge: '#2 · حزمة إيرادات الأعمال', title: 'حزمة AI CFO + AI SDR المستقلة للمبيعات والمالية', desc: 'وكيل مالي ووكيل مبيعات في باقة موحدة بخصم -15% بالإضافة إلى -10% عند الدفع بالبيتكوين.', price: '$678', btc: '$572.22 BTC', plan: 'unicorn:ai-cfo-agent', add: 'unicorn:ai-sdr-sales-agent' },
-      { badge: '#3 · واجهة MCP و Ed25519', title: 'واجهة MCP المستقلة (24 أداة) وتوثيق Ed25519 التشفيري', desc: 'اربط ChatGPT وClaude وCursor مباشرة عبر MCP JSON-RPC 2.0 مع إيصالات تشفير قابلة للتحقق علناً.', price: '$79', btc: '$71.10 BTC (-10%)', plan: 'unicorn:witness-notary-api' },
+      { badge: '#3 · واجهة MCP و Ed25519', title: 'واجهة MCP المستقلة (27 أداة) وتوثيق Ed25519 التشفيري', desc: 'اربط ChatGPT وClaude وCursor مباشرة عبر MCP JSON-RPC 2.0 مع إيصالات تشفير قابلة للتحقق علناً.', price: '$79', btc: '$71.10 BTC (-10%)', plan: 'unicorn:witness-notary-api' },
     ],
     ctaBtc: '⚡ الدفع بالبيتكوين (-10%)',
     ctaPp: 'PayPal',
@@ -291,6 +291,7 @@ function renderLangDoorHtml(rawCode, nonce = '') {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="business-profile-verification" content="493GEy6S9jOZHkTSGs_BdiVZD4I2mRoJYKfe7lHH97o">
+<link rel="me" href="https://mastodon.social/@zeusai">
 <title>${esc(lang.title)}</title>
 <meta name="description" content="${esc(lang.description)}">
 <meta name="robots" content="index, follow">
@@ -352,7 +353,7 @@ ${hreflangLinks}
     <a href="/flagship">⭐ Top 3 Flagship</a>
     <a href="/index/ai-readiness">🌍 World Index</a>
     <a href="/install/mcp">🤖 MCP (27 Tools)</a>
-    <a href="/marketplace/unicorn">Unicorn Store (84)</a>
+    <a href="/marketplace/unicorn">Unicorn Store (86)</a>
     <a href="/services">Services</a>
   </nav>
 </header>
@@ -382,8 +383,8 @@ ${hreflangLinks}
     <b>${esc(lang.exploreLabel)}:</b>
     <div class="row">
       <a class="btn btn-ghost" href="/index/ai-readiness">🌍 Global AI-Readiness World Index</a>
-      <a class="btn btn-ghost" href="/install/mcp">🤖 Install MCP (24 Live Tools)</a>
-      <a class="btn btn-ghost" href="/marketplace/unicorn">⚡ All 84 Autonomous Services</a>
+      <a class="btn btn-ghost" href="/install/mcp">🤖 Install MCP (27 Live Tools)</a>
+      <a class="btn btn-ghost" href="/marketplace/unicorn">⚡ All 86 Autonomous Services</a>
       <a class="btn btn-ghost" href="/academy">🎓 Verifiable Academy</a>
     </div>
   </section>

@@ -86,6 +86,7 @@ function renderMcpInstallHtml(nonce = '') {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="business-profile-verification" content="493GEy6S9jOZHkTSGs_BdiVZD4I2mRoJYKfe7lHH97o">
+<link rel="me" href="https://mastodon.social/@zeusai">
 <title>Install ZeusAI MCP Server (${tools.length || 27} Live AI Tools) &amp; Viral Embed Widgets | ZeusAI</title>
 <meta name="description" content="Connect ZeusAI's ${tools.length || 27} live MCP tools to ChatGPT, Claude Desktop/Code, Cursor, Windsurf, Node &amp; Python in 10 seconds — zero API key required. Plus 1-line affiliate widgets &amp; GitHub Action.">
 <meta name="robots" content="index, follow">
@@ -141,7 +142,7 @@ function renderMcpInstallHtml(nonce = '') {
     <a href="/index/ai-readiness" style="color:#7dd3fc">🌍 World Index</a>
     <a href="/install/github-action" style="color:#ffd166">⚙️ GitHub Action</a>
     <a href="/vs/zeusai.pro-vs-openai.com">⚔️ Battles</a>
-    <a href="/marketplace/unicorn">Unicorn Store (84)</a>
+    <a href="/marketplace/unicorn">Unicorn Store (86)</a>
     <a href="/lang/es">🌍 8 Languages</a>
   </nav>
 </header>
@@ -150,7 +151,7 @@ function renderMcpInstallHtml(nonce = '') {
   <section class="hero">
     <span class="kicker">UMAP/1.0 · MCP 2025-03-26 Streamable HTTP · Zero Auth for Discovery &amp; Audits</span>
     <h1>Install ZeusAI into Your AI Agent or Website in 10 Seconds</h1>
-    <p>Connect <b>${tools.length || 27} live autonomous MCP tools</b> (AI-Readiness Seismograph Movers, Fix-Pack Diff Previews, Self-Evolving CEGO/2.0 Bandit, Competitor Duels, World Index Leaderboard &amp; 84-SKU Live Preview) directly to Claude, Cursor, ChatGPT, Windsurf, Node.js, or Python — or embed our <b>1-line Viral Widgets</b> earning <b>10% BTC commissions</b>.</p>
+    <p>Connect <b>${tools.length || 27} live autonomous MCP tools</b> (AI-Readiness Seismograph Movers, Fix-Pack Diff Previews, Self-Evolving CEGO/2.0 Bandit, Competitor Duels, World Index Leaderboard &amp; 86-SKU Live Preview) directly to Claude, Cursor, ChatGPT, Windsurf, Node.js, or Python — or embed our <b>1-line Viral Widgets</b> earning <b>10% BTC commissions</b>.</p>
     <div class="row">
       <button type="button" class="btn btn-acc" id="mcpLivePingBtn">⚡ Test Live MCP Server Now (${tools.length || 27} Tools)</button>
       <a class="btn btn-ghost" href="/install/github-action">⚙️ 1-Click GitHub Action CI Gate →</a>

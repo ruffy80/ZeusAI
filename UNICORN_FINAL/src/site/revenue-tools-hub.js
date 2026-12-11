@@ -105,6 +105,7 @@ function renderBaseLayout({ title, description, canonicalPath, bodyHtml, jsonLdL
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="business-profile-verification" content="493GEy6S9jOZHkTSGs_BdiVZD4I2mRoJYKfe7lHH97o" />
+  <link rel="me" href="https://mastodon.social/@zeusai" />
   <title>${esc(title)} · ZeusAI</title>
   <meta name="description" content="${esc(description)}" />
   <link rel="canonical" href="${esc(canonicalUrl)}" />
@@ -148,7 +149,7 @@ function renderBaseLayout({ title, description, canonicalPath, bodyHtml, jsonLdL
     .pass{background:rgba(16,185,129,.16);color:#6ee7b7}.fail{background:rgba(239,68,68,.18);color:#fca5a5}
     pre{background:#0b0a1a;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:14px;overflow:auto;font-size:12.5px;color:#dbeafe;white-space:pre-wrap;word-break:break-word}
     .tools-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.tools-bar a{padding:6px 12px;border-radius:99px;background:rgba(138,92,255,.14);border:1px solid rgba(138,92,255,.3);color:#ddd6fe;font-size:13px}
-    .score-big{font-size:42px;font-weight:900;line-height:1}.muted{color:var(--muted)}
+    .score-big{font-size:clamp(24px,3vw,38px);font-weight:900;line-height:1.1;overflow-wrap:anywhere}.muted{color:var(--muted)}
   </style>
 </head>
 <body>
@@ -178,11 +179,15 @@ function renderBaseLayout({ title, description, canonicalPath, bodyHtml, jsonLdL
         b.innerHTML = '<span>🚀 Product Hunt Makers Offer Active (<b>PH25 · -25%</b>): Instant Fix Pack <b>$14.25</b> · Agency 10-Site Pack <b>$59.25</b></span>'
           + '<a href="/checkout/?plan=unicorn%3Aai-fix-pack&amp;ref=PH25" style="background:#050814;color:#00ffa3;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:800">Claim -25% →</a>';
         document.body.insertBefore(b, document.body.firstChild);
-        var links = document.querySelectorAll('a[href^="/checkout/"]');
-        for (var i = 0; i < links.length; i++) {
-          var h = links[i].getAttribute('href') || '';
-          if (h.indexOf('ref=') === -1) links[i].setAttribute('href', h + (h.indexOf('?') >= 0 ? '&' : '?') + 'ref=PH25');
-        }
+        var tagLinks = function(){
+          var links = document.querySelectorAll('a[href^="/checkout/"]');
+          for (var i = 0; i < links.length; i++) {
+            var h = links[i].getAttribute('href') || '';
+            if (h.indexOf('ref=') === -1) links[i].setAttribute('href', h + (h.indexOf('?') >= 0 ? '&' : '?') + 'ref=PH25');
+          }
+        };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tagLinks);
+        else tagLinks();
       }
     } catch (_) {}
   })();
@@ -299,8 +304,8 @@ function renderToolPageHtml(slug, nonce = '') {
       <h1>${esc(tool.h1)}</h1>
       <p class="sub">${esc(tool.subtitle)}</p>
       <form id="toolScanForm" class="row">
-        <input id="toolUrl" class="inp" type="url" required placeholder="https://your-website.com" />
-        <input id="toolCompetitorUrl" class="inp" type="url" placeholder="Compare vs competitor URL (optional — Live AI Duel)" />
+        <input id="toolUrl" class="inp" type="text" inputmode="url" required placeholder="your-website.com or https://..." />
+        <input id="toolCompetitorUrl" class="inp" type="text" inputmode="url" placeholder="competitor.com (optional — Live Duel)" />
         <button class="btn" type="submit">Scan Live Now →</button>
       </form>
       <div id="toolStatus" class="muted" style="margin-top:12px;font-size:14px"></div>
@@ -382,21 +387,21 @@ function renderToolPageHtml(slug, nonce = '') {
               + '</div>';
           }).join('');
           var packList = (d.deployableFixPackIncluded || []).map(function(item){ return '<li>' + escH(item) + '</li>'; }).join('');
-          var directBtc = '/checkout/?plan=${esc(tool.defaultPlan)}&url=' + encodeURIComponent(d.url) + '&rail=btc';
-          var directPp = '/checkout/?plan=${esc(tool.defaultPlan)}&url=' + encodeURIComponent(d.url) + '&rail=paypal';
-          var directNow = '/checkout/?plan=${esc(tool.defaultPlan)}&url=' + encodeURIComponent(d.url) + '&rail=nowpayments';
-          var bundleCo = '/checkout/?plan=instant-website-audit&add=instant-seo-content-pack&url=' + encodeURIComponent(d.url) + '&rail=btc';
+          var directBtc = '/checkout/?plan=unicorn%3Aai-fix-pack&url=' + encodeURIComponent(d.url) + '&rail=btc';
+          var directPp = '/checkout/?plan=unicorn%3Aai-fix-pack&url=' + encodeURIComponent(d.url) + '&rail=paypal&go=1';
+          var directCard = '/checkout/?plan=unicorn%3Aai-fix-pack&url=' + encodeURIComponent(d.url) + '&rail=card&go=1';
+          var bundleCo = '/checkout/?plan=unicorn%3Aagency-ai-pack&url=' + encodeURIComponent(d.url) + '&rail=btc';
           var badgeImgUrl = window.location.origin + '/api/magnet/badge?domain=' + encodeURIComponent(d.host);
-          var badgeHtmlSnippet = '<a href="' + window.location.origin + '/audit/' + encodeURIComponent(d.host) + '?ref=badge_' + encodeURIComponent(d.host) + '" target="_blank" rel="noopener"><img src="' + badgeImgUrl + '" alt="ZeusAI Verified AI-Readiness ' + d.liveScore + '/100"/></a>';
+          var badgeHtmlSnippet = '<a href="' + window.location.origin + '/cert/' + encodeURIComponent(d.host) + '" target="_blank" rel="noopener"><img src="' + badgeImgUrl + '" alt="ZeusAI Verified AI-Readiness ' + d.liveScore + '/100"/></a>';
           var badgeMdSnippet = d.badgeMarkdown || ('[![ZeusAI AI-Readiness ' + d.liveScore + '/100](' + badgeImgUrl + ')](' + window.location.origin + '/audit/' + encodeURIComponent(d.host) + ')');
           out.innerHTML = duelHtml
             + '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:16px;border-radius:12px;background:rgba(138,92,255,.12);border:1px solid rgba(138,92,255,.35)">'
             + '<div><div class="muted">Live AI-Search &amp; Security Score for ' + escH(d.host) + '</div><div class="score-big">' + d.liveScore + '/100 <span style="font-size:16px;color:#a9b4d4">(' + d.checksPassed + '/' + d.checksTotal + ' passed)</span></div></div>'
             + '<div style="display:flex;gap:8px;flex-wrap:wrap">'
-            + '<a class="btn btn-green" href="' + directBtc + '">⚡ Fix Pack BTC ($44.10 · -10%)</a>'
-            + '<a class="btn btn-ghost" href="' + directPp + '">PayPal ($49)</a>'
-            + '<a class="btn btn-ghost" href="' + directNow + '">Card / NOWPayments ($49)</a>'
-            + '<a class="btn" href="' + bundleCo + '">Audit + SEO Bundle (-15% + BTC) →</a>'
+            + '<a class="btn btn-green" href="' + directBtc + '">⚡ Drop-In Fix Pack BTC ($17.10 · -10%)</a>'
+            + '<a class="btn btn-ghost" href="' + directPp + '">PayPal ($19)</a>'
+            + '<a class="btn btn-ghost" href="' + directCard + '">💳 Card ($19)</a>'
+            + '<a class="btn" href="' + bundleCo + '">Agency 10-Site Pack ($71.10 BTC) →</a>'
             + '</div></div>'
             + '<div class="grid">' + checksHtml + '</div>'
             + '<div style="margin-top:18px"><h3>🎁 Free Instant Tailored Fix for ' + escH(d.host) + '</h3><pre>' + escH(d.freeTailoredFix || '') + '</pre></div>'
@@ -578,6 +583,20 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
       + '\n# ... Full 5-file Drop-In Fix Pack (llms.txt + robots.txt + Schema JSON-LD + HSTS/CSP + GitHub Action) unlocked immediately after $19 checkout'
     : '';
 
+  let xrayHtml = '';
+  let viralShareHtml = '';
+  try {
+    const zaic = require('./ai-certification-and-xray');
+    xrayHtml = zaic.renderFourEngineXrayHtml(auditRecord, cleanHost);
+    viralShareHtml = zaic.renderViralShareStripHtml({
+      host: cleanHost,
+      score: currentScoreNum,
+      passedCount: Number(auditRecord.passedCount || 0),
+      checksTotal: Number(auditRecord.checksTotal || 12),
+      pageType: 'audit',
+    });
+  } catch (_) {}
+
   const bodyHtml = `
   <div class="card">
     <div class="muted" style="font-size:13px">Verified Live Scan · ${esc(auditRecord.scannedAt)}</div>
@@ -591,9 +610,11 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
         <a class="btn btn-green" href="${fixBtcUrl}">⚡ Drop-In Fix Pack · ₿ $17.10 (-10%)</a>
         <a class="btn" href="${fixPaypalUrl}">PayPal ($19)</a>
         <a class="btn btn-ghost" href="${fixCardUrl}">💳 Card ($19)</a>
-        <a class="btn btn-ghost" href="${auditBtcUrl}">Full 12-Point Executive Audit ($44.10 BTC) →</a>
+        <a class="btn btn-ghost" href="/cert/${encodeURIComponent(cleanHost)}">🛡️ Ed25519 Certificate</a>
       </div>
     </div>
+    ${xrayHtml}
+    ${viralShareHtml}
     <h3>Detected Gaps &amp; Remediation Summary</h3>
     <ul>${gapsHtml}</ul>
     ${fixPreviewHtml}

@@ -353,7 +353,17 @@ class AutonomousClientMagnetEngine {
       return re.test(robotsText);
     });
     const titleMatch = /<title[^>]*>([^<]{1,180})<\/title>/i.exec(html);
-    const extractedTitle = titleMatch ? titleMatch[1].replace(/\s+/g, ' ').trim() : parsed.host;
+    const extractedTitle = titleMatch
+      ? titleMatch[1]
+        .replace(/&amp;/gi, '&')
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/&quot;/gi, '"')
+        .replace(/&#39;|&apos;/gi, "'")
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+      : parsed.host;
 
     const checks = [
       { id: 'http_200', label: 'HTTP 200 Reachability', pass: statusCode >= 200 && statusCode < 300, fix: 'Ensure apex & www resolve cleanly with 200 OK.' },

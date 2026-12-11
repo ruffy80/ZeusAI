@@ -40,6 +40,7 @@ function renderExtensionInstallHtml(nonce = '') {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="business-profile-verification" content="493GEy6S9jOZHkTSGs_BdiVZD4I2mRoJYKfe7lHH97o">
+<link rel="me" href="https://mastodon.social/@zeusai">
 <title>ZeusAI Chrome &amp; Edge Extension — 1-Click AI-Readiness Inspector | ZeusAI</title>
 <meta name="description" content="Inspect any website's ChatGPT, Perplexity, Claude &amp; security readiness (/llms.txt, AI crawler robots.txt, JSON-LD, HSTS/CSP) directly from your Chrome, Edge, or Brave toolbar in 1 click.">
 <meta name="robots" content="index, follow">
@@ -51,7 +52,8 @@ function renderExtensionInstallHtml(nonce = '') {
 <meta property="og:image" content="${esc(ogImg)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="${esc(ogImg)}">
-<script type="application/ld+json"${nonceAttr}>${JSON.stringify(appLd)}</script>
+<script type="application/ld+json"${nonceAttr}>${JSON.stringify(appLd).replace(/</g, '\\u003c')}</script>
+<script${nonceAttr}>(function(){try{if(window.trustedTypes&&window.trustedTypes.createPolicy&&!window.trustedTypes.defaultPolicy){window.trustedTypes.createPolicy('default',{createHTML:function(s){return String(s==null?'':s);},createScriptURL:function(s){return String(s==null?'':s);},createScript:function(s){return String(s==null?'':s);}});}}catch(_){}})();</script>
 <style>
   :root{--bg:#060912;--card:#0d1323;--line:#1d2a44;--fg:#eaf0ff;--mut:#93a8cf;--acc:#00ffa3;--blue:#38bdf8}
   *{box-sizing:border-box}

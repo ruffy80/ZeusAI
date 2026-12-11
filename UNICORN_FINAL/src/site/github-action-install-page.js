@@ -99,6 +99,7 @@ function renderGithubActionInstallHtml(nonce = '') {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="business-profile-verification" content="493GEy6S9jOZHkTSGs_BdiVZD4I2mRoJYKfe7lHH97o">
+<link rel="me" href="https://mastodon.social/@zeusai">
 <title>Install ZeusAI GitHub Action CI Gate, README Badges &amp; Trust Seal | ZeusAI</title>
 <meta name="description" content="Drop a zero-key GitHub Action into any repo to audit AI-Search readiness (/llms.txt, AI bots, JSON-LD, HSTS/CSP) on every PR, plus embeddable Verified AI-Ready Seals &amp; World Index Ticker.">
 <meta name="robots" content="index, follow">
@@ -261,12 +262,38 @@ ${liveInspect.scriptTag(safeNonce)}
     if(sealPre) sealPre.textContent = '<script src="' + originBase + '/embed/zeus-seal.js" data-domain="' + host + '"' + refAttr + '><' + '/script>';
     if(tickerPre) tickerPre.textContent = '<script src="' + originBase + '/embed/zeus-ticker.js"' + refAttr + '><' + '/script>';
     if(yamlPre){
-      var txt = yamlPre.textContent || '';
-      txt = txt.replace(/TARGET_URL: '[^']*'/, "TARGET_URL: '" + targetUrl.replace(/'/g, '') + "'");
-      txt = txt.replace(/MIN_SCORE: '[^']*'/, "MIN_SCORE: '" + minS + "'");
-      txt = txt.replace(/COMPETITOR_URL: '[^']*'/, "COMPETITOR_URL: '" + comp.replace(/'/g, '') + "'");
-      txt = txt.replace(/ZEUS_REF: '[^']*'/, "ZEUS_REF: '" + ref + "'");
-      yamlPre.textContent = txt;
+      var lines = [
+        'name: ZeusAI AI-Readiness & Security Gate',
+        '',
+        'on:',
+        '  push:',
+        '    branches: [main]',
+        '  pull_request:',
+        '  schedule:',
+        "    - cron: '0 9 * * 1'",
+        '  workflow_dispatch:',
+        '',
+        'permissions:',
+        '  contents: read',
+        '  pull-requests: write',
+        '',
+        'jobs:',
+        '  ai-readiness-audit:',
+        '    runs-on: ubuntu-latest',
+        '    env:',
+        "      TARGET_URL: '" + targetUrl.replace(/'/g, '') + "'",
+        "      MIN_SCORE: '" + minS + "'",
+        '    steps:',
+        '      - name: Run Live 12-Point ZeusAI AI-Readiness Audit (Zero API Keys)',
+        '        uses: ruffy80/zeusai-audit-action@v1',
+        '        with:',
+        '          url: \${{ env.TARGET_URL }}',
+        '          min-score: \${{ env.MIN_SCORE }}',
+        "          comment-pr: 'true'",
+      ];
+      if (comp) lines.push("          competitor-url: '" + comp.replace(/'/g, '') + "'");
+      if (ref) lines.push("          # partner-ref: '" + ref + "'");
+      yamlPre.textContent = lines.join('\\n') + '\\n';
     }
   }
 

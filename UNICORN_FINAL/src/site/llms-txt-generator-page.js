@@ -20,11 +20,25 @@ function esc(s) {
     .replace(/'/g, '&#39;');
 }
 
+function decodeHtmlEntities(s) {
+  return String(s == null ? '' : s)
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
+}
+
 function stripTags(html) {
-  return String(html || '')
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
+  return decodeHtmlEntities(
+    String(html || '')
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+  )
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -235,6 +249,8 @@ function renderLlmsTxtGeneratorHtml(nonce = '') {
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="business-profile-verification" content="493GEy6S9jOZHkTSGs_BdiVZD4I2mRoJYKfe7lHH97o"/>
+<link rel="me" href="https://mastodon.social/@zeusai"/>
 <title>Free /llms.txt Generator &amp; AI-Search Config Builder | ZeusAI</title>
 <meta name="description" content="Generate a spec-compliant /llms.txt file and AI-crawler robots.txt rules for ChatGPT, Perplexity, Claude, and Gemini from any live website in 1 second — free, zero signup."/>
 <meta name="robots" content="index, follow"/>
@@ -246,8 +262,8 @@ function renderLlmsTxtGeneratorHtml(nonce = '') {
 <meta property="og:image" content="${esc(DOMAIN)}/og/default.png"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:image" content="${esc(DOMAIN)}/og/default.png"/>
-<script type="application/ld+json">${JSON.stringify(appSchema)}</script>
-<script type="application/ld+json">${JSON.stringify(faqSchema)}</script>
+<script type="application/ld+json"${N}>${JSON.stringify(appSchema).replace(/</g, '\\u003c')}</script>
+<script type="application/ld+json"${N}>${JSON.stringify(faqSchema).replace(/</g, '\\u003c')}</script>
 <style${N}>
 :root{--bg:#060612;--card:#101024;--line:rgba(138,92,255,.32);--ink:#eef2ff;--muted:#a8b3d1;--acc:#00ffa3;--blue:#38bdf8;--gold:#ffd166}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -298,9 +314,9 @@ footer{max-width:1080px;margin:24px auto 0;padding:20px;border-top:1px solid rgb
     <h2 style="margin:0 0 10px;font-size:20px">Need the Complete Drop-In AI-Readiness Fix Pack? ($19 · $17.10 BTC -10%)</h2>
     <p style="color:var(--muted);margin:0 0 14px">Get all 5 production files tailored to your exact domain in one instant download: complete <code>llms.txt</code>, <code>robots.txt</code> AI-bot allow block, Organization + FAQ <code>schema.jsonld</code>, Nginx/Cloudflare/Vercel HSTS+CSP security headers, and a ready-to-commit GitHub Action CI quality gate.</p>
     <div class="row">
-      <a class="btn btn-acc" href="/checkout/?plan=unicorn%3Aai-fix-pack&rail=btc">₿ Instant Fix Pack — $17.10 BTC (-10%) →</a>
-      <a class="btn btn-pp" href="/checkout/?plan=unicorn%3Aai-fix-pack&rail=paypal&go=1">PayPal ($19) →</a>
-      <a class="btn btn-card" href="/checkout/?plan=unicorn%3Aai-fix-pack&rail=card&go=1">💳 Debit / Credit Card ($19) →</a>
+      <a class="btn btn-acc" href="/checkout/?plan=unicorn%3Aai-fix-pack&amp;rail=btc">₿ Instant Fix Pack — $17.10 BTC (-10%) →</a>
+      <a class="btn btn-pp" href="/checkout/?plan=unicorn%3Aai-fix-pack&amp;rail=paypal&amp;go=1">PayPal ($19) →</a>
+      <a class="btn btn-card" href="/checkout/?plan=unicorn%3Aai-fix-pack&amp;rail=card&amp;go=1">💳 Debit / Credit Card ($19) →</a>
       <a class="btn btn-ghost" href="/tools/ai-readiness-audit">Run Full 12-Point Scan First</a>
     </div>
   </section>
@@ -317,10 +333,14 @@ footer{max-width:1080px;margin:24px auto 0;padding:20px;border-top:1px solid rgb
 </footer>
 <script${N}>
 (function(){
-  if (window.trustedTypes && typeof window.trustedTypes.createPolicy === 'function') {
+  if (window.trustedTypes && typeof window.trustedTypes.createPolicy === 'function' && !window.trustedTypes.defaultPolicy) {
     try { window.trustedTypes.createPolicy('default', { createHTML: function(s){ return String(s==null?'':s); }, createScriptURL: function(s){ return String(s==null?'':s); }, createScript: function(s){ return String(s==null?'':s); } }); } catch(_){}
   }
   var escH = function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+  var copyWithFeedback = function(text, el){
+    try { if (navigator.clipboard) navigator.clipboard.writeText(String(text || '')); } catch(_){}
+    if (el) { var prev = el.textContent; el.textContent = 'Copied! ✓'; setTimeout(function(){ el.textContent = prev; }, 1800); }
+  };
   var form = document.getElementById('llmsGenForm');
   var inp = document.getElementById('llmsGenUrl');
   var btn = document.getElementById('llmsGenBtn');
@@ -347,13 +367,13 @@ footer{max-width:1080px;margin:24px auto 0;padding:20px;border-top:1px solid rgb
       out.innerHTML = '<div style="margin-bottom:12px"><span class="pill">✓ Generated in ' + escH(String(d.latencyMs)) + 'ms · ' + escH(String(d.extractedLinksCount)) + ' pages extracted</span> '
         + (d.existingLlmsTxt ? '<span class="pill" style="background:rgba(56,189,248,.15);color:#7dd3fc">Existing /llms.txt detected</span>' : '<span class="pill" style="background:rgba(255,209,102,.15);color:#ffd166">No /llms.txt on site yet!</span>')
         + '</div>'
-        + '<h3 style="margin:10px 0 6px">1. Generated <code>/llms.txt</code> Preview (' + escH(d.host) + ')</h3>'
+        + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 6px"><h3 style="margin:0">1. Generated <code>/llms.txt</code> Preview (' + escH(d.host) + ')</h3><button type="button" class="btn btn-ghost" id="copyLlmsBtn" style="padding:6px 12px;font-size:12px">📋 Copy /llms.txt</button></div>'
         + '<pre id="llmsPreviewPre">' + escH(d.previewLlmsTxt) + '</pre>'
-        + '<h3 style="margin:14px 0 6px">2. AI-Crawler <code>robots.txt</code> Snippet (Free Copy)</h3>'
-        + '<pre>' + escH(d.robotsSnippet) + '</pre>'
-        + '<h3 style="margin:14px 0 6px">3. Embed Live GitHub README Score Badge (Free)</h3>'
+        + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 6px"><h3 style="margin:0">2. AI-Crawler <code>robots.txt</code> Snippet</h3><button type="button" class="btn btn-ghost" id="copyRobotsBtn" style="padding:6px 12px;font-size:12px">📋 Copy robots.txt</button></div>'
+        + '<pre id="robotsSnippetPre">' + escH(d.robotsSnippet) + '</pre>'
+        + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 6px"><h3 style="margin:0">3. Embed Live GitHub README Score Badge (Free)</h3><button type="button" class="btn btn-ghost" id="copyBadgeBtn" style="padding:6px 12px;font-size:12px">📋 Copy Badge Markdown</button></div>'
         + '<p style="margin:6px 0"><img src="/badge/' + encodeURIComponent(d.host) + '.svg" alt="ZeusAI AI-Readiness Badge for ' + escH(d.host) + '" /></p>'
-        + '<pre>[![ZeusAI AI-Readiness](https://zeusai.pro/badge/' + encodeURIComponent(d.host) + '.svg)](https://zeusai.pro/audit/' + encodeURIComponent(d.host) + ')</pre>'
+        + '<pre id="badgeMdPre">[![ZeusAI AI-Readiness](https://zeusai.pro/badge/' + encodeURIComponent(d.host) + '.svg)](https://zeusai.pro/audit/' + encodeURIComponent(d.host) + ')</pre>'
         + '<form id="llmsEmailReportForm" style="margin:14px 0;padding:14px;border-radius:12px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.32)">'
         + '<div style="font-weight:700;margin-bottom:8px;color:#7dd3fc">📩 Email Me Full Diagnostic Report &amp; Fix Plan for ' + escH(d.host) + ' (Free · Opt-In)</div>'
         + '<div class="row"><input id="llmsReportEmail" class="inp" type="email" required placeholder="founder@company.com" /><button class="btn btn-pp" type="submit" id="llmsReportBtn">Send My Report →</button></div>'
@@ -366,6 +386,13 @@ footer{max-width:1080px;margin:24px auto 0;padding:20px;border-top:1px solid rgb
         + '<a class="btn btn-card" href="' + escH(fp.cardUrl || '/checkout/?plan=unicorn%3Aai-fix-pack&rail=card&go=1') + '">💳 Card ($19) →</a>'
         + '<a class="btn btn-ghost" href="' + escH(d.auditUrl || '/tools/ai-readiness-audit') + '">Open Full 12-Point Scorecard →</a>'
         + '</div></div>';
+      var bCopy1 = document.getElementById('copyLlmsBtn');
+      if (bCopy1) bCopy1.addEventListener('click', function(){ copyWithFeedback(d.previewLlmsTxt || '', bCopy1); });
+      var bCopy2 = document.getElementById('copyRobotsBtn');
+      if (bCopy2) bCopy2.addEventListener('click', function(){ copyWithFeedback(d.robotsSnippet || '', bCopy2); });
+      var bCopy3 = document.getElementById('copyBadgeBtn');
+      var badgePre = document.getElementById('badgeMdPre');
+      if (bCopy3 && badgePre) bCopy3.addEventListener('click', function(){ copyWithFeedback(badgePre.textContent || '', bCopy3); });
       var ef = document.getElementById('llmsEmailReportForm');
       if (ef) {
         ef.addEventListener('submit', function(e2){

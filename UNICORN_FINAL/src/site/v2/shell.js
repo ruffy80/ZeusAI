@@ -1352,7 +1352,7 @@ document.addEventListener('DOMContentLoaded', function(){
 });
 </script>
 <script${N} src="${assetPath('/assets/aeon.js')}" defer></script>
-${route === '/' ? '' : `<script${N} src="${assetPath('/assets/app.js')}" defer></script>`}
+${route === '/' ? require('../live-inspect-bootstrap').scriptTag(nonce) : `<script${N} src="${assetPath('/assets/app.js')}" defer></script>`}
 </body></html>`;
 }
 
@@ -2112,23 +2112,43 @@ function globalChrome(N) {
           });
         });
       }
-      // 6. Lightweight SSCR Cart Recovery Bar on / (bottom-left, never overlaps Concierge)
+      // 6. Lightweight SSCR Cart Recovery Bar on / + Product Hunt PH25 Launch Bar (below fixed nav)
       try {
-        var sscrRaw = localStorage.getItem('zeus_sscr_last_order');
+        var phSp = new URLSearchParams(location.search || '');
+        var phRaw = (phSp.get('ref') || phSp.get('promo') || '').trim();
+        var isPhHome = /^(producthunt|ph25|ph-launch)$/i.test(phRaw);
+        if (isPhHome) localStorage.setItem('u_ref', 'PH25');
+        if ((isPhHome || localStorage.getItem('u_ref') === 'PH25') && !sessionStorage.getItem('zeus_ph_banner_closed') && !document.getElementById('zeusPhLaunchBar')) {
+          var phBar = document.createElement('div');
+          phBar.id = 'zeusPhLaunchBar';
+          phBar.style.cssText = 'position:relative;z-index:45;margin-top:68px;background:linear-gradient(90deg,#da552f,#8a5cff,#00c2ff);color:#fff;padding:9px 14px;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;text-align:center';
+          phBar.innerHTML = '<span>🚀 Welcome Product Hunt Makers! Launch Offer (<b>PH25 · -25%</b>): Instant Fix Pack <b>$14.25</b> · Agency 10-Site Pack <b>$59.25</b></span>'
+            + '<a href="/checkout/?plan=unicorn%3Aai-fix-pack&ref=PH25" style="background:#050814;color:#00ffa3;padding:4px 10px;border-radius:99px;text-decoration:none;font-size:12px;font-weight:800">Claim -25% Fix Pack →</a>'
+            + '<a href="/checkout/?plan=unicorn%3Aagency-ai-pack&ref=PH25" style="background:rgba(5,8,20,.72);color:#fff;padding:4px 10px;border-radius:99px;text-decoration:none;font-size:12px;font-weight:700">Agency 10-Site ($59.25)</a>'
+            + '<button type="button" aria-label="Dismiss" style="background:transparent;border:0;color:#fff;font-size:16px;cursor:pointer;line-height:1;padding:0 4px">&times;</button>';
+          var phClose = phBar.querySelector('button');
+          if (phClose) phClose.addEventListener('click', function(){ try{ sessionStorage.setItem('zeus_ph_banner_closed','1'); }catch(_){} phBar.remove(); });
+          var navEl = document.querySelector('header, nav');
+          if (navEl && navEl.parentNode) navEl.parentNode.insertBefore(phBar, navEl.nextSibling);
+          else if (document.body) document.body.insertBefore(phBar, document.body.firstChild);
+        }
+      } catch(_){}
+      try {
+        var sscrRaw = localStorage.getItem('zeus_sscr_order_v1') || localStorage.getItem('zeus_sscr_last_order');
         if (sscrRaw && !document.getElementById('zeusSscrBar')) {
           var sscrObj = JSON.parse(sscrRaw);
           if (sscrObj && sscrObj.orderId && (!sscrObj.savedAt || (Date.now() - Number(sscrObj.savedAt)) < 259200000)) {
-            fetch('/api/commerce/order/' + encodeURIComponent(sscrObj.orderId)).then(function(r){ return r.ok ? r.json() : null; }).then(function(st){
-              if (!st || !st.order || document.getElementById('zeusSscrBar')) return;
-              var ord = st.order;
-              var status = String(ord.status || 'pending').toLowerCase();
+            fetch('/api/order/' + encodeURIComponent(sscrObj.orderId) + '/status').then(function(r){ return r.ok ? r.json() : null; }).then(function(st){
+              if (!st || document.getElementById('zeusSscrBar')) return;
+              var status = String(st.status || 'pending').toLowerCase();
+              if (status === 'expired' || status === 'cancelled') return;
               var bar = document.createElement('div');
               bar.id = 'zeusSscrBar';
               bar.setAttribute('role', 'region');
               bar.setAttribute('aria-label', 'Sovereign Order Recovery');
-              bar.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:82;max-width:min(380px,calc(100vw - 96px));background:#0b1224;color:#eaf0ff;border:1px solid ' + (status === 'paid' ? '#00ffa3' : '#38bdf8') + ';border-radius:14px;padding:12px 14px;box-shadow:0 16px 40px rgba(0,0,0,.62);font:13px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+              bar.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:82;max-width:min(360px,calc(100vw - 96px));background:#0b1224;color:#eaf0ff;border:1px solid ' + (status === 'paid' ? '#00ffa3' : '#38bdf8') + ';border-radius:14px;padding:12px 14px;box-shadow:0 16px 40px rgba(0,0,0,.62);font:13px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
               var ttl = status === 'paid' ? '✅ Payment Confirmed — Delivery Ready' : '⚡ Resume Your Open Order';
-              var nm = (ord.service && ord.service.name) || sscrObj.serviceName || 'ZeusAI Order';
+              var nm = st.serviceName || sscrObj.serviceName || 'ZeusAI Order';
               bar.innerHTML = '<div style="font-weight:800;margin-bottom:4px;color:' + (status === 'paid' ? '#00ffa3' : '#ffd166') + '">' + escH(ttl) + '</div>'
                 + '<div style="font-size:12px;color:#b8cdf2;margin-bottom:8px">' + escH(nm) + '</div>'
                 + '<div style="display:flex;gap:8px;align-items:center">'
@@ -2137,7 +2157,7 @@ function globalChrome(N) {
               document.body.appendChild(bar);
               var cls = document.getElementById('zeusSscrCloseHome');
               if (cls) cls.addEventListener('click', function(){
-                try { localStorage.removeItem('zeus_sscr_last_order'); } catch(_){}
+                try { localStorage.removeItem('zeus_sscr_order_v1'); localStorage.removeItem('zeus_sscr_last_order'); } catch(_){}
                 if (bar.parentNode) bar.parentNode.removeChild(bar);
               });
             }).catch(function(){});
@@ -2185,9 +2205,9 @@ function globalChrome(N) {
       var cmdkBaseItems = [
         { title: 'Free /llms.txt & AI-Crawler Config Generator', sub: 'Generate spec-compliant /llms.txt + robots.txt AI block for any website in 1s', href: '/tools/llms-txt-generator', badge: 'FREE TOOL', kw: 'llms txt generator chatgpt perplexity robots crawler free' },
         { title: 'Start Here — Top 3 Flagship Products', sub: 'Drop-In Fix Pack ($19) · Website Audit ($49) · AI CFO + SDR Suite · Witness API ($79)', href: '/flagship', badge: 'FLAGSHIP', kw: 'flagship top 3 start audit fix pack cfo enterprise' },
-        { title: 'Global AI-Readiness World Index', sub: 'Live live-scanned leaderboard of 64+ global leaders + movers RSS', href: '/index/ai-readiness', badge: 'INDEX', kw: 'world index leaderboard ai readiness seismograph movers' },
+        { title: 'Global AI-Readiness World Index', sub: 'Live-scanned leaderboard of 529+ global leaders + movers RSS', href: '/index/ai-readiness', badge: '529+ SITES', kw: 'world index leaderboard ai readiness seismograph movers' },
         { title: 'Live Head-to-Head /vs/ Battle', sub: 'Compare openai.com vs anthropic.com live 12-point AI-Readiness', href: '/vs/openai.com-vs-anthropic.com', badge: 'VS DUEL', kw: 'vs battle duel compare openai anthropic competitor' },
-        { title: 'Unicorn 84-SKU Store & -25% Bundles', sub: 'Interactive Live Preview Sandbox + 84 commercial AI modules', href: '/marketplace/unicorn', badge: '84 SKUs', kw: 'unicorn store modules bundles sandbox preview marketplace' },
+        { title: 'Unicorn 86-SKU Store & -25% Bundles', sub: 'Interactive Live Preview Sandbox + 86 commercial AI modules', href: '/marketplace/unicorn', badge: '86 SKUs', kw: 'unicorn store modules bundles sandbox preview marketplace' },
         { title: 'Connect 27 Live MCP Tools (Claude / Cursor / ChatGPT)', sub: 'Zero-config Streamable HTTP MCP endpoint + tool explorer', href: '/install/mcp', badge: '27 MCP', kw: 'mcp tools claude cursor chatgpt agent api' },
         { title: 'Zero-Key GitHub Action CI Quality Gate', sub: 'uses: ruffy80/zeusai-audit-action@v1 — PR comments + live badge', href: '/install/github-action', badge: 'CI/CD', kw: 'github action ci cd workflow quality gate' },
         { title: 'Chrome & Edge Extension (1-Click Inspector)', sub: 'Manifest V3 zero-tracking toolbar scanner for any open tab', href: '/install/extension', badge: 'CHROME EXT', kw: 'chrome extension edge brave browser plugin inspector' },
@@ -10184,7 +10204,14 @@ function routeDescription(route) {
 function getHtml(route = '/', params = {}) {
   // Backward-compat: accept either getHtml(url) or getHtml(url, { lang, nonce })
   const normalized = route === '/' ? '/' : String(route || '/').replace(/\/$/, '') || '/';
-  return head(routeTitle(normalized), normalized, params) + renderRoute(normalized, params) + footer(normalized, params);
+  let html = head(routeTitle(normalized), normalized, params) + renderRoute(normalized, params) + footer(normalized, params);
+  // Stamp request CSP nonce centrally onto any unnonced <script> tag in sub-pages
+  // (/trust, /contact, /operator, /frontier, etc.) so strict-dynamic never blocks them.
+  const safeNonce = String((params && params.nonce) || '').replace(/[^a-zA-Z0-9+/=_-]/g, '');
+  if (safeNonce) {
+    html = html.replace(/<script(?![^>]*\bnonce=)([^>]*)>/gi, `<script nonce="${safeNonce}"$1>`);
+  }
+  return html;
 }
 
 // ── UNIFIED CHROME BRIDGE ──────────────────────────────────────────────────
