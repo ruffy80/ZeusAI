@@ -290,10 +290,18 @@ function httpsJson({ host, path, headers, body, timeoutMs }) {
   });
 }
 
+function envResendFrom() {
+  const explicit = getGrowthSecret('RESEND_FROM');
+  if (explicit) return explicit;
+  const fallback = envFrom();
+  if (/@(yahoo|gmail|hotmail|outlook|live|icloud)\./i.test(fallback)) return 'no-reply@zeusai.pro';
+  return fallback || 'no-reply@zeusai.pro';
+}
+
 async function sendViaResend({ to, subject, text, html }) {
   const apiKey = getGrowthSecret('RESEND_API_KEY');
   if (!apiKey) return null;
-  const fromAddr = envFrom();
+  const fromAddr = envResendFrom();
   const fromName = envFromName();
   const from = fromName ? (fromName + ' <' + fromAddr + '>') : fromAddr;
   const r = await httpsJson({
