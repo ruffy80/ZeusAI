@@ -1756,8 +1756,9 @@ async function handle(req, res, ctx) {
     return true;
   }
 
-  if (urlPath === '/install/extension.zip') {
-    const zipPath = path.join(__dirname, 'assets', 'zeusai-chrome-extension.zip');
+  if (urlPath === '/install/extension.zip' || urlPath === '/install/extension-download') {
+    const binPath = path.join(__dirname, 'assets', 'zeusai-chrome-extension.bin');
+    const zipPath = fs.existsSync(binPath) ? binPath : path.join(__dirname, 'assets', 'zeusai-chrome-extension.zip');
     if (fs.existsSync(zipPath)) {
       const buf = fs.readFileSync(zipPath);
       res.writeHead(200, {
