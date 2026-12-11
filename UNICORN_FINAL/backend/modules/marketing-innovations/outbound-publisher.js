@@ -295,25 +295,33 @@ async function _publishX(intent) {
 }
 
 async function _publishDevto(intent) {
-  const key = process.env.DEV_API_KEY || '';
+  let key = process.env.DEV_API_KEY || '';
+  if (!key) {
+    try { key = require('../../../src/config/shared-growth-env').getGrowthSecret('DEV_API_KEY'); } catch (_) {}
+  }
   if (!key) return { ok: false, reason: 'no_credentials', platform: 'devto' };
   if (_isDryRun()) return { ok: true, dryRun: true, platform: 'devto' };
+  const baseUrl = String(process.env.PUBLIC_APP_URL || 'https://zeusai.pro').replace(/\/+$/, '');
   const title = String(intent.title || 'ZeusAI Unicorn Update').slice(0, 120);
   const body = String(intent.body || '');
+  const tags = Array.isArray(intent.tags) && intent.tags.length
+    ? intent.tags.slice(0, 4).map((t) => String(t).toLowerCase().replace(/[^a-z0-9]/g, '')).filter(Boolean)
+    : ['ai', 'webdev', 'seo', 'devtools'];
+  const article = {
+    title,
+    body_markdown: `${body}\n\n---\nLive interactive tools & benchmarks: [${baseUrl}](${baseUrl}/index/ai-readiness)`,
+    published: true,
+    main_image: intent.coverImage || `${baseUrl}/og/default.png`,
+    canonical_url: intent.canonicalUrl || `${baseUrl}/press/ai-readiness-study`,
+    tags,
+  };
   const r = await _safeFetch('https://dev.to/api/articles', {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
       'api-key': key,
     },
-    body: JSON.stringify({
-      article: {
-        title,
-        body_markdown: `${body}\n\n---\nPublished by ZeusAI Causal Virality Reflex.`,
-        published: true,
-        tags: ['ai', 'opensource', 'webdev', 'productivity'],
-      },
-    }),
+    body: JSON.stringify({ article }),
   });
   return { ...r, platform: 'devto' };
 }
@@ -462,7 +470,13 @@ function _adapterReady(k) {
     case 'mastodon': return !!(process.env.MASTODON_INSTANCE && process.env.MASTODON_TOKEN);
     case 'bluesky': return !!(process.env.BLUESKY_HANDLE && process.env.BLUESKY_APP_PASSWORD);
     case 'x': return !!(process.env.X_ACCESS_TOKEN || process.env.X_BEARER_TOKEN);
-    case 'devto': return !!process.env.DEV_API_KEY;
+    case 'devto': {
+      let dk = process.env.DEV_API_KEY || '';
+      if (!dk) {
+        try { dk = require('../../../src/config/shared-growth-env').getGrowthSecret('DEV_API_KEY'); } catch (_) {}
+      }
+      return !!dk;
+    }
     case 'linkedin': return !!(process.env.LINKEDIN_ACCESS_TOKEN && process.env.LINKEDIN_AUTHOR_URN);
     case 'pinterest': return !!(process.env.PINTEREST_TOKEN && process.env.PINTEREST_BOARD_ID);
     case 'generic': return !!(

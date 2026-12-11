@@ -161,3 +161,43 @@ test('SEO indexing fixes: robots.txt allows OG PNGs & MCP, doorway pages emit no
   const aiMatches = bot.searchServices('reduce LLM API costs with AI router and Bitcoin', 5);
   assert.ok(aiMatches.every((m) => !String(m.id).startsWith('zacc-curated')), 'Dropship pet/gadget SKUs must not hijack AI queries');
 });
+
+test('ARSP/1.0 Autonomous Research Syndicator renders press study, JSON API, and enforces unarmed/dryRun Dev.to guard', async () => {
+  const arsp = require('../backend/modules/autonomous-research-syndicator');
+  const study = arsp.buildLiveResearchStudy();
+  assert.equal(study.ok, true);
+  assert.equal(study.protocol, 'ARSP/1.0');
+  assert.ok(study.canonicalUrl.endsWith('/press/ai-readiness-study'));
+  assert.ok(study.coverImage.endsWith('/og/default.png'));
+  assert.ok(study.markdown.includes('curl -sL'));
+  assert.ok(study.markdown.includes('/tools/llms-txt-generator'));
+
+  const prevKey = process.env.DEV_API_KEY;
+  delete process.env.DEV_API_KEY;
+  const unarmed = await arsp.syndicateToDevto({});
+  assert.equal(unarmed.ok, false);
+  assert.equal(unarmed.reason, 'missing_dev_api_key');
+
+  process.env.DEV_API_KEY = 'dev_test_token_12345678';
+  const dry = await arsp.syndicateToDevto({ force: true, dryRun: true });
+  assert.equal(dry.ok, true);
+  assert.equal(dry.dryRun, true);
+  if (prevKey !== undefined) process.env.DEV_API_KEY = prevKey;
+  else delete process.env.DEV_API_KEY;
+
+  const html = arsp.renderPressStudyHtml('n42');
+  assert.ok(html.includes('TechArticle'));
+  assert.ok(html.includes('nonce="n42"'));
+  assert.ok(html.includes('/og/default.png'));
+
+  let st = 0;
+  let outBody = '';
+  const res = {
+    writeHead: (c) => { st = c; },
+    end: (b) => { outBody = String(b || ''); },
+    setHeader: () => {},
+  };
+  assert.equal(await sov.handle({ url: '/press/ai-readiness-study', method: 'GET', headers: {} }, res, {}), true);
+  assert.equal(st, 200);
+  assert.ok(outBody.includes('ARSP/1.0'));
+});

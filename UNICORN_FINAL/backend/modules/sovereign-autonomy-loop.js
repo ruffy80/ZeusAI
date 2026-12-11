@@ -32,6 +32,7 @@ const state = {
     ussb: { intervalMs: 5 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
     aiwi: { intervalMs: 30 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
     cego: { intervalMs: 60 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
+    arsp: { intervalMs: 12 * 60 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
   },
 };
 
@@ -122,6 +123,11 @@ async function runLoopTick(name) {
       const cego = require('./cognitive-growth-optimizer');
       if (cego && typeof cego.runEvolutionCheckpoint === 'function') {
         await Promise.resolve(cego.runEvolutionCheckpoint());
+      }
+    } else if (name === 'arsp') {
+      const arsp = require('./autonomous-research-syndicator');
+      if (arsp && typeof arsp.syndicateToDevto === 'function') {
+        await Promise.resolve(arsp.syndicateToDevto({}));
       }
     }
     slot.lastOk = true;

@@ -1860,6 +1860,33 @@ async function handle(req, res, ctx) {
     return true;
   }
 
+  // ── Autonomous Research Benchmark Press Study (/press/ai-readiness-study) ──
+  if (urlPath === '/press/ai-readiness-study') {
+    const arsp = require('../../backend/modules/autonomous-research-syndicator');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = arsp.renderPressStudyHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric(urlPath, 200, html.length);
+    return true;
+  }
+
+  if (urlPath === '/api/research/latest-study' && (req.method === 'GET' || req.method === 'HEAD')) {
+    const arsp = require('../../backend/modules/autonomous-research-syndicator');
+    const study = arsp.buildLiveResearchStudy();
+    const body = JSON.stringify(study);
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(req.method === 'HEAD' ? '' : body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
   // ── Free /llms.txt Generator Page & Live API ──
   if (urlPath === '/tools/llms-txt-generator') {
     const gen = require('./llms-txt-generator-page');
