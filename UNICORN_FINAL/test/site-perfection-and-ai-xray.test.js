@@ -98,7 +98,7 @@ test('ZAIC/1.0 4-Engine AI-Search Citation X-Ray, Ed25519 Signed Certificate (/c
   assert.ok(rCert.body.includes('4-Engine Live AI-Search Citation X-Ray'));
   assert.ok(rCert.body.includes('Share on X'));
 
-  const rCertJson = await callRoute('/api/cert/zeusai.pro.json');
+  const rCertJson = await callRoute('/cert/zeusai.pro.json');
   assert.equal(rCertJson.handled, true);
   assert.equal(rCertJson.status, 200);
   const parsed = JSON.parse(rCertJson.body);
@@ -106,7 +106,7 @@ test('ZAIC/1.0 4-Engine AI-Search Citation X-Ray, Ed25519 Signed Certificate (/c
   assert.equal(parsed.host, 'zeusai.pro');
   assert.equal(parsed.fourEngineXray.length, 4);
 
-  const rTrack = await callRoute('/api/uaic/affiliate/track?ref=PH25');
+  const rTrack = await callRoute('/tools/ref-track?ref=PH25');
   assert.equal(rTrack.handled, true);
   assert.equal(rTrack.status, 200);
   assert.equal(JSON.parse(rTrack.body).ref, 'PH25');
