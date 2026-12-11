@@ -177,7 +177,7 @@ function buildLiveResearchStudy(opts = {}) {
     '}',
     '```',
     '',
-    `Want the complete tailored 5-file production Drop-In Fix Pack (\`/llms.txt\`, \`robots.txt\`, Schema JSON-LD, Nginx/Cloudflare/Vercel HSTS+CSP headers, and GitHub Action CI gate) generated for your exact domain? Every audit links directly to instant self-serve delivery at ${DOMAIN}/checkout/?plan=unicorn%3Aai-fix-pack.`,
+    `Full methodology, live JSON feed, and open benchmark archive: ${DOMAIN}/press/ai-readiness-study`,
   ].filter(Boolean).join('\n');
 
   const fingerprint = crypto
@@ -242,7 +242,9 @@ async function syndicateToDevto(opts = {}) {
       article: {
         title: study.title,
         body_markdown: study.markdown,
-        published: opts.published !== false,
+        // Create safe drafts by default on Dev.to unless DEV_AUTO_PUBLISH=1 or explicit opts.published === true
+        // so brand-new Forem accounts never trip automated anti-spam filters.
+        published: typeof opts.published === 'boolean' ? opts.published : process.env.DEV_AUTO_PUBLISH === '1',
         main_image: study.coverImage,
         canonical_url: study.canonicalUrl,
         tags: study.tags,

@@ -400,8 +400,11 @@ async function sendTransactional({ to, template, data, direct, type, userId, ord
   const tpl = TEMPLATES[template];
   if (!tpl) return { ok: false, error: 'unknown_template' };
   const { subject, text, html } = tpl(data || {});
+  const providers = configuredProviders();
   let meshMiss = null;
-  if (direct !== true) {
+  // When a real inbox provider (Resend/Brevo/MailerSend/SMTP) is armed, deliver to the buyer's real email inbox first
+  // so Nostr/SNM never intercepts receipts, password resets, or abandoned-cart recovery before Resend runs.
+  if (direct !== true && providers.length === 0) {
     const via = await _routeSnm({
       to,
       subject,
@@ -415,7 +418,6 @@ async function sendTransactional({ to, template, data, direct, type, userId, ord
     if (via && via.ok) return via;
     if (via && via.ok === false) meshMiss = via;
   }
-  const providers = configuredProviders();
   if (providers.length === 0) {
     if (meshMiss) return meshMiss;
     return { ok: false, reason: 'email_unconfigured', skipped: 'unconfigured' };
@@ -444,7 +446,8 @@ async function sendTransactional({ to, template, data, direct, type, userId, ord
 // available (fail-honest — nothing was actually sent).
 async function sendRaw({ to, subject, text, html, direct, type, userId, orderId, private: isPrivate }) {
   if (!to) return { ok: false, error: 'missing_to' };
-  if (direct !== true) {
+  const providers = configuredProviders();
+  if (direct !== true && providers.length === 0) {
     const via = await _routeSnm({
       to,
       subject: subject || '(no subject)',
@@ -458,7 +461,6 @@ async function sendRaw({ to, subject, text, html, direct, type, userId, orderId,
     if (via && via.ok) return via;
     // A mesh miss is not an email. Continue to Resend, Brevo, MailerSend, then SMTP.
   }
-  const providers = configuredProviders();
   if (providers.length === 0) {
     return { ok: false, reason: 'email_unconfigured', skipped: 'unconfigured' };
   }
