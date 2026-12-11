@@ -28,6 +28,7 @@ const ENV_FILES = [
   path.join(ROOT, '.env'),
   // Host-durable AI sanctum (survives release switches; never commit keys).
   '/var/www/unicorn/shared/.env',
+  '/var/www/unicorn/shared/growth-secrets.env',
   '/etc/zeusai/secrets/ai-keys.env',
   '/etc/zeusai/social.env',
   '/etc/zeusai/secrets/social.env',
@@ -36,6 +37,7 @@ const ENV_FILES = [
 
 /** Host-durable social stores. Empty keys in shared/.env must not mask these. */
 const SOCIAL_STORE_FILES = [
+  '/var/www/unicorn/shared/growth-secrets.env',
   '/etc/zeusai/social.env',
   '/etc/zeusai/secrets/social.env',
   '/var/www/unicorn/shared/social.env',

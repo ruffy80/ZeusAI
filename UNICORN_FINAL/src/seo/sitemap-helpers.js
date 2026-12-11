@@ -38,6 +38,7 @@ const TOOL_HUB_PAGES = Object.freeze([
   { path: '/docs', changefreq: 'weekly', priority: '0.85', source: 'shell' },
   { path: '/enterprise', changefreq: 'weekly', priority: '0.85', source: 'shell' },
   { path: '/solutions/continuous-rd', changefreq: 'weekly', priority: '0.85', source: 'shell' },
+  { path: '/press/ai-readiness-study', changefreq: 'daily', priority: '0.95', source: 'shell' },
   { path: '/tools/llms-txt-generator', changefreq: 'weekly', priority: '0.95', source: 'shell' },
   { path: '/tools/ai-readiness-audit', changefreq: 'weekly', priority: '0.95', source: 'shell' },
   { path: '/tools/llms-txt-validator', changefreq: 'weekly', priority: '0.9', source: 'shell' },

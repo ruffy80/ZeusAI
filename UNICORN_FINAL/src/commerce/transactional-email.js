@@ -21,13 +21,14 @@
 //   log for operator follow-up. NEVER pretend the mail was sent.
 
 const https = require('https');
+const { getGrowthSecret } = require('../config/shared-growth-env');
 
 let nodemailer;
 try { nodemailer = require('nodemailer'); } catch (_) { nodemailer = null; }
 
 function envFrom() {
   // Priority for the From address: explicit SMTP_FROM > RESEND_FROM > OWNER_EMAIL > default.
-  return process.env.SMTP_FROM || process.env.RESEND_FROM || process.env.OWNER_EMAIL || 'no-reply@zeusai.pro';
+  return getGrowthSecret('SMTP_FROM') || getGrowthSecret('RESEND_FROM') || process.env.OWNER_EMAIL || 'no-reply@zeusai.pro';
 }
 function envFromName() {
   return process.env.EMAIL_FROM_NAME || 'ZeusAI';
@@ -290,7 +291,7 @@ function httpsJson({ host, path, headers, body, timeoutMs }) {
 }
 
 async function sendViaResend({ to, subject, text, html }) {
-  const apiKey = process.env.RESEND_API_KEY;
+  const apiKey = getGrowthSecret('RESEND_API_KEY');
   if (!apiKey) return null;
   const fromAddr = envFrom();
   const fromName = envFromName();
@@ -308,7 +309,7 @@ async function sendViaResend({ to, subject, text, html }) {
 async function sendViaBrevo({ to, subject, text, html }) {
   // Brevo was formerly named Sendinblue; the SENDINBLUE_API_KEY env var is
   // still widely used in existing deployments, so accept both names.
-  const apiKey = process.env.BREVO_API_KEY || process.env.SENDINBLUE_API_KEY;
+  const apiKey = getGrowthSecret('BREVO_API_KEY') || getGrowthSecret('SENDINBLUE_API_KEY');
   if (!apiKey) return null;
   const fromAddr = envFrom();
   const fromName = envFromName();
@@ -328,7 +329,7 @@ async function sendViaBrevo({ to, subject, text, html }) {
 }
 
 async function sendViaMailerSend({ to, subject, text, html }) {
-  const apiKey = process.env.MAILERSEND_API_KEY;
+  const apiKey = getGrowthSecret('MAILERSEND_API_KEY');
   if (!apiKey) return null;
   const fromAddr = envFrom();
   const fromName = envFromName();
@@ -370,10 +371,10 @@ function _realSecret(value) {
 
 function configuredProviders() {
   const out = [];
-  if (_realSecret(process.env.RESEND_API_KEY)) out.push('resend');
-  if (_realSecret(process.env.BREVO_API_KEY) || _realSecret(process.env.SENDINBLUE_API_KEY)) out.push('brevo');
-  if (_realSecret(process.env.MAILERSEND_API_KEY)) out.push('mailersend');
-  if (nodemailer && _realSecret(process.env.SMTP_HOST) && _realSecret(process.env.SMTP_USER) && _realSecret(process.env.SMTP_PASS)) out.push('smtp');
+  if (_realSecret(getGrowthSecret('RESEND_API_KEY'))) out.push('resend');
+  if (_realSecret(getGrowthSecret('BREVO_API_KEY')) || _realSecret(getGrowthSecret('SENDINBLUE_API_KEY'))) out.push('brevo');
+  if (_realSecret(getGrowthSecret('MAILERSEND_API_KEY'))) out.push('mailersend');
+  if (nodemailer && _realSecret(process.env.SMTP_HOST) && _realSecret(process.env.SMTP_USER) && _realSecret(getGrowthSecret('SMTP_PASS'))) out.push('smtp');
   return out;
 }
 
