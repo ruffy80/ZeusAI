@@ -4105,7 +4105,10 @@ function hydrateCheckout(){
       set('coEmailCard', rememberedEmail);
     }
   } catch (_) {}
-  const sumP = $('#sumPlan'); if (sumP) sumP.textContent = plan;
+  const sumP = $('#sumPlan');
+  if (sumP && (!sumP.textContent || !sumP.textContent.trim() || sumP.textContent.trim() === '—')) {
+    sumP.textContent = plan;
+  }
   const sumA = $('#sumAmount'); if (sumA && amount != null) sumA.textContent = '$' + amount;
 
   if (amount == null) {

@@ -455,6 +455,7 @@ function robotsTxt(base) {
   const publicAllows = [
     'Allow: /',
     'Allow: /og/',
+    'Allow: /badge/',
     'Allow: /api/og/',
     'Allow: /api/magnet/badge',
     'Allow: /api/mcp',
