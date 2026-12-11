@@ -55,6 +55,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write
 
 jobs:
   ai-readiness-audit:
@@ -62,64 +63,14 @@ jobs:
     env:
       TARGET_URL: '${cleanTarget}'
       MIN_SCORE: '${cleanMin}' # Set to '0' for non-blocking PR summary only
-      COMPETITOR_URL: '${cleanComp}'
-      ZEUS_REF: '${cleanRef}'
     steps:
-      - name: Run Live 12-Point ZeusAI AI-Readiness Scan (Zero API Keys)
-        run: |
-          node -e '
-            const fs = require("fs");
-            (async () => {
-              const target = process.env.TARGET_URL;
-              const minScore = Number(process.env.MIN_SCORE || 0);
-              const comp = (process.env.COMPETITOR_URL || "").trim();
-              const ref = (process.env.ZEUS_REF || "").trim();
-              const res = await fetch("${DOMAIN}/api/magnet/instant-audit-teaser", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ url: target })
-              });
-              const data = await res.json();
-              if (!data || !data.ok) {
-                console.error("ZeusAI scan failed:", data);
-                process.exit(1);
-              }
-              const refQ = ref ? ("?ref=" + encodeURIComponent(ref)) : "";
-              const refAmp = ref ? ("&ref=" + encodeURIComponent(ref)) : "";
-              const badgeUrl = "${DOMAIN}/api/magnet/badge?domain=" + encodeURIComponent(data.host);
-              const reportUrl = "${DOMAIN}/audit/" + encodeURIComponent(data.host) + refQ;
-              const fixBtcUrl = "${DOMAIN}/checkout/?plan=instant-website-audit&url=" + encodeURIComponent(data.url) + "&rail=btc" + refAmp;
-              const compHost = comp ? comp.replace(/^https?:\\/\\//i, "").split("/")[0] : "";
-              const battleUrl = compHost
-                ? ("${DOMAIN}/vs/" + encodeURIComponent(data.host + "-vs-" + compHost))
-                : ("${DOMAIN}/vs/" + encodeURIComponent("zeusai.pro-vs-" + data.host));
-
-              const rows = (data.checks || []).map(c =>
-                "| " + c.label + " | " + (c.pass ? "PASS" : "GAP") + " | " + (c.pass ? "OK" : c.fix) + " |"
-              ).join("\\n");
-              const md = [
-                "## ⚡ ZeusAI Live AI-Readiness Report — " + data.host + " (" + data.liveScore + "/100)",
-                "",
-                "[![ZeusAI AI-Readiness " + data.liveScore + "/100](" + badgeUrl + ")](" + reportUrl + ")",
-                "",
-                "| 12-Point Signal | Status | Action |",
-                "|---|---|---|",
-                rows,
-                "",
-                "- Permanent OG Scorecard: " + reportUrl,
-                "- Head-to-Head Battle: " + battleUrl,
-                "- Deployable Fix Pack (-10% BTC / PayPal / NOWPayments): " + fixBtcUrl,
-              ].join("\\n");
-              if (process.env.GITHUB_STEP_SUMMARY) {
-                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + "\\n");
-              }
-              console.log(md);
-              if (minScore > 0 && Number(data.liveScore) < minScore) {
-                console.error("::error::AI-Readiness score " + data.liveScore + "/100 is below MIN_SCORE (" + minScore + "). View diff preview at " + reportUrl);
-                process.exit(1);
-              }
-            })();
-          '
+      - name: Run Live 12-Point ZeusAI AI-Readiness Audit (Zero API Keys)
+        # Powered by ${DOMAIN}/api/magnet/instant-audit-teaser
+        uses: ruffy80/zeusai-audit-action@v1
+        with:
+          url: \${{ env.TARGET_URL }}
+          min-score: \${{ env.MIN_SCORE }}
+          comment-pr: 'true'${cleanComp ? `\n          competitor-url: '${cleanComp}'` : ''}${cleanRef ? `\n          # partner-ref: '${cleanRef}'` : ''}
 `;
 }
 

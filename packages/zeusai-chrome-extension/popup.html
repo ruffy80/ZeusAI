@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>ZeusAI AI-Readiness Inspector</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="hdr">
+    <div class="brand">⚡ ZeusAI Inspector</div>
+    <a class="link-sm" href="https://zeusai.pro/index/ai-readiness" target="_blank" rel="noopener">World Index ↗</a>
+  </header>
+  <main id="app">
+    <div class="status" id="status">Scanning active tab…</div>
+    <div id="result" hidden>
+      <div class="score-row">
+        <div>
+          <div class="host" id="hostName">—</div>
+          <div class="sub" id="passedSummary">0 / 12 checks passed</div>
+        </div>
+        <div class="score-pill" id="scoreVal">--</div>
+      </div>
+      <ul class="checks" id="checksList"></ul>
+      <div class="actions">
+        <a id="btnFullReport" class="btn btn-primary" href="https://zeusai.pro/tools/ai-readiness-audit" target="_blank" rel="noopener">Full Report &amp; Badge →</a>
+        <a id="btnFixPack" class="btn btn-green" href="https://zeusai.pro/checkout/?plan=unicorn%3Aai-fix-pack" target="_blank" rel="noopener">⚡ 5-File Fix Pack ($17.10 BTC / $19)</a>
+        <a class="btn btn-ghost" href="https://zeusai.pro/tools/llms-txt-generator" target="_blank" rel="noopener">Free /llms.txt Generator</a>
+      </div>
+    </div>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

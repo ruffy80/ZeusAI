@@ -26,6 +26,16 @@ const UNICORN_PRODUCTS = [
     unicornModules: ['autonomous-client-magnet', 'seo-aeo-geo-singularity'],
   },
   {
+    id: 'unicorn:agency-ai-pack',
+    title: 'Agency 10-Domain White-Label AI-Readiness & Fix Pack (Client PDF Template + Batch Rollout)',
+    priceUsd: 79,
+    tier: 'agency',
+    group: 'unicorn-growth',
+    summary: 'White-label B2B toolkit for SEO/Web agencies: deploy tailored /llms.txt, AI-crawler robots.txt, JSON-LD, and HSTS/CSP across up to 10 client domains with zero-branding HTML/PDF executive client reports.',
+    deliverable: '10-domain Node.js batch rollout CLI + Zero-branding White-Label Client Audit Report HTML/PDF template + Reusable GitHub Action CI workflow (ruffy80/zeusai-audit-action@v1) + Ed25519 commercial license receipt',
+    unicornModules: ['autonomous-client-magnet', 'seo-aeo-geo-singularity', 'autonomous-service-provisioning'],
+  },
+  {
     id: 'unicorn:witness-notary-api',
     title: 'Ed25519 Cryptographic Witness & Proof-of-Execution API',
     priceUsd: 79,

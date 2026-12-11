@@ -159,11 +159,34 @@ function renderBaseLayout({ title, description, canonicalPath, bodyHtml, jsonLdL
       <a href="/index/ai-readiness" style="color:#7dd3fc;font-weight:700">🌍 World Index</a>
       <a href="/install/mcp">🤖 Install MCP</a>
       <a href="/install/github-action">⚙️ GitHub Action</a>
+      <a href="/install/extension">🧩 Chrome Ext</a>
       <a href="/tools/ai-readiness-audit">Free Tools</a>
-      <a href="/marketplace/unicorn">Unicorn Store (84)</a>
-      <a class="btn" style="padding:8px 14px;font-size:13px" href="/checkout/?plan=instant-website-audit&amp;rail=btc">Get Fix Pack ($44.10 BTC) →</a>
+      <a href="/marketplace/unicorn">Unicorn Store</a>
+      <a class="btn" style="padding:8px 14px;font-size:13px" href="/checkout/?plan=unicorn%3Aai-fix-pack&amp;rail=btc">Get Fix Pack ($17.10 BTC) →</a>
     </nav>
   </header>
+  <script${nonceAttr}>
+  (function(){
+    try {
+      var sp = new URLSearchParams(location.search || '');
+      var r = (sp.get('ref') || sp.get('promo') || '').trim();
+      var isPh = /^(producthunt|ph25|ph-launch)$/i.test(r);
+      if (isPh) localStorage.setItem('u_ref', 'PH25');
+      if ((isPh || localStorage.getItem('u_ref') === 'PH25') && !sessionStorage.getItem('zeus_ph_banner_closed')) {
+        var b = document.createElement('div');
+        b.style.cssText = 'background:linear-gradient(90deg,#da552f,#8a5cff,#00c2ff);color:#fff;padding:9px 14px;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;text-align:center';
+        b.innerHTML = '<span>🚀 Product Hunt Makers Offer Active (<b>PH25 · -25%</b>): Instant Fix Pack <b>$14.25</b> · Agency 10-Site Pack <b>$59.25</b></span>'
+          + '<a href="/checkout/?plan=unicorn%3Aai-fix-pack&amp;ref=PH25" style="background:#050814;color:#00ffa3;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:800">Claim -25% →</a>';
+        document.body.insertBefore(b, document.body.firstChild);
+        var links = document.querySelectorAll('a[href^="/checkout/"]');
+        for (var i = 0; i < links.length; i++) {
+          var h = links[i].getAttribute('href') || '';
+          if (h.indexOf('ref=') === -1) links[i].setAttribute('href', h + (h.indexOf('?') >= 0 ? '&' : '?') + 'ref=PH25');
+        }
+      }
+    } catch (_) {}
+  })();
+  </script>
   <main>
     <div class="tools-bar">
       <a href="/tools/ai-readiness-audit">12-Point AI Audit</a>
@@ -488,6 +511,9 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
   const fixPaypalUrl = `/checkout/?plan=unicorn%3Aai-fix-pack&url=${encodeURIComponent(targetUrl)}&rail=paypal&go=1`;
   const fixCardUrl = `/checkout/?plan=unicorn%3Aai-fix-pack&url=${encodeURIComponent(targetUrl)}&rail=card&go=1`;
   const fixNowUrl = `/checkout/?plan=unicorn%3Aai-fix-pack&url=${encodeURIComponent(targetUrl)}&rail=nowpayments&go=1`;
+  const agencyBtcUrl = `/checkout/?plan=unicorn%3Aagency-ai-pack&url=${encodeURIComponent(targetUrl)}&rail=btc`;
+  const agencyPaypalUrl = `/checkout/?plan=unicorn%3Aagency-ai-pack&url=${encodeURIComponent(targetUrl)}&rail=paypal&go=1`;
+  const agencyCardUrl = `/checkout/?plan=unicorn%3Aagency-ai-pack&url=${encodeURIComponent(targetUrl)}&rail=card&go=1`;
   const auditBtcUrl = `/checkout/?plan=instant-website-audit&url=${encodeURIComponent(targetUrl)}&rail=btc`;
   const duelUrl = `/tools/ai-readiness-audit?vs=${encodeURIComponent(targetUrl)}`;
   const vsZeusUrl = cleanHost === 'zeusai.pro' ? '/vs/zeusai.pro-vs-openai.com' : `/vs/zeusai.pro-vs-${encodeURIComponent(cleanHost)}`;
@@ -495,19 +521,39 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
   const ogCardUrl = `${DOMAIN}/og/audit/${encodeURIComponent(cleanHost)}.png`;
   const badgeMd = `[![ZeusAI AI-Readiness ${auditRecord.score}/100](${badgeUrl})](${DOMAIN}/audit/${encodeURIComponent(cleanHost)})`;
 
+  const currentScoreNum = Math.max(0, Math.min(100, Number(auditRecord.score || 0)));
+  const gapCount = (auditRecord.detectedGaps || []).length;
+  const simProjected = Math.min(100, Math.max(currentScoreNum, currentScoreNum < 100 ? Math.min(100, currentScoreNum + Math.max(12, gapCount * 9)) : 100));
+  const simDelta = Math.max(0, simProjected - currentScoreNum);
+
   let fixPreviewHtml = '';
   try {
     const acme = require('../../backend/modules/autonomous-client-magnet');
     const fp = acme && typeof acme.buildFixPackPreviewFromAudit === 'function'
       ? acme.buildFixPackPreviewFromAudit(auditRecord)
       : null;
-    if (fp && fp.files && fp.files.length > 0) {
-      fixPreviewHtml = `<div style="margin:18px 0;padding:16px;border-radius:14px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.35)">
-        <h3 style="margin:0 0 6px">🔍 Live Before/After Fix-Pack Preview (${fp.currentScore}/100 → <span style="color:#6ee7b7">${fp.projectedScore}/100, +${fp.scoreDelta} pts</span>)</h3>
-        <p class="muted" style="margin:0 0 12px;font-size:13.5px">${fp.files.length} production files ready to deploy for <b>${esc(cleanHost)}</b> (first 3 lines shown free — unlock all 5 full production files for $19 / $17.10 BTC):</p>
-        ${fp.files.slice(0, 3).map((f) => `<div style="margin-bottom:10px"><strong><code>${esc(f.filename)}</code></strong> <span class="pill pass">+${f.pointsImpact} pts</span><pre>${esc((f.diffLines || []).slice(0, 3).join('\n'))}\n# … Unlock complete production file in the $19 Instant Fix Pack</pre></div>`).join('')}
+    const files = (fp && Array.isArray(fp.files) && fp.files.length > 0) ? fp.files : [];
+    const projScore = (fp && fp.projectedScore) ? fp.projectedScore : simProjected;
+    const deltaPts = (fp && fp.scoreDelta != null) ? fp.scoreDelta : simDelta;
+    if (files.length > 0 || currentScoreNum < 100) {
+      fixPreviewHtml = `<div style="margin:18px 0;padding:18px;border-radius:14px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.35)">
+        <h3 style="margin:0 0 8px">🎯 Before → After Score Simulator (${currentScoreNum}/100 → <span style="color:#6ee7b7">${projScore}/100, +${deltaPts} pts</span>)</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 14px">
+          <div style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);border-radius:10px;padding:10px 12px">
+            <div style="font-size:11px;text-transform:uppercase;color:#fca5a5;font-weight:800">Before (Live Now)</div>
+            <div style="font-size:26px;font-weight:900;color:#fca5a5">${currentScoreNum}/100</div>
+            <div style="height:6px;border-radius:99px;background:rgba(255,255,255,.1);margin-top:6px"><div style="height:6px;border-radius:99px;background:#ef4444;width:${currentScoreNum}%"></div></div>
+          </div>
+          <div style="background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.45);border-radius:10px;padding:10px 12px">
+            <div style="font-size:11px;text-transform:uppercase;color:#6ee7b7;font-weight:800">Projected After 5-File Fix Pack</div>
+            <div style="font-size:26px;font-weight:900;color:#6ee7b7">${projScore}/100 (+${deltaPts})</div>
+            <div style="height:6px;border-radius:99px;background:rgba(255,255,255,.1);margin-top:6px"><div style="height:6px;border-radius:99px;background:#10b981;width:${projScore}%"></div></div>
+          </div>
+        </div>
+        ${files.length ? `<p class="muted" style="margin:0 0 12px;font-size:13.5px">${files.length} production files ready to deploy for <b>${esc(cleanHost)}</b> (first 3 lines shown free — unlock all 5 full production files for $19 / $17.10 BTC):</p>
+        ${files.slice(0, 3).map((f) => `<div style="margin-bottom:10px"><strong><code>${esc(f.filename)}</code></strong> <span class="pill pass">+${f.pointsImpact} pts</span><pre>${esc((f.diffLines || []).slice(0, 3).join('\n'))}\n# … Unlock complete production file in the $19 Instant Fix Pack</pre></div>`).join('')}` : ''}
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
-          <a class="btn btn-green" href="${fixBtcUrl}">⚡ Unlock Complete 5-File Fix Pack · ₿ $17.10 (-10%) →</a>
+          <a class="btn btn-green" href="${fixBtcUrl}">⚡ Single-Site Fix Pack · ₿ $17.10 (-10%) →</a>
           <a class="btn" href="${fixPaypalUrl}">PayPal ($19) →</a>
           <a class="btn btn-ghost" href="${fixCardUrl}">💳 Visa / Mastercard ($19) →</a>
           <a class="btn btn-ghost" href="${fixNowUrl}">300+ Crypto ($19)</a>
@@ -515,6 +561,17 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
       </div>`;
     }
   } catch (_) {}
+
+  const agencyUpsellHtml = `<div style="margin:18px 0;padding:18px;border-radius:14px;background:linear-gradient(135deg,rgba(138,92,255,.14),rgba(0,212,255,.08));border:1px solid rgba(138,92,255,.45)">
+    <div style="font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#c4b5fd">🏢 For SEO &amp; Web Agencies · B2B White-Label</div>
+    <h3 style="margin:6px 0">Agency 10-Domain White-Label AI-Readiness Pack — $79 <span style="color:#6ee7b7;font-size:15px">(₿ $71.10 · -10%)</span></h3>
+    <p class="muted" style="margin:0 0 12px;font-size:13.5px">Deploy tailored <code>/llms.txt</code>, AI-crawler <code>robots.txt</code>, JSON-LD, and security headers across <b>10 client websites</b> with a <b>zero-ZeusAI-branding HTML/PDF Client Report template</b> + automated GitHub Action CI workflow.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <a class="btn btn-green" href="${agencyBtcUrl}">₿ Bitcoin $71.10 (-10%) →</a>
+      <a class="btn" href="${agencyPaypalUrl}">PayPal ($79) →</a>
+      <a class="btn btn-ghost" href="${agencyCardUrl}">💳 Visa / Mastercard ($79)</a>
+    </div>
+  </div>`;
 
   const teaserSnippet = auditRecord.freeTailoredFix
     ? String(auditRecord.freeTailoredFix).split('\n').slice(0, 6).join('\n')
@@ -540,6 +597,7 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
     <h3>Detected Gaps &amp; Remediation Summary</h3>
     <ul>${gapsHtml}</ul>
     ${fixPreviewHtml}
+    ${agencyUpsellHtml}
     ${teaserSnippet ? `<h3>🎁 Free Code Preview for ${esc(cleanHost)}</h3><pre>${esc(teaserSnippet)}</pre>` : ''}
     <h3>📣 Shareable 1200×630 PNG Social Scorecard (X / LinkedIn / Slack / Discord)</h3>
     <p><img src="${esc(ogCardUrl)}" alt="ZeusAI Social Scorecard for ${esc(cleanHost)}" style="width:100%;max-width:720px;border-radius:14px;border:1px solid rgba(138,92,255,.35)" /></p>
@@ -547,7 +605,7 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
     <p><img src="${esc(badgeUrl)}" alt="ZeusAI AI-Readiness Badge for ${esc(cleanHost)}" /></p>
     <pre>${esc(badgeMd)}</pre>
     <form id="auditEmailForm" style="margin:16px 0;padding:16px;border-radius:14px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.32)">
-      <div style="font-weight:800;margin-bottom:8px;color:#7dd3fc">📩 Email Me This Full Report &amp; Tailored Fix Plan for ${esc(cleanHost)} (Free · Opt-In)</div>
+      <div style="font-weight:800;margin-bottom:8px;color:#7dd3fc">📩 Email Me This Full Report + Free Weekly Score-Drop Alerts for ${esc(cleanHost)} (Opt-In · 1-Click Unsubscribe)</div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <input id="auditEmailInp" type="email" required placeholder="founder@company.com" style="flex:1;min-width:220px;padding:10px 12px;border-radius:10px;border:1px solid rgba(148,163,184,.35);background:#090f20;color:#fff;font-size:14px" />
         <button id="auditEmailBtn" type="submit" class="btn">Send Tailored Report →</button>

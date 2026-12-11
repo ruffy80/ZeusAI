@@ -24,7 +24,7 @@ const HISTORY_UNCHANGED_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const MAX_HISTORY_PER_DOMAIN = 30;
 const MAX_MOVERS = 200;
 const PROMOTION_MIN_DEMAND = 2;
-const MAX_PROMOTED_COMMUNITY = 36;
+const MAX_PROMOTED_COMMUNITY = 150;
 const BACKOFF_SCHEDULE_MS = [
   6 * 60 * 60 * 1000,
   24 * 60 * 60 * 1000,
@@ -107,7 +107,27 @@ const SEED_DOMAINS = [
   { host: 'theverge.com', label: 'The Verge', category: 'media' },
 ];
 
+const _baseSeedHosts = new Set(SEED_DOMAINS.map((d) => d.host));
+try {
+  const { EXPANDED_SEED_DOMAINS } = require('./world-index-500-seeds');
+  for (const item of EXPANDED_SEED_DOMAINS || []) {
+    if (item && item.host && !_baseSeedHosts.has(item.host)) {
+      _baseSeedHosts.add(item.host);
+      SEED_DOMAINS.push(item);
+    }
+  }
+} catch (_) {}
+
 const SEED_MAP = new Map(SEED_DOMAINS.map((d) => [d.host, d]));
+
+const _expandedBattlePairs = (() => {
+  try {
+    const { EXPANDED_BATTLE_PAIRS } = require('./world-index-500-seeds');
+    return Array.isArray(EXPANDED_BATTLE_PAIRS) ? EXPANDED_BATTLE_PAIRS : [];
+  } catch (_) {
+    return [];
+  }
+})();
 
 const CURATED_BATTLE_PAIRS = Object.freeze([
   ['zeusai.pro', 'openai.com'],
@@ -128,6 +148,7 @@ const CURATED_BATTLE_PAIRS = Object.freeze([
   ['salesforce.com', 'hubspot.com'],
   ['datadoghq.com', 'snowflake.com'],
   ['ycombinator.com', 'techcrunch.com'],
+  ..._expandedBattlePairs,
 ]);
 
 function resolveDataDir() {
