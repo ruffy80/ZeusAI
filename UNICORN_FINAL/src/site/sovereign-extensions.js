@@ -1877,8 +1877,8 @@ async function handle(req, res, ctx) {
     return true;
   }
 
-  // ── Affiliate / Launch Ref Tracking Beacon (kills 404 on ?ref=PH25 / ?ref=...) ──
-  if (urlPath === '/api/uaic/affiliate/track') {
+  // ── Affiliate / Launch Ref Tracking Beacon (off /api/ so nginx proxies straight to unicorn_site) ──
+  if (urlPath === '/tools/ref-track' || urlPath === '/api/uaic/affiliate/track') {
     const parsedQ = new URL('http://localhost' + (req.url || '/'));
     const ref = String(parsedQ.searchParams.get('ref') || '').trim().slice(0, 64);
     try {
@@ -1890,9 +1890,10 @@ async function handle(req, res, ctx) {
     return true;
   }
 
-  // ── ZAIC/1.0 Ed25519 Signed Public AI-Readiness Certificate (/cert/:host & /api/cert/:host.json) ──
-  if (urlPath.startsWith('/api/cert/') && urlPath.endsWith('.json')) {
-    const hostParam = decodeURIComponent(urlPath.slice(10, -5)).trim().toLowerCase();
+  // ── ZAIC/1.0 Ed25519 Signed Public AI-Readiness Certificate (/cert/:host & /cert/:host.json) ──
+  if ((urlPath.startsWith('/cert/') || urlPath.startsWith('/api/cert/')) && urlPath.endsWith('.json')) {
+    const rawPart = urlPath.startsWith('/api/cert/') ? urlPath.slice(10, -5) : urlPath.slice(6, -5);
+    const hostParam = decodeURIComponent(rawPart).trim().toLowerCase();
     const certMod = require('./ai-certification-and-xray');
     let rec = null;
     try {

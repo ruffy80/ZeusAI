@@ -4052,11 +4052,20 @@ function hydrateCheckout(){
     set('coAmountPP', usd);
     set('coAmountNP', usd);
     set('coAmountCard', usd);
+    let isPh25 = false;
+    try {
+      const r = String((typeof getRef === 'function' ? getRef() : localStorage.getItem('u_ref')) || '').trim();
+      isPh25 = /^(producthunt|ph25|ph-launch)$/i.test(r);
+    } catch (_) {}
+    const effUsd = isPh25 ? (Math.round(Number(usd) * 75) / 100) : Number(usd);
+    const sumLabel = isPh25
+      ? ('$' + effUsd.toFixed(2) + ' (PH25 -25% · was $' + Number(usd).toFixed(2) + ')')
+      : ('$' + Number(usd).toLocaleString('en-US', { maximumFractionDigits: 2 }));
     const sum = document.getElementById('sumAmount');
-    if (sum) sum.textContent = '$' + Number(usd).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    if (sum) sum.textContent = sumLabel;
     const buyAmt = document.getElementById('checkoutBuyingAmount');
-    if (buyAmt) buyAmt.textContent = '$' + Number(usd).toLocaleString('en-US', { maximumFractionDigits: 2 });
-    const cents = Math.round(Number(usd) * 100);
+    if (buyAmt) buyAmt.textContent = isPh25 ? ('$' + effUsd.toFixed(2) + ' (PH25 -25%)') : ('$' + Number(usd).toLocaleString('en-US', { maximumFractionDigits: 2 }));
+    const cents = Math.round(effUsd * 100);
     const btcUsd = Math.round(cents * 90 / 100) / 100;
     const money = function(n) {
       const frac = Math.abs(n - Math.round(n)) > 0.0049;
@@ -6018,7 +6027,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const rawRef = u.get('ref') || u.get('promo') || '';
     const isPhParam = /^(producthunt|ph25|ph-launch)$/i.test(rawRef.trim());
     const ref = isPhParam ? 'PH25' : rawRef;
-    if (ref) { localStorage.setItem('u_ref', ref); fetch('/api/uaic/affiliate/track?ref='+encodeURIComponent(ref)).catch(()=>{}); }
+    if (ref) { localStorage.setItem('u_ref', ref); fetch('/tools/ref-track?ref='+encodeURIComponent(ref)).catch(()=>{}); }
     const savedRef = String(localStorage.getItem('u_ref') || '');
     if ((isPhParam || savedRef === 'PH25') && !sessionStorage.getItem('zeus_ph_banner_closed') && !document.getElementById('zeusPhLaunchBar')) {
       const bar = document.createElement('div');

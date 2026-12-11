@@ -9,6 +9,7 @@
 'use strict';
 
 const crypto = require('crypto');
+const liveInspect = require('./live-inspect-bootstrap');
 
 const DOMAIN = String(process.env.PUBLIC_APP_URL || process.env.APP_BASE_URL || 'https://zeusai.pro')
   .replace(/^['"]|['"]$/g, '')
@@ -217,7 +218,7 @@ function buildSignedCertificatePayload(rawHost, auditRecord) {
     certificateUrl: `${DOMAIN}/cert/${encodeURIComponent(host)}`,
     auditUrl: `${DOMAIN}/audit/${encodeURIComponent(host)}`,
     badgeSvgUrl: `${DOMAIN}/badge/${encodeURIComponent(host)}.svg`,
-    jsonProofUrl: `${DOMAIN}/api/cert/${encodeURIComponent(host)}.json`,
+    jsonProofUrl: `${DOMAIN}/cert/${encodeURIComponent(host)}.json`,
   };
 
   const canonical = JSON.stringify(payload);
@@ -321,7 +322,7 @@ function renderCertificateHtml(rawHost, auditRecord, nonce = '') {
     <div style="margin-top:18px;padding:12px 14px;background:rgba(4,7,17,.7);border:1px solid #1d2a44;border-radius:12px;font-family:ui-monospace,monospace;font-size:11.5px;color:#cbd5e1;word-break:break-all">
       <div><strong>SHA-256 Digest:</strong> ${esc(cert.sha256)}</div>
       <div><strong>Signature (${esc(cert.algorithm)}):</strong> ${esc(String(cert.signature).slice(0, 96))}…</div>
-      <div style="margin-top:4px"><button type="button" class="btn btn-ghost" data-live-inspect="/api/cert/${encodeURIComponent(host)}.json" data-live-title="Inspect live">Inspect live</button></div>
+      <div style="margin-top:8px"><button type="button" class="btn btn-ghost" data-live-inspect="/cert/${encodeURIComponent(host)}.json" data-live-title="Ed25519 Signed Certificate JSON Proof">🔍 Inspect Signed JSON Proof →</button></div>
     </div>
   </section>
 
@@ -340,6 +341,7 @@ function renderCertificateHtml(rawHost, auditRecord, nonce = '') {
     </div>
   </section>
 </main>
+${liveInspect.scriptTag(safeNonce)}
 <script${N}>
 (function(){
   try{if(window.trustedTypes&&window.trustedTypes.createPolicy&&!window.trustedTypes.defaultPolicy){window.trustedTypes.createPolicy('default',{createHTML:function(s){return String(s==null?'':s);},createScriptURL:function(s){return String(s==null?'':s);},createScript:function(s){return String(s==null?'':s);}});}}catch(_){}
