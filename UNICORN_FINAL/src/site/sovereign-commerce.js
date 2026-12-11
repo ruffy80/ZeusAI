@@ -3892,4 +3892,4 @@ if (process.env.NODE_ENV !== 'test') {
 
 console.log('[commerce] ready · addr=' + OWNER_BTC + ' · data=' + DATA_DIR + ' · watch=' + WATCH_MS + 'ms · min_confs=' + MIN_CONFS + ' · recovery=' + SOV_RECOVERY_INTERVAL_MS + 'ms');
 
-module.exports = { handle, scanIncoming, getBtcPrice, createOrder, ORDERS, AMT_INDEX, PAYMENT_EXCEPTIONS, WATCH_STATE, recordCatalogItems, setDeliveryHook, _fireDelivery, checkoutHtml, renderCheckoutPage: checkoutHtml, sign, verify, verifyEntitlement, recoverStuckPending, markOrderPaidFromProvider, revokeOrderFromProvider };
+module.exports = { handle, scanIncoming, getBtcPrice, createOrder, getOrder: (id) => ORDERS.get(String(id || '')) || null, ORDERS, AMT_INDEX, PAYMENT_EXCEPTIONS, WATCH_STATE, recordCatalogItems, setDeliveryHook, _fireDelivery, checkoutHtml, renderCheckoutPage: checkoutHtml, sign, verify, verifyEntitlement, recoverStuckPending, markOrderPaidFromProvider, revokeOrderFromProvider };

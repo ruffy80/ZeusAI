@@ -1619,8 +1619,11 @@ async function handle(req, res, ctx) {
 
   if (urlPath === '/academy' || urlPath === '/academy/') {
     const academyPage = require('./academy-page');
-    const html = academyPage.renderAcademyPageHtml();
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = academyPage.renderAcademyPageHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
     res.end(html);
     recordMetric(urlPath, 200, html.length);
     return true;
@@ -1874,9 +1877,84 @@ async function handle(req, res, ctx) {
     return true;
   }
 
+  // ── Affiliate / Launch Ref Tracking Beacon (kills 404 on ?ref=PH25 / ?ref=...) ──
+  if (urlPath === '/api/uaic/affiliate/track') {
+    const parsedQ = new URL('http://localhost' + (req.url || '/'));
+    const ref = String(parsedQ.searchParams.get('ref') || '').trim().slice(0, 64);
+    try {
+      const refEng = require('../commerce/referral-engine-real');
+      if (ref && refEng && typeof refEng.ensureTrackedCode === 'function') refEng.ensureTrackedCode(ref);
+    } catch (_) {}
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify({ ok: true, tracked: Boolean(ref), ref: ref || null }));
+    return true;
+  }
+
+  // ── ZAIC/1.0 Ed25519 Signed Public AI-Readiness Certificate (/cert/:host & /api/cert/:host.json) ──
+  if (urlPath.startsWith('/api/cert/') && urlPath.endsWith('.json')) {
+    const hostParam = decodeURIComponent(urlPath.slice(10, -5)).trim().toLowerCase();
+    const certMod = require('./ai-certification-and-xray');
+    let rec = null;
+    try {
+      const acme = require('../../backend/modules/autonomous-client-magnet');
+      rec = acme && typeof acme.getPersistedAudit === 'function' ? acme.getPersistedAudit(hostParam) : null;
+    } catch (_) {}
+    if (!rec) {
+      try {
+        const aiwi = require('../../backend/modules/ai-readiness-world-index');
+        const lb = aiwi.getLeaderboard({ category: 'all', limit: 600, scannedOnly: true });
+        rec = (lb && Array.isArray(lb.entries) ? lb.entries : []).find((e) => e && e.host === hostParam) || null;
+      } catch (_) {}
+    }
+    const payload = certMod.buildSignedCertificatePayload(hostParam, rec);
+    if (!payload) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: 'invalid_host' }));
+      return true;
+    }
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(JSON.stringify(payload, null, 2));
+    recordMetric('/api/cert/:host.json', 200, 512);
+    return true;
+  }
+
+  if (urlPath.startsWith('/cert/')) {
+    const hostParam = decodeURIComponent(urlPath.slice(6).replace(/\/+$/, '')).trim().toLowerCase();
+    const certMod = require('./ai-certification-and-xray');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    let rec = null;
+    try {
+      const acme = require('../../backend/modules/autonomous-client-magnet');
+      rec = acme && typeof acme.getPersistedAudit === 'function' ? acme.getPersistedAudit(hostParam) : null;
+    } catch (_) {}
+    if (!rec) {
+      try {
+        const aiwi = require('../../backend/modules/ai-readiness-world-index');
+        const lb = aiwi.getLeaderboard({ category: 'all', limit: 600, scannedOnly: true });
+        rec = (lb && Array.isArray(lb.entries) ? lb.entries : []).find((e) => e && e.host === hostParam) || null;
+      } catch (_) {}
+    }
+    const html = certMod.renderCertificateHtml(hostParam, rec, nonce);
+    if (html) {
+      const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' };
+      if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+      res.writeHead(200, hdrs);
+      res.end(html);
+      recordMetric('/cert/:host', 200, html.length);
+      return true;
+    }
+  }
+
   // ── Zero-install CLI Terminal Runner: curl -sL https://zeusai.pro/cli | node - <domain> ──
   if (urlPath === '/cli') {
-    const cliPath = path.join(__dirname, '..', '..', '..', 'packages', 'zeusai-audit-cli', 'bin', 'zeusai-audit.js');
+    const bundledCli = path.join(__dirname, 'assets', 'zeusai-audit-cli.js');
+    const cliPath = fs.existsSync(bundledCli)
+      ? bundledCli
+      : path.join(__dirname, '..', '..', '..', 'packages', 'zeusai-audit-cli', 'bin', 'zeusai-audit.js');
     let script = '';
     try { script = fs.readFileSync(cliPath, 'utf8'); } catch (_) { script = "console.log('Visit https://zeusai.pro/tools/ai-readiness-audit');\n"; }
     res.writeHead(200, {
@@ -1907,7 +1985,7 @@ async function handle(req, res, ctx) {
   }
 
   // ── Autonomous Research Benchmark Press Study (/press/ai-readiness-study) ──
-  if (urlPath === '/press/ai-readiness-study') {
+  if (urlPath === '/press/ai-readiness-study' || urlPath === '/press/ai-readiness-study/') {
     const arsp = require('../../backend/modules/autonomous-research-syndicator');
     const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
     const html = arsp.renderPressStudyHtml(nonce);
@@ -1934,7 +2012,7 @@ async function handle(req, res, ctx) {
   }
 
   // ── Free /llms.txt Generator Page & Live API ──
-  if (urlPath === '/tools/llms-txt-generator') {
+  if (urlPath === '/tools/llms-txt-generator' || urlPath === '/tools/llms-txt-generator/') {
     const gen = require('./llms-txt-generator-page');
     const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
     const html = gen.renderLlmsTxtGeneratorHtml(nonce);

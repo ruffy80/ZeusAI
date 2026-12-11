@@ -58,7 +58,9 @@ function renderMarketplaceHtml(nonce) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ZeusAI Unicorn Sovereign Marketplace — 84 Live Autonomous Products &amp; Bundle Composer</title>
+<meta name="business-profile-verification" content="493GEy6S9jOZHkTSGs_BdiVZD4I2mRoJYKfe7lHH97o">
+<link rel="me" href="https://mastodon.social/@zeusai">
+<title>ZeusAI Unicorn Sovereign Marketplace — 86 Live Autonomous Products &amp; Bundle Composer</title>
 <meta name="description" content="Deploy standalone Unicorn AI modules, MCP/A2A bridges, Ed25519 Witness APIs, and modular Academy campuses with instant BTC (-10%), PayPal, Card, and NOWPayments checkout.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://zeusai.pro/marketplace/unicorn">
@@ -137,7 +139,7 @@ function renderMarketplaceHtml(nonce) {
     <h1>Unicorn Autonomous Module Store &amp; Bundle Composer</h1>
     <p>Every Unicorn module on our server is packaged for instant autonomous fulfillment (ASPE/1.0 workspace + Ed25519 receipt). Select any <b>2–3 modules for -15%</b> or <b>4+ modules for -25% Synergy Savings</b> — plus an extra <b>-10% with Bitcoin</b>.</p>
     <div class="stats">
-      <div class="stat"><b>84</b> Live Buyable SKUs (100% Verified)</div>
+      <div class="stat"><b>86</b> Live Buyable SKUs (100% Verified)</div>
       <div class="stat"><b>3 Active Rails:</b> BTC (-10%) · PayPal · NOWPayments (Card &amp; 300+ Crypto)</div>
       <div class="stat"><b>Instant Delivery:</b> ASPE/1.0 + Ed25519 Proof</div>
       <div class="stat"><a href="/flagship" style="color:var(--gold);font-weight:800">⭐ Not sure where to start? Top 3 Flagship →</a></div>
@@ -146,9 +148,9 @@ function renderMarketplaceHtml(nonce) {
   </section>
 
   <div class="filters">
-    <button type="button" class="fbtn active" data-filter="all">All 26 Expansion Modules</button>
-    <button type="button" class="fbtn" data-filter="unicorn">⚡ Unicorn SaaS / API (18)</button>
-    <button type="button" class="fbtn" data-filter="academy">🎓 Modular Academy &amp; Team (8)</button>
+    <button type="button" class="fbtn active" data-filter="all">All ${products.length} Expansion Modules</button>
+    <button type="button" class="fbtn" data-filter="unicorn">⚡ Unicorn SaaS / API (${products.filter((p) => String(p.id).startsWith('unicorn:')).length})</button>
+    <button type="button" class="fbtn" data-filter="academy">🎓 Modular Academy &amp; Team (${products.filter((p) => String(p.id).startsWith('academy:')).length})</button>
   </div>
 
   <section class="grid" id="productGrid">
@@ -215,8 +217,8 @@ function renderMarketplaceHtml(nonce) {
       body: JSON.stringify({ skus: selected })
     }).then(function(r){ return r.json(); }).then(function(q){
       if(!q || !q.ok) return;
-      bTitle.textContent = q.itemCount + ' Module' + (q.itemCount > 1 ? 's' : '') + ' Selected — $' + q.finalUsd.toLocaleString('en-US') + ' USD';
-      bSub.textContent = (q.synergyDiscountPct > 0 ? ('Synergy Discount -' + q.synergyDiscountPct + '% applied (was $' + q.subtotalUsd + ') · ') : '') + 'BTC Direct: $' + q.btcFinalUsd + ' (-10%)';
+      bTitle.textContent = q.itemCount + ' Module' + (q.itemCount > 1 ? 's' : '') + ' Selected — $' + Number(q.finalUsd || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' USD';
+      bSub.textContent = (q.synergyDiscountPct > 0 ? ('Synergy Discount -' + q.synergyDiscountPct + '% applied (was $' + Number(q.subtotalUsd || 0).toFixed(2) + ') · ') : '') + 'BTC Direct: $' + Number(q.btcFinalUsd || 0).toFixed(2) + ' (-10%)';
       document.getElementById('bBtc').href = q.rails.btc;
       document.getElementById('bPp').href = q.rails.paypal;
       document.getElementById('bCard').href = q.rails.card;
@@ -262,7 +264,7 @@ function renderMarketplaceHtml(nonce) {
         + '<b style="color:#00ffa3">' + escH(bun.hookBadge || ('🔥 Synergy Bundle Upgrade (-' + bun.discountPct + '% + -10% BTC)')) + ':</b> '
         + escH(bun.hookHeadline || ('Add ' + bun.companionId + ' — Pay $' + Number(bun.bundleBtcUsd).toFixed(2) + ' BTC (save $' + Number(bun.savingsUsd).toFixed(2) + ')')) + '<br/>'
         + '<a class="rbtn r-btc" data-pv-bun-co="1" style="display:inline-block;margin-top:8px" href="' + escH(bun.btcCheckoutUrl) + '">' + escH(bun.hookCtaLabel || ('⚡ Unlock Sealed 2-Module Bundle ($' + Number(bun.bundleBtcUsd).toFixed(2) + ' BTC) →')) + '</a></div>') : '';
-      pvBody.innerHTML = '<div style="font-size:12px;color:#8fa5cc;margin-bottom:8px">Preview Fingerprint: <code>' + escH(d.previewFingerprint) + '</code> · Catalog: ' + Number(d.totalCatalogSkus || 84) + ' Live SKUs</div>'
+      pvBody.innerHTML = '<div style="font-size:12px;color:#8fa5cc;margin-bottom:8px">Preview Fingerprint: <code>' + escH(d.previewFingerprint) + '</code> · Catalog: ' + Number(d.totalCatalogSkus || 86) + ' Live SKUs</div>'
         + '<pre class="pv-pre">' + escH(d.sampleDeliverablePreview || '') + '</pre>'
         + bunHtml
         + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'

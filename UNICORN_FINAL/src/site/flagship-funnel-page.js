@@ -35,8 +35,8 @@ function renderFlagshipHtml(nonce = '') {
   const heroCopy = (heroVar && heroVar.ok && heroVar.copy) ? heroVar.copy : {
     kicker: '⭐ Start Here · 3 Highest-ROI Entry Doors',
     h1: 'Test Live Before You Pay. Activate Autonomous AI in 60 Seconds.',
-    sub: 'Instead of digging through all 84 services, start with our 3 proven entry doors below — each with a live interactive test right inside the card, instant autonomous activation, Ed25519 cryptographic receipts, and zero-custody global checkout.',
-    ctaLabel: '⚡ Unlock Fix Pack · Bitcoin ($44.10)',
+    sub: 'Instead of digging through all 86 services, start with our 3 proven entry doors below — each with a live interactive test right inside the card, instant autonomous activation, Ed25519 cryptographic receipts, and zero-custody global checkout.',
+    ctaLabel: '⚡ Unlock Fix Pack · Bitcoin ($17.10)',
   };
   const cgParam = `&amp;cg_exp=flagship_hero_angle&amp;cg_var=${encodeURIComponent(cgVarId)}`;
 
@@ -46,6 +46,7 @@ function renderFlagshipHtml(nonce = '') {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="business-profile-verification" content="493GEy6S9jOZHkTSGs_BdiVZD4I2mRoJYKfe7lHH97o">
+<link rel="me" href="https://mastodon.social/@zeusai">
 <title>Start Here — ZeusAI Top 3 Flagship AI Solutions | Instant Delivery</title>
 <meta name="description" content="Start with ZeusAI's 3 highest-ROI autonomous solutions: live 12-point Proof-Before-Pay SEO/AEO/GEO audit ($49), AI CFO + AI SDR revenue bundle (-15% + -10% BTC), and Ed25519 MCP Delivery API.">
 <meta name="robots" content="index, follow">
@@ -123,7 +124,8 @@ function renderFlagshipHtml(nonce = '') {
     <a href="/vs/zeusai.pro-vs-openai.com">⚔️ Battles</a>
     <a href="/install/mcp">🤖 MCP (27)</a>
     <a href="/install/github-action">⚙️ GitHub Action</a>
-    <a href="/marketplace/unicorn">All 84 Modules</a>
+    <a href="/install/extension">🧩 Chrome Ext</a>
+    <a href="/marketplace/unicorn">All 86 Modules</a>
     <a href="/lang/es">🌍 8 Langs</a>
   </nav>
 </header>
@@ -148,7 +150,7 @@ function renderFlagshipHtml(nonce = '') {
       <p class="mut">Run a real 12-point scan on your website right here. See exact AI-search &amp; security gaps before paying, then unlock your tailored <code>/llms.txt</code>, AI <code>robots.txt</code>, Schema JSON-LD, and security headers.</p>
       <div class="box">
         <form id="flAuditForm" class="row">
-          <input id="flAuditUrl" class="inp" type="url" required placeholder="https://your-website.com" style="flex:1;min-width:170px">
+          <input id="flAuditUrl" class="inp" type="text" inputmode="url" required placeholder="your-website.com or https://..." style="flex:1;min-width:170px">
           <button class="btn btn-ghost" type="submit" id="flAuditBtn">Run Free Scan →</button>
         </form>
         <div id="flAuditOut" class="mut" style="margin-top:8px;font-size:12.5px">Live HTTP fetch · checks GPTBot, PerplexityBot, /llms.txt, JSON-LD, HSTS, CSP.</div>
@@ -290,10 +292,11 @@ ${liveInspect.scriptTag(safeNonce)}
       }).then(function(r){return r.json();}).then(function(d){
         if(!d||!d.ok){ auditOut.textContent='Scan error: '+(d&&d.error||'unreachable'); return; }
         var gaps=(d.checks||[]).filter(function(c){return !c.pass;}).slice(0,3);
-        var q='&url='+encodeURIComponent(d.url)+(urlRef?'&ref='+encodeURIComponent(urlRef):'');
-        document.getElementById('fl1Btc').href='/checkout/?plan=instant-website-audit&rail=btc'+q;
-        document.getElementById('fl1Pp').href='/checkout/?plan=instant-website-audit&rail=paypal'+q;
-        document.getElementById('fl1Now').href='/checkout/?plan=instant-website-audit&rail=nowpayments'+q;
+        var cgQ='&cg_exp='+encodeURIComponent(cgExp)+'&cg_var='+encodeURIComponent(cgVar);
+        var q='&url='+encodeURIComponent(d.url)+(urlRef?'&ref='+encodeURIComponent(urlRef):'')+cgQ;
+        document.getElementById('fl1Btc').href='/checkout/?plan=unicorn%3Aai-fix-pack&rail=btc'+q;
+        document.getElementById('fl1Pp').href='/checkout/?plan=unicorn%3Aai-fix-pack&rail=paypal&go=1'+q;
+        document.getElementById('fl1Now').href='/checkout/?plan=unicorn%3Aai-fix-pack&rail=card&go=1'+q;
         auditOut.innerHTML='<b style="color:#00ffa3">'+escH(d.host)+': '+d.liveScore+'/100</b> ('+d.checksPassed+'/'+d.checksTotal+' passed)'
           +(gaps.length?'<br><span style="color:#fca5a5">Top gaps: '+gaps.map(function(g){return escH(g.label);}).join(' · ')+'</span>':'<br><span style="color:#6ee7b7">Baseline passed — full optimization pack ready.</span>');
       }).catch(function(){ auditOut.textContent='Network error — retry.'; });

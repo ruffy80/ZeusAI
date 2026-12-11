@@ -34,8 +34,8 @@ const EXPERIMENTS_SCHEMA = Object.freeze({
         copy: {
           kicker: '⭐ Start Here · 3 Highest-ROI Entry Doors',
           h1: 'Test Live Before You Pay. Activate Autonomous AI in 60 Seconds.',
-          sub: 'Instead of digging through all 84 services, start with our 3 proven entry doors below — each with a live interactive test right inside the card, instant autonomous activation, Ed25519 cryptographic receipts, and zero-custody global checkout.',
-          ctaLabel: '⚡ Unlock Fix Pack · Bitcoin ($44.10)',
+          sub: 'Instead of digging through all 86 services, start with our 3 proven entry doors below — each with a live interactive test right inside the card, instant autonomous activation, Ed25519 cryptographic receipts, and zero-custody global checkout.',
+          ctaLabel: '⚡ Unlock Fix Pack · Bitcoin ($17.10)',
         },
       },
       {
@@ -45,7 +45,7 @@ const EXPERIMENTS_SCHEMA = Object.freeze({
           kicker: '🤖 AI-Search Readiness · ChatGPT · Perplexity · Claude',
           h1: 'Stop Losing Buyers to AI Search. Fix Your 12 AI-Readiness Signals Live.',
           sub: 'Verify how ChatGPT, Perplexity, and Claude read your website right now inside Card #1, deploy a production /llms.txt + AI crawler Fix Pack, or activate autonomous revenue agents with Bitcoin (-10%), PayPal, or NOWPayments.',
-          ctaLabel: '⚡ Fix My AI-Search Gaps · BTC ($44.10)',
+          ctaLabel: '⚡ Fix My AI-Search Gaps · BTC ($17.10)',
         },
       },
       {
@@ -55,7 +55,7 @@ const EXPERIMENTS_SCHEMA = Object.freeze({
           kicker: '⚡ Sovereign Autonomous AI · -10% BTC · -15% Synergy Bundles',
           h1: 'Verify Live Output First. Deploy Autonomous Revenue Modules Without Subscriptions.',
           sub: 'Test our live 12-point scanner, deterministic ROI calculator, and 27-tool MCP server before paying a cent — then activate verifiable Ed25519 workspaces via Bitcoin (-10%), PayPal, or NOWPayments (Card & 300+ Crypto).',
-          ctaLabel: '⚡ Deploy Now · Bitcoin -10% ($44.10)',
+          ctaLabel: '⚡ Deploy Now · Bitcoin -10% ($17.10)',
         },
       },
     ],
@@ -70,8 +70,8 @@ const EXPERIMENTS_SCHEMA = Object.freeze({
         copy: {
           headline: '⚡ Want a 100/100 AI-Readiness Score Today?',
           sub: 'Get the Deployable Fix Pack tailored to your exact domain: production /llms.txt, AI-crawler /robots.txt, Schema JSON-LD, OpenGraph tags, and Nginx/Vercel/Cloudflare security headers. Delivered autonomously in under 60 seconds.',
-          primaryCta: '⚡ Bitcoin Direct ($44.10 · -10%)',
-          rowCta: 'Fix BTC ($44.10)',
+          primaryCta: '⚡ Bitcoin Direct ($17.10 · -10%)',
+          rowCta: 'Fix BTC ($17.10)',
         },
       },
       {
@@ -80,8 +80,8 @@ const EXPERIMENTS_SCHEMA = Object.freeze({
         copy: {
           headline: '🏆 Climb the Global AI-Readiness Index Ahead of Your Competitors',
           sub: 'Close every AI-crawler, /llms.txt, Schema JSON-LD, and HSTS/CSP gap detected on your domain and overtake rivals in ChatGPT Search, Perplexity & Claude recommendations.',
-          primaryCta: '⚡ Unlock Fix Pack & Climb Rank · BTC ($44.10)',
-          rowCta: 'Outrank · $44.10',
+          primaryCta: '⚡ Unlock Fix Pack & Climb Rank · BTC ($17.10)',
+          rowCta: 'Outrank · $17.10',
         },
       },
       {
@@ -90,8 +90,8 @@ const EXPERIMENTS_SCHEMA = Object.freeze({
         copy: {
           headline: '🔍 Inspect Your Exact Before/After Fix-Pack Code Before You Pay',
           sub: 'Click "Diff" on any scanned domain above to preview the exact missing /llms.txt, AI robots.txt, and JSON-LD diffs — then unlock the full production bundle in 1 click.',
-          primaryCta: '⚡ Get Full Production Fix Pack · BTC ($44.10)',
-          rowCta: 'Fix Pack ($44.10)',
+          primaryCta: '⚡ Get Full Production Fix Pack · BTC ($17.10)',
+          rowCta: 'Fix Pack ($17.10)',
         },
       },
     ],

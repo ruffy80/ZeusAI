@@ -4098,7 +4098,8 @@ function hydrateCheckout(){
   }).catch(function () {});
   try {
     const rememberedEmail = localStorage.getItem('u_email') || '';
-    if (rememberedEmail && !q.get('email')) {
+    const isQaEmail = /browser-e2e|e2e-check|qa-test/i.test(rememberedEmail);
+    if (rememberedEmail && !isQaEmail && !q.get('email')) {
       set('coEmail', rememberedEmail);
       set('coEmailPP', rememberedEmail);
       set('coEmailNP', rememberedEmail);
@@ -4113,6 +4114,16 @@ function hydrateCheckout(){
   try {
     const activeRef = String((typeof getRef === 'function' ? getRef() : localStorage.getItem('u_ref')) || '').trim();
     if (/^(producthunt|ph25|ph-launch)$/i.test(activeRef)) {
+      const applyPh25Ui = function () {
+        const listVal = Number(($('#coAmount') || {}).value || amount || 0);
+        if (listVal > 0 && sumA && !sumA.dataset.ph25Applied) {
+          const disc = (Math.round(listVal * 75) / 100).toFixed(2);
+          sumA.dataset.ph25Applied = '1';
+          sumA.textContent = '$' + disc + ' (PH25 -25% · was $' + listVal.toFixed(2) + ')';
+        }
+      };
+      applyPh25Ui();
+      setTimeout(applyPh25Ui, 450);
       const hintBox = $('#coQuickHint');
       if (hintBox && !document.getElementById('zeusPhCheckoutBadge')) {
         const b = document.createElement('div');
@@ -6012,14 +6023,16 @@ window.addEventListener('DOMContentLoaded', () => {
     if ((isPhParam || savedRef === 'PH25') && !sessionStorage.getItem('zeus_ph_banner_closed') && !document.getElementById('zeusPhLaunchBar')) {
       const bar = document.createElement('div');
       bar.id = 'zeusPhLaunchBar';
-      bar.style.cssText = 'position:relative;z-index:999;background:linear-gradient(90deg,#da552f,#8a5cff,#00c2ff);color:#fff;padding:9px 14px;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;text-align:center';
+      bar.style.cssText = 'position:relative;z-index:45;margin-top:68px;background:linear-gradient(90deg,#da552f,#8a5cff,#00c2ff);color:#fff;padding:9px 14px;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;text-align:center';
       bar.innerHTML = '<span>🚀 Welcome Product Hunt Makers! Launch Offer Active (<b>PH25 · -25%</b>): Instant Fix Pack <b>$14.25</b> · Agency 10-Site Pack <b>$59.25</b></span>'
         + '<a href="/checkout/?plan=unicorn%3Aai-fix-pack&ref=PH25" style="background:#050814;color:#00ffa3;padding:4px 10px;border-radius:99px;text-decoration:none;font-size:12px;font-weight:800">Claim -25% Fix Pack →</a>'
         + '<a href="/checkout/?plan=unicorn%3Aagency-ai-pack&ref=PH25" style="background:rgba(5,8,20,.72);color:#fff;padding:4px 10px;border-radius:99px;text-decoration:none;font-size:12px;font-weight:700">Agency 10-Site ($59.25)</a>'
         + '<button type="button" aria-label="Dismiss" style="background:transparent;border:0;color:#fff;font-size:16px;cursor:pointer;line-height:1;padding:0 4px">&times;</button>';
       const closeBtn = bar.querySelector('button');
       if (closeBtn) closeBtn.addEventListener('click', () => { try { sessionStorage.setItem('zeus_ph_banner_closed', '1'); } catch (_) {} bar.remove(); });
-      document.body && document.body.insertBefore(bar, document.body.firstChild);
+      const hdr = document.querySelector('header, nav');
+      if (hdr && hdr.parentNode) hdr.parentNode.insertBefore(bar, hdr.nextSibling);
+      else if (document.body) document.body.insertBefore(bar, document.body.firstChild);
     }
   } catch(_){}
   // Remember email typed at checkout
@@ -7149,7 +7162,7 @@ function renderAccountDashboard(root, me){
       </div>`).join('')}</div>` : '<div style="color:var(--ink-dim);font-size:14px">No orders yet. Visit the <a href="/store">store</a> to buy your first product.</div>'}
     `;
   root.querySelector('#acLogoutBtn').addEventListener('click', async () => {
-    try { await fetch('/api/customer/logout', { method:'POST', credentials:'same-origin' }); } catch(_) {}
+    try { await fetch('/api/cryptoauth/logout', { method:'POST', credentials:'same-origin' }); } catch(_) {}
     setCustToken('');
     setCustProfile(null);
     hydrateAccount();

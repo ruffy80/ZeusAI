@@ -112,8 +112,8 @@ function renderWorldIndexHtml(nonce = '') {
   const ctaCopy = (ctaVar && ctaVar.ok && ctaVar.copy) ? ctaVar.copy : {
     headline: '⚡ Want a 100/100 AI-Readiness Score Today?',
     sub: 'Get the Deployable Fix Pack tailored to your exact domain: production /llms.txt, AI-crawler /robots.txt, Schema JSON-LD, OpenGraph tags, and security headers.',
-    primaryCta: '⚡ Bitcoin Direct ($44.10 · -10%)',
-    rowCta: 'Fix BTC ($44.10)',
+    primaryCta: '⚡ Bitcoin Direct ($17.10 · -10%)',
+    rowCta: 'Fix BTC ($17.10)',
   };
   const cgQuery = `&amp;cg_exp=world_index_cta&amp;cg_var=${encodeURIComponent(varId)}`;
 
@@ -123,17 +123,21 @@ function renderWorldIndexHtml(nonce = '') {
   const ogImg = `${DOMAIN}/og/default.png`;
 
   const moversHtml = (moversSnap.movers && moversSnap.movers.length > 0)
-    ? moversSnap.movers.slice(0, 6).map((m) => `<div class="mv-card">
+    ? moversSnap.movers.slice(0, 6).map((m) => {
+      const isReg = Number(m.delta) < 0 || m.severity === 'critical' || m.type === 'regression';
+      const pillLabel = isReg ? (Number(m.delta) < 0 ? `▼ ${m.delta}` : '⚠ DRIFT') : `▲ +${m.delta}`;
+      return `<div class="mv-card">
         <div class="row" style="justify-content:space-between">
           <a href="/audit/${encodeURIComponent(m.host)}" style="font-weight:800;color:#fff">${esc(m.host)}</a>
-          <span class="pill ${m.delta >= 0 ? 'p-ok' : 'p-bad'}">${m.delta >= 0 ? `▲ +${m.delta}` : `▼ ${m.delta}`} (${m.fromScore}→${m.toScore})</span>
+          <span class="pill ${isReg ? 'p-bad' : 'p-ok'}">${pillLabel} (${m.fromScore}→${m.toScore})</span>
         </div>
         <div class="mut-sm" style="margin:6px 0">${esc(m.headline)}</div>
         <div class="act-row">
           <a class="a-btn" href="${esc(m.vsZeusUrl)}">⚔️ VS ZeusAI</a>
-          ${m.delta < 0 ? `<a class="a-btn a-fix" data-cego-checkout="1" href="/checkout/?plan=instant-website-audit&amp;url=${encodeURIComponent('https://' + m.host)}&amp;rail=btc${cgQuery}">Fix BTC ($44.10)</a>` : ''}
+          ${isReg ? `<a class="a-btn a-fix" data-cego-checkout="1" href="/checkout/?plan=unicorn%3Aai-fix-pack&amp;url=${encodeURIComponent('https://' + m.host)}&amp;rail=btc${cgQuery}">Fix BTC ($17.10)</a>` : ''}
         </div>
-      </div>`).join('')
+      </div>`;
+    }).join('')
     : `<div class="mut-sm" style="padding:10px 0">Seismograph armed — monitoring <b>${Number(stats.scannedCount || 0)}</b> live-scanned domains across SAL/1.0 Loop #8. Real score shifts, <code>/llms.txt</code> breaks, and AI-crawler blocks appear here automatically (zero synthetic alerts).</div>`;
 
   const battlesHtml = battles.map((b) => `<a class="battle-card" href="/vs/${encodeURIComponent(b.pair)}">
@@ -171,8 +175,9 @@ function renderWorldIndexHtml(nonce = '') {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="business-profile-verification" content="493GEy6S9jOZHkTSGs_BdiVZD4I2mRoJYKfe7lHH97o">
+<link rel="me" href="https://mastodon.social/@zeusai">
 <title>Global AI-Readiness World Index &amp; Seismograph — Live Website Rankings | ZeusAI</title>
-<meta name="description" content="See how 64+ top global websites rank live on ChatGPT, Perplexity &amp; Claude AI-Search readiness (/llms.txt, AI crawlers, Schema JSON-LD, HSTS/CSP), live score regressions &amp; head-to-head battles.">
+<meta name="description" content="See how 529+ top global websites rank live on ChatGPT, Perplexity &amp; Claude AI-Search readiness (/llms.txt, AI crawlers, Schema JSON-LD, HSTS/CSP), live score regressions &amp; head-to-head battles.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="${esc(DOMAIN)}/index/ai-readiness">
 <link rel="alternate" type="application/rss+xml" title="ZeusAI AI-Readiness Seismograph RSS" href="${esc(DOMAIN)}/feed/ai-readiness.xml">
