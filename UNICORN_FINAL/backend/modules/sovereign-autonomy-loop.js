@@ -126,8 +126,11 @@ async function runLoopTick(name) {
       }
     } else if (name === 'arsp') {
       const arsp = require('./autonomous-research-syndicator');
-      if (arsp && typeof arsp.syndicateToDevto === 'function') {
-        await Promise.resolve(arsp.syndicateToDevto({}));
+      if (arsp && typeof arsp.syndicateToBluesky === 'function') {
+        await Promise.resolve(arsp.syndicateToBluesky({})).catch(() => {});
+      }
+      if (arsp && typeof arsp.syndicateToDevto === 'function' && process.env.DEV_AUTO_PUBLISH === '1') {
+        await Promise.resolve(arsp.syndicateToDevto({})).catch(() => {});
       }
     }
     slot.lastOk = true;
