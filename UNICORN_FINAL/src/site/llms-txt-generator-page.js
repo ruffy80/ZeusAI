@@ -29,9 +29,45 @@ function stripTags(html) {
     .trim();
 }
 
+function validatePublicUrl(rawUrl) {
+  let s = String(rawUrl || '').trim();
+  if (!s || s.length > 2048) return { ok: false, error: 'invalid_public_url' };
+  if (!/^https?:\/\//i.test(s)) s = `https://${s}`;
+  let u;
+  try {
+    u = new URL(s);
+  } catch (_) {
+    return { ok: false, error: 'invalid_public_url' };
+  }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') {
+    return { ok: false, error: 'invalid_scheme' };
+  }
+  if (u.username || u.password) return { ok: false, error: 'credentials_not_allowed' };
+  if (u.port && u.port !== '80' && u.port !== '443') return { ok: false, error: 'non_standard_port_blocked' };
+  const host = String(u.hostname || '').toLowerCase().replace(/\.+$/, '');
+  if (!host || host.length < 4 || host.length > 253) return { ok: false, error: 'invalid_host' };
+  if (host.includes(':') || /^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+    return { ok: false, error: 'ip_literal_blocked' };
+  }
+  if (
+    host === 'localhost'
+    || host.endsWith('.localhost')
+    || host.endsWith('.local')
+    || host.endsWith('.internal')
+    || host.endsWith('.lan')
+    || host.endsWith('.home')
+    || !/\.[a-z]{2,24}$/.test(host)
+    || !/^[a-z0-9.-]+$/.test(host)
+    || host.startsWith('.')
+    || host.includes('..')
+  ) {
+    return { ok: false, error: 'private_host_blocked' };
+  }
+  return { ok: true, url: u.toString(), host };
+}
+
 async function generateLlmsTxtForUrl(rawUrl) {
-  const acme = require('../../backend/modules/autonomous-client-magnet');
-  const validated = acme.validatePublicUrl(rawUrl);
+  const validated = validatePublicUrl(rawUrl);
   if (!validated || !validated.ok) {
     return { ok: false, error: (validated && validated.error) || 'invalid_public_url' };
   }
