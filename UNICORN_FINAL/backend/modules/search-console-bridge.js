@@ -242,20 +242,27 @@ function _pathInsideRepo(filePath) {
  * A miss returns null and is not logged.
  */
 function _accountFromCredentialsFile() {
-  const rawPath = String(process.env.GOOGLE_APPLICATION_CREDENTIALS || '').trim();
-  if (!rawPath || rawPath.includes('\0') || /[\r\n]/.test(rawPath)) return null;
-  let resolved;
-  try { resolved = fs.realpathSync(rawPath); } catch (_) { return null; }
-  if (_pathInsideRepo(resolved)) return null;
-  let st;
-  try { st = fs.statSync(resolved); } catch (_) { return null; }
-  if (!st.isFile() || (st.mode & 0o077) !== 0) return null;
-  let text = '';
-  try { text = fs.readFileSync(resolved, 'utf8'); } catch (_) { return null; }
-  try {
-    const sa = JSON.parse(text);
-    if (sa && sa.client_email && sa.private_key && (!sa.type || sa.type === 'service_account')) return sa;
-  } catch (_) { /* not a service-account file */ }
+  const configured = String(process.env.GOOGLE_APPLICATION_CREDENTIALS || '').trim();
+  const candidates = [];
+  if (configured) candidates.push(configured);
+  if (process.env.NODE_ENV !== 'test') {
+    candidates.push('/var/www/unicorn/shared/search-console-key.json');
+  }
+  for (const rawPath of candidates) {
+    if (!rawPath || rawPath.includes('\0') || /[\r\n]/.test(rawPath)) continue;
+    let resolved;
+    try { resolved = fs.realpathSync(rawPath); } catch (_) { continue; }
+    if (_pathInsideRepo(resolved)) continue;
+    let st;
+    try { st = fs.statSync(resolved); } catch (_) { continue; }
+    if (!st.isFile() || (st.mode & 0o077) !== 0) continue;
+    let text = '';
+    try { text = fs.readFileSync(resolved, 'utf8'); } catch (_) { continue; }
+    try {
+      const sa = JSON.parse(text);
+      if (sa && sa.client_email && sa.private_key && (!sa.type || sa.type === 'service_account')) return sa;
+    } catch (_) { /* not a service-account file */ }
+  }
   return null;
 }
 

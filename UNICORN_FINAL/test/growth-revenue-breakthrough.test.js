@@ -129,6 +129,33 @@ test('SEO indexing fixes: robots.txt allows OG PNGs & MCP, doorway pages emit no
   assert.equal(status, 200);
   assert.ok(String(body).includes('zeusai-audit'));
 
+  // POST /tools/llms-txt-generate & /api/tools/llms-txt-generate must dispatch cleanly via readBody()
+  const { EventEmitter } = require('events');
+  for (const route of ['/tools/llms-txt-generate', '/api/tools/llms-txt-generate']) {
+    const req = new EventEmitter();
+    req.url = route;
+    req.method = 'POST';
+    req.headers = { 'content-type': 'application/json' };
+    req.destroy = () => {};
+    let postStatus = 0;
+    let postBody = '';
+    const postRes = {
+      writeHead: (c) => { postStatus = c; },
+      end: (b) => { postBody = String(b || ''); },
+      setHeader: () => {},
+    };
+    const p = sov.handle(req, postRes, {});
+    req.emit('data', Buffer.from(JSON.stringify({ url: 'http://127.0.0.1/private' })));
+    req.emit('end');
+    assert.equal(await p, true);
+    assert.equal(postStatus, 400);
+    assert.ok(JSON.parse(postBody).ok === false);
+  }
+
+  // server.json MCP Registry description must stay <= 100 chars (registry schema hard cap)
+  const serverJson = JSON.parse(fs.readFileSync(path.join(ROOT, '..', 'server.json'), 'utf8'));
+  assert.ok(serverJson.description.length <= 100, `server.json description exceeds 100 chars (${serverJson.description.length})`);
+
   // Chatbot excludes pet water fountain dropship SKU on AI/LLM queries
   const bot = require('../backend/modules/omniscient-chatbot');
   const aiMatches = bot.searchServices('reduce LLM API costs with AI router and Bitcoin', 5);
