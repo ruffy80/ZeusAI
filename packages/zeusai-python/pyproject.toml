@@ -6,6 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "zeusai-sdk"
 version = "1.1.0"
 description = "Official zero-dependency Python SDK for ZeusAI — 27 Live MCP Tools, Free 12-Point AI-Readiness & /llms.txt Audits, HTTP 402 M2M Commerce & Ed25519 Proofs."
+readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
 authors = [{ name = "Vladoi Ionut", email = "vladoi_ionut@yahoo.com" }]
