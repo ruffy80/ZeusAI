@@ -203,6 +203,26 @@ test('ARSP/1.0 Autonomous Research Syndicator renders press study, JSON API, and
   if (prevBp !== undefined) process.env.BLUESKY_APP_PASSWORD = prevBp;
   else delete process.env.BLUESKY_APP_PASSWORD;
 
+  const prevMt = process.env.MASTODON_TOKEN;
+  const prevMi = process.env.MASTODON_INSTANCE;
+  delete process.env.MASTODON_TOKEN;
+  const mastoUnarmed = await arsp.syndicateToMastodon({});
+  assert.equal(mastoUnarmed.ok, false);
+  assert.equal(mastoUnarmed.reason, 'missing_mastodon_token');
+  assert.equal(arsp.getStatus().mastodonArmed, false);
+  process.env.MASTODON_TOKEN = 'masto_test_token_12345';
+  process.env.MASTODON_INSTANCE = 'https://mastodon.social';
+  assert.equal(arsp.getStatus().mastodonArmed, true);
+  const mastoDry = await arsp.syndicateToMastodon({ force: true, dryRun: true });
+  assert.equal(mastoDry.ok, true);
+  assert.equal(mastoDry.dryRun, true);
+  assert.equal(mastoDry.platform, 'mastodon');
+  assert.equal(mastoDry.instance, 'https://mastodon.social');
+  if (prevMt !== undefined) process.env.MASTODON_TOKEN = prevMt;
+  else delete process.env.MASTODON_TOKEN;
+  if (prevMi !== undefined) process.env.MASTODON_INSTANCE = prevMi;
+  else delete process.env.MASTODON_INSTANCE;
+
   const html = arsp.renderPressStudyHtml('n42');
   assert.ok(html.includes('TechArticle'));
   assert.ok(html.includes('nonce="n42"'));
