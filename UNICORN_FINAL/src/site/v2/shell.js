@@ -733,6 +733,7 @@ function verificationMeta() {
   if (chatgptBiz.length >= 8) {
     tags.push(`<meta name="business-profile-verification" content="${chatgptBiz}">`);
   }
+  tags.push('<link rel="me" href="https://mastodon.social/@zeusai">');
   return tags.join('\n');
 }
 

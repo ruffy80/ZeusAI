@@ -156,6 +156,7 @@ function buildLiveResearchStudy(opts = {}) {
     'Run the zero-install 12-point audit directly from your terminal:',
     '',
     '```bash',
+    'npx zeusai-audit yourdomain.com',
     `curl -sL ${DOMAIN}/cli | node - yourdomain.com`,
     '```',
     '',
@@ -399,6 +400,7 @@ function renderPressStudyHtml(nonce = '') {
 }
 
 const BSKY_COOLDOWN_MS = 48 * 60 * 60 * 1000; // Strict 48h anti-spam floor for Bluesky ATProto
+const MASTODON_COOLDOWN_MS = 48 * 60 * 60 * 1000; // Strict 48h anti-spam floor for Mastodon Fediverse
 
 async function syndicateToBluesky(opts = {}) {
   const handle = getGrowthSecret('BLUESKY_HANDLE');
@@ -513,6 +515,120 @@ async function syndicateToBluesky(opts = {}) {
   return { ok: true, protocol: PROTOCOL, platform: 'bluesky', uri: posted.uri, url: postUrl, handle };
 }
 
+async function syndicateToMastodon(opts = {}) {
+  const token = getGrowthSecret('MASTODON_TOKEN');
+  const instance = String(getGrowthSecret('MASTODON_INSTANCE') || 'https://mastodon.social')
+    .replace(/^['"]|['"]$/g, '')
+    .replace(/\/+$/, '');
+  if (!token) {
+    return { ok: false, armed: false, reason: 'missing_mastodon_token', protocol: PROTOCOL };
+  }
+  const st = _loadState();
+  const force = opts.force === true;
+  const now = Date.now();
+  const lastMs = st.lastMastodonAt ? Date.parse(st.lastMastodonAt) : 0;
+  if (!force && lastMs && (now - lastMs) < MASTODON_COOLDOWN_MS) {
+    return {
+      ok: true,
+      skipped: true,
+      reason: 'cooldown_active_48h',
+      nextEligibleAt: new Date(lastMs + MASTODON_COOLDOWN_MS).toISOString(),
+      protocol: PROTOCOL,
+    };
+  }
+
+  const study = buildLiveResearchStudy(opts);
+  if (study.metrics.scanned < 5 && !force) {
+    return { ok: true, skipped: true, reason: 'insufficient_live_scans', scanned: study.metrics.scanned, protocol: PROTOCOL };
+  }
+  if (!force && st.lastMastodonFingerprint && st.lastMastodonFingerprint === study.fingerprint) {
+    return { ok: true, skipped: true, reason: 'unchanged_index_fingerprint', fingerprint: study.fingerprint, protocol: PROTOCOL };
+  }
+
+  const text = [
+    `Live AI-Readiness Index (${study.metrics.scanned} domains): avg ${study.metrics.avgScore}/100 · ${study.metrics.passingLlms} publish /llms.txt · ${study.metrics.blockingBots} block AI crawlers.`,
+    '',
+    'Run free 12-point audit: npx zeusai-audit yoursite.com',
+    `Full benchmark & /llms.txt generator: ${study.canonicalUrl}`,
+    '',
+    '#AI #SEO #MCP #WebDev #OpenSource',
+  ].join('\n');
+
+  if (opts.dryRun || process.env.NODE_ENV === 'test') {
+    return {
+      ok: true,
+      dryRun: true,
+      platform: 'mastodon',
+      instance,
+      text,
+      canonicalUrl: study.canonicalUrl,
+      coverImage: study.coverImage,
+      fingerprint: study.fingerprint,
+      protocol: PROTOCOL,
+    };
+  }
+
+  const mediaIds = [];
+  try {
+    const pngRes = await fetch(study.coverImage);
+    if (pngRes.ok && typeof FormData === 'function' && typeof Blob === 'function') {
+      const pngBuf = Buffer.from(await pngRes.arrayBuffer());
+      const fd = new FormData();
+      fd.append('file', new Blob([pngBuf], { type: 'image/png' }), 'zeusai-ai-readiness-benchmark.png');
+      fd.append('description', `ZeusAI live AI-Readiness benchmark across ${study.metrics.scanned} domains: ${study.metrics.avgScore}/100 avg score, ${study.metrics.passingLlms} publish /llms.txt.`);
+      const mRes = await fetch(`${instance}/api/v2/media`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: fd,
+      });
+      const mJson = await mRes.json().catch(() => ({}));
+      if (mRes.ok && mJson.id) {
+        if (mRes.status === 202) {
+          for (let i = 0; i < 4; i += 1) {
+            await new Promise((r) => setTimeout(r, 1200));
+            const chk = await fetch(`${instance}/api/v1/media/${mJson.id}`, {
+              headers: { Authorization: `Bearer ${token}` },
+            }).catch(() => null);
+            if (chk && chk.status === 200) break;
+          }
+        }
+        mediaIds.push(mJson.id);
+      }
+    }
+  } catch (_) {}
+
+  const payload = {
+    status: text,
+    visibility: 'public',
+    language: 'en',
+  };
+  if (mediaIds.length) payload.media_ids = mediaIds;
+
+  const pRes = await fetch(`${instance}/api/v1/statuses`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      'Idempotency-Key': `zeusai-arsp-${study.fingerprint}-${study.date}`,
+    },
+    body: JSON.stringify(payload),
+  });
+  const posted = await pRes.json().catch(() => ({}));
+  if (!pRes.ok || !posted.id) {
+    return { ok: false, platform: 'mastodon', status: pRes.status, error: posted.error || 'mastodon_post_failed', protocol: PROTOCOL };
+  }
+
+  st.lastMastodonAt = new Date().toISOString();
+  st.lastMastodonFingerprint = study.fingerprint;
+  st.publications = [
+    { at: st.lastMastodonAt, platform: 'mastodon', id: posted.id, url: posted.url || null, title: study.title, fingerprint: study.fingerprint },
+    ...(Array.isArray(st.publications) ? st.publications : []),
+  ].slice(0, 30);
+  _saveState(st);
+
+  return { ok: true, protocol: PROTOCOL, platform: 'mastodon', id: posted.id, url: posted.url || null, instance, mediaCount: mediaIds.length };
+}
+
 function getStatus() {
   const st = _loadState();
   return {
@@ -520,8 +636,10 @@ function getStatus() {
     protocol: PROTOCOL,
     devtoArmed: Boolean(getGrowthSecret('DEV_API_KEY')),
     blueskyArmed: Boolean(getGrowthSecret('BLUESKY_HANDLE') && getGrowthSecret('BLUESKY_APP_PASSWORD')),
+    mastodonArmed: Boolean(getGrowthSecret('MASTODON_TOKEN')),
     lastPublishedAt: st.lastPublishedAt,
     lastBlueskyAt: st.lastBlueskyAt || null,
+    lastMastodonAt: st.lastMastodonAt || null,
     lastFingerprint: st.lastFingerprint,
     publicationsCount: Array.isArray(st.publications) ? st.publications.length : 0,
     recentPublications: (st.publications || []).slice(0, 5),
@@ -535,6 +653,7 @@ module.exports = {
   buildLiveResearchStudy,
   syndicateToDevto,
   syndicateToBluesky,
+  syndicateToMastodon,
   renderPressStudyHtml,
   getStatus,
 };

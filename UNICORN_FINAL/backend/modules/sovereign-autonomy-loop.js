@@ -129,6 +129,9 @@ async function runLoopTick(name) {
       if (arsp && typeof arsp.syndicateToBluesky === 'function') {
         await Promise.resolve(arsp.syndicateToBluesky({})).catch(() => {});
       }
+      if (arsp && typeof arsp.syndicateToMastodon === 'function') {
+        await Promise.resolve(arsp.syndicateToMastodon({})).catch(() => {});
+      }
       if (arsp && typeof arsp.syndicateToDevto === 'function' && process.env.DEV_AUTO_PUBLISH === '1') {
         await Promise.resolve(arsp.syndicateToDevto({})).catch(() => {});
       }
