@@ -1916,6 +1916,25 @@ async function handle(req, res, ctx) {
     return true;
   }
 
+  if ((urlPath === '/api/tools/email-report' || urlPath === '/tools/email-report') && req.method === 'POST') {
+    const body = await readBody(req);
+    const delivery = require('./audit-email-delivery');
+    const ip = String((req.headers && (req.headers['x-forwarded-for'] || req.headers['x-real-ip'])) || (req.socket && req.socket.remoteAddress) || '').split(',')[0].trim();
+    const out = await delivery.sendOptInAuditReport({
+      email: body && body.email,
+      host: (body && (body.host || body.domain || body.url)) || '',
+      ip,
+      consent: body && body.consent !== false,
+    });
+    res.writeHead(out.ok ? 200 : (out.status || 400), {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    res.end(JSON.stringify(out));
+    recordMetric('/tools/email-report', out.ok ? 200 : (out.status || 400), 256);
+    return true;
+  }
+
   if ((urlPath === '/api/tools/llms-txt-generate' || urlPath === '/tools/llms-txt-generate') && req.method === 'POST') {
     const body = await readBody(req);
     const gen = require('./llms-txt-generator-page');

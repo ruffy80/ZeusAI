@@ -2143,6 +2143,7 @@ const _publicCorsPaths = [
   '/api/magnet/badge',
   '/api/magnet/fix-preview',
   '/api/tools/llms-txt-generate',
+  '/api/tools/email-report',
   '/api/research/latest-study',
   '/api/og/audit-card.svg',
   '/api/og/duel-card.svg',
@@ -7342,6 +7343,23 @@ app.post('/api/tools/llms-txt-generate', async (req, res) => {
     const out = await gen.generateLlmsTxtForUrl(req.body && req.body.url);
     res.set('Cache-Control', 'no-store');
     res.status(out && out.ok ? 200 : 400).json(out);
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String((e && e.message) || e) });
+  }
+});
+
+app.post('/api/tools/email-report', async (req, res) => {
+  try {
+    const delivery = require('../src/site/audit-email-delivery');
+    const ip = String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim();
+    const out = await delivery.sendOptInAuditReport({
+      email: req.body && req.body.email,
+      host: (req.body && (req.body.host || req.body.domain || req.body.url)) || '',
+      ip,
+      consent: req.body && req.body.consent !== false,
+    });
+    res.set('Cache-Control', 'no-store');
+    res.status(out && out.ok ? 200 : ((out && out.status) || 400)).json(out);
   } catch (e) {
     res.status(500).json({ ok: false, error: String((e && e.message) || e) });
   }

@@ -237,4 +237,16 @@ test('ARSP/1.0 Autonomous Research Syndicator renders press study, JSON API, and
   assert.equal(bSt, 200);
   assert.ok(bType.includes('image/svg+xml'));
   assert.ok(bOut.includes('ZeusAI AI-Readiness'));
+
+  // Consent-first personalized audit-to-email delivery engine
+  const auditEmail = require('../src/site/audit-email-delivery');
+  const badEmail = await auditEmail.sendOptInAuditReport({ email: 'not-an-email', host: 'openai.com', consent: true });
+  assert.equal(badEmail.ok, false);
+  const noConsent = await auditEmail.sendOptInAuditReport({ email: 'founder@example.com', host: 'openai.com', consent: false });
+  assert.equal(noConsent.ok, false);
+  assert.equal(noConsent.error, 'consent_required');
+  const dryMail = await auditEmail.sendOptInAuditReport({ email: 'founder@example.com', host: 'openai.com', consent: true, dryRun: true });
+  assert.equal(dryMail.ok, true);
+  assert.equal(dryMail.dryRun, true);
+  assert.ok(dryMail.subject.includes('openai.com'));
 });
