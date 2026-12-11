@@ -546,6 +546,42 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
     <h3>Embed Live Score Badge</h3>
     <p><img src="${esc(badgeUrl)}" alt="ZeusAI AI-Readiness Badge for ${esc(cleanHost)}" /></p>
     <pre>${esc(badgeMd)}</pre>
+    <form id="auditEmailForm" style="margin:16px 0;padding:16px;border-radius:14px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.32)">
+      <div style="font-weight:800;margin-bottom:8px;color:#7dd3fc">📩 Email Me This Full Report &amp; Tailored Fix Plan for ${esc(cleanHost)} (Free · Opt-In)</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <input id="auditEmailInp" type="email" required placeholder="founder@company.com" style="flex:1;min-width:220px;padding:10px 12px;border-radius:10px;border:1px solid rgba(148,163,184,.35);background:#090f20;color:#fff;font-size:14px" />
+        <button id="auditEmailBtn" type="submit" class="btn">Send Tailored Report →</button>
+      </div>
+      <div id="auditEmailMsg" class="muted" style="margin-top:8px;font-size:13px"></div>
+    </form>
+    <script${nonce ? ` nonce="${esc(nonce)}"` : ''}>
+    (function(){
+      var f = document.getElementById('auditEmailForm');
+      if (!f) return;
+      f.addEventListener('submit', function(ev){
+        ev.preventDefault();
+        var em = String((document.getElementById('auditEmailInp') || {}).value || '').trim();
+        var msg = document.getElementById('auditEmailMsg');
+        var btn = document.getElementById('auditEmailBtn');
+        if (!em || !msg) return;
+        if (btn) btn.disabled = true;
+        msg.textContent = 'Sending personalized report from no-reply@zeusai.pro…';
+        fetch('/tools/email-report', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: em, host: ${JSON.stringify(cleanHost)}, consent: true })
+        }).then(function(r){ return r.json(); }).then(function(d){
+          if (btn) btn.disabled = false;
+          msg.style.color = (d && d.ok) ? '#6ee7b7' : '#fda4af';
+          msg.textContent = (d && d.ok) ? ('✓ Sent to ' + em + ' from no-reply@zeusai.pro! Check your inbox.') : ('Could not send (' + ((d && d.error) || 'retry') + ').');
+        }).catch(function(){
+          if (btn) btn.disabled = false;
+          msg.style.color = '#fda4af';
+          msg.textContent = 'Network error — please retry.';
+        });
+      });
+    })();
+    </script>
     <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
       <a class="btn btn-ghost" href="/tools/llms-txt-generator">⚡ Free /llms.txt Generator</a>
       <a class="btn btn-ghost" href="${vsZeusUrl}">⚔️ Head-to-Head Battle vs ZeusAI</a>

@@ -354,6 +354,10 @@ footer{max-width:1080px;margin:24px auto 0;padding:20px;border-top:1px solid rgb
         + '<h3 style="margin:14px 0 6px">3. Embed Live GitHub README Score Badge (Free)</h3>'
         + '<p style="margin:6px 0"><img src="/badge/' + encodeURIComponent(d.host) + '.svg" alt="ZeusAI AI-Readiness Badge for ' + escH(d.host) + '" /></p>'
         + '<pre>[![ZeusAI AI-Readiness](https://zeusai.pro/badge/' + encodeURIComponent(d.host) + '.svg)](https://zeusai.pro/audit/' + encodeURIComponent(d.host) + ')</pre>'
+        + '<form id="llmsEmailReportForm" style="margin:14px 0;padding:14px;border-radius:12px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.32)">'
+        + '<div style="font-weight:700;margin-bottom:8px;color:#7dd3fc">📩 Email Me Full Diagnostic Report &amp; Fix Plan for ' + escH(d.host) + ' (Free · Opt-In)</div>'
+        + '<div class="row"><input id="llmsReportEmail" class="inp" type="email" required placeholder="founder@company.com" /><button class="btn btn-pp" type="submit" id="llmsReportBtn">Send My Report →</button></div>'
+        + '<div id="llmsReportMsg" style="margin-top:8px;font-size:13px;color:#93a8cf"></div></form>'
         + '<div style="margin-top:16px;padding:16px;border-radius:12px;background:rgba(0,255,163,.08);border:1px solid rgba(0,255,163,.35)">'
         + '<div style="font-weight:800;margin-bottom:8px;color:#00ffa3">⚡ Unlock Complete 5-File Production Fix Pack for ' + escH(d.host) + ' ($19 · $17.10 BTC -10%)</div>'
         + '<div class="row">'
@@ -362,6 +366,31 @@ footer{max-width:1080px;margin:24px auto 0;padding:20px;border-top:1px solid rgb
         + '<a class="btn btn-card" href="' + escH(fp.cardUrl || '/checkout/?plan=unicorn%3Aai-fix-pack&rail=card&go=1') + '">💳 Card ($19) →</a>'
         + '<a class="btn btn-ghost" href="' + escH(d.auditUrl || '/tools/ai-readiness-audit') + '">Open Full 12-Point Scorecard →</a>'
         + '</div></div>';
+      var ef = document.getElementById('llmsEmailReportForm');
+      if (ef) {
+        ef.addEventListener('submit', function(e2){
+          e2.preventDefault();
+          var em = String((document.getElementById('llmsReportEmail') || {}).value || '').trim();
+          var msg = document.getElementById('llmsReportMsg');
+          var b2 = document.getElementById('llmsReportBtn');
+          if (!em || !msg) return;
+          if (b2) b2.disabled = true;
+          msg.textContent = 'Sending personalized report from no-reply@zeusai.pro…';
+          fetch('/tools/email-report', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: em, host: d.host, consent: true })
+          }).then(function(r2){ return r2.json(); }).then(function(res2){
+            if (b2) b2.disabled = false;
+            msg.style.color = (res2 && res2.ok) ? '#00ffa3' : '#fda4af';
+            msg.textContent = (res2 && res2.ok) ? ('✓ Sent to ' + em + ' from no-reply@zeusai.pro! Check your inbox.') : ('Could not send (' + ((res2 && res2.error) || 'retry') + ').');
+          }).catch(function(){
+            if (b2) b2.disabled = false;
+            msg.style.color = '#fda4af';
+            msg.textContent = 'Network error — please retry.';
+          });
+        });
+      }
     }).catch(function(){
       if (btn) btn.disabled = false;
       out.innerHTML = '<div style="color:#fda4af">Network error — please retry.</div>';
