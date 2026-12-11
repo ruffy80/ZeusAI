@@ -200,4 +200,23 @@ test('ARSP/1.0 Autonomous Research Syndicator renders press study, JSON API, and
   assert.equal(await sov.handle({ url: '/press/ai-readiness-study', method: 'GET', headers: {} }, res, {}), true);
   assert.equal(st, 200);
   assert.ok(outBody.includes('ARSP/1.0'));
+
+  // Viral dynamic GitHub README SVG score badge (/badge/:host.svg)
+  const badge = require('../src/site/badge-svg-renderer');
+  const svg95 = badge.renderScoreBadgeSvg('zeusai.pro', { scanned: true, score: 100, hasLlmsTxt: true });
+  assert.ok(svg95.startsWith('<svg '));
+  assert.ok(svg95.includes('100/100'));
+  assert.ok(svg95.includes('/llms.txt'));
+  let bSt = 0;
+  let bType = '';
+  let bOut = '';
+  const bRes = {
+    writeHead: (c, h) => { bSt = c; bType = h['Content-Type'] || ''; },
+    end: (b) => { bOut = String(b || ''); },
+    setHeader: () => {},
+  };
+  assert.equal(await sov.handle({ url: '/badge/zeusai.pro.svg', method: 'GET', headers: {} }, bRes, {}), true);
+  assert.equal(bSt, 200);
+  assert.ok(bType.includes('image/svg+xml'));
+  assert.ok(bOut.includes('ZeusAI AI-Readiness'));
 });

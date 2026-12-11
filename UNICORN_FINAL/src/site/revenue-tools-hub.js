@@ -491,7 +491,7 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
   const auditBtcUrl = `/checkout/?plan=instant-website-audit&url=${encodeURIComponent(targetUrl)}&rail=btc`;
   const duelUrl = `/tools/ai-readiness-audit?vs=${encodeURIComponent(targetUrl)}`;
   const vsZeusUrl = cleanHost === 'zeusai.pro' ? '/vs/zeusai.pro-vs-openai.com' : `/vs/zeusai.pro-vs-${encodeURIComponent(cleanHost)}`;
-  const badgeUrl = `${DOMAIN}/api/magnet/badge?domain=${encodeURIComponent(cleanHost)}`;
+  const badgeUrl = `${DOMAIN}/badge/${encodeURIComponent(cleanHost)}.svg`;
   const ogCardUrl = `${DOMAIN}/og/audit/${encodeURIComponent(cleanHost)}.png`;
   const badgeMd = `[![ZeusAI AI-Readiness ${auditRecord.score}/100](${badgeUrl})](${DOMAIN}/audit/${encodeURIComponent(cleanHost)})`;
 

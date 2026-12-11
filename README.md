@@ -3,6 +3,7 @@
 > **Autonomous 31-Module (900+ Full-Fleet) AI Business Platform & Live MCP/A2A Server** — Free 12-point AI-Search & Security Scanner, Deployable Fix Packs, 55+ instant fixed-price deliverables, Dual-Family Multi-LLM Council, HTTP 402 M2M Commerce, and Sovereign SDKs.
 
 [![Hetzner Live](https://img.shields.io/badge/deploy-Hetzner-blue.svg)](./README-LIVE.md)
+[![ZeusAI AI-Readiness 100/100](https://zeusai.pro/badge/zeusai.pro.svg)](https://zeusai.pro/audit/zeusai.pro)
 [![MCP 2025-03-26](https://img.shields.io/badge/MCP-Streamable%20HTTP%20(27%20Tools)-8a5cff.svg)](https://zeusai.pro/install/mcp)
 [![Official MCP Registry](https://img.shields.io/badge/MCP%20Registry-v1.6.1-10b981.svg)](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.ruffy80/zeusai-unicorn-mcp)
 [![ZeusAI Unicorn MCP connector](https://glama.ai/mcp/connectors/io.github.ruffy80/zeusai-unicorn-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.ruffy80/zeusai-unicorn-mcp)

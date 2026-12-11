@@ -1860,6 +1860,22 @@ async function handle(req, res, ctx) {
     return true;
   }
 
+  // ── Viral Dynamic GitHub README SVG Score Badge (/badge/:host.svg) ──
+  if (urlPath.startsWith('/badge/') && urlPath.endsWith('.svg')) {
+    const badge = require('./badge-svg-renderer');
+    const hostParam = decodeURIComponent(urlPath.slice(7, -4));
+    const svg = badge.renderScoreBadgeSvg(hostParam);
+    res.writeHead(200, {
+      'Content-Type': 'image/svg+xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=300, stale-while-revalidate=3600',
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+    });
+    res.end(req.method === 'HEAD' ? '' : svg);
+    recordMetric('/badge/:host.svg', 200, Buffer.byteLength(svg));
+    return true;
+  }
+
   // ── Autonomous Research Benchmark Press Study (/press/ai-readiness-study) ──
   if (urlPath === '/press/ai-readiness-study') {
     const arsp = require('../../backend/modules/autonomous-research-syndicator');
