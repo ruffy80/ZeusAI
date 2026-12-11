@@ -2142,6 +2142,7 @@ const _publicCorsPaths = [
   '/api/magnet/instant-audit-teaser',
   '/api/magnet/badge',
   '/api/magnet/fix-preview',
+  '/api/tools/llms-txt-generate',
   '/api/og/audit-card.svg',
   '/api/og/duel-card.svg',
   '/api/aiwi/index',
@@ -7331,6 +7332,17 @@ app.get('/api/magnet/fix-preview', async (req, res) => {
     res.status(out && out.ok ? 200 : 400).json(out);
   } catch (e) {
     res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
+app.post('/api/tools/llms-txt-generate', async (req, res) => {
+  try {
+    const gen = require('../src/site/llms-txt-generator-page');
+    const out = await gen.generateLlmsTxtForUrl(req.body && req.body.url);
+    res.set('Cache-Control', 'no-store');
+    res.status(out && out.ok ? 200 : 400).json(out);
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String((e && e.message) || e) });
   }
 });
 

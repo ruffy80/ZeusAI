@@ -297,7 +297,7 @@ footer{max-width:1080px;margin:24px auto 0;padding:20px;border-top:1px solid rgb
     if (!/^https?:\\/\\//i.test(u)) u = 'https://' + u;
     if (btn) btn.disabled = true;
     out.innerHTML = '<div style="color:#7dd3fc">⚡ Scanning live HTML &amp; extracting structure for <strong>' + escH(u) + '</strong>…</div>';
-    fetch('/api/tools/llms-txt-generate', {
+    fetch('/tools/llms-txt-generate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url: u })

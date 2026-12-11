@@ -51,7 +51,7 @@ jobs:
       - name: Generate SHA-256 checksums
         run: |
           cd dist-sdks
-          sha256sum zeusai-sdk-1.0.0.tgz zeusai-*.whl zeusai-*.tar.gz > SHA256SUMS.txt
+          sha256sum zeusai-sdk-1.0.0.tgz zeusai*.whl zeusai*.tar.gz > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Publish @ruffy80/zeusai-sdk to GitHub Packages (Zero-Token Built-in)
@@ -106,4 +106,4 @@ jobs:
             exit 0
           fi
           python3 -m pip install --upgrade twine
-          python3 -m twine upload --skip-existing dist-sdks/zeusai-*.whl dist-sdks/zeusai-*.tar.gz
+          python3 -m twine upload --skip-existing dist-sdks/zeusai*.whl dist-sdks/zeusai*.tar.gz

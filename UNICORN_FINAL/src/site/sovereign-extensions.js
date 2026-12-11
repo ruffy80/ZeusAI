@@ -1861,8 +1861,8 @@ async function handle(req, res, ctx) {
     return true;
   }
 
-  if (urlPath === '/api/tools/llms-txt-generate' && req.method === 'POST') {
-    const body = await _readJsonBody(req);
+  if ((urlPath === '/api/tools/llms-txt-generate' || urlPath === '/tools/llms-txt-generate') && req.method === 'POST') {
+    const body = await readBody(req);
     const gen = require('./llms-txt-generator-page');
     const out = await gen.generateLlmsTxtForUrl(body && body.url);
     res.writeHead(out.ok ? 200 : 400, {
