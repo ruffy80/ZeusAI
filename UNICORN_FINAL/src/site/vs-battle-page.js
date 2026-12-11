@@ -214,7 +214,7 @@ function renderVsBattleHtml(rawPair, nonce = '') {
 
   const fixPreview = trailingRec ? acme.buildFixPackPreviewFromAudit(trailingRec) : null;
   const canonicalUrl = `${DOMAIN}/vs/${encodeURIComponent(canonicalPair)}`;
-  const ogCardUrl = `${DOMAIN}/api/og/duel-card.svg?a=${encodeURIComponent(hostA)}&b=${encodeURIComponent(hostB)}`;
+  const ogCardUrl = `${DOMAIN}/og/duel/${encodeURIComponent(canonicalPair)}.png`;
   const shareText = (scoreA != null && scoreB != null)
     ? `Live 12-point AI-Search & Security battle: ${hostA} (${scoreA}/100) vs ${hostB} (${scoreB}/100) on ZeusAI Global World Index`
     : `Compare ${hostA} vs ${hostB} live on 12 AI-Search & Security signals (/llms.txt, AI bots, JSON-LD, HSTS/CSP)`;

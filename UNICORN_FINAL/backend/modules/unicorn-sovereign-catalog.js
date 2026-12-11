@@ -16,6 +16,16 @@ const PUBLIC_BASE = String(process.env.PUBLIC_APP_URL || process.env.APP_BASE_UR
 
 const UNICORN_PRODUCTS = [
   {
+    id: 'unicorn:ai-fix-pack',
+    title: 'Instant AI-Readiness Drop-In Fix Pack (/llms.txt + robots.txt + Schema + Security Headers)',
+    priceUsd: 19,
+    tier: 'instant',
+    group: 'unicorn-growth',
+    summary: 'Complete production-ready 5-file remediation pack tailored to your scanned domain so ChatGPT, Perplexity, Claude, and Google cite your site accurately.',
+    deliverable: 'Tailored /llms.txt + AI-crawler robots.txt + Organization/FAQ schema.jsonld + Nginx/Vercel/Cloudflare HSTS/CSP headers + GitHub Action quality gate + Ed25519 receipt',
+    unicornModules: ['autonomous-client-magnet', 'seo-aeo-geo-singularity'],
+  },
+  {
     id: 'unicorn:witness-notary-api',
     title: 'Ed25519 Cryptographic Witness & Proof-of-Execution API',
     priceUsd: 79,

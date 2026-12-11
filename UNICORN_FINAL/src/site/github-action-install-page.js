@@ -130,7 +130,7 @@ function renderGithubActionInstallHtml(nonce = '') {
   const curlInstallCmd = `mkdir -p .github/workflows && curl -fsSL ${DOMAIN}/install/github-action.yml -o .github/workflows/zeusai-ai-readiness.yml`;
   const sealDefault = `<script src="${DOMAIN}/embed/zeus-seal.js" data-domain="your-site.com"></script>`;
   const tickerDefault = `<script src="${DOMAIN}/embed/zeus-ticker.js"></script>`;
-  const ogImg = `${DOMAIN}/api/og/audit-card.svg?domain=zeusai.pro`;
+  const ogImg = `${DOMAIN}/og/default.png`;
 
   const appLd = {
     '@context': 'https://schema.org',

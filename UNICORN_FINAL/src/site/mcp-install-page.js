@@ -63,7 +63,7 @@ function renderMcpInstallHtml(nonce = '') {
   const defaultEmbed = `<script src="${DOMAIN}/embed/zeus-audit.js"></script>`;
   const defaultSeal = `<script src="${DOMAIN}/embed/zeus-seal.js" data-domain="your-site.com"></script>`;
   const defaultTicker = `<script src="${DOMAIN}/embed/zeus-ticker.js"></script>`;
-  const ogImg = `${DOMAIN}/api/og/audit-card.svg?domain=zeusai.pro`;
+  const ogImg = `${DOMAIN}/og/default.png`;
 
   const toolsHtml = tools.map((t, idx) => `<div class="tool-card">
     <div class="tool-head"><span class="tool-num">#${idx + 1}</span><code>${esc(t.name)}</code></div>
@@ -90,7 +90,7 @@ function renderMcpInstallHtml(nonce = '') {
 <meta name="description" content="Connect ZeusAI's ${tools.length || 27} live MCP tools to ChatGPT, Claude Desktop/Code, Cursor, Windsurf, Node &amp; Python in 10 seconds — zero API key required. Plus 1-line affiliate widgets &amp; GitHub Action.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="${esc(DOMAIN)}/install/mcp">
-<meta property="og:title" content="Install ZeusAI MCP Server (24 Live Tools) &amp; Viral Embed Widget">
+<meta property="og:title" content="Install ZeusAI MCP Server (27 Live Tools) &amp; Viral Embed Widget">
 <meta property="og:description" content="1-click copy configs for Claude, Cursor, ChatGPT, Windsurf, Node &amp; Python + 1-line viral affiliate audit widget earning 10% BTC commissions.">
 <meta property="og:url" content="${esc(DOMAIN)}/install/mcp">
 <meta property="og:type" content="website">

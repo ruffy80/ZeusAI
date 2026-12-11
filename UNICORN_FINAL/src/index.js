@@ -5804,7 +5804,20 @@ async function unicornHandler(req, res) {
 <a class="btn ghost" href="/vertical/${v.id}">Details</a>
 <a class="btn buy" href="/checkout/?plan=${encodeURIComponent(v.id)}" data-vertical-buy="${v.id}">Buy the architecture pack →</a></div>
 </li>`).join('');
-      const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Architecture packs · ZeusAI</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index, follow"><meta name="description" content="ZeusAI industry architecture packs — ${list.length} files. Payment issues the pack. It does not install an operating system.">
+      const verticalLd = {
+        '@context': 'https://schema.org',
+        '@type': 'ItemList',
+        name: 'ZeusAI Vertical AI Architecture Packs',
+        url: 'https://zeusai.pro/verticals',
+        numberOfItems: list.length,
+        itemListElement: list.map((v, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: v.title,
+          url: `https://zeusai.pro/vertical/${v.id}`,
+        })),
+      };
+      const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Architecture packs · ZeusAI</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index, follow"><link rel="canonical" href="https://zeusai.pro/verticals"><meta name="description" content="ZeusAI industry architecture packs — ${list.length} files. Payment issues the pack. It does not install an operating system."><meta property="og:type" content="website"><meta property="og:title" content="Vertical AI Architecture Packs · ZeusAI"><meta property="og:url" content="https://zeusai.pro/verticals"><meta property="og:image" content="https://zeusai.pro/og/default.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://zeusai.pro/og/default.png"><script type="application/ld+json">${JSON.stringify(verticalLd)}</script>
 <style>body{font:16px/1.6 -apple-system,Segoe UI,Roboto,sans-serif;max-width:1020px;margin:0 auto;padding:24px 16px 48px;color:#e7ecf3;background:#070510}header.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding-bottom:16px;margin-bottom:24px;border-bottom:1px solid #221d3d}header.top .brand{font-weight:800;font-size:1.1rem;color:#fff;text-decoration:none}header.top nav{display:flex;flex-wrap:wrap;gap:14px;font-size:.92rem}header.top nav a{color:#b8c4e0;text-decoration:none}header.top nav a:hover{color:#fff}h1{font-size:2.1rem;margin:0 0 10px;background:linear-gradient(135deg,#8a5cff,#4ea1ff);-webkit-background-clip:text;background-clip:text;color:transparent}p.lead{color:#9aa3b5;margin:0 0 20px}ul{list-style:none;padding:0;display:grid;gap:12px}li.card{border:1px solid #221d3d;border-radius:12px;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;background:#0d0a1c}.meta{display:flex;flex-direction:column;gap:4px;min-width:220px}.title{color:#cfd6ff;text-decoration:none;font-weight:700;font-size:1.05rem}.title:hover{color:#fff}.kpi{color:#7fffd4;font-size:.8rem}.act{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.price{color:#ffd36a;font-weight:800;font-size:1.2rem}.btn{padding:8px 14px;border-radius:9px;text-decoration:none;font-weight:600;font-size:.88rem}.btn.buy{background:linear-gradient(135deg,#8a5cff,#4ea1ff);color:#fff}.btn.ghost{border:1px solid #2c2752;color:#cfd6ff}footer.foot{color:#9aa3b5;margin-top:32px;padding-top:18px;border-top:1px solid #221d3d;font-size:.9rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}a{color:#4ea1ff}</style></head>
 <body><header class="top"><a class="brand" href="/">⚡ ZeusAI</a><nav><a href="/">Home</a><a href="/flagship">⭐ Flagship</a><a href="/services">Marketplace</a><a href="/index/ai-readiness">World AI Index</a><a href="/academy">Academy</a><a href="/account">Account</a></nav></header><main><h1>Vertical AI Architecture Packs</h1><p class="lead">${list.length} industry architecture packs. Payment issues the file: outcomes, workflow, the KPI focus, a phase plan, and the handoff. Live rails: Bitcoin Direct (-10%), PayPal, Card, and NOWPayments.</p><ul>${cards}</ul></main><footer class="foot"><div><a href="/">← Home</a> · <a href="/services">Marketplace</a> · <a href="/flagship">Flagship</a> · <a href="/witness">Witness Proofs</a> · <a href="/sitemap.xml">Sitemap</a></div><div>ZeusAI Sovereign Architecture · Ed25519 Signed Delivery</div></footer></body></html>`;
       res.writeHead(200, { 'Content-Type':'text/html; charset=utf-8', 'Cache-Control':'public, max-age=300' });
@@ -10374,12 +10387,12 @@ ${secretFeatures ? `<table><tr><th>Feature group</th><th>Configured</th><th>Miss
       if (fs.existsSync(ledger)) {
         const lines = fs.readFileSync(ledger,'utf8').trim().split('\n').slice(-50);
         for (const ln of lines) {
-          try { const j = JSON.parse(ln); items.push({ title:String(j.title||j.id||'Innovation').slice(0,140), link:APP+'/innovation', desc:String(j.summary||j.text||'').slice(0,800), date:j.ts||j.date||new Date().toISOString() }); } catch(_){}
+          try { const j = JSON.parse(ln); items.push({ title:String(j.title||j.id||'ZeusAI Update').slice(0,140), link:APP+'/index/ai-readiness', desc:String(j.summary||j.text||'').slice(0,800), date:j.ts||j.date||new Date().toISOString() }); } catch(_){}
         }
       }
     } catch(_){}
     if (items.length === 0) {
-      items.push({ title:'ZeusAI launches radical transparency dashboard', link:APP+'/transparency', desc:'Live SQLite-backed metrics, no vanity numbers, no Math.random.', date:new Date().toISOString() });
+      items.push({ title:'ZeusAI Global AI-Readiness World Index & Free /llms.txt Generator', link:APP+'/index/ai-readiness', desc:'Live 12-point AI-Search, /llms.txt, robots.txt & Security scanner across 73+ global leaders plus 27 live MCP tools.', date:new Date().toISOString() });
     }
     const escapeXml = s => String(s).replace(/[<>&'"]/g, c => ({ '<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;' }[c]));
     const xmlItems = items.reverse().map(it => `<item><title>${escapeXml(it.title)}</title><link>${escapeXml(it.link)}</link><guid isPermaLink="false">${escapeXml(it.link+'#'+it.date)}</guid><pubDate>${new Date(it.date).toUTCString()}</pubDate><description>${escapeXml(it.desc)}</description></item>`).join('');

@@ -531,8 +531,13 @@ class ZeusOmniscientBrain {
   // 3. SEARCH & MATCHING ENGINE (SERVICES + MODULES + LATENT NEEDS)
   // =========================================================================
   searchServices(query, limit = 6) {
-    const all = this.getAllServices();
+    const allRaw = this.getAllServices();
     const q = String(query || '').toLowerCase().trim();
+    const wantsDropship = /dropship|zacc|pet|water\s*fountain|gadget|physical|magazin|curated/i.test(q);
+    // Prevent physical ZACC dropship items (e.g. pet water fountains) from hijacking Enterprise AI / LLM / BTC queries!
+    const all = wantsDropship
+      ? allRaw
+      : allRaw.filter((s) => s.source !== 'zacc-curated' && s.source !== 'zacc-autonomous' && s.tier !== 'dropship');
     if (!q) return all.slice(0, limit);
 
     const tokens = q.split(/[^a-z0-9ăâîșț$]+/i).filter((t) => t.length >= 2);

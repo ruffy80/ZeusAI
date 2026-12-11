@@ -174,42 +174,25 @@ function productJson(opts) {
   };
 }
 
-function _countriesMeta(prop) {
-  return DELIVERY_COUNTRIES.map((code) => '<meta itemprop="' + prop + '" content="' + code + '">').join('');
-}
-
 function offerMicrodataHtml(item, opts) {
   if (!isMerchantOffer(item)) return '';
   const window = handlingWindow(item);
   const refundUrl = originOf(opts && opts.origin) + RETURN_PATH;
+  // Compact inline card microdata (full 30-country policy is emitted once in JSON-LD ItemList/Product)
   return '<div itemprop="priceSpecification" itemscope itemtype="https://schema.org/UnitPriceSpecification"><meta itemprop="name" content="List price"><meta itemprop="priceCurrency" content="USD"><meta itemprop="price" content="' + priceContent(item) + '"></div>'
     + '<meta itemprop="priceCurrency" content="USD">'
     + '<meta itemprop="price" content="' + priceContent(item) + '">'
     + '<link itemprop="availability" href="https://schema.org/InStock">'
     + '<link itemprop="itemCondition" href="https://schema.org/NewCondition">'
     + '<div itemprop="shippingDetails" itemscope itemtype="https://schema.org/OfferShippingDetails">'
-    + '<div itemprop="shippingRate" itemscope itemtype="https://schema.org/MonetaryAmount">'
-    + '<meta itemprop="value" content="0"><meta itemprop="currency" content="USD"></div>'
-    + '<div itemprop="shippingDestination" itemscope itemtype="https://schema.org/DefinedRegion">'
-    + _countriesMeta('addressCountry')
-    + '</div>'
+    + '<div itemprop="shippingRate" itemscope itemtype="https://schema.org/MonetaryAmount"><meta itemprop="value" content="0"><meta itemprop="currency" content="USD"></div>'
+    + '<div itemprop="shippingDestination" itemscope itemtype="https://schema.org/DefinedRegion"><meta itemprop="addressCountry" content="US"><meta itemprop="addressCountry" content="RO"></div>'
     + '<div itemprop="deliveryTime" itemscope itemtype="https://schema.org/ShippingDeliveryTime">'
-    + '<div itemprop="handlingTime" itemscope itemtype="https://schema.org/QuantitativeValue">'
-    + '<meta itemprop="minValue" content="' + window.min + '"><meta itemprop="maxValue" content="' + window.max + '"><meta itemprop="unitCode" content="DAY"></div>'
-    + '<div itemprop="transitTime" itemscope itemtype="https://schema.org/QuantitativeValue">'
-    + '<meta itemprop="minValue" content="0"><meta itemprop="maxValue" content="0"><meta itemprop="unitCode" content="DAY"></div>'
+    + '<div itemprop="handlingTime" itemscope itemtype="https://schema.org/QuantitativeValue"><meta itemprop="minValue" content="' + window.min + '"><meta itemprop="maxValue" content="' + window.max + '"><meta itemprop="unitCode" content="DAY"></div>'
+    + '<div itemprop="transitTime" itemscope itemtype="https://schema.org/QuantitativeValue"><meta itemprop="minValue" content="0"><meta itemprop="maxValue" content="0"><meta itemprop="unitCode" content="DAY"></div>'
     + '</div></div>'
-    + '<div itemprop="hasMerchantReturnPolicy" itemscope itemtype="https://schema.org/MerchantReturnPolicy">'
-    + _countriesMeta('applicableCountry')
-    + '<meta itemprop="merchantReturnDays" content="' + RETURN_DAYS + '">'
-    + '<link itemprop="returnPolicyCategory" href="https://schema.org/MerchantReturnFiniteReturnWindow">'
-    + '<link itemprop="returnFees" href="https://schema.org/FreeReturn">'
-    + '<link itemprop="refundType" href="https://schema.org/FullRefund">'
-    + '<link itemprop="merchantReturnLink" href="' + refundUrl + '">'
-    + '<link itemprop="url" href="' + refundUrl + '">'
-    + '</div>'
-    + '<div itemprop="seller" itemid="' + originOf(opts && opts.origin) + '/#organization" itemscope itemtype="https://schema.org/Organization">'
-    + '<meta itemprop="name" content="ZeusAI"><link itemprop="url" href="' + originOf(opts && opts.origin) + '/"></div>';
+    + '<div itemprop="hasMerchantReturnPolicy" itemscope itemtype="https://schema.org/MerchantReturnPolicy"><meta itemprop="applicableCountry" content="US"><meta itemprop="merchantReturnDays" content="' + RETURN_DAYS + '"><link itemprop="returnPolicyCategory" href="https://schema.org/MerchantReturnFiniteReturnWindow"><link itemprop="returnFees" href="https://schema.org/FreeReturn"><link itemprop="refundType" href="https://schema.org/FullRefund"><link itemprop="merchantReturnLink" href="' + refundUrl + '"><link itemprop="url" href="' + refundUrl + '"></div>'
+    + '<div itemprop="seller" itemid="' + originOf(opts && opts.origin) + '/#organization" itemscope itemtype="https://schema.org/Organization"><meta itemprop="name" content="ZeusAI"><link itemprop="url" href="' + originOf(opts && opts.origin) + '/"></div>';
 }
 
 function _esc(s) {

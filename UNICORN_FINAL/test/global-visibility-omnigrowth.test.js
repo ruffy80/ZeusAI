@@ -246,7 +246,7 @@ test('HTML Pages (/index/ai-readiness, /install/mcp, 8x /lang/:code, /marketplac
 
   // /audit/:domain wires dynamic 1200x630 OG card image
   const auditPage = revenueToolsHub.renderPublicAuditReportHtml('zeusai.pro', acme.getPersistedAudit('zeusai.pro'), nonce);
-  assert.ok(auditPage && auditPage.html.includes('/api/og/audit-card.svg?domain=zeusai.pro'));
+  assert.ok(auditPage && auditPage.html.includes('/og/audit/zeusai.pro.png'));
   assert.ok(auditPage.html.includes('twitter:image'));
 
   // Embed widget preserves /api/magnet/instant-audit-teaser & mentions 12-point scan

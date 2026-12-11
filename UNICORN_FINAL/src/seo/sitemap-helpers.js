@@ -32,6 +32,13 @@ const TOOL_HUB_PAGES = Object.freeze([
   { path: '/install/mcp', changefreq: 'weekly', priority: '0.95', source: 'shell' },
   { path: '/install/github-action', changefreq: 'weekly', priority: '0.95', source: 'shell' },
   { path: '/academy', changefreq: 'weekly', priority: '0.95', source: 'shell' },
+  { path: '/services', changefreq: 'weekly', priority: '0.95', source: 'shell' },
+  { path: '/marketplace/unicorn', changefreq: 'weekly', priority: '0.9', source: 'shell' },
+  { path: '/verticals', changefreq: 'weekly', priority: '0.9', source: 'shell' },
+  { path: '/docs', changefreq: 'weekly', priority: '0.85', source: 'shell' },
+  { path: '/enterprise', changefreq: 'weekly', priority: '0.85', source: 'shell' },
+  { path: '/solutions/continuous-rd', changefreq: 'weekly', priority: '0.85', source: 'shell' },
+  { path: '/tools/llms-txt-generator', changefreq: 'weekly', priority: '0.95', source: 'shell' },
   { path: '/tools/ai-readiness-audit', changefreq: 'weekly', priority: '0.95', source: 'shell' },
   { path: '/tools/llms-txt-validator', changefreq: 'weekly', priority: '0.9', source: 'shell' },
   { path: '/tools/robots-txt-checker', changefreq: 'weekly', priority: '0.9', source: 'shell' },
@@ -444,10 +451,18 @@ function toolsUrlset(base) {
 
 function robotsTxt(base) {
   const b = normalizeBase(base);
-  const block = ['User-agent: *', 'Allow: /'].concat(ROBOTS_DISALLOW_LINES);
-  const google = ['User-agent: Googlebot', 'Allow: /'].concat(ROBOTS_DISALLOW_LINES);
+  const publicAllows = [
+    'Allow: /',
+    'Allow: /og/',
+    'Allow: /api/og/',
+    'Allow: /api/magnet/badge',
+    'Allow: /api/mcp',
+    'Allow: /api/distribution/feed.json',
+  ];
+  const block = ['User-agent: *'].concat(publicAllows, ROBOTS_DISALLOW_LINES);
+  const google = ['User-agent: Googlebot'].concat(publicAllows, ROBOTS_DISALLOW_LINES);
   const aiBots = ['OAI-SearchBot', 'GPTBot', 'PerplexityBot', 'ClaudeBot', 'Google-Extended']
-    .reduce((acc, bot) => acc.concat(['', 'User-agent: ' + bot, 'Allow: /'], ROBOTS_DISALLOW_LINES), []);
+    .reduce((acc, bot) => acc.concat(['', 'User-agent: ' + bot], publicAllows, ROBOTS_DISALLOW_LINES), []);
   return block.concat([''], google, aiBots, [
     '',
     'Sitemap: ' + b + '/sitemap.xml',

@@ -4074,7 +4074,7 @@ function hydrateCheckout(){
   set('coPlanNP', plan);
   set('coPlanCard', plan);
   if (amount != null) syncAmounts(amount);
-  // Critical: reveal PayPal / NOWPayments chips on this page.
+  // Critical: reveal PayPal / NOWPayments chips on this page + support 1-click &go=1 fast-track.
   hydratePaymentRails().then(function () {
     try {
       const rq = String(q.get('rail') || '').toLowerCase();
@@ -4083,6 +4083,15 @@ function hydrateCheckout(){
         const chip = document.querySelector('.co-method .chip[data-method="' + alias + '"]');
         if (chip && chip.offsetParent !== null && typeof selectCheckoutRail === 'function') {
           selectCheckoutRail(alias);
+        }
+        if (q.get('go') === '1' && alias !== 'btc' && !window.__zeusCheckoutAutoGo) {
+          const auditMissing = typeof auditUrlMissing === 'function' && auditUrlMissing(plan);
+          if (!auditMissing) {
+            window.__zeusCheckoutAutoGo = true;
+            setTimeout(function () {
+              try { startCatalogRail(alias, alias === 'paypal' ? 'coBuyPaypalTop' : (alias === 'card' ? 'coBuyCardTop' : 'coBuyNowTop')); } catch (_) {}
+            }, 180);
+          }
         }
       }
     } catch (_) {}
@@ -4387,6 +4396,21 @@ function hydrateCheckout(){
           if (st && st.url) {
             try { localStorage.setItem('u_preferred_rail', 'card'); } catch (_) {}
             window.location.href = st.url;
+            return;
+          }
+          // Visa / Mastercard live guest card checkout via PayPal Billing (no PayPal account needed!)
+          const ppCard = await api('/api/order/' + encodeURIComponent(order.orderId) + '/paypal/create', {
+            method: 'POST',
+            body: JSON.stringify({ access_token: order.access_token, fundingPreference: 'card' }),
+          }).catch(() => null);
+          if (ppCard && ppCard.approveHref) {
+            try { localStorage.setItem('u_preferred_rail', 'card'); } catch (_) {}
+            toast('Opening secure Visa / Mastercard guest card checkout…', 'ok');
+            if (typeof window.location.assign === 'function') {
+              window.location.assign(ppCard.approveHref);
+            } else {
+              window.open(ppCard.approveHref, '_blank', 'noopener,noreferrer');
+            }
             return;
           }
         }

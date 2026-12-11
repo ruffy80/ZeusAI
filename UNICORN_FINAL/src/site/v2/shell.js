@@ -499,7 +499,7 @@ function buildJsonLd(title, route, canonical, desc, opts) {
     url: base + '/',
     logo: base + assetPath('/assets/icons/icon-512.png'),
     email: OWNER.email,
-    sameAs: [base + '/about', base + '/trust', base + '/security'],
+    sameAs: ['https://github.com/ruffy80/ZeusAI', 'https://registry.modelcontextprotocol.io', 'https://glama.ai'],
     founder: { '@type': 'Person', name: OWNER.name },
     hasMerchantReturnPolicy: merchantOffer.returnPolicy(base),
   });
@@ -693,7 +693,22 @@ function _robotsMeta(route) {
   if (path === '/innovations' || path === '/frontier' || path === '/aura' || path === '/gift' || path === '/transparency' || path === '/crypto-fiat-bridge' || path === '/store') return 'noindex, nofollow';
   if (path === '/login' || path === '/signup' || path === '/auth') return 'noindex, nofollow';
   if (path === '/outreach-desk') return 'noindex, nofollow';
-  if (authorityDesk.has(path) || geoDesk.has(path)) return '';
+  if (authorityDesk.has(path) || geoDesk.has(path)) {
+    // Keep thin anti-product / doorway pages out of Google's Scaled Content Abuse filter
+    // and stop /ai-readiness-score from cannibalizing our real /tools/ai-readiness-audit scanner.
+    if (/(-alternative|-vs-zeus-ai)$/.test(path)
+      || path.indexOf('/best-ai-tool-for/') === 0
+      || path.indexOf('/best-code-review-tool-for/') === 0
+      || path.indexOf('/best-code-analysis-tool-for/') === 0
+      || path === '/ai-readiness-score'
+      || path === '/benchmarks'
+      || path === '/public-health-scores'
+      || path === '/testimonials'
+      || path === '/case-studies') {
+      return 'noindex, follow';
+    }
+    return '';
+  }
   if ((path.indexOf('/insights/') === 0 || path.indexOf('/blog/') === 0) && !discoverTrust.article(path)) return 'noindex, nofollow';
   if (_serverOnlyService(path)) return 'noindex, nofollow';
   // Invoice checkout and the empty chooser stay out of the index. A plan
@@ -2167,7 +2182,8 @@ function globalChrome(N) {
     if (cmdkModal && cmdkInput && cmdkList && !cmdkModal.dataset.bound) {
       cmdkModal.dataset.bound = '1';
       var cmdkBaseItems = [
-        { title: 'Start Here — Top 3 Flagship Products', sub: 'Instant Website Audit ($49) · AI CFO Pack ($99) · Enterprise Kickoff ($2,500)', href: '/flagship', badge: 'FLAGSHIP', kw: 'flagship top 3 start audit cfo enterprise' },
+        { title: 'Free /llms.txt & AI-Crawler Config Generator', sub: 'Generate spec-compliant /llms.txt + robots.txt AI block for any website in 1s', href: '/tools/llms-txt-generator', badge: 'FREE TOOL', kw: 'llms txt generator chatgpt perplexity robots crawler free' },
+        { title: 'Start Here — Top 3 Flagship Products', sub: 'Drop-In Fix Pack ($19) · Website Audit ($49) · AI CFO + SDR Suite · Witness API ($79)', href: '/flagship', badge: 'FLAGSHIP', kw: 'flagship top 3 start audit fix pack cfo enterprise' },
         { title: 'Global AI-Readiness World Index', sub: 'Live live-scanned leaderboard of 64+ global leaders + movers RSS', href: '/index/ai-readiness', badge: 'INDEX', kw: 'world index leaderboard ai readiness seismograph movers' },
         { title: 'Live Head-to-Head /vs/ Battle', sub: 'Compare openai.com vs anthropic.com live 12-point AI-Readiness', href: '/vs/openai.com-vs-anthropic.com', badge: 'VS DUEL', kw: 'vs battle duel compare openai anthropic competitor' },
         { title: 'Unicorn 84-SKU Store & -25% Bundles', sub: 'Interactive Live Preview Sandbox + 84 commercial AI modules', href: '/marketplace/unicorn', badge: '84 SKUs', kw: 'unicorn store modules bundles sandbox preview marketplace' },
@@ -3122,24 +3138,49 @@ ${_zaccBanner}
       <div class="hero-exec-flow" aria-label="Autonomous routing flow">
         <span>Prompt</span><span>→</span><span style="color:#00ffa3;font-weight:700">Zeus Router</span><span>→</span><span>Groq · DeepSeek · Claude</span>
       </div>
-      <a href="#concierge" class="hero-exec-cta" style="text-decoration:none">💬 Ask Zeus Omniscient AI →</a>
-      <div id="heroAcademyRightCard" style="margin-top:14px;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,rgba(16,185,129,.18),rgba(138,92,255,.16));border:1px solid rgba(16,185,129,.52)">
+      <a href="#concierge" class="hero-exec-cta" style="text-decoration:none">💬 Ask Zeus Sovereign AI (or Paste Any URL) →</a>
+      <div id="heroFlagshipQuickCard" style="margin-top:14px;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,rgba(0,255,163,.14),rgba(56,189,248,.12));border:1px solid rgba(0,255,163,.42)">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
-          <span style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#6ee7b7">🎓 VERIFIABLE ACADEMY · LIVE</span>
-          <span style="font-size:11px;color:#fde68a;font-weight:700">From $29/mo</span>
+          <span style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#00ffa3">⚡ FREE DEVELOPER TOOLS &amp; TOP 3 FLAGSHIP</span>
+          <span style="font-size:11px;color:#fde68a;font-weight:700">Fix Packs from $19</span>
         </div>
-        <div style="font-size:14px;font-weight:700;color:#fff;margin-bottom:4px">Proof-Based Trading &amp; AI Business</div>
-        <div style="font-size:12px;color:var(--ink-dim);line-height:1.45;margin-bottom:10px">Ed25519-signed lessons &amp; certificates · Free sample &amp; 2-min risk quiz · BTC · PayPal · Card · NOWPayments.</div>
+        <div style="font-size:14px;font-weight:700;color:#fff;margin-bottom:4px">12-Point AI-Search Audit · /llms.txt Generator · 27 MCP Tools</div>
+        <div style="font-size:12px;color:var(--ink-dim);line-height:1.45;margin-bottom:10px">Verify your site's ChatGPT, Perplexity &amp; Claude visibility free in 1 second — or start with our Top 3 highest-ROI solutions.</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <a href="/academy" class="btn btn-primary" style="flex:1;padding:8px 12px;font-size:12.5px;font-weight:800;text-align:center;text-decoration:none;background:linear-gradient(135deg,#10b981,#00d4ff);color:#04120c">Enter Academy →</a>
-          <a href="/account" data-link class="btn btn-ghost" style="padding:8px 10px;font-size:12px;text-decoration:none">Account / Login</a>
+          <a href="/flagship" class="btn btn-primary" style="flex:1;padding:8px 12px;font-size:12.5px;font-weight:800;text-align:center;text-decoration:none;background:linear-gradient(135deg,#00ffa3,#38bdf8);color:#04120c">⭐ Start Here (Flagship) →</a>
+          <a href="/tools/llms-txt-generator" class="btn btn-ghost" style="padding:8px 10px;font-size:12px;text-decoration:none">Free /llms.txt</a>
+          <a href="/index/ai-readiness" class="btn btn-ghost" style="padding:8px 10px;font-size:12px;text-decoration:none">🌍 World Index</a>
         </div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:var(--ink-dim);flex-wrap:wrap">
-        <a href="/marketplace/unicorn" style="color:#38bdf8;font-weight:700;text-decoration:none">⚡ Unicorn Module Store &amp; Bundles (-25%) →</a>
-        <a href="/services" data-link style="color:#00ffa3;font-weight:600">Browse all 84 SKUs →</a>
+        <a href="/install/mcp" style="color:#c4b5fd;font-weight:700;text-decoration:none">🤖 27 Live MCP Tools →</a>
+        <a href="/marketplace/unicorn" style="color:#38bdf8;font-weight:700;text-decoration:none">⚡ 84+ Module Store (-25%) →</a>
+        <a href="/services" data-link style="color:#00ffa3;font-weight:600">All Services →</a>
       </div>
     </aside>
+  </div>
+</section>
+<section id="freeToolsHubHome" style="margin:28px 0 0">
+  <div class="section-title" style="margin-bottom:18px">
+    <div><span class="kicker" style="color:#00ffa3">100% Free · Zero Signup · Instant Results</span><h2 style="font-size:clamp(24px,3vw,36px)">Free Sovereign AI-Search &amp; <span class="grad">Developer Tools</span></h2></div>
+    <p>Every tool below runs live against real public websites and APIs with zero login — built for developers, SEO teams, and AI agents.</p>
+  </div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px">
+    <a class="card" href="/tools/llms-txt-generator" style="display:block;text-decoration:none;border-color:rgba(0,255,163,.42)"><span class="tag" style="color:#00ffa3">NEW · FREE</span><h3 style="margin:8px 0 6px;font-size:16px;color:#fff">/llms.txt Generator</h3><p style="margin:0;font-size:13px">Auto-generate a spec-compliant /llms.txt &amp; AI-bot robots.txt from any live URL.</p></a>
+    <a class="card" href="/tools/ai-readiness-audit" style="display:block;text-decoration:none"><span class="tag">12-POINT LIVE</span><h3 style="margin:8px 0 6px;font-size:16px;color:#fff">AI-Readiness Scanner</h3><p style="margin:0;font-size:13px">Audit GPTBot, PerplexityBot, ClaudeBot, Schema JSON-LD, HSTS &amp; CSP live.</p></a>
+    <a class="card" href="/tools/robots-txt-checker" style="display:block;text-decoration:none"><span class="tag">CRAWLER CHECK</span><h3 style="margin:8px 0 6px;font-size:16px;color:#fff">AI Robots.txt Checker</h3><p style="margin:0;font-size:13px">Check if your robots.txt accidentally blocks ChatGPT, Perplexity, or Claude.</p></a>
+    <a class="card" href="/tools/llm-cost-calculator" style="display:block;text-decoration:none"><span class="tag">2026 PRICING</span><h3 style="margin:8px 0 6px;font-size:16px;color:#fff">LLM API Cost Calculator</h3><p style="margin:0;font-size:13px">Compare GPT-4o, Claude 3.7, Gemini 2.5, DeepSeek V3 &amp; Groq live per 1M tokens.</p></a>
+    <a class="card" href="/index/ai-readiness" style="display:block;text-decoration:none;border-color:rgba(56,189,248,.4)"><span class="tag" style="color:#7dd3fc">WORLD INDEX</span><h3 style="margin:8px 0 6px;font-size:16px;color:#fff">Global AI-Readiness Index</h3><p style="margin:0;font-size:13px">Live leaderboard of 73+ global leaders + real-time Seismograph movers RSS.</p></a>
+    <a class="card" href="/vs/openai.com-vs-anthropic.com" style="display:block;text-decoration:none"><span class="tag">HEAD-TO-HEAD</span><h3 style="margin:8px 0 6px;font-size:16px;color:#fff">Live /vs/ Domain Battles</h3><p style="margin:0;font-size:13px">Side-by-side 12-point AI-Readiness battles with shareable PNG duel cards.</p></a>
+    <a class="card" href="/install/mcp" style="display:block;text-decoration:none;border-color:rgba(167,139,250,.4)"><span class="tag" style="color:#c4b5fd">27 MCP TOOLS</span><h3 style="margin:8px 0 6px;font-size:16px;color:#fff">MCP Server for Claude &amp; Cursor</h3><p style="margin:0;font-size:13px">1-click Streamable HTTP setup + live tool explorer for AI coding agents.</p></a>
+    <a class="card" href="/install/github-action" style="display:block;text-decoration:none"><span class="tag">CI/CD GATE</span><h3 style="margin:8px 0 6px;font-size:16px;color:#fff">Zero-Key GitHub Action</h3><p style="margin:0;font-size:13px">Enforce 80+ AI-Readiness &amp; security score on every Pull Request automatically.</p></a>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;font-size:12.5px">
+    <a class="chip" href="/flagship" style="border-color:rgba(255,209,102,.5);color:#ffd166;text-decoration:none">⭐ Start Here (Top 3 Flagship) →</a>
+    <a class="chip" href="/tools/llms-txt-validator" style="text-decoration:none">/llms.txt Validator</a>
+    <a class="chip" href="/tools/schema-jsonld-checker" style="text-decoration:none">Schema JSON-LD Checker</a>
+    <a class="chip" href="/verticals" style="text-decoration:none">18 Industry Architecture Packs</a>
+    <a class="chip" href="/lang/es" style="text-decoration:none">🌍 8 Global Languages (ES · DE · FR · PT · RO · IT · JA · AR)</a>
   </div>
 </section>
 ${authorityDesk.homeDoorsHtml()}
@@ -3260,11 +3301,11 @@ ${require('./four-products').homeSection()}
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08)">
       <div style="display:flex;align-items:center;gap:10px;font-size:13.5px">
         <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#00ffa3;box-shadow:0 0 10px #00ffa3"></span>
-        <span><strong>Live Arbitrage Volume:</strong> <span id="arbitrageLiveTicker" style="color:#00ffa3;font-family:var(--mono);font-weight:700">$48,290+ capital retained across active corridors today</span></span>
+        <span><strong>Live Multi-Model Routing:</strong> <span id="arbitrageLiveTicker" style="color:#00ffa3;font-family:var(--mono);font-weight:700">27 Live MCP Tools · Ed25519 Verified Receipts · 0 Vendor Lock-In</span></span>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <a class="btn btn-primary" href="/checkout/?plan=instant-website-audit" data-link style="background:linear-gradient(135deg,#8a5cff,#3ea0ff)">Connect API Key &amp; Arbitrage ($49) →</a>
-        <a class="btn btn-ghost" href="/checkout/?plan=ent-engagement-kickoff" data-link>Enterprise Mesh ($2,500) →</a>
+        <a class="btn btn-primary" href="/checkout/?plan=unicorn%3Amulti-llm-council-api" data-link style="background:linear-gradient(135deg,#8a5cff,#3ea0ff)">Deploy Multi-LLM Council API ($199) →</a>
+        <a class="btn btn-ghost" href="/tools/llm-cost-calculator">Compare Live Model Costs →</a>
       </div>
     </div>
   </div>
@@ -3441,8 +3482,8 @@ Awaiting pulse trigger...</pre>
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-top:24px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08)">
       <span style="font-size:13.5px;color:var(--ink-dim)">🛡️ Zero vendor lock-in. Self-custodial Bitcoin invoice discount of 10% applies automatically.</span>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <a class="btn btn-primary" id="roiDeployBtn" href="/checkout/?plan=instant-website-audit" data-link style="background:linear-gradient(135deg,#8a5cff,#3ea0ff)">Deploy Router &amp; Retain Capital ($49) →</a>
-        <a class="btn btn-ghost" href="/checkout/?plan=ent-engagement-kickoff" data-link>Enterprise Kickoff ($2,500) →</a>
+        <a class="btn btn-primary" id="roiDeployBtn" href="/checkout/?plan=unicorn%3Amulti-llm-council-api" data-link style="background:linear-gradient(135deg,#8a5cff,#3ea0ff)">Deploy Multi-LLM Router API ($199) →</a>
+        <a class="btn btn-ghost" href="/checkout/?plan=unicorn%3Aai-fix-pack" data-link>Start with $19 AI Fix Pack →</a>
       </div>
     </div>
   </div>
@@ -3601,53 +3642,52 @@ Awaiting pulse trigger...</pre>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px">
     <div class="card" style="padding:24px;border:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;justify-content:space-between">
       <div>
-        <span class="tag" style="background:rgba(255,255,255,.08);color:var(--ink)">Developer Node</span>
-        <h3 style="margin:12px 0 4px;font-size:22px">Autonomous Node</h3>
-        <p style="color:var(--ink-dim);font-size:13.5px;margin:0 0 16px">Single-node cognitive router &amp; instant AI architecture audit.</p>
+        <span class="tag" style="background:rgba(0,255,163,.15);color:#00ffa3">Instant Starter</span>
+        <h3 style="margin:12px 0 4px;font-size:22px">AI-Readiness Drop-In Fix Pack</h3>
+        <p style="color:var(--ink-dim);font-size:13.5px;margin:0 0 16px">Complete 5-file AI-Search &amp; Security remediation pack generated for your domain.</p>
         <div class="tier-price" style="margin:16px 0;font-family:var(--mono)">
-          <span class="price-val" data-price-usd="49" data-price-eur="45" data-price-btc="0.00046" style="font-size:36px;font-weight:800;color:#fff">$49</span>
-          <span style="font-size:13px;color:var(--ink-dim)">/ one-time ($44.10 in BTC)</span>
+          <span class="price-val" data-price-usd="19" data-price-eur="18" data-price-btc="0.00024" style="font-size:36px;font-weight:800;color:#fff">$19</span>
+          <span style="font-size:13px;color:var(--ink-dim)">/ one-time ($17.10 in BTC)</span>
         </div>
         <ul style="padding-left:18px;margin:0 0 20px;font-size:13.5px;color:var(--ink-dim);line-height:1.8">
-          <li>Cognitive Router API key (100k queries)</li>
-          <li>Zero-leak PII masking shield</li>
-          <li>Instant Website &amp; API architecture audit</li>
-          <li>Ed25519 cryptographically signed receipt</li>
+          <li>Tailored <code>/llms.txt</code> for ChatGPT, Perplexity &amp; Claude</li>
+          <li>AI-crawler <code>robots.txt</code> + Organization/FAQ Schema JSON-LD</li>
+          <li>Nginx / Cloudflare / Vercel HSTS + CSP headers</li>
+          <li>GitHub Action CI quality gate + Ed25519 receipt</li>
         </ul>
       </div>
       <div>
-        <a class="btn btn-ghost" href="/checkout/?plan=instant-website-audit" data-link style="width:100%;text-align:center;justify-content:center">Deploy Developer Node ($49) →</a>
+        <a class="btn btn-ghost" href="/checkout/?plan=unicorn%3Aai-fix-pack" data-link style="width:100%;text-align:center;justify-content:center">Get Instant Fix Pack ($19) →</a>
         <div style="display:flex;gap:6px;margin-top:8px">
-          <a class="chip" href="/checkout/?plan=instant-website-audit&rail=paypal" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(0,112,186,.2);border-color:#0070ba;color:#fff">PayPal</a>
-          <a class="chip" href="/checkout/?plan=instant-website-audit&rail=card" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(31,143,78,.2);border-color:#1f8f4e;color:#fff">Card</a>
-          <a class="chip" href="/checkout/?plan=instant-website-audit&rail=btc" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(247,147,26,.2);border-color:#f7931a;color:#f7931a">₿ -10%</a>
+          <a class="chip" href="/checkout/?plan=unicorn%3Aai-fix-pack&rail=paypal&go=1" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(0,112,186,.2);border-color:#0070ba;color:#fff">PayPal</a>
+          <a class="chip" href="/checkout/?plan=unicorn%3Aai-fix-pack&rail=card&go=1" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(31,143,78,.2);border-color:#1f8f4e;color:#fff">Card</a>
+          <a class="chip" href="/checkout/?plan=unicorn%3Aai-fix-pack&rail=btc" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(247,147,26,.2);border-color:#f7931a;color:#f7931a">₿ -10%</a>
         </div>
       </div>
     </div>
     <div class="card" style="padding:24px;border:1px solid rgba(138,92,255,.6);background:linear-gradient(135deg,rgba(138,92,255,.12),rgba(62,160,255,.08));position:relative;display:flex;flex-direction:column;justify-content:space-between">
       <div style="position:absolute;top:-12px;right:20px;padding:3px 12px;border-radius:999px;background:linear-gradient(135deg,#8a5cff,#3ea0ff);color:#fff;font-size:11px;font-weight:700;letter-spacing:.06em">MOST POPULAR</div>
       <div>
-        <span class="tag" style="background:rgba(138,92,255,.2);color:var(--violet2)">Multi-Agent Mesh</span>
-        <h3 style="margin:12px 0 4px;font-size:22px">Autonomous Agents Pro</h3>
-        <p style="color:var(--ink-dim);font-size:13.5px;margin:0 0 16px">Full 8-Corridor Synaptic Mesh &amp; NIS2/DORA/SOC2 Control Evidence Pack.</p>
+        <span class="tag" style="background:rgba(138,92,255,.2);color:var(--violet2)">Multi-LLM API</span>
+        <h3 style="margin:12px 0 4px;font-size:22px">Multi-LLM Council &amp; Router API</h3>
+        <p style="color:var(--ink-dim);font-size:13.5px;margin:0 0 16px">Cross-provider prompt routing, automatic failover &amp; Ed25519 execution proofs.</p>
         <div class="tier-price" style="margin:16px 0;font-family:var(--mono)">
-          <span class="price-val" data-price-usd="149" data-price-eur="139" data-price-btc="0.00141" style="font-size:36px;font-weight:800;color:#00ffa3">$149</span>
-          <span style="font-size:13px;color:var(--ink-dim)">/ deployment ($134.10 in BTC)</span>
+          <span class="price-val" data-price-usd="199" data-price-eur="185" data-price-btc="0.0025" style="font-size:36px;font-weight:800;color:#00ffa3">$199</span>
+          <span style="font-size:13px;color:var(--ink-dim)">/ one-time ($179.10 in BTC)</span>
         </div>
         <ul style="padding-left:18px;margin:0 0 20px;font-size:13.5px;color:var(--ink-dim);line-height:1.8">
-          <li>All 8 Autonomous Corridors enabled</li>
-          <li>Automated prompt pruning (-32.4% tokens)</li>
-          <li>Dynamic cross-provider model arbitrage</li>
-          <li>Sub-3ms execution &amp; compliance control pack</li>
-          <li>Self-healing multi-agent DAG engine</li>
+          <li>ASPE/1.0 instant API workspace activation</li>
+          <li>Multi-provider cascade router blueprint (Groq · DeepSeek · Claude)</li>
+          <li>Automatic failover &amp; consensus synthesis engine</li>
+          <li>Ed25519 cryptographically signed execution receipts</li>
         </ul>
       </div>
       <div>
-        <a class="btn btn-primary" href="/checkout/?plan=instant-control-evidence" data-link style="width:100%;text-align:center;justify-content:center;background:linear-gradient(135deg,#8a5cff,#3ea0ff)">Deploy Pro Mesh ($149) →</a>
+        <a class="btn btn-primary" href="/checkout/?plan=unicorn%3Amulti-llm-council-api" data-link style="width:100%;text-align:center;justify-content:center;background:linear-gradient(135deg,#8a5cff,#3ea0ff)">Activate Multi-LLM API ($199) →</a>
         <div style="display:flex;gap:6px;margin-top:8px">
-          <a class="chip" href="/checkout/?plan=instant-control-evidence&rail=paypal" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(0,112,186,.2);border-color:#0070ba;color:#fff">PayPal</a>
-          <a class="chip" href="/checkout/?plan=instant-control-evidence&rail=card" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(31,143,78,.2);border-color:#1f8f4e;color:#fff">Card</a>
-          <a class="chip" href="/checkout/?plan=instant-control-evidence&rail=btc" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(247,147,26,.2);border-color:#f7931a;color:#f7931a">₿ -10%</a>
+          <a class="chip" href="/checkout/?plan=unicorn%3Amulti-llm-council-api&rail=paypal&go=1" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(0,112,186,.2);border-color:#0070ba;color:#fff">PayPal</a>
+          <a class="chip" href="/checkout/?plan=unicorn%3Amulti-llm-council-api&rail=card&go=1" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(31,143,78,.2);border-color:#1f8f4e;color:#fff">Card</a>
+          <a class="chip" href="/checkout/?plan=unicorn%3Amulti-llm-council-api&rail=btc" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(247,147,26,.2);border-color:#f7931a;color:#f7931a">₿ -10%</a>
         </div>
       </div>
     </div>
@@ -4069,6 +4109,33 @@ function pageCheckout(params) {
   }
   let shelfItem = null;
   try { shelfItem = require('../../commerce/public-shelf').byId(ssrPlan); } catch (_) { shelfItem = null; }
+  // Resolve human-readable title, price & deliverables for unicorn:* / academy:* / bundle SKUs!
+  let virtualItem = null;
+  if (!shelfItem && ssrPlan) {
+    try {
+      const usc = require('../../../backend/modules/unicorn-sovereign-catalog');
+      const hit = usc.getById(ssrPlan);
+      if (hit) {
+        virtualItem = {
+          title: hit.title,
+          priceUsd: Number(hit.priceUsd),
+          description: hit.summary || hit.deliverable || 'Instant digital delivery + Ed25519 receipt.',
+          deliverable: hit.deliverable || '',
+        };
+      } else if (typeof usc.resolveCanonicalPricedVirtualUsd === 'function') {
+        const canon = usc.resolveCanonicalPricedVirtualUsd(ssrPlan, { bundleToken: p.bundleToken || '' });
+        if (canon && canon.title) {
+          virtualItem = {
+            title: canon.title,
+            priceUsd: Number(canon.priceUsd || 0),
+            description: 'Server-verified bundle & instant ASPE/1.0 activation with Ed25519 receipt.',
+            deliverable: '',
+          };
+        }
+      }
+    } catch (_) {}
+  }
+  const displayTitle = (shelfItem && shelfItem.title) || (virtualItem && virtualItem.title) || ssrPlan;
   const contactOnly = !!(shelfItem && shelfItem.mode === 'contact');
   const kickoffOnly = !!(shelfItem && shelfItem.id === 'ent-engagement-kickoff');
   const packOnly = !!(shelfItem && /^ent-/i.test(shelfItem.id) && !kickoffOnly);
@@ -4079,6 +4146,7 @@ function pageCheckout(params) {
   } catch (_) { moneyNote = ''; }
   let ssrUsd = (Number.isFinite(Number(p.planUsd)) && Number(p.planUsd) > 0) ? Number(p.planUsd) : null;
   if (shelfItem && Number(shelfItem.priceUsd) > 0) ssrUsd = Number(shelfItem.priceUsd);
+  else if (virtualItem && Number(virtualItem.priceUsd) > 0 && !(ssrUsd > 0)) ssrUsd = Number(virtualItem.priceUsd);
   const ssrAmountAttr = ssrUsd != null ? String(ssrUsd) : '';
   const ssrAmountSummary = ssrUsd != null ? ('$' + ssrUsd.toFixed(2)) : '—';
   // Human rails lead when PayPal or NOWPayments secrets are actually on this
@@ -4111,8 +4179,9 @@ function pageCheckout(params) {
     <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:12px">
       <div style="min-width:220px">
         <span class="kicker">You are buying</span>
-        <h3 style="margin:6px 0 2px;font-size:20px" id="checkoutBuyingPlan">${_esc(shelfItem ? shelfItem.title : ssrPlan)}</h3>
-        <p style="margin:0;color:var(--ink-dim);font-size:13px">Amount <b id="checkoutBuyingAmount" style="color:var(--gold)">${ssrAmountSummary}</b> · ${contactOnly ? 'this figure is a proposal, not a cart.' : 'choose how you want to pay.'}</p>
+        <h3 style="margin:6px 0 2px;font-size:20px" id="checkoutBuyingPlan">${_esc(displayTitle)}</h3>
+        <p style="margin:0;color:var(--ink-dim);font-size:13px">Amount <b id="checkoutBuyingAmount" style="color:var(--gold)">${ssrAmountSummary}</b> · ${contactOnly ? 'this figure is a proposal, not a cart.' : 'choose how you want to pay below.'}</p>
+        ${virtualItem && virtualItem.description ? `<p style="margin:6px 0 0;color:var(--ink-dim);font-size:13px;line-height:1.5">${_esc(virtualItem.description)}${virtualItem.deliverable ? ' · <b>Includes:</b> ' + _esc(virtualItem.deliverable) : ''}</p>` : ''}
         ${ssrUsd > 0 && !contactOnly ? _payReceiptHtml(ssrUsd, { id: 'checkoutPayReceipt', listId: 'checkoutPayList', btcId: 'checkoutPayBitcoin', cardId: 'checkoutPayCard', note: false, card: true }) : ''}
         ${ssrPlan === 'instant-website-audit' ? '<p data-company-audit-door="1" style="margin:8px 0 0;color:var(--ink-dim);font-size:13px;line-height:1.5">Any company pays this list price for a scan of one public website. The scan runs after payment. The file scores six checks on that URL only. A company is not listed as a customer until that company has paid.</p>' : ''}
         ${contactOnly ? '' : _orderInputsHtml(ssrPlan, { url: p.siteUrl })}
@@ -4141,14 +4210,16 @@ function pageCheckout(params) {
       <div id="coPanelBtc"${show('btc')}>
         <div class="phone-stack" style="display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start">
           <div>
-            <div class="field"><label for="coAmount">Amount (USD)</label><input id="coAmount" type="number" min="1" step="1" value="${ssrAmountAttr}"/></div>
-            <div class="field"><label for="coPlan">Plan / product</label><input id="coPlan" value="${ssrPlan}"/></div>
             <div class="field"><label for="coEmail">Email for delivery <span style="opacity:.7">(optional)</span></label><input id="coEmail" type="email" autocomplete="email" data-checkout-email="1" placeholder="you@company.com (optional)"/></div>
-            <div class="field"><label for="coBtc">BTC quote</label><input id="coBtc" readonly value="computing…"/></div>
+            <div class="field"><label for="coBtc">BTC quote (-10% automatic)</label><input id="coBtc" readonly value="computing…"/></div>
+            <details style="margin:8px 0 12px;font-size:12.5px;color:var(--ink-dim)"><summary style="cursor:pointer">Invoice details (Amount &amp; SKU)</summary>
+              <div class="field" style="margin-top:8px"><label for="coAmount">Amount (USD)</label><input id="coAmount" type="number" min="1" step="1" value="${ssrAmountAttr}"/></div>
+              <div class="field"><label for="coPlan">Plan / product</label><input id="coPlan" value="${ssrPlan}"/></div>
+            </details>
             <div class="btc-addr" id="btcAddr" data-copy="">Invoice address appears after you generate a secure BTC invoice</div>
             <div id="coFxStrip" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"></div>
             ${contactOnly ? '' : `<button class="btn btn-primary" id="coPay" style="margin-top:14px;width:100%;justify-content:center">Generate secure BTC invoice</button>
-            <p id="coQuickHint" style="color:var(--ink-dim);font-size:12px;margin-top:8px">Prefer the gold button above for one-click sovereign invoice. QR + address unlock only after a unique sats-exact invoice is minted — never pay an estimate to the static wallet.</p>
+            <p id="coQuickHint" style="color:var(--ink-dim);font-size:12px;margin-top:8px">Prefer the gold button above for one-click sovereign invoice. QR + address unlock only after a unique sats-exact invoice is minted.</p>
             <button type="button" class="btn" id="coSkipForm" data-sovereign-buy="${_esc(ssrPlan)}" data-buy-mode="btc-direct" style="margin-top:8px;width:100%;justify-content:center">Skip form — open sovereign invoice</button>`}
           </div>
           <div class="co-qr"><canvas id="btcQr" width="320" height="320" style="opacity:.35"></canvas><p style="color:var(--ink-dim);font-size:12px;margin-top:8px;text-align:center">QR unlocks with your invoice</p></div>
@@ -4157,34 +4228,40 @@ function pageCheckout(params) {
         <div id="coUpsell" class="card" style="margin-top:14px;padding:14px 16px;display:none"></div>
       </div>
       <div id="coPanelPaypal"${show('paypal')}>
-        <div class="field"><label for="coAmountPP">Amount (USD)</label><input id="coAmountPP" type="number" min="1" step="1" value="${ssrAmountAttr}"/></div>
-        <div class="field"><label for="coPlanPP">Plan / product</label><input id="coPlanPP" value="${ssrPlan}"/></div>
-        <div class="field"><label for="coEmailPP">Email for activation</label><input id="coEmailPP" type="email" placeholder="you@company.com"/></div>
-        <button class="btn btn-primary" id="coPayPP" style="width:100%;justify-content:center;margin-bottom:8px">Start PayPal payment →</button>
-        <p id="paypalRailCopy" style="color:var(--ink-dim);font-size:13px;margin-top:14px">PayPal Orders API — same product delivery as BTC after capture.</p>
+        <div class="field"><label for="coEmailPP">Email for receipt <span style="opacity:.7">(optional)</span></label><input id="coEmailPP" type="email" placeholder="you@company.com"/></div>
+        <details style="margin:8px 0 12px;font-size:12.5px;color:var(--ink-dim)"><summary style="cursor:pointer">Invoice details</summary>
+          <div class="field" style="margin-top:8px"><label for="coAmountPP">Amount (USD)</label><input id="coAmountPP" type="number" min="1" step="1" value="${ssrAmountAttr}"/></div>
+          <div class="field"><label for="coPlanPP">Plan / product</label><input id="coPlanPP" value="${ssrPlan}"/></div>
+        </details>
+        <button class="btn btn-primary" id="coPayPP" style="width:100%;justify-content:center;margin-bottom:8px">Pay with PayPal →</button>
+        <p id="paypalRailCopy" style="color:var(--ink-dim);font-size:13px;margin-top:14px">Instant PayPal approval — automatic delivery and Ed25519 signed receipt immediately after capture.</p>
       </div>
       <div id="coPanelNow"${show('nowpayments')}>
-        <div class="field"><label for="coAmountNP">Amount (USD)</label><input id="coAmountNP" type="number" min="1" step="1" value="${ssrAmountAttr}"/></div>
-        <div class="field"><label for="coPlanNP">Plan / product</label><input id="coPlanNP" value="${ssrPlan}"/></div>
         <div class="field"><label for="coEmailNP">Email for delivery <span style="opacity:.7">(optional)</span></label><input id="coEmailNP" type="email" placeholder="you@company.com"/></div>
-        <button class="btn btn-primary" id="coPayNP" style="width:100%;justify-content:center;margin-bottom:8px">Pay with NOWPayments →</button>
-        <p id="nowRailCopy" style="color:var(--ink-dim);font-size:13px;margin-top:14px">NOWPayments hosted invoice — crypto, and card when the hosted page offers it. Settles to the owner wallet.</p>
+        <details style="margin:8px 0 12px;font-size:12.5px;color:var(--ink-dim)"><summary style="cursor:pointer">Invoice details</summary>
+          <div class="field" style="margin-top:8px"><label for="coAmountNP">Amount (USD)</label><input id="coAmountNP" type="number" min="1" step="1" value="${ssrAmountAttr}"/></div>
+          <div class="field"><label for="coPlanNP">Plan / product</label><input id="coPlanNP" value="${ssrPlan}"/></div>
+        </details>
+        <button class="btn btn-primary" id="coPayNP" style="width:100%;justify-content:center;margin-bottom:8px">Pay with NOWPayments (300+ Crypto) →</button>
+        <p id="nowRailCopy" style="color:var(--ink-dim);font-size:13px;margin-top:14px">NOWPayments hosted invoice — pay with USDT, USDC, ETH, SOL, LTC, or 300+ cryptocurrencies.</p>
       </div>
       <div id="coPanelCard"${show('card')}>
-        <div class="field"><label for="coAmountCard">Amount (USD)</label><input id="coAmountCard" type="number" min="1" step="1" value="${ssrAmountAttr}"/></div>
-        <div class="field"><label for="coPlanCard">Plan / product</label><input id="coPlanCard" value="${ssrPlan}"/></div>
         <div class="field"><label for="coEmailCard">Email for delivery <span style="opacity:.7">(optional)</span></label><input id="coEmailCard" type="email" placeholder="you@company.com"/></div>
-        <button class="btn btn-primary" id="coPayCard" style="width:100%;justify-content:center;margin-bottom:8px">Pay with card →</button>
-        <p id="cardRailCopy" style="color:var(--ink-dim);font-size:13px;margin-top:14px">Pay securely by Visa or Mastercard via hosted card checkout — instant Ed25519 receipt and delivery.</p>
+        <details style="margin:8px 0 12px;font-size:12.5px;color:var(--ink-dim)"><summary style="cursor:pointer">Invoice details</summary>
+          <div class="field" style="margin-top:8px"><label for="coAmountCard">Amount (USD)</label><input id="coAmountCard" type="number" min="1" step="1" value="${ssrAmountAttr}"/></div>
+          <div class="field"><label for="coPlanCard">Plan / product</label><input id="coPlanCard" value="${ssrPlan}"/></div>
+        </details>
+        <button class="btn btn-primary" id="coPayCard" style="width:100%;justify-content:center;margin-bottom:8px">Pay with Visa / Mastercard →</button>
+        <p id="cardRailCopy" style="color:var(--ink-dim);font-size:13px;margin-top:14px">Pay securely by Visa, Mastercard, or debit card via guest card checkout — no PayPal account required.</p>
       </div>
     </div>
     <aside class="co-box">
       <h3 style="margin:0 0 8px">Order summary</h3>
-      <div style="display:flex;justify-content:space-between;color:var(--ink-dim);font-size:14px;padding:10px 0;border-bottom:1px solid var(--stroke)"><span>Plan</span><b id="sumPlan" style="color:#fff">${ssrPlan}</b></div>
+      <div style="display:flex;justify-content:space-between;color:var(--ink-dim);font-size:14px;padding:10px 0;border-bottom:1px solid var(--stroke)"><span>Product</span><b id="sumPlan" style="color:#fff;text-align:right">${_esc(displayTitle)}</b></div>
       <div style="display:flex;justify-content:space-between;color:var(--ink-dim);font-size:14px;padding:10px 0;border-bottom:1px solid var(--stroke)"><span>Amount</span><b id="sumAmount" style="color:#fff">${ssrAmountSummary}</b></div>
-      <div style="display:flex;justify-content:space-between;color:var(--ink-dim);font-size:14px;padding:10px 0;border-bottom:1px solid var(--stroke)"><span>Owner</span><b style="color:#fff">${OWNER.name}</b></div>
+      <div style="display:flex;justify-content:space-between;color:var(--ink-dim);font-size:14px;padding:10px 0;border-bottom:1px solid var(--stroke)"><span>Delivery</span><b style="color:#00ffa3">Instant digital unlock</b></div>
       <div style="display:flex;justify-content:space-between;color:var(--ink-dim);font-size:14px;padding:10px 0"><span>Receipt</span><b style="color:var(--ok)">Ed25519 signed</b></div>
-      <p style="color:var(--ink-dim);font-size:12.5px;line-height:1.6;margin-top:14px">Every receipt is routed by <code class="inline">sovereignRevenueRouter</code>. On enterprise plans, a share of delivered value is auto‑invoiced via the Value‑Proof Ledger.</p>
+      <p style="color:var(--ink-dim);font-size:12.5px;line-height:1.6;margin-top:14px">Every payment automatically unlocks your downloadable deliverable and Ed25519 proof receipt directly on the confirmation page.</p>
     </aside>
   </div>
   <details id="checkoutFaq" class="card" style="margin:18px 0 0;padding:14px 18px">

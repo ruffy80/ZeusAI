@@ -1,0 +1,29 @@
+{
+  "name": "zeusai-audit",
+  "version": "1.0.0",
+  "description": "Free 12-point CLI scanner for AI-Readiness (/llms.txt, GPTBot/PerplexityBot/ClaudeBot robots.txt, JSON-LD Schema, HSTS/CSP security headers) powered by ZeusAI",
+  "bin": {
+    "zeusai-audit": "./bin/zeusai-audit.js"
+  },
+  "keywords": [
+    "llms-txt",
+    "ai-readiness",
+    "geo",
+    "aeo",
+    "seo",
+    "robots-txt",
+    "mcp",
+    "security-headers",
+    "chatgpt",
+    "perplexity"
+  ],
+  "homepage": "https://zeusai.pro/tools/ai-readiness-audit",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ruffy80/ZeusAI.git"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}

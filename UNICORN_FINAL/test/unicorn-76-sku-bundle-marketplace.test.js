@@ -10,7 +10,8 @@ const mp = require('../src/site/unicorn-marketplace-page');
 
 test('USC/1.0 + USSB/1.0 expose 84+ unified 100% buyable SKUs across Unicorn, Enterprise & Academy + dropship-listing-desk buyable', () => {
   const exp = usc.listExpansionProducts();
-  assert.equal(exp.length, 26);
+  assert.ok(exp.length >= 26, `Expected >= 26 expansion SKUs, got ${exp.length}`);
+  assert.ok(usc.getById('unicorn:ai-fix-pack'), '$19 AI-Readiness Drop-In Fix Pack SKU must be registered');
 
   const unified = ussb.getUnifiedCatalog();
   assert.ok(unified.items.length >= 84, `Expected >= 84 unified SKUs, got ${unified.items.length}`);

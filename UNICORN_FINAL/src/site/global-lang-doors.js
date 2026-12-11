@@ -244,7 +244,11 @@ function renderLangDoorHtml(rawCode, nonce = '') {
   const safeNonce = String(nonce || '').replace(/[^a-zA-Z0-9+/=_-]/g, '');
   const nonceAttr = safeNonce ? ` nonce="${safeNonce}"` : '';
   const canonicalUrl = `${DOMAIN}/lang/${lang.code}`;
-  const ogImg = `${DOMAIN}/api/og/audit-card.svg?domain=zeusai.pro`;
+  const ogImg = `${DOMAIN}/og/default.png`;
+  const hreflangLinks = Object.values(LANG_DOORS)
+    .map((l) => `<link rel="alternate" hreflang="${esc(l.code)}" href="${esc(DOMAIN)}/lang/${esc(l.code)}">`)
+    .concat([`<link rel="alternate" hreflang="x-default" href="${esc(DOMAIN)}/flagship">`])
+    .join('\n');
 
   const langSwitcher = Object.values(LANG_DOORS)
     .map((l) => `<a class="lchip ${l.code === lang.code ? 'active' : ''}" href="/lang/${l.code}">${l.flag} ${esc(l.nativeName)}</a>`)
@@ -291,6 +295,7 @@ function renderLangDoorHtml(rawCode, nonce = '') {
 <meta name="description" content="${esc(lang.description)}">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="${esc(canonicalUrl)}">
+${hreflangLinks}
 <meta property="og:title" content="${esc(lang.title)}">
 <meta property="og:description" content="${esc(lang.description)}">
 <meta property="og:url" content="${esc(canonicalUrl)}">
