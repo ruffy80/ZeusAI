@@ -398,13 +398,130 @@ function renderPressStudyHtml(nonce = '') {
 </html>`;
 }
 
+const BSKY_COOLDOWN_MS = 48 * 60 * 60 * 1000; // Strict 48h anti-spam floor for Bluesky ATProto
+
+async function syndicateToBluesky(opts = {}) {
+  const handle = getGrowthSecret('BLUESKY_HANDLE');
+  const password = getGrowthSecret('BLUESKY_APP_PASSWORD');
+  if (!handle || !password) {
+    return { ok: false, armed: false, reason: 'missing_bluesky_credentials', protocol: PROTOCOL };
+  }
+  const st = _loadState();
+  const force = opts.force === true;
+  const now = Date.now();
+  const lastMs = st.lastBlueskyAt ? Date.parse(st.lastBlueskyAt) : 0;
+  if (!force && lastMs && (now - lastMs) < BSKY_COOLDOWN_MS) {
+    return {
+      ok: true,
+      skipped: true,
+      reason: 'cooldown_active_48h',
+      nextEligibleAt: new Date(lastMs + BSKY_COOLDOWN_MS).toISOString(),
+      protocol: PROTOCOL,
+    };
+  }
+
+  const study = buildLiveResearchStudy(opts);
+  if (study.metrics.scanned < 5 && !force) {
+    return { ok: true, skipped: true, reason: 'insufficient_live_scans', scanned: study.metrics.scanned, protocol: PROTOCOL };
+  }
+  if (!force && st.lastBlueskyFingerprint && st.lastBlueskyFingerprint === study.fingerprint) {
+    return { ok: true, skipped: true, reason: 'unchanged_index_fingerprint', fingerprint: study.fingerprint, protocol: PROTOCOL };
+  }
+
+  const text = `Live AI-Readiness Index (${study.metrics.scanned} domains): avg ${study.metrics.avgScore}/100 · ${study.metrics.passingLlms} publish /llms.txt · ${study.metrics.blockingBots} block AI crawlers.\n\nTest your site free: zeusai.pro/tools/llms-txt-generator\n#AI #SEO #MCP #WebDev`;
+
+  if (opts.dryRun || process.env.NODE_ENV === 'test') {
+    return { ok: true, dryRun: true, platform: 'bluesky', handle, text, canonicalUrl: study.canonicalUrl, coverImage: study.coverImage, fingerprint: study.fingerprint, protocol: PROTOCOL };
+  }
+
+  const sRes = await fetch('https://bsky.social/xrpc/com.atproto.server.createSession', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: handle, password }),
+  });
+  const sess = await sRes.json().catch(() => ({}));
+  if (!sRes.ok || !sess.accessJwt) {
+    return { ok: false, platform: 'bluesky', status: sRes.status, error: sess.message || 'bluesky_auth_failed', protocol: PROTOCOL };
+  }
+
+  let thumbBlob = null;
+  try {
+    const pngRes = await fetch(study.coverImage);
+    if (pngRes.ok) {
+      const pngBuf = Buffer.from(await pngRes.arrayBuffer());
+      const upRes = await fetch('https://bsky.social/xrpc/com.atproto.repo.uploadBlob', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${sess.accessJwt}`, 'Content-Type': 'image/png' },
+        body: pngBuf,
+      });
+      const up = await upRes.json().catch(() => ({}));
+      if (upRes.ok && up.blob) thumbBlob = up.blob;
+    }
+  } catch (_) {}
+
+  const facets = [];
+  const addFacet = (needle, feature) => {
+    const idx = text.indexOf(needle);
+    if (idx < 0) return;
+    const byteStart = Buffer.byteLength(text.slice(0, idx), 'utf8');
+    const byteEnd = byteStart + Buffer.byteLength(needle, 'utf8');
+    facets.push({ index: { byteStart, byteEnd }, features: [feature] });
+  };
+  addFacet('zeusai.pro/tools/llms-txt-generator', { $type: 'app.bsky.richtext.facet#link', uri: `${DOMAIN}/tools/llms-txt-generator` });
+  for (const tag of ['AI', 'SEO', 'MCP', 'WebDev']) {
+    addFacet(`#${tag}`, { $type: 'app.bsky.richtext.facet#tag', tag });
+  }
+
+  const external = {
+    uri: study.canonicalUrl,
+    title: study.title,
+    description: `${study.metrics.passingLlms}/${study.metrics.scanned} publish /llms.txt, ${study.metrics.blockingBots} block AI bots. Free /llms.txt generator & 12-point audit.`,
+  };
+  if (thumbBlob) external.thumb = thumbBlob;
+
+  const pRes = await fetch('https://bsky.social/xrpc/com.atproto.repo.createRecord', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${sess.accessJwt}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      repo: sess.did,
+      collection: 'app.bsky.feed.post',
+      record: {
+        $type: 'app.bsky.feed.post',
+        text,
+        facets,
+        embed: { $type: 'app.bsky.embed.external', external },
+        langs: ['en'],
+        createdAt: new Date().toISOString(),
+      },
+    }),
+  });
+  const posted = await pRes.json().catch(() => ({}));
+  if (!pRes.ok || !posted.uri) {
+    return { ok: false, platform: 'bluesky', status: pRes.status, error: posted.message || 'bluesky_post_failed', protocol: PROTOCOL };
+  }
+  const rkey = String(posted.uri).split('/').pop();
+  const postUrl = `https://bsky.app/profile/${handle}/post/${rkey}`;
+
+  st.lastBlueskyAt = new Date().toISOString();
+  st.lastBlueskyFingerprint = study.fingerprint;
+  st.publications = [
+    { at: st.lastBlueskyAt, platform: 'bluesky', uri: posted.uri, url: postUrl, title: study.title, fingerprint: study.fingerprint },
+    ...(Array.isArray(st.publications) ? st.publications : []),
+  ].slice(0, 30);
+  _saveState(st);
+
+  return { ok: true, protocol: PROTOCOL, platform: 'bluesky', uri: posted.uri, url: postUrl, handle };
+}
+
 function getStatus() {
   const st = _loadState();
   return {
     ok: true,
     protocol: PROTOCOL,
     devtoArmed: Boolean(getGrowthSecret('DEV_API_KEY')),
+    blueskyArmed: Boolean(getGrowthSecret('BLUESKY_HANDLE') && getGrowthSecret('BLUESKY_APP_PASSWORD')),
     lastPublishedAt: st.lastPublishedAt,
+    lastBlueskyAt: st.lastBlueskyAt || null,
     lastFingerprint: st.lastFingerprint,
     publicationsCount: Array.isArray(st.publications) ? st.publications.length : 0,
     recentPublications: (st.publications || []).slice(0, 5),
@@ -417,6 +534,7 @@ module.exports = {
   PROTOCOL,
   buildLiveResearchStudy,
   syndicateToDevto,
+  syndicateToBluesky,
   renderPressStudyHtml,
   getStatus,
 };

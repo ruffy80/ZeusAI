@@ -185,6 +185,24 @@ test('ARSP/1.0 Autonomous Research Syndicator renders press study, JSON API, and
   if (prevKey !== undefined) process.env.DEV_API_KEY = prevKey;
   else delete process.env.DEV_API_KEY;
 
+  const prevBh = process.env.BLUESKY_HANDLE;
+  const prevBp = process.env.BLUESKY_APP_PASSWORD;
+  delete process.env.BLUESKY_HANDLE;
+  delete process.env.BLUESKY_APP_PASSWORD;
+  const bskyUnarmed = await arsp.syndicateToBluesky({});
+  assert.equal(bskyUnarmed.ok, false);
+  assert.equal(bskyUnarmed.reason, 'missing_bluesky_credentials');
+  process.env.BLUESKY_HANDLE = 'zeusai80.bsky.social';
+  process.env.BLUESKY_APP_PASSWORD = 'xxxx-xxxx-xxxx-xxxx';
+  const bskyDry = await arsp.syndicateToBluesky({ force: true, dryRun: true });
+  assert.equal(bskyDry.ok, true);
+  assert.equal(bskyDry.dryRun, true);
+  assert.equal(bskyDry.platform, 'bluesky');
+  if (prevBh !== undefined) process.env.BLUESKY_HANDLE = prevBh;
+  else delete process.env.BLUESKY_HANDLE;
+  if (prevBp !== undefined) process.env.BLUESKY_APP_PASSWORD = prevBp;
+  else delete process.env.BLUESKY_APP_PASSWORD;
+
   const html = arsp.renderPressStudyHtml('n42');
   assert.ok(html.includes('TechArticle'));
   assert.ok(html.includes('nonce="n42"'));
