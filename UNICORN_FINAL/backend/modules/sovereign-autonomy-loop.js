@@ -33,6 +33,7 @@ const state = {
     aiwi: { intervalMs: 30 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
     cego: { intervalMs: 60 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
     arsp: { intervalMs: 12 * 60 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
+    driftMonitor: { intervalMs: 6 * 60 * 60 * 1000, runs: 0, lastRunAt: null, lastOk: null, lastError: null },
   },
 };
 
@@ -116,7 +117,7 @@ async function runLoopTick(name) {
         }
         const batchSize = (state.freeMemRatio < 0.22 || loadPerCore > 0.9)
           ? 1
-          : ((state.freeMemRatio >= 0.35 && loadPerCore < 0.6) ? 3 : 2);
+          : ((state.freeMemRatio >= 0.35 && loadPerCore < 0.6) ? 5 : 2);
         await Promise.resolve(aiwi.runIndexScanTick({ batchSize }));
       }
     } else if (name === 'cego') {
@@ -134,6 +135,11 @@ async function runLoopTick(name) {
       }
       if (arsp && typeof arsp.syndicateToDevto === 'function' && process.env.DEV_AUTO_PUBLISH === '1') {
         await Promise.resolve(arsp.syndicateToDevto({})).catch(() => {});
+      }
+    } else if (name === 'driftMonitor') {
+      const delivery = require('../../src/site/audit-email-delivery');
+      if (delivery && typeof delivery.runDriftMonitorTick === 'function') {
+        await Promise.resolve(delivery.runDriftMonitorTick({})).catch(() => {});
       }
     }
     slot.lastOk = true;

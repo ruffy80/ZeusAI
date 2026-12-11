@@ -1165,6 +1165,18 @@ async function createOrder(ctx, input) {
       // Unified 10% friend discount across ACME/1.0 (zeus_*) and referral-engine-real (ZEUS-*) codes
       subtotalFiat = Number((subtotalFiat * 0.90).toFixed(2));
       commercialRef = String(refCode).trim();
+    } else if (refCode && /^(producthunt|ph25|ph-launch)$/i.test(String(refCode).trim())) {
+      // Product Hunt Launch-Day Makers 25% discount across ALL payment rails (BTC, PayPal, Card, NOWPayments)
+      subtotalFiat = Number((subtotalFiat * 0.75).toFixed(2));
+      commercialRef = 'PH25';
+      try {
+        const zac = require('../../backend/modules/zacAlertChannel');
+        if (zac && typeof zac.sendTelegram === 'function' && process.env.NODE_ENV !== 'test') {
+          Promise.resolve(zac.sendTelegram(
+            `🚀 *Product Hunt Launch Checkout (PH25 -25%)*\nPlan: ${serviceId}\nRail: ${(input && input.rail) || 'btc'}\nDiscounted Total: $${subtotalFiat}`
+          )).catch(() => {});
+        }
+      } catch (_) {}
     }
   } catch (_) { /* checkout keeps the shelf amount when the commercial layer is absent */ }
 

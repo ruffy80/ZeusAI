@@ -4110,6 +4110,19 @@ function hydrateCheckout(){
     sumP.textContent = plan;
   }
   const sumA = $('#sumAmount'); if (sumA && amount != null) sumA.textContent = '$' + amount;
+  try {
+    const activeRef = String((typeof getRef === 'function' ? getRef() : localStorage.getItem('u_ref')) || '').trim();
+    if (/^(producthunt|ph25|ph-launch)$/i.test(activeRef)) {
+      const hintBox = $('#coQuickHint');
+      if (hintBox && !document.getElementById('zeusPhCheckoutBadge')) {
+        const b = document.createElement('div');
+        b.id = 'zeusPhCheckoutBadge';
+        b.style.cssText = 'margin:8px 0 12px;padding:10px 14px;border-radius:10px;background:rgba(218,85,47,.16);border:1px solid rgba(255,107,61,.55);color:#ffd8cc;font-size:13px;font-weight:700';
+        b.textContent = '🚀 Product Hunt Makers Offer (PH25): -25% launch discount automatically applied on BTC, PayPal, Card & NOWPayments invoices.';
+        hintBox.parentNode && hintBox.parentNode.insertBefore(b, hintBox);
+      }
+    }
+  } catch (_) {}
 
   if (amount == null) {
     fetchLivePricing(plan, { /* no onSlow placeholder — em-dash already shown */ }).then(function(live){
@@ -5988,11 +6001,26 @@ function whalesPaneHtml(r) {
 // ================= BOOT =================
 // Stale service-worker caches can pin old site-v2 JS — visit /sw-reset once before manual UI QA.
 window.addEventListener('DOMContentLoaded', () => {
-  // Affiliate sticky
+  // Affiliate sticky + Product Hunt Launch-Day Makers Converter (?ref=producthunt / ?promo=PH25)
   try {
     const u = new URLSearchParams(location.search);
-    const ref = u.get('ref');
+    const rawRef = u.get('ref') || u.get('promo') || '';
+    const isPhParam = /^(producthunt|ph25|ph-launch)$/i.test(rawRef.trim());
+    const ref = isPhParam ? 'PH25' : rawRef;
     if (ref) { localStorage.setItem('u_ref', ref); fetch('/api/uaic/affiliate/track?ref='+encodeURIComponent(ref)).catch(()=>{}); }
+    const savedRef = String(localStorage.getItem('u_ref') || '');
+    if ((isPhParam || savedRef === 'PH25') && !sessionStorage.getItem('zeus_ph_banner_closed') && !document.getElementById('zeusPhLaunchBar')) {
+      const bar = document.createElement('div');
+      bar.id = 'zeusPhLaunchBar';
+      bar.style.cssText = 'position:relative;z-index:999;background:linear-gradient(90deg,#da552f,#8a5cff,#00c2ff);color:#fff;padding:9px 14px;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;text-align:center';
+      bar.innerHTML = '<span>🚀 Welcome Product Hunt Makers! Launch Offer Active (<b>PH25 · -25%</b>): Instant Fix Pack <b>$14.25</b> · Agency 10-Site Pack <b>$59.25</b></span>'
+        + '<a href="/checkout/?plan=unicorn%3Aai-fix-pack&ref=PH25" style="background:#050814;color:#00ffa3;padding:4px 10px;border-radius:99px;text-decoration:none;font-size:12px;font-weight:800">Claim -25% Fix Pack →</a>'
+        + '<a href="/checkout/?plan=unicorn%3Aagency-ai-pack&ref=PH25" style="background:rgba(5,8,20,.72);color:#fff;padding:4px 10px;border-radius:99px;text-decoration:none;font-size:12px;font-weight:700">Agency 10-Site ($59.25)</a>'
+        + '<button type="button" aria-label="Dismiss" style="background:transparent;border:0;color:#fff;font-size:16px;cursor:pointer;line-height:1;padding:0 4px">&times;</button>';
+      const closeBtn = bar.querySelector('button');
+      if (closeBtn) closeBtn.addEventListener('click', () => { try { sessionStorage.setItem('zeus_ph_banner_closed', '1'); } catch (_) {} bar.remove(); });
+      document.body && document.body.insertBefore(bar, document.body.firstChild);
+    }
   } catch(_){}
   // Remember email typed at checkout
   document.addEventListener('change', e => { if (e.target && e.target.id === 'coEmail' && e.target.value) { try { localStorage.setItem('u_email', e.target.value); } catch(_){} } });

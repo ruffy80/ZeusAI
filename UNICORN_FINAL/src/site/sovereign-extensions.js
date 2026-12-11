@@ -882,6 +882,7 @@ async function handle(req, res, ctx) {
     '/embed/zeus-seal.js',
     '/embed/zeus-ticker.js',
     '/install/github-action.yml',
+    '/install/extension.zip',
   ]);
   if (publicCorsRoutes.has(urlPath) && req.method === 'OPTIONS') {
     res.writeHead(204, {
@@ -1743,6 +1744,34 @@ async function handle(req, res, ctx) {
     return true;
   }
 
+  if (urlPath === '/install/extension' || urlPath === '/install/extension/') {
+    const ext = require('./extension-install-page');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = ext.renderExtensionInstallHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric('/install/extension', 200, html.length);
+    return true;
+  }
+
+  if (urlPath === '/install/extension.zip') {
+    const zipPath = path.join(__dirname, 'assets', 'zeusai-chrome-extension.zip');
+    if (fs.existsSync(zipPath)) {
+      const buf = fs.readFileSync(zipPath);
+      res.writeHead(200, {
+        'Content-Type': 'application/zip',
+        'Content-Disposition': 'attachment; filename="zeusai-chrome-extension-v1.0.0.zip"',
+        'Content-Length': buf.length,
+        'Cache-Control': 'public, max-age=3600',
+      });
+      res.end(buf);
+      recordMetric('/install/extension.zip', 200, buf.length);
+      return true;
+    }
+  }
+
   if (urlPath.startsWith('/vs/')) {
     const pair = urlPath.slice(4).replace(/\/+$/, '');
     const vsp = require('./vs-battle-page');
@@ -1932,6 +1961,17 @@ async function handle(req, res, ctx) {
     });
     res.end(JSON.stringify(out));
     recordMetric('/tools/email-report', out.ok ? 200 : (out.status || 400), 256);
+    return true;
+  }
+
+  if (urlPath === '/tools/email-report/unsubscribe' && req.method === 'GET') {
+    const parsedQ = new URL('http://localhost' + (req.url || '/'));
+    const delivery = require('./audit-email-delivery');
+    const out = delivery.unsubscribeWatcher(parsedQ.searchParams.get('id'), parsedQ.searchParams.get('token'));
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Unsubscribe · ZeusAI</title></head><body style="margin:0;background:#070a14;color:#eaf0ff;font-family:-apple-system,Segoe UI,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px"><div style="max-width:480px;background:#10172b;border:1px solid #1e293b;border-radius:16px;padding:28px;text-align:center"><h1 style="margin:0 0 10px;font-size:22px">${out.ok ? '✅ Unsubscribed Immediately' : '⚠️ Invalid or Expired Link'}</h1><p style="color:#94a3b8;line-height:1.5">${out.ok ? `You will receive zero further audit alerts or follow-ups for <b>${String(out.host || '').replace(/</g, '')}</b>.` : 'This unsubscribe link could not be verified or was already removed.'}</p><p style="margin-top:18px"><a href="/" style="color:#00ffa3;font-weight:700;text-decoration:none">← Return to ZeusAI</a></p></div></body></html>`;
+    res.writeHead(out.ok ? 200 : 400, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(html);
+    recordMetric('/tools/email-report/unsubscribe', out.ok ? 200 : 400, html.length);
     return true;
   }
 
