@@ -1956,7 +1956,7 @@ a{color:var(--acc)}
   <div class="row"><span class="k">Delivery email</span><span class="v" id="buyerEmailLabel">${escapeHtml((o.buyer && o.buyer.email) || 'optional — add below')}</span></div>
 </div>
 
-<div class="card" id="armedRailsContinuum" data-ark="1.0" style="padding:14px 16px">
+<div class="card" id="armedRailsContinuum" aria-label="Armed Rails Continuum" data-ark="1.0" style="padding:14px 16px">
   <p style="margin:0 0 8px"><b>Verified Payment &amp; Instant Delivery Rails</b></p>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;font-size:12.5px">
     <div><span class="k">Bitcoin Direct</span><div class="v" id="arkBtc">Live · -10% Discount</div></div>
