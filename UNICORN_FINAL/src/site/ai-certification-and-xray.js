@@ -178,19 +178,21 @@ function renderViralShareStripHtml({ host, score, passedCount = 0, checksTotal =
   const targetUrl = pageType === 'cert'
     ? `${DOMAIN}/cert/${encodeURIComponent(cleanHost)}`
     : `${DOMAIN}/audit/${encodeURIComponent(cleanHost)}`;
-  const shareText = `${cleanHost} scored ${sc}/100 (${passedCount}/${checksTotal}) on the live 12-point AI-Readiness audit for ChatGPT, Perplexity, Claude & Gemini. Check your site free:`;
+  const shareText = `${cleanHost} scored ${sc}/100 (${passedCount}/${checksTotal}) on the live 12-point AI-Readiness audit for ChatGPT, Perplexity, Claude & Gemini via @Webby09262107. Check your site free:`;
   const xHref = `https://x.com/intent/tweet?text=${encodeURIComponent(`${shareText} ${targetUrl}`)}`;
   const liHref = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(targetUrl)}`;
   const bskyHref = `https://bsky.app/intent/compose?text=${encodeURIComponent(`${shareText} ${targetUrl}`)}`;
-  const mastoHref = `https://mastodon.social/share?text=${encodeURIComponent(`${shareText} ${targetUrl}`)}`;
+  const discordHref = 'https://discord.gg/rqK7UJVm9H';
+  const whopHref = 'https://whop.com/curious-minds-hub-15e8/';
 
   return `<div style="margin:14px 0;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
-    <div style="font-size:13px;font-weight:700;color:#e2e8f0">📣 Share Live ${esc(String(sc))}/100 Scorecard &amp; PNG Proof:</div>
+    <div style="font-size:13px;font-weight:700;color:#e2e8f0">📣 Share Live ${esc(String(sc))}/100 Scorecard &amp; Earn 30%:</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="${esc(xHref)}" target="_blank" rel="noopener">Share on X</a>
+      <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="${esc(xHref)}" target="_blank" rel="noopener">Post on X</a>
       <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="${esc(liHref)}" target="_blank" rel="noopener">LinkedIn</a>
       <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="${esc(bskyHref)}" target="_blank" rel="noopener">Bluesky</a>
-      <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="${esc(mastoHref)}" target="_blank" rel="noopener">Mastodon</a>
+      <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="${esc(discordHref)}" target="_blank" rel="noopener">💬 Join Discord</a>
+      <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px;border-color:rgba(0,255,163,.4);color:#00ffa3" href="${esc(whopHref)}" target="_blank" rel="noopener">💸 Whop Store · 30% Affiliates</a>
       ${pageType === 'cert'
         ? `<a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="/audit/${encodeURIComponent(cleanHost)}">🔍 Full 12-Point Audit</a>`
         : `<a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="/cert/${encodeURIComponent(cleanHost)}">🛡️ Ed25519 Certificate</a>`}
