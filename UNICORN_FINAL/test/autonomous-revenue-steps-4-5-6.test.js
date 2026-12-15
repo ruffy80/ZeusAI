@@ -168,8 +168,8 @@ test('Step 5: SAOE DNS guardian, prospect discovery, signed click redirect, 1-cl
   // 2. Tick discovers AIWI defect prospects + sends opt-in inbound lead email with RFC 8058 headers
   const sent = [];
   const fakeAiwi = {
-    getIndexData: () => ({
-      domains: [
+    getLeaderboard: () => ({
+      entries: [
         { host: 'slowshop.io', status: 'scanned', score: 42, hasLlmsTxt: false, aiBotsBlocked: ['GPTBot'], hasJsonLd: false, category: 'commerce' },
         { host: 'perfectsite.io', status: 'scanned', score: 96, hasLlmsTxt: true, aiBotsBlocked: [], hasJsonLd: true, category: 'ai' },
       ],
