@@ -335,6 +335,26 @@ async function tick(opts) {
   }
   actions.push({ type: 'surgical_audit_outreach', ...saoeRes });
 
+  // Autonomous Organ E: AVSE/1.0 Autonomous Viral Strategy Engine (KPI-driven pillar rotation + anti-ban pulse)
+  let avseRes = { ok: true, skipped: true };
+  try {
+    const avse = require('../../backend/modules/autonomous-viral-strategy-os');
+    const st = avse.getStrategyStatus();
+    if (!effectiveDry) {
+      const viralizer = require('../../backend/modules/socialMediaViralizer');
+      if (viralizer && typeof viralizer.postToAllPlatforms === 'function') {
+        const pub = await viralizer.postToAllPlatforms();
+        const publishedCount = Object.keys(pub || {}).filter((k) => pub[k] && pub[k].success).length;
+        avseRes = { ok: true, publishedCount, leaderPillar: st.pillarLeaderboard && st.pillarLeaderboard[0] && st.pillarLeaderboard[0].id };
+      }
+    } else {
+      avseRes = { ok: true, dryRun: true, leaderPillar: st.pillarLeaderboard && st.pillarLeaderboard[0] && st.pillarLeaderboard[0].id };
+    }
+  } catch (e) {
+    avseRes = { ok: false, soft: true, error: String((e && e.message) || e).slice(0, 120) };
+  }
+  actions.push({ type: 'autonomous_viral_strategy', ...avseRes });
+
   // Autonomous Organ D: KPIOS Weekly 5-KPI Executive Owner Digest (deduplicated 1x/week)
   let kpiDigestRes = { ok: true, skipped: true };
   try {

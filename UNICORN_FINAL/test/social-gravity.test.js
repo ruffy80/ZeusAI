@@ -141,7 +141,7 @@ async function main() {
   const viralizer = require('../backend/modules/socialMediaViralizer');
   const c = await viralizer.generatePostContent('facebook');
   assert.ok(c.url && c.url.includes('/from/facebook'));
-  assert.ok(c.text.includes('Origin') || c.text.includes('paid humans'));
+  assert.ok(c.protocol === 'AVSE/1.0' || c.text.includes('Origin') || c.text.includes('paid humans'));
   assert.ok(!/Modulul "/.test(c.text));
   console.log('✓ viralizer generatePostContent uses Social Gravity, not random modules');
   passed += 1;

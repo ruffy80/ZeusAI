@@ -4649,6 +4649,34 @@ async function unicornHandler(req, res) {
   const isVersionedAssetPath = requestedPath !== urlPath;
   const earlyPath = urlPath;
 
+  // AVSE/1.0 + SGP/1.0 unified social-attribution redirect (/from/:channel?to=/academy&utm_campaign=...)
+  if (req.method === 'GET' && urlPath.startsWith('/from/') && requestUrl.searchParams.get('to')) {
+    const rawTo = String(requestUrl.searchParams.get('to') || '').trim();
+    if (rawTo.startsWith('/') && !rawTo.startsWith('//') && !/[\r\n]/.test(rawTo)) {
+      const ch = String(urlPath.slice('/from/'.length) || 'web').replace(/[^a-z0-9_-]/gi, '').slice(0, 24) || 'web';
+      const utmSource = String(requestUrl.searchParams.get('utm_source') || ch).slice(0, 48);
+      const utmCampaign = String(requestUrl.searchParams.get('utm_campaign') || '').slice(0, 64);
+      try {
+        const sgp = require('../backend/modules/social-gravity-os');
+        if (sgp && typeof sgp.recordLanding === 'function') sgp.recordLanding(ch);
+      } catch (_) {}
+      try {
+        require('../backend/modules/autonomous-kpi-os').recordVisit({
+          ip: String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || (req.socket && req.socket.remoteAddress) || '').split(',')[0].trim(),
+          ua: String(req.headers['user-agent'] || ''),
+          path: rawTo.split('?')[0],
+          referer: String(req.headers.referer || ''),
+          utmSource,
+          utmCampaign,
+        });
+      } catch (_) {}
+      const sep = rawTo.includes('?') ? '&' : '?';
+      const dest = `${rawTo}${sep}utm_source=${encodeURIComponent(utmSource)}&utm_medium=social${utmCampaign ? '&utm_campaign=' + encodeURIComponent(utmCampaign) : ''}`;
+      res.writeHead(302, { Location: dest, 'Cache-Control': 'no-store' });
+      return res.end();
+    }
+  }
+
   // Step 5: Signed outreach click-attribution redirect (/r/o/:token → /cert/<host> or fix checkout)
   if (req.method === 'GET' && urlPath.startsWith('/r/o/')) {
     const clkTok = urlPath.slice('/r/o/'.length).replace(/[^a-zA-Z0-9._-]/g, '');
@@ -4688,6 +4716,7 @@ async function unicornHandler(req, res) {
         path: urlPath,
         referer: String(req.headers.referer || ''),
         utmSource: requestUrl.searchParams.get('utm_source') || '',
+        utmCampaign: requestUrl.searchParams.get('utm_campaign') || '',
         ref: requestUrl.searchParams.get('ref') || '',
       });
     } catch (_) {}
@@ -5703,6 +5732,17 @@ async function unicornHandler(req, res) {
       return res.end(JSON.stringify(out));
     } catch (e) {
       res.writeHead(500, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ ok: false, error: String((e && e.message) || e).slice(0, 120) }));
+    }
+  }
+
+  if (urlPath === '/api/viral/strategy' && req.method === 'GET') {
+    try {
+      const avse = require('../backend/modules/autonomous-viral-strategy-os');
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(JSON.stringify(avse.getStrategyStatus()));
+    } catch (e) {
+      res.writeHead(503, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ ok: false, error: String((e && e.message) || e).slice(0, 120) }));
     }
   }
