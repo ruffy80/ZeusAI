@@ -26,11 +26,11 @@ const LANG_DOORS = {
     nativeName: 'Español',
     flag: '🇪🇸',
     dir: 'ltr',
-    title: 'ZeusAI en Español — Auditoría AI-Search Gratis y 84 Servicios Autónomos IA',
+    title: 'ZeusAI en Español — Auditoría AI-Search Gratis y 87 Servicios Autónomos IA',
     description: 'Analiza tu web gratis en 12 puntos de IA (ChatGPT, Perplexity, /llms.txt, SEO y Seguridad) y activa módulos autónomos con Bitcoin (-10%), PayPal o NOWPayments (Tarjeta y 300+ Cripto).',
     kicker: 'Plataforma IA Autónoma Global · Entrega en <60 Segundos',
     h1: 'Prueba Gratis Antes de Pagar. Activa IA Autónoma en 60 Segundos.',
-    sub: 'Escanea tu sitio web en vivo para ChatGPT Search, Perplexity y Claude, recibe el código de corrección listo para desplegar y activa cualquiera de los 84 módulos Unicorn con recibos criptográficos Ed25519.',
+    sub: 'Escanea tu sitio web en vivo para ChatGPT Search, Perplexity y Claude, recibe el código de corrección listo para desplegar y activa cualquiera de los 87 módulos Unicorn con recibos criptográficos Ed25519.',
     scanTitle: 'Escáner Gratuito de 12 Puntos AI-Search y Seguridad',
     scanPlaceholder: 'https://tu-sitio-web.com',
     scanBtn: 'Escanear Gratis Ahora →',
@@ -51,11 +51,11 @@ const LANG_DOORS = {
     nativeName: 'Deutsch',
     flag: '🇩🇪',
     dir: 'ltr',
-    title: 'ZeusAI auf Deutsch — Kostenloser KI-Audit & 84 Autonome KI-Services',
+    title: 'ZeusAI auf Deutsch — Kostenloser KI-Audit & 87 Autonome KI-Services',
     description: 'Prüfe deine Website kostenlos in 12 Punkten für ChatGPT, Perplexity, /llms.txt, SEO & Sicherheit. Sofortige Aktivierung mit Bitcoin (-10%), PayPal oder NOWPayments (Karte & 300+ Krypto).',
     kicker: 'Souveräne EU-Infrastruktur (Hetzner) · Autonome Lieferung <60 Sek.',
     h1: 'Erst Live Testen, Dann Zahlen. Autonome KI in 60 Sekunden.',
-    sub: 'Analysiere deine Website live für ChatGPT Search, Perplexity & Claude, erhalte fertige Fix-Dateien und aktiviere 84 autonome Unicorn-Module mit kryptografischen Ed25519-Nachweisen.',
+    sub: 'Analysiere deine Website live für ChatGPT Search, Perplexity & Claude, erhalte fertige Fix-Dateien und aktiviere 87 autonome Unicorn-Module mit kryptografischen Ed25519-Nachweisen.',
     scanTitle: 'Kostenloser 12-Punkte AI-Search- & Sicherheits-Scanner',
     scanPlaceholder: 'https://deine-website.de',
     scanBtn: 'Jetzt Kostenlos Scannen →',
@@ -76,11 +76,11 @@ const LANG_DOORS = {
     nativeName: 'Français',
     flag: '🇫🇷',
     dir: 'ltr',
-    title: 'ZeusAI en Français — Audit IA Gratuit & 84 Services Autonomes IA',
+    title: 'ZeusAI en Français — Audit IA Gratuit & 87 Services Autonomes IA',
     description: 'Testez gratuitement votre site sur 12 critères ChatGPT, Perplexity, /llms.txt, SEO et sécurité. Paiement instantané Bitcoin (-10%), PayPal ou NOWPayments (Carte & 300+ Crypto).',
     kicker: 'Plateforme IA Souveraine UE · Livraison Autonome <60s',
     h1: 'Testez en Direct Avant de Payer. Activez l’IA Autonome en 60 Secondes.',
-    sub: 'Auditez votre site en temps réel pour ChatGPT Search, Perplexity et Claude, obtenez votre pack de correction prêt à déployer et activez 84 modules autonomes avec preuves Ed25519.',
+    sub: 'Auditez votre site en temps réel pour ChatGPT Search, Perplexity et Claude, obtenez votre pack de correction prêt à déployer et activez 87 modules autonomes avec preuves Ed25519.',
     scanTitle: 'Scanner Gratuit 12 Points AI-Search & Sécurité',
     scanPlaceholder: 'https://votre-site.fr',
     scanBtn: 'Lancer le Scan Gratuit →',
@@ -101,11 +101,11 @@ const LANG_DOORS = {
     nativeName: 'Português',
     flag: '🇧🇷',
     dir: 'ltr',
-    title: 'ZeusAI em Português — Auditoria IA Grátis e 84 Serviços Autônomos',
+    title: 'ZeusAI em Português — Auditoria IA Grátis e 87 Serviços Autônomos',
     description: 'Escaneie seu site grátis em 12 pontos para ChatGPT, Perplexity, /llms.txt, SEO e Segurança. Ativação imediata com Bitcoin (-10%), PayPal ou NOWPayments (Cartão e 300+ Cripto).',
     kicker: 'Plataforma Global de IA Autônoma · Entrega em <60 Segundos',
     h1: 'Teste ao Vivo Antes de Pagar. Ative IA Autônoma em 60 Segundos.',
-    sub: 'Verifique a prontidão do seu site para ChatGPT Search, Perplexity e Claude, receba correções prontas para publicar e ative 84 módulos autônomos com recibos criptográficos Ed25519.',
+    sub: 'Verifique a prontidão do seu site para ChatGPT Search, Perplexity e Claude, receba correções prontas para publicar e ative 87 módulos autônomos com recibos criptográficos Ed25519.',
     scanTitle: 'Scanner Gratuito de 12 Pontos AI-Search e Segurança',
     scanPlaceholder: 'https://seu-site.com.br',
     scanBtn: 'Escanear Grátis Agora →',
@@ -126,11 +126,11 @@ const LANG_DOORS = {
     nativeName: 'Română',
     flag: '🇷🇴',
     dir: 'ltr',
-    title: 'ZeusAI în Română — Audit AI-Search Gratuit & 84 Servicii Autonome AI',
+    title: 'ZeusAI în Română — Audit AI-Search Gratuit & 87 Servicii Autonome AI',
     description: 'Scanează-ți gratuit site-ul în 12 puncte pentru ChatGPT, Perplexity, /llms.txt, SEO și Securitate. Livrare autonomă în <60s cu Bitcoin (-10%), PayPal sau NOWPayments (Card & 300+ Crypto).',
     kicker: 'Ecosistem AI Suveran 24/7 · Livrare Autonomă <60 Secunde',
     h1: 'Testezi Live Înainte să Plătești. Activezi AI Autonom în 60 de Secunde.',
-    sub: 'Verifică live cum văd ChatGPT Search, Perplexity și Claude site-ul tău, primești pachetul de remediere gata de pus pe server și poți activa oricare dintre cele 84 de module Unicorn cu dovezi criptografice Ed25519.',
+    sub: 'Verifică live cum văd ChatGPT Search, Perplexity și Claude site-ul tău, primești pachetul de remediere gata de pus pe server și poți activa oricare dintre cele 87 de module Unicorn cu dovezi criptografice Ed25519.',
     scanTitle: 'Scanner Gratuit 12 Puncte AI-Search, SEO & Securitate',
     scanPlaceholder: 'https://site-ul-tau.ro',
     scanBtn: 'Scanează Gratuit Live →',
@@ -151,11 +151,11 @@ const LANG_DOORS = {
     nativeName: 'Italiano',
     flag: '🇮🇹',
     dir: 'ltr',
-    title: 'ZeusAI in Italiano — Audit AI Gratuito & 84 Servizi Autonomi AI',
+    title: 'ZeusAI in Italiano — Audit AI Gratuito & 87 Servizi Autonomi AI',
     description: 'Analizza gratis il tuo sito su 12 criteri ChatGPT, Perplexity, /llms.txt, SEO e Sicurezza. Attivazione immediata con Bitcoin (-10%), PayPal o NOWPayments (Carta & 300+ Crypto).',
     kicker: 'Piattaforma AI Sovrana UE · Consegna Autonoma <60s',
     h1: 'Prova Live Prima di Pagare. Attiva AI Autonoma in 60 Secondi.',
-    sub: 'Scansiona il tuo sito in tempo reale per ChatGPT Search, Perplexity e Claude, scarica il pacchetto di correzione pronto al deploy e attiva 84 moduli autonomi con ricevute Ed25519.',
+    sub: 'Scansiona il tuo sito in tempo reale per ChatGPT Search, Perplexity e Claude, scarica il pacchetto di correzione pronto al deploy e attiva 87 moduli autonomi con ricevute Ed25519.',
     scanTitle: 'Scanner Gratuito 12 Punti AI-Search & Sicurezza',
     scanPlaceholder: 'https://tuo-sito.it',
     scanBtn: 'Scansiona Gratis Ora →',
@@ -176,11 +176,11 @@ const LANG_DOORS = {
     nativeName: '日本語',
     flag: '🇯🇵',
     dir: 'ltr',
-    title: 'ZeusAI 日本語 — 無料AI検索診断 & 84の自律型AIサービス',
+    title: 'ZeusAI 日本語 — 無料AI検索診断 & 87の自律型AIサービス',
     description: 'ChatGPT・Perplexity・Claude対応の12項目無料診断（/llms.txt・AIクローラー・JSON-LD・セキュリティ）。Bitcoin(-10%)・PayPal・NOWPayments(カード＆300+暗号資産)で即時稼働。',
     kicker: '24時間自律稼働AIプラットフォーム · 60秒以内に即時プロビジョニング',
     h1: '購入前にライブ検証。60秒で自律AIを即時稼働。',
-    sub: 'ChatGPT Search・Perplexity・Claude向けの12項目ライブ診断を無料で実行。そのまま使える修正パックとEd25519暗号証明付きの84自律モジュールを即時導入できます。',
+    sub: 'ChatGPT Search・Perplexity・Claude向けの12項目ライブ診断を無料で実行。そのまま使える修正パックとEd25519暗号証明付きの87自律モジュールを即時導入できます。',
     scanTitle: '無料 12項目 AI検索＆セキュリティ ライブ診断',
     scanPlaceholder: 'https://your-company.jp',
     scanBtn: '今すぐ無料診断 →',
@@ -201,11 +201,11 @@ const LANG_DOORS = {
     nativeName: 'العربية',
     flag: '🇦🇪',
     dir: 'rtl',
-    title: 'ZeusAI بالعربية — فحص جاهزية الذكاء الاصطناعي مجاناً و 84 خدمة ذكية مستقلة',
+    title: 'ZeusAI بالعربية — فحص جاهزية الذكاء الاصطناعي مجاناً و 87 خدمة ذكية مستقلة',
     description: 'افحص موقعك مجاناً في 12 معياراً لـ ChatGPT وPerplexity و/llms.txt والأمان. تفعيل فوري عبر Bitcoin (-10%) وPayPal وNOWPayments (البطاقة و300+ عملة رقمية).',
     kicker: 'منصة ذكاء اصطناعي مستقلة 24/7 · تسليم تلقائي خلال 60 ثانية',
     h1: 'جرّب مباشرة قبل الدفع. فعّل الذكاء الاصطناعي المستقل خلال 60 ثانية.',
-    sub: 'افحص جاهزية موقعك لـ ChatGPT Search وPerplexity وClaude، واحصل على حزمة الإصلاح الجاهزة للنشر، وفعّل أياً من 84 وحدة مستقلة بإثباتات تشفير Ed25519.',
+    sub: 'افحص جاهزية موقعك لـ ChatGPT Search وPerplexity وClaude، واحصل على حزمة الإصلاح الجاهزة للنشر، وفعّل أياً من 87 وحدة مستقلة بإثباتات تشفير Ed25519.',
     scanTitle: 'فاحص مجاني من 12 نقطة لجاهزية البحث بالذكاء الاصطناعي والأمان',
     scanPlaceholder: 'https://your-website.com',
     scanBtn: 'افحص موقعك مجاناً الآن ←',
@@ -353,7 +353,7 @@ ${hreflangLinks}
     <a href="/flagship">⭐ Top 3 Flagship</a>
     <a href="/index/ai-readiness">🌍 World Index</a>
     <a href="/install/mcp">🤖 MCP (27 Tools)</a>
-    <a href="/marketplace/unicorn">Unicorn Store (86)</a>
+    <a href="/marketplace/unicorn">Unicorn Store (87)</a>
     <a href="/services">Services</a>
   </nav>
 </header>
@@ -384,7 +384,7 @@ ${hreflangLinks}
     <div class="row">
       <a class="btn btn-ghost" href="/index/ai-readiness">🌍 Global AI-Readiness World Index</a>
       <a class="btn btn-ghost" href="/install/mcp">🤖 Install MCP (27 Live Tools)</a>
-      <a class="btn btn-ghost" href="/marketplace/unicorn">⚡ All 86 Autonomous Services</a>
+      <a class="btn btn-ghost" href="/marketplace/unicorn">⚡ All 87 Autonomous Services</a>
       <a class="btn btn-ghost" href="/academy">🎓 Verifiable Academy</a>
     </div>
   </section>

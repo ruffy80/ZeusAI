@@ -2111,6 +2111,13 @@ async function handle(req, res, ctx) {
     }
   }
 
+  if (urlPath === '/tools/robots-txt-ai-checker' || urlPath === '/tools/robots-txt-ai-checker/') {
+    res.writeHead(302, { Location: '/tools/robots-txt-checker', 'Cache-Control': 'public, max-age=300' });
+    res.end();
+    recordMetric(urlPath, 302, 0);
+    return true;
+  }
+
   if (urlPath === '/audit' || urlPath === '/audit/') {
     res.writeHead(302, { Location: '/tools/ai-readiness-audit', 'Cache-Control': 'public, max-age=300' });
     res.end();

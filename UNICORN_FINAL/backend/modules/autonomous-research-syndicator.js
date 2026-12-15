@@ -359,7 +359,7 @@ function renderPressStudyHtml(nonce = '') {
     <a href="/tools/llms-txt-generator" style="color:#00ffa3">⚡ Free /llms.txt Generator</a>
     <a href="/tools/ai-readiness-audit">🔍 Free 12-Point Audit</a>
     <a href="/install/mcp">🤖 27 MCP Tools</a>
-    <a href="/api/research/latest-study">JSON / Markdown API</a>
+    <button type="button" data-live-inspect="/api/research/latest-study" data-live-title="AI-Readiness Study Data (JSON)" style="background:transparent;border:0;color:#7dd3fc;font-weight:700;cursor:pointer;padding:0;font-size:13px">Inspect Study Data</button>
   </nav>
 </header>
 <main class="wrap">

@@ -191,7 +191,9 @@ function renderViralShareStripHtml({ host, score, passedCount = 0, checksTotal =
       <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="${esc(liHref)}" target="_blank" rel="noopener">LinkedIn</a>
       <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="${esc(bskyHref)}" target="_blank" rel="noopener">Bluesky</a>
       <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="${esc(mastoHref)}" target="_blank" rel="noopener">Mastodon</a>
-      <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="/cert/${encodeURIComponent(cleanHost)}">🛡️ Ed25519 Certificate</a>
+      ${pageType === 'cert'
+        ? `<a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="/audit/${encodeURIComponent(cleanHost)}">🔍 Full 12-Point Audit</a>`
+        : `<a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="/cert/${encodeURIComponent(cleanHost)}">🛡️ Ed25519 Certificate</a>`}
     </div>
   </div>`;
 }

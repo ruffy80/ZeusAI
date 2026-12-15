@@ -114,3 +114,44 @@ test('Homepage, Trust, Cert, Ledger, Legal & /audit redirect fixes are live in r
   const dpa = b2b.renderLegalPageHtml('dpa');
   assert.ok(dpa.includes('<header class="top">'));
 });
+
+test('/install/mcp, /install/github-action, /vs, /seo, /press, /report & /api-explorer zero-raw-JSON perfection', () => {
+  const mcpPage = require('../src/site/mcp-install-page').renderMcpInstallHtml('nMcp');
+  assert.ok(!mcpPage.includes('registry.modelcontextprotocol.io/v0/servers'), 'must not link to raw external JSON API');
+  assert.ok(mcpPage.includes('data-run-mcp-tool='), 'every MCP tool card must be interactively runnable');
+  assert.ok(mcpPage.includes('Unicorn Store (87)'));
+  assert.ok(mcpPage.includes('btn.dataset.origLabel'));
+  const mcpScripts = [...mcpPage.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
+    .filter((m) => !/application\/ld\+json/i.test(m[0]))
+    .map((m) => m[1]);
+  for (const s of mcpScripts) assert.doesNotThrow(() => new Function(s));
+
+  const ghPage = require('../src/site/github-action-install-page').renderGithubActionInstallHtml('nGh');
+  assert.ok(ghPage.includes('Unicorn Store (87)'));
+  assert.ok(ghPage.includes('badgeLiveStatus'));
+  assert.ok(ghPage.includes('btn.dataset.origLabel'));
+  const ghScripts = [...ghPage.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
+    .filter((m) => !/application\/ld\+json/i.test(m[0]))
+    .map((m) => m[1]);
+  for (const s of ghScripts) assert.doesNotThrow(() => new Function(s));
+
+  const arsp = require('../backend/modules/autonomous-research-syndicator');
+  const pressHtml = arsp.renderPressStudyHtml('nPress');
+  assert.ok(!pressHtml.includes('href="/api/research/latest-study"'), 'press nav must not dump raw JSON tab');
+
+  const seoHtml = require('../src/site/v2/seo-surface').pageSeo();
+  assert.ok(!seoHtml.includes('href="/llms-full.txt" data-allow-raw="1"'));
+  assert.ok(!seoHtml.includes('href="/api/seo/status" data-allow-raw="1"'));
+
+  const comm = require('../backend/modules/commercial-layer');
+  const rep = comm.latestReport();
+  assert.ok(rep && rep.ok && rep.signature && !rep.payload.signError, 'weekly report must sign cleanly with Ed25519 and zero signError leak');
+
+  const shell = require('../src/site/v2/shell');
+  const expHtml = shell.getHtml('/api-explorer', { nonce: 'nExp' });
+  assert.ok(expHtml.includes('id="apiExplorePath" value="/api/health"'));
+
+  const certHtml = require('../src/site/ai-certification-and-xray').renderCertificateHtml('openai.com', { host: 'openai.com', score: 83, passedCount: 10, checksTotal: 12, checks: [] }, 'nCert2');
+  assert.ok(!certHtml.includes('href="/cert/openai.com"'), 'cert page must contain zero self-links');
+});
+

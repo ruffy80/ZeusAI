@@ -280,7 +280,7 @@ function renderWorldIndexHtml(nonce = '') {
     <div class="row" style="margin-top:8px">
       <button type="button" class="btn btn-ghost" data-live-inspect="/api/aiwi/index" data-live-title="AIWI/1.0 Live World Index JSON">🔍 World Index API</button>
       <button type="button" class="btn btn-ghost" data-live-inspect="/api/growth/evolution" data-live-title="CEGO/2.0 Live Self-Evolving Bandit">🧠 Live CEGO/2.0 Bandit</button>
-      <a class="btn btn-ghost" href="/feed/ai-readiness.xml">📡 Seismograph RSS Feed</a>
+      <a class="btn btn-ghost" href="/feed/ai-readiness.xml" data-live-inspect="/feed/ai-readiness.xml" data-live-title="AI-Readiness Seismograph RSS Feed">📡 Seismograph RSS Feed</a>
       <a class="btn btn-ghost" href="/install/github-action">⚙️ Add CI Gate to GitHub →</a>
     </div>
     <div class="kpi-grid">
@@ -309,7 +309,7 @@ function renderWorldIndexHtml(nonce = '') {
       </div>
       <div class="row">
         <button type="button" class="btn btn-ghost" data-live-inspect="/api/aiwi/movers" data-live-title="AIWI/1.0 Live Seismograph Movers">🔍 Inspect Movers JSON</button>
-        <a class="btn btn-ghost" href="/feed/ai-readiness.xml">📡 Subscribe RSS</a>
+        <a class="btn btn-ghost" href="/feed/ai-readiness.xml" data-live-inspect="/feed/ai-readiness.xml" data-live-title="AI-Readiness Seismograph RSS Feed">📡 Subscribe RSS</a>
       </div>
     </div>
     <div class="mv-grid" id="aiwiMoversList">${moversHtml}</div>

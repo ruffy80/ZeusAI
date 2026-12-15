@@ -39,6 +39,12 @@ function summarize(data,endpoint){
   if(Array.isArray(data.services))parts.push('<div>Live Buyable Services · <b style="color:#00ffa3">'+data.services.length+'</b></div>');
   if(Array.isArray(data.items))parts.push('<div>Items · <b style="color:#00ffa3">'+data.items.length+'</b></div>');
   if(data.summary&&typeof data.summary==='object')parts.push('<div>Summary · '+esc(JSON.stringify(data.summary))+'</div>');
+  if(data.body&&typeof data.body==='string'){
+    var preview=esc(data.body.slice(0,1200));
+    parts.push('<div style="margin:6px 0;font-size:12.5px;color:#93a8cf">Direct URL: <code>'+esc(location.origin+endpoint)+'</code></div>');
+    parts.push('<pre style="margin:8px 0;max-height:220px;overflow:auto;font:12px/1.45 ui-monospace,monospace;color:#a7f3d0;white-space:pre-wrap">'+preview+'</pre>');
+    return parts.join('');
+  }
   var keys=Object.keys(data).slice(0,14);
   if(parts.length<3)parts.push('<div style="font-size:13px;color:#8aa0b8">Keys: '+keys.map(esc).join(', ')+(Object.keys(data).length>14?'…':'')+'</div>');
   return parts.join('');

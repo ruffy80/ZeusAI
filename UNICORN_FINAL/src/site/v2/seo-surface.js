@@ -61,11 +61,11 @@ ${(() => {
     <div class="card" style="padding:14px;background:rgba(5,4,10,.55)"><span class="kicker">Evolution Generation</span><h3 style="margin:6px 0 2px;color:#c7a8ff">Gen #${st.evolutionGeneration}</h3><p style="margin:0;font-size:12px;color:var(--ink-dim)">Auto-learns from live customer queries</p></div>
   </div>
   <div style="display:flex;flex-wrap:wrap;gap:10px">
-    <a class="btn btn-primary" href="/llms-full.txt" data-allow-raw="1">Open /llms-full.txt →</a>
-    <a class="btn btn-ghost" href="/.well-known/aeo-answer-graph.json" data-allow-raw="1">AEO Answer Graph (JSON)</a>
-    <a class="btn btn-ghost" href="/.well-known/geo-citation-matrix.json" data-allow-raw="1">GEO Citation Matrix (JSON)</a>
-    <a class="btn btn-ghost" href="/api/geo/rag-chunks" data-allow-raw="1">Semantic RAG Chunks</a>
-    <a class="btn btn-ghost" href="/api/seo-aeo-geo/status" data-allow-raw="1">Tri-Layer Audit Status</a>
+    <button type="button" class="btn btn-primary" data-live-inspect="/llms-full.txt" data-live-title="ZeusAI /llms-full.txt">Inspect /llms-full.txt →</button>
+    <button type="button" class="btn btn-ghost" data-live-inspect="/.well-known/aeo-answer-graph.json" data-live-title="AEO Answer Graph">AEO Answer Graph</button>
+    <button type="button" class="btn btn-ghost" data-live-inspect="/.well-known/geo-citation-matrix.json" data-live-title="GEO Citation Matrix">GEO Citation Matrix</button>
+    <button type="button" class="btn btn-ghost" data-live-inspect="/api/geo/rag-chunks" data-live-title="Semantic RAG Chunks">Semantic RAG Chunks</button>
+    <button type="button" class="btn btn-ghost" data-live-inspect="/api/seo-aeo-geo/status" data-live-title="Tri-Layer Audit Status">Tri-Layer Audit Status</button>
   </div>
 </section>`;
   } catch (_) { return ''; }
@@ -75,20 +75,20 @@ ${(() => {
   <h2 style="margin:8px 0 10px">What we index — and what we don’t</h2>
   <ul style="color:var(--ink-dim);font-size:14px;line-height:1.7;margin:0;padding-left:18px">
     <li>The public sitemap lists /, /about, /pricing, /contact, /solutions/model-routing, /solutions/self-healing, and /solutions/autonomous-agents. /api/, /status, /health, /origin, /admin, /dashboard, /internal/, shelf URLs, and insight articles are excluded.</li>
-    <li>Shelf offer URLs live in <a href="/seo/sitemap-services.xml" data-allow-raw="1">/seo/sitemap-services.xml</a>. robots.txt lists that file. They stay out of the seven-URL marketing sitemap.</li>
-    <li>Engineering guides live in <a href="/sitemap-authority.xml" data-allow-raw="1">/sitemap-authority.xml</a>. Facts and worksheets live in <a href="/sitemap-geo.xml" data-allow-raw="1">/sitemap-geo.xml</a>. Neither is in the seven-URL marketing sitemap, and IndexNow does not submit them.</li>
+    <li>Shelf offer URLs live in <a href="/seo/sitemap-services.xml" data-live-inspect="/seo/sitemap-services.xml" data-live-title="Services Sitemap">/seo/sitemap-services.xml</a>. robots.txt lists that file. They stay out of the seven-URL marketing sitemap.</li>
+    <li>Engineering guides live in <a href="/sitemap-authority.xml" data-live-inspect="/sitemap-authority.xml" data-live-title="Authority Sitemap">/sitemap-authority.xml</a>. Facts and worksheets live in <a href="/sitemap-geo.xml" data-live-inspect="/sitemap-geo.xml" data-live-title="GEO Sitemap">/sitemap-geo.xml</a>. Neither is in the seven-URL marketing sitemap, and IndexNow does not submit them.</li>
     <li>/dashboard and /account stay out of the sitemap (robots disallow)</li>
     <li>No fake “indexed billions of pages” claims — inventory is generated from the live catalog</li>
     <li>IndexNow pings Bing/Yandex. A 403 from Bing means the host is not verified yet — add <code>BING_WEBMASTER_API_KEY</code>.</li>
     <li>Google ranking needs <code>GOOGLE_SERVICE_ACCOUNT_JSON</code> so Search Console gets the sitemap. Google retired the ping API in 2023. This desk does not claim the site is indexed.</li>
-    <li>Every shelf offer has a guide at <a href="/guides" data-link>/guides</a>. The price on the article is the shelf price. The same list is in <a href="/llms.txt" data-allow-raw="1">/llms.txt</a>.</li>
-    <li>A generated matrix of <code>/solutions/&#123;vertical&#125;/for/&#123;industry&#125;</code> had no page. Ten verticals by fifty industries is five hundred addresses. Search Console still lists the ones it crawled (the overview showed 480) under Not indexed, because the old 410 also sent <code>noindex</code>. They now return 410 with no robots tag, and they stay out of every sitemap. Google drops them after it recrawls. This page does not report that count as zero. The ledger is <a href="/indexing.json" data-allow-raw="1">/indexing.json</a>.</li>
+    <li>Every shelf offer has a guide at <a href="/guides" data-link>/guides</a>. The price on the article is the shelf price. The same list is in <a href="/llms.txt" data-live-inspect="/llms.txt" data-live-title="ZeusAI /llms.txt">/llms.txt</a>.</li>
+    <li>A generated matrix of <code>/solutions/&#123;vertical&#125;/for/&#123;industry&#125;</code> had no page. Ten verticals by fifty industries is five hundred addresses. Search Console still lists the ones it crawled (the overview showed 480) under Not indexed, because the old 410 also sent <code>noindex</code>. They now return 410 with no robots tag, and they stay out of every sitemap. Google drops them after it recrawls. This page does not report that count as zero. The ledger is <a href="/indexing.json" data-live-inspect="/indexing.json" data-live-title="Indexing Ledger">/indexing.json</a>.</li>
     <li>A visitor does not need Facebook, TikTok, Instagram, or X. Search, guides, docs, and llms.txt stay up with no social token.</li>
     <li>Those networks stay optional. Tokenless hop: <a href="/relay" data-link>/relay</a> and <a href="/share" data-link>/share</a>.</li>
   </ul>
   <p style="margin-top:14px;font-size:13px;color:var(--ink-dim)">
-    <a href="/robots.txt" data-allow-raw="1">robots.txt</a> ·
-    <a href="/api/seo/status" data-allow-raw="1">/api/seo/status</a> ·
+    <a href="/robots.txt" data-live-inspect="/robots.txt" data-live-title="ZeusAI robots.txt">robots.txt</a> ·
+    <a href="/api/seo/status" data-live-inspect="/api/seo/status" data-live-title="SEO Status">/api/seo/status</a> ·
     <a href="/visible-world" data-link>/visible-world</a> ·
     <a href="/relay" data-link>/relay</a>
   </p>
