@@ -4046,17 +4046,21 @@ function hydrateCheckout(){
     const cached = (typeof _priceCacheGet === 'function') ? _priceCacheGet(plan) : null;
     if (cached && Number.isFinite(Number(cached.price_usd))) amount = Number(cached.price_usd);
   }
+  const isPh25Active = () => {
+    try {
+      const r = String((typeof getRef === 'function' ? getRef() : localStorage.getItem('u_ref')) || '').trim();
+      return /^(producthunt|ph25|ph-launch)$/i.test(r);
+    } catch (_) {
+      return false;
+    }
+  };
   const syncAmounts = (usd) => {
     if (!(Number(usd) > 0)) return;
     set('coAmount', usd);
     set('coAmountPP', usd);
     set('coAmountNP', usd);
     set('coAmountCard', usd);
-    let isPh25 = false;
-    try {
-      const r = String((typeof getRef === 'function' ? getRef() : localStorage.getItem('u_ref')) || '').trim();
-      isPh25 = /^(producthunt|ph25|ph-launch)$/i.test(r);
-    } catch (_) {}
+    const isPh25 = isPh25Active();
     const effUsd = isPh25 ? (Math.round(Number(usd) * 75) / 100) : Number(usd);
     const sumLabel = isPh25
       ? ('$' + effUsd.toFixed(2) + ' (PH25 -25% · was $' + Number(usd).toFixed(2) + ')')
@@ -4075,7 +4079,7 @@ function hydrateCheckout(){
     const payEl = document.getElementById('checkoutPayBitcoin');
     const cardEl = document.getElementById('checkoutPayCard');
     if (listEl) listEl.textContent = money(Number(usd));
-    if (cardEl) cardEl.textContent = money(Number(usd));
+    if (cardEl) cardEl.textContent = money(effUsd);
     if (payEl) payEl.textContent = money(btcUsd);
   };
   set('coPlan', plan);
@@ -4120,7 +4124,8 @@ function hydrateCheckout(){
   if (sumP && (!sumP.textContent || !sumP.textContent.trim() || sumP.textContent.trim() === '—')) {
     sumP.textContent = plan;
   }
-  const sumA = $('#sumAmount'); if (sumA && amount != null) sumA.textContent = '$' + amount;
+  const sumA = $('#sumAmount');
+  if (sumA && amount != null && !isPh25Active()) sumA.textContent = '$' + amount;
   try {
     const activeRef = String((typeof getRef === 'function' ? getRef() : localStorage.getItem('u_ref')) || '').trim();
     if (/^(producthunt|ph25|ph-launch)$/i.test(activeRef)) {
@@ -4200,10 +4205,13 @@ function hydrateCheckout(){
   let btcUsdFetchPromise = null;
 
   const draw = () => {
-    const amt = Number(($('#coAmount')||{}).value || 0);
-    updateBtcQuote(amt, btc);
+    const rawAmt = Number(($('#coAmount')||{}).value || 0);
+    const ph25 = isPh25Active();
+    const effAmt = ph25 ? (Math.round(rawAmt * 75) / 100) : rawAmt;
+    const btcUsd = Math.round(effAmt * 90) / 100;
+    updateBtcQuote(effAmt, btc);
     const rate = estBtcUsd();
-    const btcAmt = rate > 0 ? (amt / rate) : (amt * (fxRates.BTC || 0.0000095));
+    const btcAmt = rate > 0 ? (btcUsd / rate) : (btcUsd * (fxRates.BTC || 0.0000095));
     // Honesty: never show static-wallet QR / address until a unique invoice exists.
     // Paying an estimate to the shared owner address cannot match a sovereign order.
     const addrEl = document.getElementById('btcAddr');
@@ -4230,15 +4238,19 @@ function hydrateCheckout(){
         qrCanvas.style.opacity = '0.35';
       }
     }
-    if (sumA) sumA.textContent = '$' + amt;
-    // Live multi-currency strip
+    if (sumA && rawAmt > 0) {
+      sumA.textContent = ph25
+        ? ('$' + effAmt.toFixed(2) + ' (PH25 -25% · was $' + rawAmt.toFixed(2) + ')')
+        : ('$' + rawAmt.toLocaleString('en-US', { maximumFractionDigits: 2 }));
+    }
+    // Live multi-currency strip (aligned with active promo + -10% BTC discount)
     const strip = $('#coFxStrip');
     if (strip) {
       strip.innerHTML = [
-        ['BTC', btcAmt.toFixed(8)],
-        ['EUR', (amt*(fxRates.EUR||0.92)).toFixed(2)],
-        ['RON', (amt*(fxRates.RON||4.55)).toFixed(2)],
-        ['USD', amt.toFixed(2)]
+        ['BTC (-10%)', btcAmt.toFixed(8)],
+        ['EUR', (effAmt*(fxRates.EUR||0.92)).toFixed(2)],
+        ['RON', (effAmt*(fxRates.RON||4.55)).toFixed(2)],
+        ['USD', effAmt.toFixed(2)]
       ].map(([k,v])=>`<span class="chip" style="font-variant-numeric:tabular-nums">${k} <b style="margin-left:6px">${v}</b></span>`).join('');
     }
   };

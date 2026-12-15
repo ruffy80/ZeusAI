@@ -24,7 +24,7 @@ function trustBadge() {
       label = proof.trustLabel;
     }
   } catch (_) { /* honest fallback above */ }
-  return '<p class="trust-badge"><a href="/witness.json">Signed delivery • Verifiable at /witness.json</a> <span>' + esc(label) + '</span></p>';
+  return '<p class="trust-badge"><a href="/witness">Signed delivery • Verifiable</a> <span>' + esc(label) + '</span></p>';
 }
 
 function leadForm(product, intent) {
@@ -286,7 +286,7 @@ function pageLedger() {
   return '<section style="padding-top:140px" id="publicLedger"><h1>Public ledger</h1>'
     + '<p>Public deliveries: ' + esc(ledger.count) + '. Paid humans: ' + esc(ledger.paidHumans) + '. Signed deliveries: ' + esc(ledger.signedDeliveries) + '.</p>'
     + (ledger.count ? '<ul>' + rows + '</ul>' : '<p>0 deliveries signed — be the first</p>')
-    + '<p><a href="/ledger.json">ledger.json</a> · <a href="/witness.json">witness.json</a></p>'
+    + '<p><a href="/witness">Witness Proofs</a> · <button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" data-live-inspect="/ledger.json" data-live-title="Public Ledger JSON">Inspect ledger.json</button> · <button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" data-live-inspect="/witness.json" data-live-title="Witness Ledger JSON">Inspect witness.json</button></p>'
     + '</section>';
 }
 

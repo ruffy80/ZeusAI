@@ -36,6 +36,8 @@ function summarize(data,endpoint){
   if(data.title)parts.push('<div><b>'+esc(data.title)+'</b></div>');
   if(data.version)parts.push('<div>Version · <code>'+esc(data.version)+'</code></div>');
   if(data.ok!=null)parts.push('<div>Status · <b style="color:#7fffd4">'+esc(data.ok?'ok':'degraded')+'</b></div>');
+  if(Array.isArray(data.services))parts.push('<div>Live Buyable Services · <b style="color:#00ffa3">'+data.services.length+'</b></div>');
+  if(Array.isArray(data.items))parts.push('<div>Items · <b style="color:#00ffa3">'+data.items.length+'</b></div>');
   if(data.summary&&typeof data.summary==='object')parts.push('<div>Summary · '+esc(JSON.stringify(data.summary))+'</div>');
   var keys=Object.keys(data).slice(0,14);
   if(parts.length<3)parts.push('<div style="font-size:13px;color:#8aa0b8">Keys: '+keys.map(esc).join(', ')+(Object.keys(data).length>14?'…':'')+'</div>');
@@ -47,7 +49,9 @@ async function open(endpoint,title){
   document.getElementById('zeusLiveInspectSummary').innerHTML='<p style="color:#8aa0b8">Loading…</p>';
   document.getElementById('zeusLiveInspectRaw').textContent='';
   try{
-    var r=await fetch(endpoint,{cache:'no-store',headers:{Accept:'application/json'}});
+    var r;
+    try{ r=await fetch(endpoint,{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}}); }
+    catch(_){ r=await fetch(endpoint,{credentials:'same-origin',headers:{Accept:'application/json'}}); }
     var ct=String(r.headers.get('content-type')||'');
     var data; if(ct.indexOf('json')>=0) data=await r.json(); else { var t=await r.text(); try{data=JSON.parse(t);}catch(_){data={ok:r.ok,status:r.status,body:t.slice(0,4000)};} }
     document.getElementById('zeusLiveInspectSummary').innerHTML=summarize(data,endpoint);

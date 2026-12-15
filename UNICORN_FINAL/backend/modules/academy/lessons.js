@@ -195,7 +195,7 @@ function buildSampleLessonMarkdown() {
     'A strategy with a 40% win rate and 2.5R average reward has positive expectancy: `(0.40 * 2.5) - (0.60 * 1.0) = +0.40R` per trade. A 70% win rate with 0.3R average reward has negative expectancy: `(0.70 * 0.3) - (0.30 * 1.0) = -0.09R`.',
     '',
     '### 3. Verifiable Execution Habit',
-    'Before entering any trade or deploying an AI automation, hash your thesis (entry, invalidation, risk) with SHA-256 and record it. Every lesson and certificate in ZeusAI Academy is signed with Ed25519 so you can independently verify delivery at `https://zeusai.pro/witness.json`.',
+    'Before entering any trade or deploying an AI automation, hash your thesis (entry, invalidation, risk) with SHA-256 and record it. Every lesson and certificate in ZeusAI Academy is signed with Ed25519 so you can independently verify delivery at `https://zeusai.pro/witness`.',
     '',
     '---',
     '*' + LEGAL_DISCLAIMER + '*',
@@ -244,13 +244,26 @@ function getFullSignedLesson(campusId, lessonId, { authorized = false } = {}) {
     return { ok: false, error: 'subscription_required', status: 403, requiredTier: campus.tier };
   }
 
+  let workedExample = '';
   let codeBlock = '';
   if (campus.id === 'ai-automation-business') {
+    workedExample = [
+      '### 3. Worked Real-World Architecture (' + lesson.title + ')',
+      '- **Routing Baseline:** Send 80% of classification/extraction calls to fast sub-$0.15/1M-token models (Groq / DeepSeek) and escalate only complex reasoning to frontier LLMs.',
+      '- **Latency & Cost Control:** Enforce hard per-request token budgets, retry with exponential backoff, and log exact USD spend per customer workspace.',
+      '- **Verifiable Delivery:** Sign every generated client deliverable with Ed25519 so B2B buyers verify authenticity independently at `/witness`.',
+    ].join('\n');
     codeBlock = [
-      '### 4. Working Implementation Blueprint (Node.js — Zero Dependencies)',
+      '### 4. Working Implementation Blueprint (Node.js Multi-LLM Router & Ed25519 Signer)',
       '```javascript',
-      '// Production-ready verifiable delivery snippet for ' + lesson.id,
+      '// Zero-dependency cost-cascade router + Ed25519 proof for ' + lesson.id,
       "const crypto = require('crypto');",
+      'function selectModelTier(prompt) {',
+      '  const len = String(prompt || "").length;',
+      '  const needsReasoning = /architect|audit|legal|security|math|debug/i.test(prompt);',
+      '  if (!needsReasoning && len < 1200) return { tier: "fast", model: "llama-3.3-70b-versatile", estPer1M: 0.15 };',
+      '  return { tier: "frontier", model: "deepseek-reasoner", estPer1M: 0.55 };',
+      '}',
       'function signDeliverable(payload, privateKeyPem) {',
       '  const canonical = JSON.stringify(payload, Object.keys(payload).sort());',
       "  const sha256 = crypto.createHash('sha256').update(canonical).digest('hex');",
@@ -259,7 +272,53 @@ function getFullSignedLesson(campusId, lessonId, { authorized = false } = {}) {
       '}',
       '```',
     ].join('\n');
+  } else if (campus.id === 'defi-onchain-analysis') {
+    workedExample = [
+      '### 3. Worked On-Chain Data Walkthrough (' + lesson.title + ')',
+      '- **Mempool & UTXO Inspection:** Query live recommended sat/vB fees (`fastestFee`, `halfHourFee`, `economyFee`) before consolidating UTXOs — avoiding 3x-5x fee spikes during congestion.',
+      '- **DEX Pool Math (`x * y = k`):** In a 50/50 constant-product pool, a `2x` relative price change causes `5.72%` Impermanent Loss (`IL = 2*sqrt(r)/(1+r) - 1`); always compare expected fee APR against exact IL.',
+      '- **Smart Contract Hygiene:** Verify proxy implementation address, owner timelock delay (`>= 48h`), and multisig threshold (`>= 3-of-5`) directly on-chain before depositing liquidity.',
+    ].join('\n');
+    codeBlock = [
+      '### 4. Live Bitcoin Mempool & AMM Impermanent Loss Script (Node.js)',
+      '```javascript',
+      '// On-chain fee + AMM impermanent loss verifier for ' + lesson.id,
+      'async function inspectBitcoinMempool() {',
+      "  const res = await fetch('https://mempool.space/api/v1/fees/recommended');",
+      '  const fees = await res.json(); // { fastestFee, halfHourFee, hourFee, economyFee }',
+      '  return { satPerVbyteFast: fees.fastestFee, satPerVbyteEconomy: fees.economyFee };',
+      '}',
+      'function impermanentLossPct(priceRatio) {',
+      '  const r = Number(priceRatio);',
+      '  return Number((((2 * Math.sqrt(r)) / (1 + r) - 1) * 100).toFixed(2));',
+      '}',
+      '// Example: 2x price move => -5.72% IL; 4x price move => -20.00% IL',
+      '```',
+    ].join('\n');
+  } else if (campus.id === 'risk-management') {
+    workedExample = [
+      '### 3. Worked Quantitative Risk Breakdown (' + lesson.title + ')',
+      '- **Account & Cap:** `$10,000` equity with a strict `1.0%` (`$100`) per-trade risk ceiling and a hard `3.0%` daily circuit breaker.',
+      '- **Fractional Kelly Scaling:** If `Win% = 45%` and `Payoff = 2.2R`, Full Kelly is `0.45 - (0.55 / 2.2) = 20.0%` (far too volatile); `0.25x Kelly` caps variance cleanly while preserving compounding.',
+      '- **Drawdown Symmetry:** A `25%` drawdown requires `+33.3%` to break even; a `50%` drawdown requires `+100%` — prevention always dominates recovery.',
+    ].join('\n');
+    codeBlock = [
+      '### 4. Quantitative Risk, Kelly & Drawdown Recovery Formulas',
+      '```text',
+      '1. Max_Risk_USD      = Account_Equity * (Risk_Pct / 100)       // Cap <= 1.0%',
+      '2. Position_Units    = Max_Risk_USD / |Entry_Price - Stop_Loss|',
+      '3. Expectancy_R      = (Win_Rate * Avg_Win_R) - ((1 - Win_Rate) * 1.0)',
+      '4. Fractional_Kelly  = 0.25 * (Win_Rate - ((1 - Win_Rate) / Avg_Win_R))',
+      '5. Recovery_Gain_Pct = (Drawdown / (1 - Drawdown)) * 100',
+      '```',
+    ].join('\n');
   } else if (campus.id === 'ai-agency-client-acquisition') {
+    workedExample = [
+      '### 3. Worked B2B Proof-Before-Pay Funnel (' + lesson.title + ')',
+      '- **Step 1 (Automated Prospect Audit):** Run a live 12-point AI-Search scan on the prospect domain (`npx zeusai-audit prospect.com`) to capture exact missing files (`/llms.txt`, JSON-LD, HSTS/CSP).',
+      '- **Step 2 (Value-First Fix):** Send 1 concrete, ready-to-deploy snippet upfront — proving technical competence in 30 seconds without hype.',
+      '- **Step 3 (Fixed-Scope Ladder):** Convert at `$49-$199` implementation pack + `$299/mo` automated weekly drift-watch retainer with B2B tax invoice.',
+    ].join('\n');
     codeBlock = [
       '### 4. Copy-Paste B2B Proof-Before-Pay Outreach & Scope Template',
       '```markdown',
@@ -271,6 +330,12 @@ function getFullSignedLesson(campusId, lessonId, { authorized = false } = {}) {
       '```',
     ].join('\n');
   } else if (campus.id === 'ecommerce-automated-storefronts') {
+    workedExample = [
+      '### 3. Worked Storefront Conversion & Margin Math (' + lesson.title + ')',
+      '- **Unit Economics:** `$49.00` offer − `$2.00` COGS/compute − `$1.70` payment processing − `$2.45` 5% refund reserve = `$42.85` Contribution Margin (`87.4%`).',
+      '- **Multi-Rail Checkout Lift:** Offering BTC Direct (`-10%`), PayPal, Card, and 300+ Crypto recovers international buyers blocked by single-processor declines.',
+      '- **AI-Search Discovery:** Publishing `/llms.txt` + `Product` JSON-LD lets ChatGPT Search and Perplexity cite exact product pricing and availability directly.',
+    ].join('\n');
     codeBlock = [
       '### 4. Drop-In E-Commerce Product JSON-LD & Unit Economics Formula',
       '```html',
@@ -284,13 +349,19 @@ function getFullSignedLesson(campusId, lessonId, { authorized = false } = {}) {
       '```',
     ].join('\n');
   } else {
+    workedExample = [
+      '### 3. Worked Execution & Liquidity Walkthrough (' + lesson.title + ')',
+      '- **Order Book & Slippage Check:** Before executing a `$1,000` market order, sum top-of-book depth across bid/ask levels; if top-3 depth `< 5x` order size, switch to post-only limit orders to eliminate taker slippage.',
+      '- **Fee Drag Control:** Round-trip taker fees (`0.10%`–`0.20%`) compound rapidly on short timeframes; compute breakeven R-multiple after fees before entering.',
+      '- **Pre-Trade Notarization:** Hash Entry, Invalidation Stop, Target, and UTC timestamp with Ed25519 at `/academy#thesis-notary` before risking capital.',
+    ].join('\n');
     codeBlock = [
-      '### 4. Quantitative Execution Formula & Audit Checklist',
+      '### 4. Quantitative Execution Formula — Order Book Slippage, Sizing & Breakeven',
       '```text',
-      '1. Max_Risk_USD   = Account_Equity * (Risk_Pct / 100)   // Keep <= 1.0%',
-      '2. Stop_Distance  = |Planned_Entry - Invalidation_Stop|',
-      '3. Position_Units = Max_Risk_USD / Stop_Distance',
-      '4. Expectancy_R   = (Win_Rate * Avg_Win_R) - ((1 - Win_Rate) * 1.0)',
+      '1. Slippage_Bps   = ((Avg_Fill_Price - Mid_Price) / Mid_Price) * 10000',
+      '2. Max_Risk_USD   = Account_Equity * (Risk_Pct / 100)   // Keep <= 1.0%',
+      '3. Position_Units = Max_Risk_USD / |Planned_Entry - Invalidation_Stop|',
+      '4. Net_Expectancy = (Win_Rate * Avg_Win_R) - ((1 - Win_Rate) * 1.0) - Fee_Drag_R',
       '5. Pre-Trade Hash = SHA256(Asset + Direction + Entry + Stop + Target + UTC)',
       '```',
     ].join('\n');
@@ -307,15 +378,12 @@ function getFullSignedLesson(campusId, lessonId, { authorized = false } = {}) {
     lesson.summary,
     '',
     '### 2. Step-by-Step Execution Framework',
-    '1. **Baseline Measurement:** Record your starting metrics, parameters, or current site/portfolio state before making any change.',
-    '2. **Deterministic Setup:** Apply the exact formula, script, or template below without skipping validation.',
-    '3. **Dry-Run & Verification:** Test on a small, bounded unit (1% max risk or staging endpoint) and verify outputs independently.',
-    '4. **Cryptographic Proof:** Timestamp your pre-execution parameters or live artifact at `/witness` so progress is auditable.',
+    '1. **Baseline Measurement:** Capture your starting state, live metrics, or current configuration before changing anything.',
+    '2. **Deterministic Setup:** Apply the exact formula, script, or checklist below without skipping validation.',
+    '3. **Bounded Dry-Run:** Test on a strictly bounded unit (staging endpoint, paper calculation, or small cap) and verify every output independently.',
+    '4. **Cryptographic Proof:** Timestamp your parameters or shipped artifact at `/witness` so your progress is publicly verifiable.',
     '',
-    '### 3. Worked Real-World Example',
-    '- **Baseline Input:** Concrete starting equity/budget (`$5,000` equity or `$29/mo` fixed-cost stack).',
-    '- **Bounded Risk / Cost:** Strictly capped downside (`1%` = `$50` max loss or fixed-scope deliverable with zero hidden upsells).',
-    '- **Measurable Output:** A verifiable artifact (signed Markdown report, working endpoint, or audited risk sheet) rather than passive video consumption.',
+    workedExample,
     '',
     codeBlock,
     '',

@@ -39,10 +39,21 @@ function buildEmbedAiCheckerJs() {
   else if (document.body) document.body.appendChild(mount);
 
   var root = mount.attachShadow ? mount.attachShadow({ mode: 'open' }) : mount;
-  function escH(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function el(tag, attrs, text){
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function(k){
+        if (k === 'className') node.className = attrs[k];
+        else if (k === 'css') node.style.cssText = attrs[k];
+        else node.setAttribute(k, attrs[k]);
+      });
+    }
+    if (text != null) node.textContent = String(text);
+    return node;
+  }
 
-  root.innerHTML = '<style>'
-    + ':host{display:block;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;max-width:680px;margin:16px auto}'
+  var styleEl = document.createElement('style');
+  styleEl.textContent = ':host{display:block;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;max-width:680px;margin:16px auto}'
     + '.box{background:#090d1a;color:#eaf0ff;border:1px solid rgba(0,255,163,.35);border-radius:16px;padding:18px;box-shadow:0 16px 40px rgba(0,0,0,.35)}'
     + '.k{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#00ffa3;margin-bottom:6px}'
     + '.t{font-size:18px;font-weight:800;margin:0 0 10px;color:#fff}'
@@ -57,21 +68,25 @@ function buildEmbedAiCheckerJs() {
     + '.cta{display:inline-block;margin:6px 6px 0 0;padding:8px 12px;border-radius:9px;font-weight:800;font-size:12.5px;text-decoration:none}'
     + '.cta-g{background:#00ffa3;color:#041018}.cta-b{background:rgba(56,189,248,.16);color:#7dd3fc;border:1px solid rgba(56,189,248,.4)}'
     + '.ft{margin-top:12px;font-size:11.5px;color:#7e93b8;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}'
-    + '.ft a{color:#7dd3fc;text-decoration:none}'
-    + '</style>'
-    + '<div class="box">'
-    + '<div class="k">⚡ Free 4-Engine AI-Search Readiness Checker</div>'
-    + '<div class="t">Can ChatGPT, Perplexity, Claude &amp; Gemini Cite Your Website?</div>'
-    + '<form class="row" id="zf"><input id="zu" type="text" inputmode="url" required placeholder="yourwebsite.com" aria-label="Website domain"/><button id="zb" type="submit">Scan Free (2s) →</button></form>'
-    + '<div class="out" id="zo"></div>'
-    + '<div class="ft"><span>Checks /llms.txt, AI crawler robots.txt, JSON-LD &amp; HSTS/CSP</span><a href="' + apiBase + '/tools/ai-readiness-audit' + (ref ? ('?ref=' + encodeURIComponent(ref)) : '') + '" target="_blank" rel="noopener">Powered by ZeusAI ⚡</a></div>'
-    + '</div>';
+    + '.ft a{color:#7dd3fc;text-decoration:none}';
+  root.appendChild(styleEl);
 
-  var form = root.getElementById('zf');
-  var inp = root.getElementById('zu');
-  var btn = root.getElementById('zb');
-  var out = root.getElementById('zo');
-  if (!form || !inp || !out) return;
+  var box = el('div', { className: 'box' });
+  box.appendChild(el('div', { className: 'k' }, '⚡ Free 4-Engine AI-Search Readiness Checker'));
+  box.appendChild(el('div', { className: 't' }, 'Can ChatGPT, Perplexity, Claude & Gemini Cite Your Website?'));
+  var form = el('form', { className: 'row', id: 'zf' });
+  var inp = el('input', { id: 'zu', type: 'text', inputmode: 'url', required: '', placeholder: 'yourwebsite.com', 'aria-label': 'Website domain' });
+  var btn = el('button', { id: 'zb', type: 'submit' }, 'Scan Free (2s) →');
+  form.appendChild(inp);
+  form.appendChild(btn);
+  box.appendChild(form);
+  var out = el('div', { className: 'out', id: 'zo' });
+  box.appendChild(out);
+  var ft = el('div', { className: 'ft' });
+  ft.appendChild(el('span', null, 'Checks /llms.txt, AI crawler robots.txt, JSON-LD & HSTS/CSP'));
+  ft.appendChild(el('a', { href: apiBase + '/tools/ai-readiness-audit' + (ref ? ('?ref=' + encodeURIComponent(ref)) : ''), target: '_blank', rel: 'noopener' }, 'Powered by ZeusAI ⚡'));
+  box.appendChild(ft);
+  root.appendChild(box);
 
   form.addEventListener('submit', function(ev){
     ev.preventDefault();
@@ -86,6 +101,7 @@ function buildEmbedAiCheckerJs() {
       body: JSON.stringify({ url: url })
     }).then(function(r){ return r.json(); }).then(function(d){
       btn.disabled = false;
+      while (out.firstChild) out.removeChild(out.firstChild);
       if (!d || !d.ok) { out.textContent = 'Could not scan domain (' + ((d && d.error) || 'unreachable') + ').'; return; }
       var checks = Array.isArray(d.checks) ? d.checks : [];
       var hasLlms = checks.some(function(c){ return /llms/i.test(c.id || c.label || '') && c.pass; });
@@ -98,22 +114,29 @@ function buildEmbedAiCheckerJs() {
         { name: 'Claude Search', st: (hasLlms && hasLd && score >= 80) ? 'OPEN' : 'PARTIAL' },
         { name: 'Google Gemini', st: (hasLd && score >= 75) ? 'OPEN' : 'PARTIAL' }
       ];
-      var engHtml = engines.map(function(e){
-        var cls = e.st === 'OPEN' ? 'ok' : 'warn';
-        return '<div class="eng"><b>' + escH(e.name) + '</b><span class="' + cls + '">' + e.st + '</span></div>';
-      }).join('');
+      var hdr = el('div', { css: 'font-weight:800;font-size:15px;color:#fff' });
+      hdr.appendChild(document.createTextNode(String(d.host || '') + ' — '));
+      hdr.appendChild(el('span', { css: 'color:#00ffa3' }, score + '/100'));
+      hdr.appendChild(document.createTextNode(' (' + Number(d.checksPassed || 0) + '/' + Number(d.checksTotal || 12) + ' checks passed)'));
+      out.appendChild(hdr);
+      var grid = el('div', { className: 'grid' });
+      engines.forEach(function(e){
+        var card = el('div', { className: 'eng' });
+        card.appendChild(el('b', null, e.name));
+        card.appendChild(el('span', { className: e.st === 'OPEN' ? 'ok' : 'warn' }, e.st));
+        grid.appendChild(card);
+      });
+      out.appendChild(grid);
       var reportUrl = apiBase + '/audit/' + encodeURIComponent(d.host) + (ref ? ('?ref=' + encodeURIComponent(ref)) : '');
       var certUrl = apiBase + '/cert/' + encodeURIComponent(d.host);
       var fixUrl = apiBase + '/checkout/?plan=unicorn%3Aai-fix-pack&url=' + encodeURIComponent(d.url) + '&rail=btc' + refQ;
       var expUrl = apiBase + '/checkout/?plan=unicorn%3Allms-express&url=' + encodeURIComponent(d.url) + '&rail=btc' + refQ;
-      out.innerHTML = '<div style="font-weight:800;font-size:15px;color:#fff">' + escH(d.host) + ' — <span style="color:#00ffa3">' + score + '/100</span> (' + Number(d.checksPassed || 0) + '/' + Number(d.checksTotal || 12) + ' checks passed)</div>'
-        + '<div class="grid">' + engHtml + '</div>'
-        + '<div>'
-        + '<a class="cta cta-g" href="' + escH(fixUrl) + '" target="_blank" rel="noopener">⚡ 5-File Fix Pack ($17.10 BTC / $19) →</a>'
-        + '<a class="cta cta-b" href="' + escH(expUrl) + '" target="_blank" rel="noopener">Express /llms.txt ($9)</a>'
-        + '<a class="cta cta-b" href="' + escH(reportUrl) + '" target="_blank" rel="noopener">Full Audit &amp; X-Ray</a>'
-        + '<a class="cta cta-b" href="' + escH(certUrl) + '" target="_blank" rel="noopener">🛡️ Ed25519 Cert</a>'
-        + '</div>';
+      var actions = el('div');
+      actions.appendChild(el('a', { className: 'cta cta-g', href: fixUrl, target: '_blank', rel: 'noopener' }, '⚡ 5-File Fix Pack ($17.10 BTC / $19) →'));
+      actions.appendChild(el('a', { className: 'cta cta-b', href: expUrl, target: '_blank', rel: 'noopener' }, 'Express /llms.txt ($9)'));
+      actions.appendChild(el('a', { className: 'cta cta-b', href: reportUrl, target: '_blank', rel: 'noopener' }, 'Full Audit & X-Ray'));
+      actions.appendChild(el('a', { className: 'cta cta-b', href: certUrl, target: '_blank', rel: 'noopener' }, '🛡️ Ed25519 Cert'));
+      out.appendChild(actions);
     }).catch(function(){
       btn.disabled = false;
       out.textContent = 'Network error — please try again.';

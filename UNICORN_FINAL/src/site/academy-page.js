@@ -57,7 +57,7 @@ function renderAcademyPageHtml(nonce = '') {
         <a class="rail-btn rail-btc" href="${baseCo}&rail=btc">₿ BTC</a>
         <a class="rail-btn rail-pp" href="${baseCo}&rail=paypal">PayPal</a>
         <a class="rail-btn rail-card" href="${baseCo}&rail=card">💳 Card</a>
-        <a class="rail-btn rail-np" href="${baseCo}&rail=nowpayments">NOWPayments</a>
+        <a class="rail-btn rail-np" href="${baseCo}&rail=nowpayments">Crypto</a>
       </div>
     </article>`;
   }).join('');
@@ -74,7 +74,7 @@ function renderAcademyPageHtml(nonce = '') {
            <a class="rail-btn rail-btc" data-rail-link="btc" href="${baseCo}&rail=btc">₿ BTC</a>
            <a class="rail-btn rail-pp" data-rail-link="paypal" href="${baseCo}&rail=paypal">PayPal</a>
            <a class="rail-btn rail-card" data-rail-link="card" href="${baseCo}&rail=card">💳 Card</a>
-           <a class="rail-btn rail-np" data-rail-link="nowpayments" href="${baseCo}&rail=nowpayments">NOWPayments</a>
+           <a class="rail-btn rail-np" data-rail-link="nowpayments" href="${baseCo}&rail=nowpayments">Crypto</a>
          </div>`;
     return `
     <article class="card tier-card${isPopular ? ' tier-pop' : ''}">
@@ -130,8 +130,15 @@ function renderAcademyPageHtml(nonce = '') {
     :root{--bg:#080814;--card:#111024;--border:rgba(138,92,255,.32);--text:#eef2ff;--muted:#a8b3d1;--accent:#8a5cff;--cyan:#00d4ff;--ok:#10b981;--warn:#f59e0b}
     *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
     a{color:#7dd3fc;text-decoration:none}a:hover{text-decoration:underline}
-    header{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;border-bottom:1px solid rgba(255,255,255,.08);max-width:1160px;margin:0 auto;gap:12px;flex-wrap:wrap}
-    .brand{font-weight:800;font-size:18px;color:#fff}.nav{display:flex;gap:16px;font-size:14px;flex-wrap:wrap;align-items:center}
+    header{display:flex;justify-content:space-between;align-items:center;padding:13px 18px;border-bottom:1px solid rgba(255,255,255,.08);max-width:1240px;margin:0 auto;gap:10px;flex-wrap:wrap}
+    .brand{font-weight:800;font-size:17px;color:#fff;white-space:nowrap}.nav{display:flex;gap:11px;font-size:13px;flex-wrap:wrap;align-items:center}.nav a{white-space:nowrap}
+    .md-view{background:#090818;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:18px 20px;font-size:14px;line-height:1.68;color:#e2e8f0}
+    .md-view h2,.md-view h3,.md-view h4{margin:16px 0 8px;color:#fff;line-height:1.3}.md-view h2{font-size:19px}.md-view h3{font-size:16px;color:#7dd3fc}.md-view h4{font-size:14.5px;color:#a7f3d0}
+    .md-view p{margin:8px 0}.md-view ul,.md-view ol{margin:8px 0;padding-left:22px}.md-view li{margin:4px 0}
+    .md-view blockquote{margin:10px 0;padding:10px 14px;border-left:3px solid #f59e0b;background:rgba(245,158,11,.1);color:#fde68a;border-radius:0 8px 8px 0;font-size:13px}
+    .md-view code{background:rgba(138,92,255,.18);color:#e9d5ff;padding:1px 6px;border-radius:5px;font-size:12.5px}
+    .md-view pre{margin:10px 0;background:#050610;border:1px solid rgba(125,211,252,.22)}.md-view pre code{background:transparent;color:#bae6fd;padding:0}
+    .md-view hr{border:0;border-top:1px solid rgba(255,255,255,.1);margin:14px 0}
     main{max-width:1120px;margin:0 auto;padding:28px 20px 72px}
     .hero{padding:36px 28px;border-radius:20px;background:radial-gradient(circle at top right,rgba(138,92,255,.22),transparent 55%),var(--card);border:1px solid var(--border);margin-bottom:20px}
     h1{font-size:clamp(28px,4.2vw,44px);line-height:1.14;margin:10px 0 14px}
@@ -157,7 +164,7 @@ function renderAcademyPageHtml(nonce = '') {
     .inp{padding:11px 13px;border-radius:9px;border:1px solid rgba(255,255,255,.2);background:#171530;color:#fff;font-size:14px;width:100%}
     .modal-box{display:none;margin-top:18px;border:1px solid #00d4ff;background:#0d0c1f;border-radius:14px;padding:20px}
     .rail-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-    .rail-btn{padding:7px 8px;border-radius:8px;font-size:12px;font-weight:700;text-align:center;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#eef2ff;display:block}
+    .rail-btn{padding:7px 6px;border-radius:8px;font-size:12px;font-weight:700;text-align:center;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#eef2ff;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .rail-btn:hover{text-decoration:none;border-color:#00d4ff;background:rgba(0,212,255,.14)}
     .rail-btc{border-color:rgba(245,158,11,.45);color:#fde68a}.rail-pp{border-color:rgba(59,130,246,.45);color:#93c5fd}.rail-card{border-color:rgba(16,185,129,.45);color:#6ee7b7}.rail-np{border-color:rgba(138,92,255,.45);color:#ddd6fe}
   </style>
@@ -166,24 +173,24 @@ function renderAcademyPageHtml(nonce = '') {
   <header>
     <a class="brand" href="/">⚡ ZeusAI</a>
     <nav class="nav">
+      <a href="/">Home</a>
       <a href="/academy" style="color:#fff;font-weight:700">Academy</a>
-      <a href="/flagship">⭐ Flagship</a>
-      <a href="/index/ai-readiness">🌍 World AI Index</a>
-      <a href="/marketplace/unicorn">Unicorn Store</a>
-      <a href="/tools/ai-readiness-audit">Free Tools</a>
-      <a href="/witness">Witness Proofs</a>
-      <a href="/pricing">Platform Pricing</a>
-      <span id="academyAuthGuest" style="display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <a class="btn btn-ghost" style="padding:7px 12px;font-size:13px" href="/login">Log in</a>
-        <a class="btn btn-green" style="padding:7px 12px;font-size:13px" href="/signup">Create Account</a>
+      <a href="/products">Products</a>
+      <a href="/marketplace/unicorn">Store</a>
+      <a href="/index/ai-readiness">World Index</a>
+      <a href="/witness">Witness</a>
+      <a href="/pricing">Pricing</a>
+      <span id="academyAuthGuest" style="display:inline-flex;gap:6px;align-items:center">
+        <a class="btn btn-ghost" style="padding:6px 10px;font-size:12.5px" href="/login">Log in</a>
+        <a class="btn btn-green" style="padding:6px 10px;font-size:12.5px" href="/signup">Sign up</a>
       </span>
-      <span id="academyAuthUser" style="display:none;gap:8px;align-items:center;flex-wrap:wrap">
+      <span id="academyAuthUser" style="display:none;gap:6px;align-items:center">
         <span id="academyUserEmail" class="pill" style="background:rgba(16,185,129,.2);color:#6ee7b7"></span>
-        <a class="btn btn-ghost" style="padding:7px 12px;font-size:13px" href="/account">My Account</a>
-        <a class="btn btn-ghost" style="padding:7px 12px;font-size:13px" href="/dashboard">Dashboard</a>
-        <button id="academyLogoutBtn" type="button" class="btn btn-ghost" style="padding:7px 10px;font-size:12.5px">Log out</button>
+        <a class="btn btn-ghost" style="padding:6px 10px;font-size:12.5px" href="/account">Account</a>
+        <a class="btn btn-ghost" style="padding:6px 10px;font-size:12.5px" href="/dashboard">Dashboard</a>
+        <button id="academyLogoutBtn" type="button" class="btn btn-ghost" style="padding:6px 9px;font-size:12px">Log out</button>
       </span>
-      <a class="btn" style="padding:8px 14px;font-size:13px" href="#pricing">Subscribe →</a>
+      <a class="btn" style="padding:6px 12px;font-size:12.5px" href="#pricing">Subscribe →</a>
     </nav>
   </header>
 
@@ -191,12 +198,12 @@ function renderAcademyPageHtml(nonce = '') {
     <section class="hero" data-bandit-variant="${esc(activeVar.id)}">
       <span class="pill">${esc(activeVar.badge)}</span>
       <h1>Learn trading and AI business. Every lesson signed. Every result verifiable. No guru, no promises — just proof.</h1>
-      <p class="sub">The first education platform where every certificate and every delivery is cryptographically signed. Verify it yourself at <code>/witness.json</code> or inspect public proofs at <a href="/witness">/witness</a>.</p>
-      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
-        <button id="btnSampleLesson" type="button" class="btn btn-green">${esc(activeVar.ctaLabel)}</button>
-        <a class="btn" href="#ai-tutor">Ask 24/7 AI Mentor</a>
-        <a class="btn btn-ghost" href="#campuses">Explore 6 Campuses (45 Lessons)</a>
-        <a class="btn btn-ghost" href="#comparison">Compare vs Gurus</a>
+      <p class="sub">The first education platform where every certificate and every delivery is cryptographically signed with Ed25519. Verify any record live in our <a href="/witness">Public Witness Registry (/witness)</a>.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <button id="btnSampleLesson" type="button" class="btn btn-green" style="padding:11px 16px;font-size:14px">${esc(activeVar.ctaLabel)}</button>
+        <a class="btn" style="padding:11px 15px;font-size:14px" href="#ai-tutor">Ask 24/7 AI Mentor</a>
+        <a class="btn btn-ghost" style="padding:11px 15px;font-size:14px" href="#campuses">6 Campuses (45 Lessons)</a>
+        <a class="btn btn-ghost" style="padding:11px 15px;font-size:14px" href="#comparison">Compare vs Gurus</a>
       </div>
       <div id="sampleOut" class="modal-box"></div>
     </section>
@@ -382,7 +389,7 @@ function renderAcademyPageHtml(nonce = '') {
           <tbody>
             <tr><td>Price</td><td>$99/mo</td><td>$1,995 one-time</td><td>$797-$2,997</td><td class="hl-col">$29/mo</td></tr>
             <tr><td>Proof of delivery</td><td>None</td><td>None</td><td>None</td><td class="hl-col">Ed25519 signed</td></tr>
-            <tr><td>Verify results</td><td>No</td><td>No</td><td>No</td><td class="hl-col">Yes, at /witness.json</td></tr>
+            <tr><td>Verify results</td><td>No</td><td>No</td><td>No</td><td class="hl-col">Yes, at <a href="/witness" style="color:#a7f3d0;text-decoration:underline">/witness</a></td></tr>
             <tr><td>Refund</td><td>None stated</td><td>7 days</td><td>Varies</td><td class="hl-col">Cancel anytime</td></tr>
             <tr><td>Content delivery</td><td>Manual (videos, chat)</td><td>Manual</td><td>Manual</td><td class="hl-col">Automatic + signed</td></tr>
           </tbody>
@@ -448,6 +455,62 @@ function renderAcademyPageHtml(nonce = '') {
       } catch (_) {}
     }
     function escH(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    function inlineMd(text){
+      return escH(text)
+        .replace(/\\x60([^\\x60]+)\\x60/g, '<code>$1</code>')
+        .replace(/\\*\\*([^*]+)\\*\\*/g, '<strong>$1</strong>')
+        .replace(/\\*([^*]+)\\*/g, '<em>$1</em>');
+    }
+    function renderMarkdownHtml(md){
+      var lines = String(md || '').replace(/\\r\\n/g, '\\n').split('\\n');
+      var out = [];
+      var inCode = false;
+      var codeBuf = [];
+      var listType = '';
+      function closeList(){ if (listType) { out.push('</' + listType + '>'); listType = ''; } }
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i];
+        if (/^\\x60\\x60\\x60/.test(line.trim())) {
+          closeList();
+          if (!inCode) { inCode = true; codeBuf = []; }
+          else { out.push('<pre><code>' + escH(codeBuf.join('\\n')) + '</code></pre>'); inCode = false; codeBuf = []; }
+          continue;
+        }
+        if (inCode) { codeBuf.push(line); continue; }
+        var trimmed = line.trim();
+        if (!trimmed) { closeList(); continue; }
+        if (/^---+$/.test(trimmed)) { closeList(); out.push('<hr/>'); continue; }
+        var hm = trimmed.match(/^(#{1,4})\\s+(.+)$/);
+        if (hm) {
+          closeList();
+          var lvl = Math.min(4, Math.max(2, hm[1].length + 1));
+          out.push('<h' + lvl + '>' + inlineMd(hm[2]) + '</h' + lvl + '>');
+          continue;
+        }
+        if (/^>\\s*/.test(trimmed)) {
+          closeList();
+          out.push('<blockquote>' + inlineMd(trimmed.replace(/^>\\s*/, '')) + '</blockquote>');
+          continue;
+        }
+        var ul = trimmed.match(/^[-*]\\s+(.+)$/);
+        if (ul) {
+          if (listType !== 'ul') { closeList(); listType = 'ul'; out.push('<ul>'); }
+          out.push('<li>' + inlineMd(ul[1]) + '</li>');
+          continue;
+        }
+        var ol = trimmed.match(/^\\d+\\.\\s+(.+)$/);
+        if (ol) {
+          if (listType !== 'ol') { closeList(); listType = 'ol'; out.push('<ol>'); }
+          out.push('<li>' + inlineMd(ol[1]) + '</li>');
+          continue;
+        }
+        closeList();
+        out.push('<p>' + inlineMd(trimmed) + '</p>');
+      }
+      closeList();
+      if (inCode && codeBuf.length) out.push('<pre><code>' + escH(codeBuf.join('\\n')) + '</code></pre>');
+      return '<div class="md-view">' + out.join('') + '</div>';
+    }
 
     // 1. Live BTC pricing hydration
     // 0. Unified ZeusAI Personal Account & Session Hydration (same auth system as /account, /login, /signup, /dashboard)
@@ -596,7 +659,7 @@ function renderAcademyPageHtml(nonce = '') {
               + '<a class="btn btn-green" style="padding:8px 14px;font-size:13px" href="' + dlUrl + '" download="zeusai-signed-sample-lesson.md">Download Signed Lesson (.md) ↓</a>'
               + '</div>'
               + '<div class="muted" style="font-size:12px;margin-bottom:8px">SHA-256: <code>' + escH(d.content_hash) + '</code><br/>Ed25519 Signature: <code>' + escH((d.witness && d.witness.signature || '').slice(0, 64)) + '…</code></div>'
-              + '<pre>' + escH(d.markdown) + '</pre>';
+              + renderMarkdownHtml(d.markdown);
           }).catch(function(){ sampleOut.textContent = 'Network error — please retry.'; });
       });
     }
@@ -614,8 +677,8 @@ function renderAcademyPageHtml(nonce = '') {
           if (!d || !d.ok) { drawer.textContent = 'Campus not found.'; return; }
           var rows = (d.lessons || []).map(function(l, idx){
             var readBtn = l.locked
-              ? '<span class="pill">Locked (Subscriber)</span>'
-              : '<span class="pill" style="background:rgba(16,185,129,.2);color:#6ee7b7">Unlocked</span> <button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px;margin-left:6px" data-read-lesson="' + escH(l.id) + '" data-read-campus="' + escH(d.campus.id) + '">Read Signed Lesson →</button>';
+              ? '<span class="pill">Locked (Subscriber)</span> <a class="btn btn-ghost" style="padding:3px 9px;font-size:11.5px;margin-left:6px" href="#pricing">Unlock →</a>'
+              : '<span class="pill" style="background:rgba(16,185,129,.2);color:#6ee7b7">' + (l.freePreview ? 'Free Preview' : 'Unlocked') + '</span> <button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px;margin-left:6px" data-read-lesson="' + escH(l.id) + '" data-read-campus="' + escH(d.campus.id) + '">Read Signed Lesson →</button>';
             return '<li style="margin-bottom:10px"><strong>' + (idx + 1) + '. ' + escH(l.title) + '</strong> ' + readBtn
               + '<div class="muted" style="font-size:13px;margin-top:3px">' + escH(l.summary) + '</div></li>';
           }).join('');
@@ -640,7 +703,7 @@ function renderAcademyPageHtml(nonce = '') {
                     + '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">'
                     + '<span class="pill" style="background:rgba(16,185,129,.2);color:#6ee7b7">✓ Ed25519 Lesson Verified: ' + String(ld.witness && ld.witness.verified) + '</span>'
                     + '<a class="btn btn-green" style="padding:6px 12px;font-size:12.5px" href="' + dl + '" download="' + escH(ld.lesson_id) + '-signed.md">Download Signed Lesson (.md) ↓</a>'
-                    + '</div><pre>' + escH(ld.markdown) + '</pre></div>';
+                    + '</div>' + renderMarkdownHtml(ld.markdown) + '</div>';
                 }).catch(function(){ rbox.textContent = 'Network error loading lesson.'; });
             });
           });
@@ -697,7 +760,7 @@ function renderAcademyPageHtml(nonce = '') {
                       var dl = URL.createObjectURL(blob);
                       freeOut.innerHTML = '<div style="margin-bottom:8px"><a class="btn btn-green" style="padding:8px 14px;font-size:13px" href="' + dl + '" download="zeusai-signed-sample-lesson.md">Download Signed Lesson (.md) ↓</a> '
                         + '<span class="pill" style="background:rgba(16,185,129,.2);color:#6ee7b7">Ed25519 Verified: ' + String(s.witness && s.witness.verified) + '</span></div>'
-                        + '<pre>' + escH(s.markdown) + '</pre>';
+                        + renderMarkdownHtml(s.markdown);
                     }).catch(function(){ freeOut.textContent = 'Network error loading lesson.'; });
                 });
               }
@@ -907,7 +970,7 @@ function renderAcademyPageHtml(nonce = '') {
           out.innerHTML = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">'
             + '<span class="pill" style="background:rgba(16,185,129,.2);color:#6ee7b7">✓ Ed25519 Verified: ' + String(d.witness && d.witness.verified) + '</span>'
             + '<span class="pill">' + escH(d.campusName) + ' · ' + escH(d.engine) + '</span></div>'
-            + '<pre>' + escH(d.answer) + '</pre>'
+            + renderMarkdownHtml(d.answer)
             + '<div class="muted" style="font-size:12px;margin-top:6px">' + escH(d.disclaimer) + '</div>';
         }).catch(function(){ out.textContent = 'Network error — retry.'; });
       });
