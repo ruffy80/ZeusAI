@@ -458,7 +458,7 @@ function renderAcademyPageHtml(nonce = '') {
     function inlineMd(text){
       return escH(text)
         .replace(/\\x60([^\\x60]+)\\x60/g, '<code>$1</code>')
-        .replace(/\\*\\*([^*]+)\\*\\*/g, '<strong>$1</strong>')
+        .replace(/\\*\\*((?:(?!\\*\\*).)+)\\*\\*/g, '<strong>$1</strong>')
         .replace(/(^|[\\s(])\\*([^\\s*][^*]*?[^\\s*])\\*(?=[\\s).,;:!?]|$)/g, '$1<em>$2</em>');
     }
     function renderMarkdownHtml(md){

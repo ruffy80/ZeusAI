@@ -802,6 +802,7 @@ function navigate(to, push=true){
 // Prefer the in-page Live Inspect drawer. Fall back to API Explorer only when
 // the drawer cannot mount (extremely early boot / no-DOM edge cases).
 document.addEventListener('click', (e) => {
+  if (window.__zeusLiveInspectBoot) return;
   const a = e.target.closest('a[href],button[data-live-inspect]');
   if (!a) return;
   if (a.hasAttribute('download') || a.dataset.allowRaw === '1') return;
@@ -900,6 +901,10 @@ function liveInspectSummary(data, endpoint) {
   if (data.hash || data.compositeHash) parts.push('<div>Hash · <code>' + liveInspectEsc(String(data.hash || data.compositeHash).slice(0, 40)) + '…</code></div>');
   if (data.signature) parts.push('<div style="font-size:12px;color:var(--ink-dim)">Signed · <code>' + liveInspectEsc(String(data.signature).slice(0, 28)) + '…</code></div>');
   if (data.generatedAt || data.issuedAt || data.ts) parts.push('<div style="font-size:12px;color:var(--ink-dim)">Updated · ' + liveInspectEsc(data.generatedAt || data.issuedAt || data.ts) + '</div>');
+  if (data.body && typeof data.body === 'string') {
+    parts.push('<div style="margin:6px 0;font-size:12.5px;color:var(--ink-dim)">Direct URL: <code>' + liveInspectEsc(location.origin + endpoint) + '</code></div>');
+    parts.push('<pre class="code" style="margin:8px 0;max-height:260px;overflow:auto;font-size:12px;white-space:pre-wrap">' + liveInspectEsc(data.body.slice(0, 1800)) + '</pre>');
+  }
   if (!parts.length) {
     const keys = Object.keys(data).slice(0, 12);
     parts.push('<div style="color:var(--ink-dim);font-size:13px">Keys: ' + keys.map(liveInspectEsc).join(', ') + (Object.keys(data).length > 12 ? '…' : '') + '</div>');
@@ -966,7 +971,7 @@ async function openLiveInspect(endpoint, title) {
   if (sumEl) sumEl.innerHTML = '<p style="color:var(--ink-dim)">Loading ' + liveInspectEsc(endpoint) + '…</p>';
   if (rawEl) rawEl.textContent = '';
   try {
-    const r = await fetch(endpoint, { cache: 'no-store', headers: { Accept: 'application/json' } });
+    const r = await fetch(endpoint, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } });
     const ct = String(r.headers.get('content-type') || '');
     let data;
     if (ct.indexOf('json') >= 0) data = await r.json();
