@@ -4093,7 +4093,8 @@ function hydrateCheckout(){
         if (chip && chip.offsetParent !== null && typeof selectCheckoutRail === 'function') {
           selectCheckoutRail(alias);
         }
-        if (q.get('go') === '1' && alias !== 'btc' && !window.__zeusCheckoutAutoGo) {
+        const isAutomatedBot = Boolean(navigator.webdriver) || /meta-webindexer|facebookexternalhit|googlebot|bingbot|yandex|amazonbot|discordbot|telegrambot|twitterbot|lighthouse|headless/i.test(String(navigator.userAgent || ''));
+        if (q.get('go') === '1' && alias !== 'btc' && !isAutomatedBot && !window.__zeusCheckoutAutoGo) {
           const auditMissing = typeof auditUrlMissing === 'function' && auditUrlMissing(plan);
           if (!auditMissing) {
             window.__zeusCheckoutAutoGo = true;
@@ -4141,6 +4142,22 @@ function hydrateCheckout(){
         b.textContent = '🚀 Product Hunt Makers Offer (PH25): -25% launch discount automatically applied on BTC, PayPal, Card & NOWPayments invoices.';
         hintBox.parentNode && hintBox.parentNode.insertBefore(b, hintBox);
       }
+    }
+    // High-AOV 1-Click Order Bump for Express ($9) -> 5-File Fix Pack ($19) and Fix Pack ($19) -> Agency 10-Domain Pack ($79)
+    const bumpAnchor = $('#coQuickHint');
+    if (bumpAnchor && !document.getElementById('zeusOrderBumpCard') && (plan === 'unicorn:llms-express' || plan === 'unicorn:ai-fix-pack')) {
+      const targetUrlParam = q.get('url') ? ('&url=' + encodeURIComponent(q.get('url'))) : '';
+      const bump = document.createElement('div');
+      bump.id = 'zeusOrderBumpCard';
+      bump.style.cssText = 'margin:10px 0 14px;padding:12px 14px;border-radius:12px;background:rgba(0,255,163,.09);border:1px dashed rgba(0,255,163,.55);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px';
+      if (plan === 'unicorn:llms-express') {
+        bump.innerHTML = '<div><b style="color:#00ffa3">⚡ Popular Upgrade (+$10):</b> Unlock all <b>5 production files</b> (adds Schema JSON-LD + HSTS/CSP + GitHub Action CI gate) for <b>$19 ($17.10 BTC)</b></div>'
+          + '<a class="btn btn-primary" style="padding:7px 12px;font-size:12px" href="/checkout/?plan=unicorn%3Aai-fix-pack' + targetUrlParam + '">Upgrade to 5-File Pack →</a>';
+      } else {
+        bump.innerHTML = '<div><b style="color:#c4b5fd">🏢 Agency Bundle Offer (Save 58%/site):</b> Need white-label client PDF reports &amp; <b>10 domains</b>? Upgrade to <b>Agency Pack ($79 · $71.10 BTC)</b></div>'
+          + '<a class="btn btn-ghost" style="padding:7px 12px;font-size:12px;border-color:rgba(167,139,250,.55)" href="/checkout/?plan=unicorn%3Aagency-ai-pack' + targetUrlParam + '">Switch to Agency 10-Site →</a>';
+      }
+      bumpAnchor.parentNode && bumpAnchor.parentNode.insertBefore(bump, bumpAnchor.nextSibling);
     }
   } catch (_) {}
 

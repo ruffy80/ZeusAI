@@ -356,7 +356,7 @@ class SocialMediaViralizer {
     cron.schedule('0 */6 * * *', async () => {
       await this.postToAllPlatforms();
     });
-    setTimeout(() => this.postToAllPlatforms().catch(() => {}), 10000);
+    // Never fire outbound social blasts immediately on process boot/restart (prevents restart spam loops).
   }
 
   startSocialStoreReload() {
@@ -498,16 +498,20 @@ class SocialMediaViralizer {
     await tryChannel('pinterest', !!(t.pinterest && t.pinterestBoard && t.pinterestBoard !== 'unicorn_ai'), (c) => this.postToPinterest(c));
     await tryChannel('x', !!(t.xBearer || (t.xAccessToken && t.xAccessSecret)), (c) => this.postToX(c));
     await tryChannel('telegram', !!(t.telegram && t.telegramChat), (c) => this.postToTelegram(c));
-    await tryChannel('dev', !!t.devApi, (c) => this.postToDev(c));
+    await tryChannel('dev', !!(t.devApi && process.env.DEV_AUTO_PUBLISH === '1'), (c) => this.postToDev(c));
     await tryChannel('discord', !!t.discord, (c) => this.postToDiscord(c));
     await tryChannel('linkedin', !!(t.linkedin && t.linkedinAuthor), (c) => this.postToLinkedIn(c));
     await tryChannel('facebook', !!t.facebookPageToken, (c) => this.postToFacebook(c));
     await tryChannel('instagram', !!t.instagramToken, (c) => this.postToInstagram(c));
     await tryChannel('threads', !!(t.threadsToken && t.threadsUserId), (c) => this.postToThreads(c));
-    await tryChannel('mastodon', !!t.mastodonToken, (c) => this.postToMastodon(c));
-    await tryChannel('bluesky', !!(t.blueskyHandle && t.blueskyPassword), (c) => this.postToBluesky(c));
+    // Bluesky & Mastodon are owned by ARSP/1.0 (48h cooldown + rich PNG empirical study cards)
+    // so legacy viralizer never spams repetitive text posts onto those channels.
+    const legacySocialAllowed = force || process.env.VIRALIZER_LEGACY_SOCIAL === '1';
+    await tryChannel('mastodon', !!(legacySocialAllowed && t.mastodonToken), (c) => this.postToMastodon(c));
+    await tryChannel('bluesky', !!(legacySocialAllowed && t.blueskyHandle && t.blueskyPassword), (c) => this.postToBluesky(c));
     await tryChannel('reddit', !!(t.redditClientId && t.redditClientSecret && t.redditUsername && t.redditPassword && t.redditSubreddit), (c) => this.postToReddit(c));
-    await tryChannel('webhook', !!t.socialWebhook, (c) => this.postToSocialWebhook(c));
+    const webhookSafe = Boolean(t.socialWebhook) && !/204\.168\.230\.142:3001/.test(String(t.socialWebhook));
+    await tryChannel('webhook', webhookSafe, (c) => this.postToSocialWebhook(c));
     if (t.youtube) results.youtube = await this.postToYouTube(); else skipped.push('youtube');
     if (t.tiktok && !t.socialWebhook) {
       results.tiktok = await this.postToTikTok();

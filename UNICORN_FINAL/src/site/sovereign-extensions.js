@@ -881,6 +881,7 @@ async function handle(req, res, ctx) {
     '/embed/zeus-audit.js',
     '/embed/zeus-seal.js',
     '/embed/zeus-ticker.js',
+    '/embed/ai-checker.js',
     '/install/github-action.yml',
     '/install/extension.zip',
   ]);
@@ -1744,6 +1745,32 @@ async function handle(req, res, ctx) {
     });
     res.end(yaml);
     recordMetric(urlPath, 200, yaml.length);
+    return true;
+  }
+
+  if (urlPath === '/embed/ai-checker.js') {
+    const pw = require('./partners-widget-page');
+    const js = pw.buildEmbedAiCheckerJs();
+    res.writeHead(200, {
+      'Content-Type': 'application/javascript; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+    });
+    res.end(js);
+    recordMetric('/embed/ai-checker.js', 200, js.length);
+    return true;
+  }
+
+  if (urlPath === '/partners' || urlPath === '/partners/') {
+    const pw = require('./partners-widget-page');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = pw.renderPartnersPageHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric('/partners', 200, html.length);
     return true;
   }
 

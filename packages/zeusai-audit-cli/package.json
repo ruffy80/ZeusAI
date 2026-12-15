@@ -1,7 +1,7 @@
 {
   "name": "zeusai-audit",
-  "version": "1.1.1",
-  "description": "Free 12-point CLI scanner for AI-Readiness (/llms.txt, GPTBot/PerplexityBot/ClaudeBot robots.txt, JSON-LD Schema, HSTS/CSP security headers) powered by ZeusAI",
+  "version": "1.2.0",
+  "description": "Free 12-point CLI scanner & 4-Engine AI-Search Citation X-Ray (/llms.txt, GPTBot/PerplexityBot/ClaudeBot robots.txt, JSON-LD, HSTS/CSP, Ed25519 certificates) powered by ZeusAI",
   "bin": {
     "zeusai-audit": "bin/zeusai-audit.js"
   },

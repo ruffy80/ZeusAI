@@ -861,7 +861,7 @@ class AiReadinessWorldIndex {
       return a.host.localeCompare(b.host);
     });
 
-    const cap = Math.max(1, Math.min(250, Number(limit) || 100));
+    const cap = Math.max(1, Math.min(1000, Number(limit) || 100));
     const avgScore = scannedAll.length > 0
       ? Math.round((scannedAll.reduce((acc, x) => acc + Number(x.score || 0), 0) / scannedAll.length) * 10) / 10
       : null;
