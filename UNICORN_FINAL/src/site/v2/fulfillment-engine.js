@@ -633,6 +633,34 @@ function buyerLines(receipt) {
   return lines;
 }
 
+function extractTargetHost(receipt, seed, fallback) {
+  const inputs = (receipt && receipt.meta && receipt.meta.inputs)
+    || (receipt && receipt.buyer && receipt.buyer.inputs)
+    || {};
+  const candidates = [
+    receipt && receipt.meta && receipt.meta.url,
+    receipt && receipt.meta && receipt.meta.domain,
+    inputs.url,
+    inputs.domain,
+    inputs.site,
+    inputs.website,
+    receipt && receipt.url,
+    receipt && receipt.meta && receipt.meta.brief,
+    seed,
+  ];
+  for (const raw of candidates) {
+    const s = String(raw || '').trim();
+    if (!s || /^unicorn:/i.test(s)) continue;
+    const urlMatch = s.match(/https?:\/\/([a-z0-9][a-z0-9.-]*\.[a-z]{2,})/i);
+    if (urlMatch && urlMatch[1]) return urlMatch[1].toLowerCase().replace(/[^a-z0-9.-]/g, '');
+    const bareMatch = s.match(/\b([a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9-]+)*\.[a-z]{2,})\b/i);
+    if (bareMatch && bareMatch[1] && !/^(url|brief|site|domain)$/i.test(bareMatch[1])) {
+      return bareMatch[1].toLowerCase().replace(/[^a-z0-9.-]/g, '');
+    }
+  }
+  return fallback || 'yourcompany.com';
+}
+
 function seedText(receipt, serviceId) {
   const joined = buyerLines(receipt).join(' ');
   return joined.slice(0, 240) || String(serviceId || 'the offer');
@@ -696,8 +724,56 @@ function writtenDeliverable(serviceId, receipt, recipe, opts) {
   if (recipeId === 'security-desk') {
     return require('../../commerce/security-desk').deliver(serviceId, quoted);
   }
+  if (String(serviceId || '') === 'unicorn:llms-express') {
+    const cleanHost = extractTargetHost(receipt, seed, 'yourcompany.com');
+    const origin = 'https://' + cleanHost;
+    return [
+      '# Express /llms.txt + AI-Crawler robots.txt Starter Pack — ' + cleanHost,
+      '',
+      'Upload these 2 production files to your web root (`' + origin + '/llms.txt` and `' + origin + '/robots.txt`) to unlock immediate AI-Search citation readiness across ChatGPT, Perplexity, Claude, and Gemini.',
+      '',
+      '## 1. `/llms.txt` (Deploy at `' + origin + '/llms.txt`)',
+      '```markdown',
+      '# ' + cleanHost,
+      '',
+      '> Official product overview, documentation, and verified public endpoints for ' + cleanHost + '.',
+      '',
+      '## Key Resources',
+      '- [Home](' + origin + '/)',
+      '- [Pricing](' + origin + '/pricing)',
+      '- [Documentation](' + origin + '/docs)',
+      '- [Sitemap](' + origin + '/sitemap.xml)',
+      '',
+      '## AI Search Indexing Policy',
+      '- Explicit citation access granted to OAI-SearchBot, GPTBot, PerplexityBot, ClaudeBot, and Google-Extended.',
+      '```',
+      '',
+      '## 2. `/robots.txt` AI-Crawler Allow Directives',
+      '```txt',
+      'User-agent: OAI-SearchBot',
+      'Allow: /',
+      '',
+      'User-agent: GPTBot',
+      'Allow: /',
+      '',
+      'User-agent: PerplexityBot',
+      'Allow: /',
+      '',
+      'User-agent: ClaudeBot',
+      'Allow: /',
+      '',
+      'User-agent: Google-Extended',
+      'Allow: /',
+      '',
+      'Sitemap: ' + origin + '/sitemap.xml',
+      '```',
+      '',
+      '## 3. Instant Verification Command',
+      'Run `npx zeusai-audit ' + cleanHost + '` after deploy to verify your score jump and mint your updated Ed25519 certificate at `https://zeusai.pro/cert/' + cleanHost + '`.',
+    ].join('\n');
+  }
   if (String(serviceId || '') === 'unicorn:ai-fix-pack') {
-    const cleanHost = String(seed || 'yourcompany.com').replace(/^https?:\/\//i, '').split('/')[0].replace(/[^a-zA-Z0-9.-]/g, '') || 'yourcompany.com';
+    const cleanHost = extractTargetHost(receipt, seed, 'yourcompany.com');
     const origin = 'https://' + cleanHost;
     return [
       '# Instant AI-Readiness Drop-In Fix Pack — ' + cleanHost,
@@ -774,7 +850,7 @@ function writtenDeliverable(serviceId, receipt, recipe, opts) {
     ].join('\n');
   }
   if (String(serviceId || '') === 'unicorn:agency-ai-pack') {
-    const cleanHost = String(seed || 'client-domain.com').replace(/^https?:\/\//i, '').split('/')[0].replace(/[^a-zA-Z0-9.-]/g, '') || 'client-domain.com';
+    const cleanHost = extractTargetHost(receipt, seed, 'client-domain.com');
     const origin = 'https://' + cleanHost;
     return [
       '# Agency 10-Domain White-Label AI-Readiness & Fix Pack',

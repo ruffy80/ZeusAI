@@ -2609,6 +2609,12 @@ async function handle(req, res, ctx) {
 
   // --- /api/checkout/create -------------------------------------------------
   if (url === '/api/checkout/create' && req.method === 'POST') {
+    // Reject search/social crawlers (e.g. meta-webindexer following ?go=1 links) so bots
+    // never mint fake PayPal or BTC invoices in production.
+    const ua = String((req.headers && req.headers['user-agent']) || '');
+    if (process.env.NODE_ENV !== 'test' && /meta-webindexer|facebookexternalhit|googlebot|bingbot|yandex|amazonbot|discordbot|telegrambot|twitterbot|ahrefsbot|semrushbot|mj12bot|bytespider|petalbot/i.test(ua)) {
+      return sendJson(res, 403, { error: 'bot_checkout_blocked' }), true;
+    }
     // ── #3 Idempotency-Key (forward-only): if the client sends an
     //    Idempotency-Key header, replay the prior 201 response for 24h
     //    instead of allocating a NEW BTC amount. Critical for sovereign

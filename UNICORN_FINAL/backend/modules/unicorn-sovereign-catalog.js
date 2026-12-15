@@ -16,6 +16,16 @@ const PUBLIC_BASE = String(process.env.PUBLIC_APP_URL || process.env.APP_BASE_UR
 
 const UNICORN_PRODUCTS = [
   {
+    id: 'unicorn:llms-express',
+    title: 'Express /llms.txt + AI-Crawler robots.txt Starter Pack (Instant Deploy)',
+    priceUsd: 9,
+    tier: 'express',
+    group: 'unicorn-growth',
+    summary: 'Zero-friction starter files tailored to your website so ChatGPT Search, Perplexity, Claude, and Gemini index your core pages cleanly in 60 seconds.',
+    deliverable: 'Tailored production /llms.txt + AI-crawler allow robots.txt + live verification guide + Ed25519 receipt',
+    unicornModules: ['autonomous-client-magnet', 'seo-aeo-geo-singularity'],
+  },
+  {
     id: 'unicorn:ai-fix-pack',
     title: 'Instant AI-Readiness Drop-In Fix Pack (/llms.txt + robots.txt + Schema + Security Headers)',
     priceUsd: 19,

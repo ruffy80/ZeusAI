@@ -32,6 +32,7 @@ const TOOL_HUB_PAGES = Object.freeze([
   { path: '/install/mcp', changefreq: 'weekly', priority: '0.95', source: 'shell' },
   { path: '/install/github-action', changefreq: 'weekly', priority: '0.95', source: 'shell' },
   { path: '/install/extension', changefreq: 'weekly', priority: '0.95', source: 'shell' },
+  { path: '/partners', changefreq: 'weekly', priority: '0.95', source: 'shell' },
   { path: '/academy', changefreq: 'weekly', priority: '0.95', source: 'shell' },
   { path: '/services', changefreq: 'weekly', priority: '0.95', source: 'shell' },
   { path: '/marketplace/unicorn', changefreq: 'weekly', priority: '0.9', source: 'shell' },
@@ -456,6 +457,28 @@ function toolsUrlset(base) {
     changefreq: entry.changefreq,
     priority: entry.priority,
   }));
+  // Dynamically include ALL live-scanned AIWI/1.0 /audit/:host, /cert/:host & curated /vs/ duels
+  // (only real scanned domains — zero thin/unscanned doorway pages).
+  try {
+    const aiwi = require('../../backend/modules/ai-readiness-world-index');
+    const lb = aiwi && typeof aiwi.getLeaderboard === 'function'
+      ? aiwi.getLeaderboard({ category: 'all', limit: 1000, scannedOnly: true })
+      : null;
+    const scanned = (lb && Array.isArray(lb.entries)) ? lb.entries : [];
+    for (const item of scanned) {
+      if (!item || !item.host) continue;
+      const hostEnc = encodeURIComponent(String(item.host).toLowerCase());
+      const lm = item.scannedAt ? String(item.scannedAt).slice(0, 10) : todayDate();
+      entries.push({ path: `/audit/${hostEnc}`, lastmod: lm, changefreq: 'weekly', priority: '0.8' });
+      entries.push({ path: `/cert/${hostEnc}`, lastmod: lm, changefreq: 'weekly', priority: '0.75' });
+    }
+    const pairs = (aiwi && Array.isArray(aiwi.CURATED_BATTLE_PAIRS)) ? aiwi.CURATED_BATTLE_PAIRS : [];
+    for (const pair of pairs) {
+      if (!Array.isArray(pair) || pair.length < 2) continue;
+      const slug = `${encodeURIComponent(pair[0])}-vs-${encodeURIComponent(pair[1])}`;
+      entries.push({ path: `/vs/${slug}`, lastmod: todayDate(), changefreq: 'weekly', priority: '0.8' });
+    }
+  } catch (_) {}
   return buildUrlsetXml(base, entries);
 }
 

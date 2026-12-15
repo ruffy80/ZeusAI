@@ -161,6 +161,7 @@ function renderBaseLayout({ title, description, canonicalPath, bodyHtml, jsonLdL
       <a href="/install/mcp">🤖 Install MCP</a>
       <a href="/install/github-action">⚙️ GitHub Action</a>
       <a href="/install/extension">🧩 Chrome Ext</a>
+      <a href="/partners" style="color:#ffd166;font-weight:700">🤝 Embed Widget</a>
       <a href="/tools/ai-readiness-audit">Free Tools</a>
       <a href="/marketplace/unicorn">Unicorn Store</a>
       <a class="btn" style="padding:8px 14px;font-size:13px" href="/checkout/?plan=unicorn%3Aai-fix-pack&amp;rail=btc">Get Fix Pack ($17.10 BTC) →</a>
@@ -512,6 +513,7 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
     ? (auditRecord.detectedGaps || []).map((g) => `<li><strong>${esc(g.issue)}</strong>: ${esc(g.remediation)}</li>`).join('')
     : '<li>All 12 baseline AI-Search &amp; Security checks passed!</li>';
   const targetUrl = auditRecord.url || `https://${cleanHost}`;
+  const expressBtcUrl = `/checkout/?plan=unicorn%3Allms-express&url=${encodeURIComponent(targetUrl)}&rail=btc`;
   const fixBtcUrl = `/checkout/?plan=unicorn%3Aai-fix-pack&url=${encodeURIComponent(targetUrl)}&rail=btc`;
   const fixPaypalUrl = `/checkout/?plan=unicorn%3Aai-fix-pack&url=${encodeURIComponent(targetUrl)}&rail=paypal&go=1`;
   const fixCardUrl = `/checkout/?plan=unicorn%3Aai-fix-pack&url=${encodeURIComponent(targetUrl)}&rail=card&go=1`;
@@ -607,9 +609,9 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
         <div class="muted">${Number(auditRecord.passedCount || 0)} of ${Number(auditRecord.checksTotal || 12)} live checks passed</div>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <a class="btn btn-green" href="${fixBtcUrl}">⚡ Drop-In Fix Pack · ₿ $17.10 (-10%)</a>
+        <a class="btn btn-green" href="${fixBtcUrl}">⚡ 5-File Fix Pack · ₿ $17.10 (-10%)</a>
         <a class="btn" href="${fixPaypalUrl}">PayPal ($19)</a>
-        <a class="btn btn-ghost" href="${fixCardUrl}">💳 Card ($19)</a>
+        <a class="btn btn-ghost" href="${expressBtcUrl}">Express /llms.txt ($8.10 BTC / $9)</a>
         <a class="btn btn-ghost" href="/cert/${encodeURIComponent(cleanHost)}">🛡️ Ed25519 Certificate</a>
       </div>
     </div>
@@ -673,8 +675,8 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
   return {
     indexed: true,
     html: renderBaseLayout({
-      title: `${cleanHost} AI-Readiness & Security Audit (${auditRecord.score}/100)`,
-      description: `Live 12-point AI-Search, SEO, /llms.txt, robots.txt & Security scorecard for ${cleanHost}: ${auditRecord.score}/100.`,
+      title: `Does ${cleanHost} Have /llms.txt? AI-Readiness Score ${auditRecord.score}/100 (ChatGPT, Perplexity, Claude)`,
+      description: `Live 12-point AI-Search audit & 4-Engine X-Ray for ${cleanHost}: ${auditRecord.score}/100 (${auditRecord.passedCount}/${auditRecord.checksTotal} checks). Inspect /llms.txt, AI crawler robots.txt, JSON-LD & Ed25519 certificate.`,
       canonicalPath: `/audit/${encodeURIComponent(cleanHost)}`,
       ogImage: ogCardUrl,
       bodyHtml,

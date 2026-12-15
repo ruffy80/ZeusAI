@@ -2112,7 +2112,45 @@ function globalChrome(N) {
           });
         });
       }
-      // 6. Lightweight SSCR Cart Recovery Bar on / + Product Hunt PH25 Launch Bar (below fixed nav)
+      // 6. Lightweight SSCR Cart Recovery Bar on / + Product Hunt PH25 Launch Bar (below fixed nav) + Hero Instant 4-Engine X-Ray
+      try {
+        var hxForm = document.getElementById('heroXrayForm');
+        var hxInp = document.getElementById('heroXrayUrl');
+        var hxBtn = document.getElementById('heroXrayBtn');
+        var hxOut = document.getElementById('heroXrayOut');
+        if (hxForm && hxInp && hxOut) {
+          hxForm.addEventListener('submit', function(ev){
+            ev.preventDefault();
+            var raw = String(hxInp.value || '').trim();
+            if (!raw) return;
+            var u = /^https?:\\/\\//i.test(raw) ? raw : ('https://' + raw);
+            if (hxBtn) hxBtn.disabled = true;
+            hxOut.textContent = 'Running live 12-point 4-Engine AI-Search X-Ray on ' + u + '…';
+            fetch('/api/magnet/instant-audit-teaser', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: u })
+            }).then(function(r){ return r.json(); }).then(function(d){
+              if (hxBtn) hxBtn.disabled = false;
+              if (!d || !d.ok) { hxOut.textContent = 'Could not scan domain (' + ((d && d.error) || 'unreachable') + ').'; return; }
+              var checks = Array.isArray(d.checks) ? d.checks : [];
+              var hasLlms = checks.some(function(c){ return /llms/i.test(c.id || c.label || '') && c.pass; });
+              var hasLd = checks.some(function(c){ return /json|schema/i.test(c.id || c.label || '') && c.pass; });
+              var sc = Number(d.liveScore || 0);
+              var pill = function(name, ok){ return '<span style="display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:800;margin:0 6px 6px 0;background:' + (ok ? 'rgba(0,255,163,.16);color:#00ffa3' : 'rgba(255,209,102,.16);color:#ffd166') + '">' + name + ': ' + (ok ? 'OPEN' : 'GAP') + '</span>'; };
+              var eUrl = '/checkout/?plan=unicorn%3Allms-express&url=' + encodeURIComponent(d.url) + '&rail=btc';
+              var fUrl = '/checkout/?plan=unicorn%3Aai-fix-pack&url=' + encodeURIComponent(d.url) + '&rail=btc';
+              var aUrl = '/audit/' + encodeURIComponent(d.host);
+              var cUrl = '/cert/' + encodeURIComponent(d.host);
+              hxOut.innerHTML = '<div style="font-weight:800;font-size:14px;color:#fff;margin-bottom:6px">' + escH(d.host) + ' — <span style="color:#00ffa3">' + sc + '/100</span> (' + Number(d.checksPassed || 0) + '/' + Number(d.checksTotal || 12) + ' passed)</div>'
+                + '<div>' + pill('ChatGPT', hasLlms && hasLd && sc >= 80) + pill('Perplexity', hasLlms && sc >= 75) + pill('Claude', hasLlms && hasLd && sc >= 80) + pill('Gemini', hasLd && sc >= 75) + '</div>'
+                + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">'
+                + '<a href="' + fUrl + '" style="padding:6px 11px;border-radius:8px;background:#00ffa3;color:#041018;font-weight:800;text-decoration:none;font-size:12px">⚡ 5-File Fix Pack ($17.10 BTC / $19) →</a>'
+                + '<a href="' + eUrl + '" style="padding:6px 11px;border-radius:8px;background:rgba(56,189,248,.18);color:#7dd3fc;border:1px solid rgba(56,189,248,.4);font-weight:700;text-decoration:none;font-size:12px">Express /llms.txt ($9)</a>'
+                + '<a href="' + aUrl + '" style="padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.08);color:#fff;text-decoration:none;font-size:12px">Full Report</a>'
+                + '<a href="' + cUrl + '" style="padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.08);color:#fff;text-decoration:none;font-size:12px">🛡️ Ed25519 Cert</a></div>';
+            }).catch(function(){ if (hxBtn) hxBtn.disabled = false; hxOut.textContent = 'Network error — please retry.'; });
+          });
+        }
+      } catch(_){}
       try {
         var phSp = new URLSearchParams(location.search || '');
         var phRaw = (phSp.get('ref') || phSp.get('promo') || '').trim();
@@ -2212,6 +2250,8 @@ function globalChrome(N) {
         { title: 'Zero-Key GitHub Action CI Quality Gate', sub: 'uses: ruffy80/zeusai-audit-action@v1 — PR comments + live badge', href: '/install/github-action', badge: 'CI/CD', kw: 'github action ci cd workflow quality gate' },
         { title: 'Chrome & Edge Extension (1-Click Inspector)', sub: 'Manifest V3 zero-tracking toolbar scanner for any open tab', href: '/install/extension', badge: 'CHROME EXT', kw: 'chrome extension edge brave browser plugin inspector' },
         { title: 'Agency 10-Domain White-Label AI Pack ($79)', sub: '10 client fix packs + zero-branding client HTML/PDF report template', href: '/checkout/?plan=unicorn%3Aagency-ai-pack', badge: 'AGENCY', kw: 'agency white label 10 domains b2b client pdf report' },
+        { title: 'Express /llms.txt + robots.txt Starter ($9)', sub: 'Instant impulse 2-file AI-Search starter pack ($8.10 BTC -10%)', href: '/checkout/?plan=unicorn%3Allms-express', badge: '$9 EXPRESS', kw: 'express 9 dollar llms txt robots starter quick fix' },
+        { title: 'Embeddable AI-Checker Partner Widget (1-Line)', sub: 'Put a free interactive AI scanner on your site & earn partner commissions', href: '/partners', badge: 'PARTNERS', kw: 'partners embed widget affiliate commission agency lead magnet' },
         { title: 'Verifiable Academy (Ed25519 Signed)', sub: '6 Campuses · 45 Signed Lessons · 24/7 AI Mentor', href: '/academy', badge: 'ACADEMY', kw: 'academy trading ai education lessons certificates' },
         { title: '18 Industry Vertical Architecture Packs', sub: 'FinTech, Healthcare, Legal, SaaS, E-Commerce & more', href: '/verticals', badge: '18 PACKS', kw: 'verticals industry fintech healthcare legal saas' },
         { title: 'Full Services Marketplace', sub: 'Browse all Instant, Professional & Enterprise deliverables', href: '/services', badge: 'CATALOG', kw: 'services catalog buy pricing products' },
@@ -3125,6 +3165,14 @@ ${_zaccBanner}
         <p>Model routing is described at /solutions/model-routing. Self-healing is described at /solutions/self-healing. Shelf prices are server-rendered from the live quote.</p>
       </aside>
       <p class="lead" id="dtHeroLead">Our autonomous Model Router dynamically selects the cheapest, fastest LLM (Groq, DeepSeek, Claude) for every task without sacrificing quality. Enterprise-grade orchestration.</p>
+      <div id="heroXrayBox" style="margin:14px 0 18px;padding:14px;border-radius:14px;background:rgba(10,16,34,.84);border:1px solid rgba(0,255,163,.38);max-width:600px">
+        <div style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#00ffa3;margin-bottom:7px">⚡ Free 2-Second 4-Engine AI-Search X-Ray (ChatGPT · Perplexity · Claude · Gemini)</div>
+        <form id="heroXrayForm" style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="heroXrayUrl" type="text" inputmode="url" required placeholder="Enter any website — e.g. yourcompany.com" aria-label="Website domain for instant AI-Search X-Ray" style="flex:1;min-width:190px;padding:10px 12px;border-radius:10px;border:1px solid rgba(148,163,184,.35);background:#060a16;color:#fff;font-size:14px"/>
+          <button id="heroXrayBtn" type="submit" class="btn btn-primary" style="padding:10px 16px;font-size:13.5px">Scan Free (2s) →</button>
+        </form>
+        <div id="heroXrayOut" style="margin-top:10px;font-size:12.5px;color:#b8cdf2">Checks <code>/llms.txt</code>, AI crawler <code>robots.txt</code>, JSON-LD &amp; HSTS/CSP · Zero signup · Starts at <b>$9 Express</b> or <b>$19 5-File Fix Pack</b>.</div>
+      </div>
       <div class="hero-cta">
         <a class="btn btn-primary dt-cta-glow" id="dtHeroCta" href="/services/instant-website-audit" data-link>Buy the website audit${_auditOfferText() ? (' · ' + _auditOfferText()) : ''}</a>
         <a class="btn" href="/products" data-link>Explore all ${(() => { try { return require('../../commerce/public-shelf').publicShelf().length; } catch (_) { return 0; } })()} services →</a>
