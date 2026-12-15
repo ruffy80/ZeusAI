@@ -137,7 +137,8 @@ function computeFourEngineXray(auditRecord) {
   });
 }
 
-function renderFourEngineXrayHtml(auditRecord, host) {
+function renderFourEngineXrayHtml(auditRecord, host, opts = {}) {
+  const showCertLink = opts && opts.showCertLink === false ? false : true;
   const engines = computeFourEngineXray(auditRecord);
   const cleanHost = sanitizeHost(host || (auditRecord && auditRecord.host) || '');
   const cards = engines.map((e) => {
@@ -164,7 +165,7 @@ function renderFourEngineXrayHtml(auditRecord, host) {
         <div style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#38bdf8">ZAIC/1.0 · 4-Engine Live AI-Search Citation X-Ray</div>
         <h3 style="margin:4px 0 0;font-size:18px">How ChatGPT, Perplexity, Claude &amp; Gemini Read ${esc(cleanHost || 'This Domain')}</h3>
       </div>
-      ${cleanHost ? `<a class="btn btn-ghost" style="padding:7px 12px;font-size:12.5px" href="/cert/${encodeURIComponent(cleanHost)}">🛡️ View Ed25519 Signed Certificate →</a>` : ''}
+      ${(cleanHost && showCertLink) ? `<a class="btn btn-ghost" style="padding:7px 12px;font-size:12.5px" href="/cert/${encodeURIComponent(cleanHost)}">🛡️ View Ed25519 Signed Certificate →</a>` : ''}
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">${cards}</div>
   </section>`;
@@ -251,7 +252,7 @@ function renderCertificateHtml(rawHost, auditRecord, nonce = '') {
   const cert = buildSignedCertificatePayload(host, auditRecord);
   const ogImg = `${DOMAIN}/og/audit/${encodeURIComponent(host)}.png`;
   const embedHtml = `<a href="${DOMAIN}/cert/${encodeURIComponent(host)}" target="_blank" rel="noopener"><img src="${DOMAIN}/badge/${encodeURIComponent(host)}.svg" alt="ZeusAI Verified AI-Readiness Certificate for ${host}" height="24"/></a>`;
-  const xrayHtml = renderFourEngineXrayHtml(auditRecord, host);
+  const xrayHtml = renderFourEngineXrayHtml(auditRecord, host, { showCertLink: false });
   const shareHtml = renderViralShareStripHtml({
     host,
     score: cert.score,

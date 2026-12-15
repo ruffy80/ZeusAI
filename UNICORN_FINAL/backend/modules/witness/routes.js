@@ -128,7 +128,7 @@ function handleSite(req, res, urlPath) {
     send(res, 200, 'application/json; charset=utf-8', jsonList());
     return true;
   }
-  const jsonId = urlPath.match(/^\/witness\/([0-9a-f-]{36})\.json$/i);
+  const jsonId = urlPath.match(/^\/witness\/([a-zA-Z0-9_-]{4,80})\.json$/);
   if (jsonId && method === 'GET') {
     const contract = getWitness(jsonId[1]);
     send(res, contract ? 200 : 404, 'application/json; charset=utf-8', contract || { error: 'not_found' });
@@ -138,7 +138,7 @@ function handleSite(req, res, urlPath) {
     send(res, 200, 'text/html; charset=utf-8', renderHTML(listWitnesses()));
     return true;
   }
-  const one = urlPath.match(/^\/witness\/([0-9a-f-]{36})$/i);
+  const one = urlPath.match(/^\/witness\/([a-zA-Z0-9_-]{4,80})$/);
   if (one && method === 'GET') {
     const contract = getWitness(one[1]);
     send(res, contract ? 200 : 404, 'text/html; charset=utf-8', renderOne(contract));

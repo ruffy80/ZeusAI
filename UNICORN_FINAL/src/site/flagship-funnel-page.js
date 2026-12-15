@@ -125,7 +125,7 @@ function renderFlagshipHtml(nonce = '') {
     <a href="/install/mcp">🤖 MCP (27)</a>
     <a href="/install/github-action">⚙️ GitHub Action</a>
     <a href="/install/extension">🧩 Chrome Ext</a>
-    <a href="/marketplace/unicorn">All 86 Modules</a>
+    <a href="/marketplace/unicorn">All 87 Modules</a>
     <a href="/lang/es">🌍 8 Langs</a>
   </nav>
 </header>
@@ -347,10 +347,24 @@ ${liveInspect.scriptTag(safeNonce)}
       }).then(function(r){return r.json();}).then(function(j){
         if (!mcpOut) return;
         if (kind === 'tools' && j && j.result && Array.isArray(j.result.tools)) {
-          mcpOut.textContent = 'LIVE MCP TOOLS (' + j.result.tools.length + '):\\n' + j.result.tools.map(function(t){return '• '+t.name;}).join('\\n');
-        } else {
-          mcpOut.textContent = JSON.stringify(j && j.result ? j.result : j, null, 2).slice(0, 1400);
+          mcpOut.textContent = 'LIVE MCP TOOLS (' + j.result.tools.length + '):\\n' + j.result.tools.map(function(t){return '• ' + t.name + (t.description ? (' — ' + String(t.description).slice(0, 72)) : '');}).join('\\n');
+          return;
         }
+        var rawText = j && j.result && Array.isArray(j.result.content) && j.result.content[0] && j.result.content[0].text;
+        var parsed = null;
+        if (rawText) { try { parsed = JSON.parse(rawText); } catch(_) {} }
+        if (parsed && typeof parsed === 'object') {
+          var lines = ['✓ Live MCP Response (' + (rpc.params.name || rpc.method) + ')'];
+          Object.keys(parsed).slice(0, 10).forEach(function(k){
+            var v = parsed[k];
+            if (v == null) return;
+            if (typeof v === 'object') lines.push('• ' + k + ': ' + JSON.stringify(v).slice(0, 140));
+            else lines.push('• ' + k + ': ' + String(v).slice(0, 140));
+          });
+          mcpOut.textContent = lines.join('\\n');
+          return;
+        }
+        mcpOut.textContent = rawText ? String(rawText).slice(0, 1200) : JSON.stringify(j && j.result ? j.result : j, null, 2).slice(0, 1200);
       }).catch(function(){ if(mcpOut) mcpOut.textContent='MCP call error — retry.'; });
     });
   });

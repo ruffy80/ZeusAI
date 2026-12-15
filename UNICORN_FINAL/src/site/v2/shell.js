@@ -1011,7 +1011,7 @@ function footer(route, opts) {
 <footer>
   <div class="foot-lead">
     <p>Route a task to a cheaper model, or buy a deliverable from the marketplace. Property of ${OWNER.name}.</p>
-    <p>All deliveries are signed and verifiable at <a href="/witness.json">/witness.json</a>. Public ledger: <a href="/ledger">/ledger</a>. Weekly report: <a href="/report">/report</a>.</p>
+    <p>All deliveries are signed and verifiable at <a href="/witness">/witness</a>. Public ledger: <a href="/ledger">/ledger</a>. Weekly report: <a href="/report">/report</a>.</p>
     <div class="foot-lead-cta">
       <a class="btn btn-primary" href="/services" data-link>Marketplace</a>
       <a class="btn" href="/telegram" data-link data-telegram="footer">Telegram</a>
@@ -2135,18 +2135,33 @@ function globalChrome(N) {
               var hasLlms = checks.some(function(c){ return /llms/i.test(c.id || c.label || '') && c.pass; });
               var hasLd = checks.some(function(c){ return /json|schema/i.test(c.id || c.label || '') && c.pass; });
               var sc = Number(d.liveScore || 0);
-              var pill = function(name, ok){ return '<span style="display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:800;margin:0 6px 6px 0;background:' + (ok ? 'rgba(0,255,163,.16);color:#00ffa3' : 'rgba(255,209,102,.16);color:#ffd166') + '">' + name + ': ' + (ok ? 'OPEN' : 'GAP') + '</span>'; };
+              while (hxOut.firstChild) hxOut.removeChild(hxOut.firstChild);
+              var mkEl = function(tag, css, txt){ var n = document.createElement(tag); if (css) n.style.cssText = css; if (txt != null) n.textContent = String(txt); return n; };
+              var mkPill = function(name, ok){
+                return mkEl('span', 'display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:800;margin:0 6px 6px 0;background:' + (ok ? 'rgba(0,255,163,.16);color:#00ffa3' : 'rgba(255,209,102,.16);color:#ffd166'), name + ': ' + (ok ? 'OPEN' : 'GAP'));
+              };
+              var mkLink = function(href, css, txt){ var a = mkEl('a', css, txt); a.href = href; return a; };
               var eUrl = '/checkout/?plan=unicorn%3Allms-express&url=' + encodeURIComponent(d.url) + '&rail=btc';
               var fUrl = '/checkout/?plan=unicorn%3Aai-fix-pack&url=' + encodeURIComponent(d.url) + '&rail=btc';
               var aUrl = '/audit/' + encodeURIComponent(d.host);
               var cUrl = '/cert/' + encodeURIComponent(d.host);
-              hxOut.innerHTML = '<div style="font-weight:800;font-size:14px;color:#fff;margin-bottom:6px">' + escH(d.host) + ' — <span style="color:#00ffa3">' + sc + '/100</span> (' + Number(d.checksPassed || 0) + '/' + Number(d.checksTotal || 12) + ' passed)</div>'
-                + '<div>' + pill('ChatGPT', hasLlms && hasLd && sc >= 80) + pill('Perplexity', hasLlms && sc >= 75) + pill('Claude', hasLlms && hasLd && sc >= 80) + pill('Gemini', hasLd && sc >= 75) + '</div>'
-                + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">'
-                + '<a href="' + fUrl + '" style="padding:6px 11px;border-radius:8px;background:#00ffa3;color:#041018;font-weight:800;text-decoration:none;font-size:12px">⚡ 5-File Fix Pack ($17.10 BTC / $19) →</a>'
-                + '<a href="' + eUrl + '" style="padding:6px 11px;border-radius:8px;background:rgba(56,189,248,.18);color:#7dd3fc;border:1px solid rgba(56,189,248,.4);font-weight:700;text-decoration:none;font-size:12px">Express /llms.txt ($9)</a>'
-                + '<a href="' + aUrl + '" style="padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.08);color:#fff;text-decoration:none;font-size:12px">Full Report</a>'
-                + '<a href="' + cUrl + '" style="padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.08);color:#fff;text-decoration:none;font-size:12px">🛡️ Ed25519 Cert</a></div>';
+              var titleLine = mkEl('div', 'font-weight:800;font-size:14px;color:#fff;margin-bottom:6px');
+              titleLine.appendChild(document.createTextNode(String(d.host || '') + ' — '));
+              titleLine.appendChild(mkEl('span', 'color:#00ffa3', sc + '/100'));
+              titleLine.appendChild(document.createTextNode(' (' + Number(d.checksPassed || 0) + '/' + Number(d.checksTotal || 12) + ' passed)'));
+              hxOut.appendChild(titleLine);
+              var pillsRow = mkEl('div');
+              pillsRow.appendChild(mkPill('ChatGPT', hasLlms && hasLd && sc >= 80));
+              pillsRow.appendChild(mkPill('Perplexity', hasLlms && sc >= 75));
+              pillsRow.appendChild(mkPill('Claude', hasLlms && hasLd && sc >= 80));
+              pillsRow.appendChild(mkPill('Gemini', hasLd && sc >= 75));
+              hxOut.appendChild(pillsRow);
+              var actRow = mkEl('div', 'display:flex;gap:8px;flex-wrap:wrap;margin-top:6px');
+              actRow.appendChild(mkLink(fUrl, 'padding:6px 11px;border-radius:8px;background:#00ffa3;color:#041018;font-weight:800;text-decoration:none;font-size:12px', '⚡ 5-File Fix Pack ($17.10 BTC / $19) →'));
+              actRow.appendChild(mkLink(eUrl, 'padding:6px 11px;border-radius:8px;background:rgba(56,189,248,.18);color:#7dd3fc;border:1px solid rgba(56,189,248,.4);font-weight:700;text-decoration:none;font-size:12px', 'Express /llms.txt ($9)'));
+              actRow.appendChild(mkLink(aUrl, 'padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.08);color:#fff;text-decoration:none;font-size:12px', 'Full Report'));
+              actRow.appendChild(mkLink(cUrl, 'padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.08);color:#fff;text-decoration:none;font-size:12px', '🛡️ Ed25519 Cert'));
+              hxOut.appendChild(actRow);
             }).catch(function(){ if (hxBtn) hxBtn.disabled = false; hxOut.textContent = 'Network error — please retry.'; });
           });
         }
@@ -2160,12 +2175,26 @@ function globalChrome(N) {
           var phBar = document.createElement('div');
           phBar.id = 'zeusPhLaunchBar';
           phBar.style.cssText = 'position:relative;z-index:45;margin-top:68px;background:linear-gradient(90deg,#da552f,#8a5cff,#00c2ff);color:#fff;padding:9px 14px;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;text-align:center';
-          phBar.innerHTML = '<span>🚀 Welcome Product Hunt Makers! Launch Offer (<b>PH25 · -25%</b>): Instant Fix Pack <b>$14.25</b> · Agency 10-Site Pack <b>$59.25</b></span>'
-            + '<a href="/checkout/?plan=unicorn%3Aai-fix-pack&ref=PH25" style="background:#050814;color:#00ffa3;padding:4px 10px;border-radius:99px;text-decoration:none;font-size:12px;font-weight:800">Claim -25% Fix Pack →</a>'
-            + '<a href="/checkout/?plan=unicorn%3Aagency-ai-pack&ref=PH25" style="background:rgba(5,8,20,.72);color:#fff;padding:4px 10px;border-radius:99px;text-decoration:none;font-size:12px;font-weight:700">Agency 10-Site ($59.25)</a>'
-            + '<button type="button" aria-label="Dismiss" style="background:transparent;border:0;color:#fff;font-size:16px;cursor:pointer;line-height:1;padding:0 4px">&times;</button>';
-          var phClose = phBar.querySelector('button');
-          if (phClose) phClose.addEventListener('click', function(){ try{ sessionStorage.setItem('zeus_ph_banner_closed','1'); }catch(_){} phBar.remove(); });
+          var phSpan = document.createElement('span');
+          phSpan.textContent = '🚀 Welcome Product Hunt Makers! Launch Offer (PH25 · -25%): Instant Fix Pack $14.25 · Agency 10-Site Pack $59.25';
+          var phA1 = document.createElement('a');
+          phA1.href = '/checkout/?plan=unicorn%3Aai-fix-pack&ref=PH25';
+          phA1.style.cssText = 'background:#050814;color:#00ffa3;padding:4px 10px;border-radius:99px;text-decoration:none;font-size:12px;font-weight:800';
+          phA1.textContent = 'Claim -25% Fix Pack →';
+          var phA2 = document.createElement('a');
+          phA2.href = '/checkout/?plan=unicorn%3Aagency-ai-pack&ref=PH25';
+          phA2.style.cssText = 'background:rgba(5,8,20,.72);color:#fff;padding:4px 10px;border-radius:99px;text-decoration:none;font-size:12px;font-weight:700';
+          phA2.textContent = 'Agency 10-Site ($59.25)';
+          var phClose = document.createElement('button');
+          phClose.type = 'button';
+          phClose.setAttribute('aria-label', 'Dismiss');
+          phClose.style.cssText = 'background:transparent;border:0;color:#fff;font-size:16px;cursor:pointer;line-height:1;padding:0 4px';
+          phClose.textContent = '×';
+          phClose.addEventListener('click', function(){ try{ sessionStorage.setItem('zeus_ph_banner_closed','1'); }catch(_){} phBar.remove(); });
+          phBar.appendChild(phSpan);
+          phBar.appendChild(phA1);
+          phBar.appendChild(phA2);
+          phBar.appendChild(phClose);
           var navEl = document.querySelector('header, nav');
           if (navEl && navEl.parentNode) navEl.parentNode.insertBefore(phBar, navEl.nextSibling);
           else if (document.body) document.body.insertBefore(phBar, document.body.firstChild);
@@ -2187,17 +2216,33 @@ function globalChrome(N) {
               bar.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:82;max-width:min(360px,calc(100vw - 96px));background:#0b1224;color:#eaf0ff;border:1px solid ' + (status === 'paid' ? '#00ffa3' : '#38bdf8') + ';border-radius:14px;padding:12px 14px;box-shadow:0 16px 40px rgba(0,0,0,.62);font:13px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
               var ttl = status === 'paid' ? '✅ Payment Confirmed — Delivery Ready' : '⚡ Resume Your Open Order';
               var nm = st.serviceName || sscrObj.serviceName || 'ZeusAI Order';
-              bar.innerHTML = '<div style="font-weight:800;margin-bottom:4px;color:' + (status === 'paid' ? '#00ffa3' : '#ffd166') + '">' + escH(ttl) + '</div>'
-                + '<div style="font-size:12px;color:#b8cdf2;margin-bottom:8px">' + escH(nm) + '</div>'
-                + '<div style="display:flex;gap:8px;align-items:center">'
-                + '<a href="/checkout/' + encodeURIComponent(sscrObj.orderId) + '" style="padding:6px 12px;border-radius:8px;background:linear-gradient(135deg,#00ffa3,#38bdf8);color:#041018;font-weight:800;text-decoration:none;font-size:12px">' + (status === 'paid' ? 'Open Delivery →' : 'Resume 1-Click →') + '</a>'
-                + '<button type="button" id="zeusSscrCloseHome" style="padding:6px 10px;border-radius:8px;background:transparent;color:#93a8cf;border:1px solid #24365e;cursor:pointer;font-size:12px">Dismiss</button></div>';
-              document.body.appendChild(bar);
-              var cls = document.getElementById('zeusSscrCloseHome');
-              if (cls) cls.addEventListener('click', function(){
+              var d1 = document.createElement('div');
+              d1.style.cssText = 'font-weight:800;margin-bottom:4px;color:' + (status === 'paid' ? '#00ffa3' : '#ffd166');
+              d1.textContent = ttl;
+              var d2 = document.createElement('div');
+              d2.style.cssText = 'font-size:12px;color:#b8cdf2;margin-bottom:8px';
+              d2.textContent = nm;
+              var d3 = document.createElement('div');
+              d3.style.cssText = 'display:flex;gap:8px;align-items:center';
+              var aOpen = document.createElement('a');
+              aOpen.href = '/checkout/' + encodeURIComponent(sscrObj.orderId);
+              aOpen.style.cssText = 'padding:6px 12px;border-radius:8px;background:linear-gradient(135deg,#00ffa3,#38bdf8);color:#041018;font-weight:800;text-decoration:none;font-size:12px';
+              aOpen.textContent = status === 'paid' ? 'Open Delivery →' : 'Resume 1-Click →';
+              var cls = document.createElement('button');
+              cls.type = 'button';
+              cls.id = 'zeusSscrCloseHome';
+              cls.style.cssText = 'padding:6px 10px;border-radius:8px;background:transparent;color:#93a8cf;border:1px solid #24365e;cursor:pointer;font-size:12px';
+              cls.textContent = 'Dismiss';
+              cls.addEventListener('click', function(){
                 try { localStorage.removeItem('zeus_sscr_order_v1'); localStorage.removeItem('zeus_sscr_last_order'); } catch(_){}
                 if (bar.parentNode) bar.parentNode.removeChild(bar);
               });
+              d3.appendChild(aOpen);
+              d3.appendChild(cls);
+              bar.appendChild(d1);
+              bar.appendChild(d2);
+              bar.appendChild(d3);
+              document.body.appendChild(bar);
             }).catch(function(){});
           }
         }
@@ -2523,7 +2568,7 @@ function _measureCarryHtml() {
   return '<div data-measure-carry="1" style="margin-top:10px">'
     + '<p style="margin:0;color:var(--ink-dim);font-size:13.5px;line-height:1.55">The score stays in the paid file. The link you copy names one public website and does not include a score. The other company pays the list price. A copied link is not a customer.</p>'
     + '<p style="margin:8px 0 0"><button type="button" class="btn" data-copy-measure-door="1">Copy the door for this URL</button> '
-    + '<a href="/.well-known/paid-measure.json">How the line travels</a></p>'
+    + '<a href="/.well-known/paid-measure.json" data-live-inspect="/.well-known/paid-measure.json" data-live-title="How the paid-measure line travels">How the line travels</a></p>'
     + '</div>';
 }
 function _auditDoorUrl(raw) {
@@ -2569,7 +2614,7 @@ function _trustBadgeHtml() {
   try {
     if (layer && typeof layer.trustLine === 'function') label = layer.trustLine().label;
   } catch (_) { /* empty ledger stays honest */ }
-  return `<p class="trust-badge"><a href="/witness.json">Signed delivery • Verifiable</a> <span>${_esc(label)}</span></p>`;
+  return `<p class="trust-badge"><a href="/witness">Signed delivery • Verifiable</a> <span>${_esc(label)}</span></p>`;
 }
 function _aspeBlueprint(serviceId) {
   try {
@@ -4108,7 +4153,7 @@ function pageReport() {
     <li>Scores generated: ${_esc(payload.notes && payload.notes.scores_generated ? payload.notes.scores_generated : '0')}</li>
     <li>New services: ${_esc(payload.notes && payload.notes.new_services ? payload.notes.new_services : '0')}</li>
   </ul>
-  <p><a href="/report.json">report.json</a> · <a href="/witness.json">witness.json</a></p>
+  <p><a href="/witness">Witness Proofs</a> · <button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" data-live-inspect="/report.json" data-live-title="Weekly Report JSON">Inspect report.json</button> · <button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" data-live-inspect="/witness.json" data-live-title="Witness Ledger JSON">Inspect witness.json</button></p>
   <pre>${_esc(JSON.stringify(report, null, 2))}</pre>
 </section>`;
 }
@@ -4122,7 +4167,7 @@ function pageDeliveryPreview(id) {
   <p>SHA256 <code>${_esc(row.sha256 || '')}</code></p>
   <p>${_esc(row.teaser || '')}</p>
   <p>Signature <code>${_esc(row.signature || '')}</code></p>
-  <p>This is a real, signed delivery. Verify at <a href="/witness.json">/witness.json</a></p>
+  <p>This is a real, signed delivery. Verify at <a href="/witness">/witness</a></p>
 </section>`;
 }
 function pagePricing() {
@@ -4548,7 +4593,7 @@ function pageTrustCenter() {
   <h1 style="font-size:clamp(34px,4.4vw,58px);margin:10px 0 18px">Operational trust, <span class="grad">signed and inspectable.</span></h1>
   <p style="color:var(--ink-dim);font-size:16px;line-height:1.7;max-width:860px">This page combines uptime, deploy identity, integrity signatures, owner BTC routing, payment readiness, security posture, audit logs and incident history. No private secrets are exposed.</p>
   <div id="trustStaticGrid" class="grid" style="margin-top:22px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px">
-    <div class="card"><span class="tag">Owner BTC wallet</span><h3 style="margin:6px 0;font-size:16px;font-family:var(--mono)">${_esc(btcShort)}</h3><p style="color:var(--ink-dim);font-size:12.5px;margin:0">Revenue destination. 100% owner-routed — no custodian ever holds funds.</p><div style="margin-top:8px"><span class="btc-addr" data-copy="${OWNER.btc}" title="Click to copy full address">Copy full address</span></div></div>
+    <div class="card"><span class="tag">Owner BTC wallet</span><h3 style="margin:6px 0;font-size:16px;font-family:var(--mono)">${_esc(btcShort)}</h3><p style="color:var(--ink-dim);font-size:12.5px;margin:0">Revenue destination. 100% owner-routed — no custodian ever holds funds.</p><div style="margin-top:8px"><button type="button" class="btn btn-ghost btc-addr" data-copy="${OWNER.btc}" title="Click to copy full address">Copy full address</button></div></div>
     <div class="card"><span class="tag">Integrity manifest</span><h3 style="margin:6px 0;font-size:16px">/integrity.json</h3><p style="color:var(--ink-dim);font-size:12.5px;margin:0">Deploy SHA + Ed25519 signature over the deployed bundle.</p><div style="margin-top:8px"><button type="button" class="btn btn-ghost" data-live-inspect="/integrity.json" data-live-title="Inspect integrity">Inspect integrity live →</button></div></div>
     <div class="card"><span class="tag">Refund guarantee</span><h3 style="margin:6px 0;font-size:16px">/refund</h3><p style="color:var(--ink-dim);font-size:12.5px;margin:0">Public refund contract — no email chase, no fine print.</p><div style="margin-top:8px"><a class="btn btn-ghost" href="/refund" data-link>Read refund contract →</a></div></div>
     <div class="card"><span class="tag">Trust and safety</span><h3 style="margin:6px 0;font-size:16px">/trust-safety</h3><p style="color:var(--ink-dim);font-size:12.5px;margin:0">Operator identity, delivery, and the refund contract. No invented address and no published customer count.</p><div style="margin-top:8px"><a class="btn btn-ghost" href="/trust-safety" data-link>Read trust and safety →</a></div></div>

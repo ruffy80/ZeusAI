@@ -298,6 +298,17 @@ function verifySubscriptionToken(accessToken) {
   }
 }
 
+function isAuthorizedForCampus(sub, campusId) {
+  if (!sub || sub.status !== 'active') return false;
+  const tier = String(sub.tier || 'free').trim().toLowerCase();
+  if (tier === 'free' || Number(sub.amount_usd || 0) <= 0) return false;
+  if (tier === 'pro' || tier === 'enterprise') return true;
+  const campus = lessons.getCampusById(campusId);
+  if (!campus) return false;
+  if (tier === 'starter') return campus.tier === 'starter';
+  return tier === campus.id;
+}
+
 function completeLesson({ accessToken, campus, lessonId }) {
   const sub = verifySubscriptionToken(accessToken);
   if (!sub) return { ok: false, error: 'active_subscription_required' };
@@ -397,6 +408,7 @@ module.exports = {
   activateFromCommerceOrder,
   getMemberStatus,
   verifySubscriptionToken,
+  isAuthorizedForCampus,
   completeLesson,
   selectWinningVariant: evolution.selectWinningVariant,
   recordTelemetry: evolution.recordTelemetry,

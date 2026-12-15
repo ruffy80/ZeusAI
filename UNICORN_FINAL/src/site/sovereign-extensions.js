@@ -2111,6 +2111,13 @@ async function handle(req, res, ctx) {
     }
   }
 
+  if (urlPath === '/audit' || urlPath === '/audit/') {
+    res.writeHead(302, { Location: '/tools/ai-readiness-audit', 'Cache-Control': 'public, max-age=300' });
+    res.end();
+    recordMetric(urlPath, 302, 0);
+    return true;
+  }
+
   if (urlPath.startsWith('/audit/')) {
     const domain = decodeURIComponent(urlPath.slice(7).replace(/\/+$/, ''));
     const hub = require('./revenue-tools-hub');

@@ -78,15 +78,14 @@ function mount(app) {
     return send(res, 200, 'text/html; charset=utf-8', render.report(row, score.sharePack(row, prices)));
   });
   app.get('/ledger/:id', (req, res) => {
-    send(res, 200, 'text/html; charset=utf-8', '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Ledger</title></head><body><h1>Ledger entry</h1><p>' + String(req.params.id).replace(/[<>&]/g, '') + '</p><p><a href="/ledger">All entries</a></p></body></html>');
+    send(res, 200, 'text/html; charset=utf-8', render.ledgerEntryPage(req.params.id));
   });
   app.get('/ledger', (req, res) => {
     let rows = [];
+    let witnessCount = 0;
     try { rows = require('../../backend/modules/origin-gravity-os').publicLedger(50).deliveries || []; } catch (_) { rows = []; }
-    const list = rows.length
-      ? rows.map((row) => '<li>' + String(row.offerId || '') + ' · ' + String(row.id) + '</li>').join('')
-      : '<p>No public delivery has been recorded.</p>';
-    send(res, 200, 'text/html; charset=utf-8', '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Ledger</title></head><body><h1>Public ledger</h1>' + list + '</body></html>');
+    try { witnessCount = require('../witness/contracts').listWitnesses({ limit: 100 }).length; } catch (_) { witnessCount = 0; }
+    send(res, 200, 'text/html; charset=utf-8', render.ledgerPage(rows, witnessCount));
   });
 }
 
@@ -141,14 +140,15 @@ function handleSite(req, res, urlPath) {
   }
   if (urlPath === '/ledger' && method === 'GET') {
     let rows = [];
+    let witnessCount = 0;
     try { rows = require('../../backend/modules/origin-gravity-os').publicLedger(50).deliveries || []; } catch (_) { rows = []; }
-    const list = rows.length ? '<ul>' + rows.map((row) => '<li>' + String(row.id) + '</li>').join('') + '</ul>' : '<p>No public delivery has been recorded.</p>';
-    send(res, 200, 'text/html; charset=utf-8', '<!doctype html><title>Ledger</title><h1>Public ledger</h1>' + list);
+    try { witnessCount = require('../witness/contracts').listWitnesses({ limit: 100 }).length; } catch (_) { witnessCount = 0; }
+    send(res, 200, 'text/html; charset=utf-8', render.ledgerPage(rows, witnessCount));
     return true;
   }
   const ledgerOne = urlPath.match(/^\/ledger\/([^/]+)$/);
   if (ledgerOne && method === 'GET') {
-    send(res, 200, 'text/html; charset=utf-8', '<!doctype html><title>Ledger</title><h1>Ledger entry</h1><p>' + ledgerOne[1].replace(/[<>&]/g, '') + '</p>');
+    send(res, 200, 'text/html; charset=utf-8', render.ledgerEntryPage(decodeURIComponent(ledgerOne[1])));
     return true;
   }
   return false;

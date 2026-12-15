@@ -143,7 +143,7 @@ async function main() {
 
     // 11. Unified Site Account Integration (/login, /signup, /account, /dashboard, /api/customer/me)
     assert.ok(html.includes('href="/login"') && html.includes('href="/signup"') && html.includes('href="/account"') && html.includes('href="/dashboard"'));
-    assert.ok(html.includes('/api/customer/me') && html.includes('/api/customer/logout'));
+    assert.ok(html.includes('/api/customer/me') && html.includes('/api/cryptoauth/logout'));
 
     // 12. Trusted Types CSP regression guard (required by require-trusted-types-for 'script')
     assert.ok(html.includes("trustedTypes.createPolicy('default'"), 'academy-page must register default Trusted Types policy');

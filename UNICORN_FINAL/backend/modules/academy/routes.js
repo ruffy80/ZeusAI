@@ -132,7 +132,10 @@ function mount(app) {
   app.get('/api/academy/lesson/:campus/:lessonId', (req, res) => {
     const token = extractBearerToken(req);
     const sub = academy.verifySubscriptionToken(token);
-    const out = academy.getFullSignedLesson(req.params && req.params.campus, req.params && req.params.lessonId, { authorized: Boolean(sub) });
+    const campus = req.params && req.params.campus;
+    const out = academy.getFullSignedLesson(campus, req.params && req.params.lessonId, {
+      authorized: academy.isAuthorizedForCampus(sub, campus),
+    });
     return sendJson(res, out.ok ? 200 : (out.status || 400), out);
   });
 
@@ -188,7 +191,10 @@ function mount(app) {
   app.get('/api/academy/lessons/:campus', (req, res) => {
     const token = extractBearerToken(req);
     const sub = academy.verifySubscriptionToken(token);
-    const out = academy.getLessonsForCampus(req.params && req.params.campus, { authorized: Boolean(sub) });
+    const campus = req.params && req.params.campus;
+    const out = academy.getLessonsForCampus(campus, {
+      authorized: academy.isAuthorizedForCampus(sub, campus),
+    });
     if (!out) return sendJson(res, 404, { ok: false, error: 'campus_not_found' });
     return sendJson(res, 200, out);
   });
@@ -342,7 +348,9 @@ function handleRawHttp(req, res, urlPath) {
     const lessonId = decodeURIComponent(parts[1] || '');
     const token = extractBearerToken(req);
     const sub = academy.verifySubscriptionToken(token);
-    const out = academy.getFullSignedLesson(campus, lessonId, { authorized: Boolean(sub) });
+    const out = academy.getFullSignedLesson(campus, lessonId, {
+      authorized: academy.isAuthorizedForCampus(sub, campus),
+    });
     sendJson(res, out.ok ? 200 : (out.status || 400), out);
     return true;
   }
@@ -350,7 +358,9 @@ function handleRawHttp(req, res, urlPath) {
     const campus = decodeURIComponent(urlPath.slice('/api/academy/lessons/'.length).replace(/\/+$/, ''));
     const token = extractBearerToken(req);
     const sub = academy.verifySubscriptionToken(token);
-    const out = academy.getLessonsForCampus(campus, { authorized: Boolean(sub) });
+    const out = academy.getLessonsForCampus(campus, {
+      authorized: academy.isAuthorizedForCampus(sub, campus),
+    });
     if (!out) sendJson(res, 404, { ok: false, error: 'campus_not_found' });
     else sendJson(res, 200, out);
     return true;
