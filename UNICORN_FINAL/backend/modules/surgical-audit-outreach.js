@@ -382,42 +382,42 @@ function discoverDefectProspects(opts = {}) {
   // 1. Real scanned domains from AIWI/1.0 World Index with concrete AI-readiness defects
   try {
     const aiwi = opts.aiwi || require('./ai-readiness-world-index');
-    if (aiwi && typeof aiwi.getIndexData === 'function') {
-      const idx = aiwi.getIndexData({ limit: 500 });
-      const rows = (idx && (idx.domains || idx.entries || idx.rows)) || [];
-      for (const row of rows) {
-        if (!row || row.status !== 'scanned') continue;
-        const host = _cleanHost(row.host);
-        if (!host || seenHosts.has(host)) continue;
-        const score = Number(row.score);
-        if (!Number.isFinite(score) || score >= 85) continue;
-        const defects = [];
-        if (row.hasLlmsTxt === false) defects.push('missing /llms.txt');
-        if (Array.isArray(row.aiBotsBlocked) && row.aiBotsBlocked.length > 0) {
-          defects.push('blocking ' + row.aiBotsBlocked.slice(0, 3).join(', '));
-        }
-        if (row.hasJsonLd === false) defects.push('missing JSON-LD schema');
-        if (row.hasHsts === false) defects.push('missing HSTS');
-        if (defects.length === 0) continue;
-        seenHosts.add(host);
-        const severityScore = (Array.isArray(row.aiBotsBlocked) && row.aiBotsBlocked.length ? 40 : 0)
-          + (row.hasLlmsTxt === false ? 30 : 0)
-          + (row.hasJsonLd === false ? 15 : 0)
-          + Math.max(0, 85 - score);
-        prospects.push({
-          host,
-          label: row.label || host,
-          category: row.category || 'saas',
-          score,
-          defects,
-          severityScore,
-          email: null,
-          optIn: false,
-          source: 'aiwi_world_index',
-          certUrl: `${APP_URL}/cert/${encodeURIComponent(host)}`,
-          fixUrl: `${APP_URL}/checkout/?plan=unicorn%3Aai-fix-pack&url=${encodeURIComponent('https://' + host + '/')}`,
-        });
+    const idx = aiwi && typeof aiwi.getLeaderboard === 'function'
+      ? aiwi.getLeaderboard({ limit: 500, scannedOnly: true })
+      : (aiwi && typeof aiwi.getIndexData === 'function' ? aiwi.getIndexData({ limit: 500 }) : null);
+    const rows = (idx && (idx.entries || idx.domains || idx.rows)) || [];
+    for (const row of rows) {
+      if (!row || row.status !== 'scanned') continue;
+      const host = _cleanHost(row.host);
+      if (!host || seenHosts.has(host)) continue;
+      const score = Number(row.score);
+      if (!Number.isFinite(score) || score >= 85) continue;
+      const defects = [];
+      if (row.hasLlmsTxt === false) defects.push('missing /llms.txt');
+      if (Array.isArray(row.aiBotsBlocked) && row.aiBotsBlocked.length > 0) {
+        defects.push('blocking ' + row.aiBotsBlocked.slice(0, 3).join(', '));
       }
+      if (row.hasJsonLd === false) defects.push('missing JSON-LD schema');
+      if (row.hasHsts === false) defects.push('missing HSTS');
+      if (defects.length === 0) continue;
+      seenHosts.add(host);
+      const severityScore = (Array.isArray(row.aiBotsBlocked) && row.aiBotsBlocked.length ? 40 : 0)
+        + (row.hasLlmsTxt === false ? 30 : 0)
+        + (row.hasJsonLd === false ? 15 : 0)
+        + Math.max(0, 85 - score);
+      prospects.push({
+        host,
+        label: row.label || host,
+        category: row.category || 'saas',
+        score,
+        defects,
+        severityScore,
+        email: null,
+        optIn: false,
+        source: 'aiwi_world_index',
+        certUrl: `${APP_URL}/cert/${encodeURIComponent(host)}`,
+        fixUrl: `${APP_URL}/checkout/?plan=unicorn%3Aai-fix-pack&url=${encodeURIComponent('https://' + host + '/')}`,
+      });
     }
   } catch (_) {}
 
@@ -717,6 +717,22 @@ function getStatus(opts = {}) {
   const st = _loadState(opts.stateFile || DEFAULT_STATE_FILE);
   const today = _todayKey();
   const cb = _checkCircuitBreaker(st);
+  let queued = Array.isArray(st.queue) ? st.queue : [];
+  if (queued.length === 0 && !opts.skipLiveDiscover) {
+    try {
+      queued = discoverDefectProspects({ limit: 15 }).map((p) => ({
+        host: p.host,
+        category: p.category,
+        score: p.score,
+        defects: p.defects,
+        optIn: !!p.optIn,
+        hasEmail: !!p.email,
+        certUrl: p.certUrl,
+        fixUrl: p.fixUrl,
+        recommendedVariant: pickBanditVariant(st),
+      }));
+    } catch (_) {}
+  }
   return {
     ok: true,
     protocol: PROTOCOL,
@@ -729,7 +745,7 @@ function getStatus(opts = {}) {
     dns: _dnsCache.result || null,
     totals: st.totals,
     bandit: getBanditSummary(st),
-    queuedProspects: (st.queue || []).slice(0, 15),
+    queuedProspects: queued.slice(0, 15),
     recentSends: (st.recentSends || []).slice(0, 10),
     compliance: {
       rfc8058OneClickUnsubscribe: true,
