@@ -82,7 +82,7 @@ document.addEventListener('click',function(e){
   if(!isInspect&&!isApi)return;
   if(/\\.(svg|png|jpe?g|gif|webp|csv|zip|pdf)$/i.test(href))return;
   e.preventDefault();e.stopPropagation();
-  open(href,a.getAttribute('data-live-title')||a.textContent||'Live inspect');
+  (window.__zeusOpenLiveInspect||open)(href,a.getAttribute('data-live-title')||a.textContent||'Live inspect');
 },true);
 })();</script>`;
 }

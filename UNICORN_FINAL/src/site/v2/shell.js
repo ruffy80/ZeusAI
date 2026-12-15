@@ -1352,7 +1352,7 @@ document.addEventListener('DOMContentLoaded', function(){
 });
 </script>
 <script${N} src="${assetPath('/assets/aeon.js')}" defer></script>
-${route === '/' ? require('../live-inspect-bootstrap').scriptTag(nonce) : `<script${N} src="${assetPath('/assets/app.js')}" defer></script>`}
+${require('../live-inspect-bootstrap').scriptTag(nonce)}${route === '/' ? '' : `<script${N} src="${assetPath('/assets/app.js')}" defer></script>`}
 </body></html>`;
 }
 
