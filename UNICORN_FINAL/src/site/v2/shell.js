@@ -1014,6 +1014,9 @@ function footer(route, opts) {
     <p>All deliveries are signed and verifiable at <a href="/witness">/witness</a>. Public ledger: <a href="/ledger">/ledger</a>. Weekly report: <a href="/report">/report</a>.</p>
     <div class="foot-lead-cta">
       <a class="btn btn-primary" href="/services" data-link>Marketplace</a>
+      <a class="btn" href="https://whop.com/curious-minds-hub-15e8/" target="_blank" rel="noopener">Whop · 30% Affiliates</a>
+      <a class="btn" href="https://discord.gg/rqK7UJVm9H" target="_blank" rel="noopener">Discord</a>
+      <a class="btn" href="https://x.com/Webby09262107" target="_blank" rel="noopener">X / Twitter</a>
       <a class="btn" href="/telegram" data-link data-telegram="footer">Telegram</a>
       <a class="btn" href="/contact" data-link>Book Demo</a>
     </div>

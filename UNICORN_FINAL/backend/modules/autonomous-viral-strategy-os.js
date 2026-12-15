@@ -27,6 +27,9 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
+const WHOP_STORE_URL = String(process.env.WHOP_STORE_URL || 'https://whop.com/curious-minds-hub-15e8/').trim();
+const DISCORD_INVITE_URL = String(process.env.DISCORD_INVITE_URL || 'https://discord.gg/rqK7UJVm9H').trim();
+
 const PROTOCOL = 'AVSE/1.0';
 const APP_URL = String(process.env.PUBLIC_APP_URL || process.env.APP_BASE_URL || 'https://zeusai.pro')
   .replace(/^['"]|['"]$/g, '')
@@ -526,14 +529,14 @@ function composeStrategicPost(channel = 'web', opts = {}) {
       const campus = ACADEMY_CAMPUSES[cursor % ACADEMY_CAMPUSES.length];
       targetPath = '/academy';
       title = `ZeusAI Verifiable Academy · ${campus.name} (Ed25519 Signed Certs)`;
-      shortBody = `Free Lesson 1 live in ZeusAI Academy — ${campus.name}: ${campus.sample}. Every certificate & thesis is cryptographically signed with Ed25519 and publicly verifiable on /witness:`;
-      longBody = `Most online courses hand out unverified PDFs. ZeusAI Verifiable Academy spans 6 hands-on campuses — spotlight today: **${campus.name}** (${campus.sample}). Lesson 1 of every campus is free, and completions issue Ed25519-signed credentials verifiable forever on /witness:`;
+      shortBody = `Free Lesson 1 live in ZeusAI Academy — ${campus.name}: ${campus.sample}. Ed25519 certs on /witness · Join Discord (${DISCORD_INVITE_URL}):`;
+      longBody = `Most online courses hand out unverified PDFs. ZeusAI Verifiable Academy spans 6 hands-on campuses — spotlight today: **${campus.name}** (${campus.sample}). Lesson 1 is free, completions issue Ed25519-signed credentials on /witness, and Whop affiliates earn 30% recurring (${WHOP_STORE_URL}). Join our Discord (${DISCORD_INVITE_URL}):`;
     } else if (pick.pillar === 'autonomous_store') {
       const sku = _liveCatalogSku(cursor);
       targetPath = `/checkout/?plan=${encodeURIComponent(sku.id)}`;
       title = `${sku.title} ($${sku.priceUsd} · $${sku.btcUsd} BTC -10%) — 1 of ${sku.totalCount} Live ZeusAI Services`;
-      shortBody = `Catalog spotlight (${sku.totalCount} live services): ${sku.title} — $${sku.priceUsd} via Card/PayPal/NOWPayments or $${sku.btcUsd} with Bitcoin (-10%). ${sku.when}:`;
-      longBody = `ZeusAI Marketplace runs ${sku.totalCount} automated digital deliverables end-to-end with Ed25519 signed delivery receipts.\n\nSpotlight today: **${sku.title}** — $${sku.priceUsd} USD (Card, PayPal, NOWPayments 300+ crypto) or $${sku.btcUsd} USD with self-custody Bitcoin (-10% automatic discount).`;
+      shortBody = `Catalog spotlight (${sku.totalCount} live services): ${sku.title} — $${sku.priceUsd} (Card/PayPal/Whop) or $${sku.btcUsd} BTC (-10%). Affiliates earn 30% on Whop (${WHOP_STORE_URL}):`;
+      longBody = `ZeusAI Marketplace runs ${sku.totalCount} automated digital deliverables end-to-end with Ed25519 receipts.\n\nSpotlight today: **${sku.title}** — $${sku.priceUsd} USD (Card, PayPal, NOWPayments, or Whop Storefront ${WHOP_STORE_URL} with 30% affiliate payouts) or $${sku.btcUsd} USD with Bitcoin (-10%). Community: ${DISCORD_INVITE_URL}`;
     } else if (pick.pillar === 'sovereign_crypto') {
       targetPath = '/witness';
       title = 'Zero-Custody Bitcoin (-10%) + Ed25519 Public Witness Ledger at ZeusAI';

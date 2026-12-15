@@ -216,9 +216,9 @@ function renderVsBattleHtml(rawPair, nonce = '') {
   const canonicalUrl = `${DOMAIN}/vs/${encodeURIComponent(canonicalPair)}`;
   const ogCardUrl = `${DOMAIN}/og/duel/${encodeURIComponent(canonicalPair)}.png`;
   const shareText = (scoreA != null && scoreB != null)
-    ? `Live 12-point AI-Search & Security battle: ${hostA} (${scoreA}/100) vs ${hostB} (${scoreB}/100) on ZeusAI Global World Index`
-    : `Compare ${hostA} vs ${hostB} live on 12 AI-Search & Security signals (/llms.txt, AI bots, JSON-LD, HSTS/CSP)`;
-  const xShareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(canonicalUrl)}`;
+    ? `Live 12-point AI-Search & Security battle: ${hostA} (${scoreA}/100) vs ${hostB} (${scoreB}/100) via @Webby09262107 on ZeusAI World Index`
+    : `Compare ${hostA} vs ${hostB} live on 12 AI-Search & Security signals (/llms.txt, AI bots, JSON-LD, HSTS/CSP) via @Webby09262107`;
+  const xShareUrl = `https://x.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(canonicalUrl)}`;
   const liShareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(canonicalUrl)}`;
   const mdCardSnippet = `[![${hostA} vs ${hostB} AI-Readiness Battle](${ogCardUrl})](${canonicalUrl})`;
 
