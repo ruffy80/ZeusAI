@@ -4459,27 +4459,17 @@ function hydrateCheckout(){
         selectCheckoutRail('btc');
       } else if (rail === 'nowpayments' || rail === 'card') {
         if (rail === 'card') {
-          const st = await api('/api/order/' + encodeURIComponent(order.orderId) + '/stripe/create', {
+          const smart = await api('/api/order/' + encodeURIComponent(order.orderId) + '/card/create', {
             method: 'POST',
             body: JSON.stringify({ access_token: order.access_token, email: email || undefined }),
           }).catch(() => null);
-          if (st && st.url) {
+          if (smart && smart.url) {
             try { localStorage.setItem('u_preferred_rail', 'card'); } catch (_) {}
-            window.location.href = st.url;
-            return;
-          }
-          // Visa / Mastercard live guest card checkout via PayPal Billing (no PayPal account needed!)
-          const ppCard = await api('/api/order/' + encodeURIComponent(order.orderId) + '/paypal/create', {
-            method: 'POST',
-            body: JSON.stringify({ access_token: order.access_token, fundingPreference: 'card' }),
-          }).catch(() => null);
-          if (ppCard && ppCard.approveHref) {
-            try { localStorage.setItem('u_preferred_rail', 'card'); } catch (_) {}
-            toast('Opening secure Visa / Mastercard guest card checkout…', 'ok');
+            toast('Opening secure Card / Apple Pay checkout…', 'ok');
             if (typeof window.location.assign === 'function') {
-              window.location.assign(ppCard.approveHref);
+              window.location.assign(smart.url);
             } else {
-              window.open(ppCard.approveHref, '_blank', 'noopener,noreferrer');
+              window.location.href = smart.url;
             }
             return;
           }

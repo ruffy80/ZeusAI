@@ -42,6 +42,116 @@ function _stripeSecretKey() {
 function _stripeWebhookSecret() {
   return String(process.env.STRIPE_WEBHOOK_SECRET || '').trim();
 }
+function _paddleApiKey() {
+  return String(process.env.PADDLE_API_KEY || '').trim();
+}
+function _paddleWebhookSecret() {
+  return String(process.env.PADDLE_WEBHOOK_SECRET || '').trim();
+}
+function paddleEnv() {
+  const raw = String(process.env.PADDLE_ENV || '').trim().toLowerCase();
+  if (raw === 'sandbox' || raw === 'test') return 'sandbox';
+  if (raw === 'live' || raw === 'production') return 'live';
+  if (/^pdl_sdbx_/i.test(_paddleApiKey())) return 'sandbox';
+  return 'live';
+}
+function isPaddleArmed() {
+  const key = _paddleApiKey();
+  if (!key || key.length < 16) return false;
+  if (/^your_|^changeme$|^placeholder|^skip$|^xxx/i.test(key)) return false;
+  return true;
+}
+function isPaddleWebhookArmed() {
+  const sec = _paddleWebhookSecret();
+  if (!sec || sec.length < 10) return false;
+  if (/^your_|^changeme$|^placeholder|^skip$|^xxx/i.test(sec)) return false;
+  return true;
+}
+function isPaddleSettleReady() {
+  return isPaddleArmed() && isPaddleWebhookArmed();
+}
+function verifyPaddleWebhookSignature(rawBodyBuf, sigHeader, secret, opts) {
+  const sec = String(secret || _paddleWebhookSecret() || '').trim();
+  if (!sec || sec.length < 8) return { ok: false, error: 'paddle_webhook_secret_not_configured' };
+  const header = String(sigHeader || '').trim();
+  if (!header) return { ok: false, error: 'missing_paddle_signature' };
+  const rawBuf = Buffer.isBuffer(rawBodyBuf) ? rawBodyBuf : Buffer.from(String(rawBodyBuf || ''), 'utf8');
+  let ts = 0;
+  const h1List = [];
+  for (const part of header.split(';')) {
+    const eq = part.indexOf('=');
+    if (eq <= 0) continue;
+    const k = part.slice(0, eq).trim();
+    const v = part.slice(eq + 1).trim();
+    if (k === 'ts') ts = Number(v);
+    else if (k === 'h1' && v) h1List.push(v);
+  }
+  if (!Number.isFinite(ts) || ts <= 0 || h1List.length === 0) {
+    return { ok: false, error: 'malformed_paddle_signature' };
+  }
+  const toleranceSec = Math.max(60, Number((opts && opts.toleranceSec) || process.env.PADDLE_WEBHOOK_TOLERANCE_SEC || 300));
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (Math.abs(nowSec - ts) > toleranceSec) {
+    return { ok: false, error: 'paddle_signature_timestamp_expired', timestamp: ts };
+  }
+  const signedPayload = Buffer.concat([Buffer.from(String(ts) + ':', 'utf8'), rawBuf]);
+  const expectedHex = crypto.createHmac('sha256', sec).update(signedPayload).digest('hex');
+  const expectedBuf = Buffer.from(expectedHex, 'utf8');
+  const matched = h1List.some((sigHex) => {
+    const candBuf = Buffer.from(String(sigHex || '').toLowerCase(), 'utf8');
+    if (candBuf.length !== expectedBuf.length) return false;
+    try { return crypto.timingSafeEqual(candBuf, expectedBuf); } catch (_) { return false; }
+  });
+  if (!matched) return { ok: false, error: 'invalid_paddle_signature' };
+  return { ok: true, timestamp: ts };
+}
+
+function _lemonApiKey() {
+  return String(process.env.LEMONSQUEEZY_API_KEY || '').trim();
+}
+function _lemonStoreId() {
+  return String(process.env.LEMONSQUEEZY_STORE_ID || '').trim();
+}
+function _lemonVariantId() {
+  return String(process.env.LEMONSQUEEZY_VARIANT_ID || '').trim();
+}
+function _lemonWebhookSecret() {
+  return String(process.env.LEMONSQUEEZY_WEBHOOK_SECRET || '').trim();
+}
+function isLemonSqueezyArmed() {
+  const key = _lemonApiKey();
+  const store = _lemonStoreId();
+  const variant = _lemonVariantId();
+  if (!key || key.length < 16 || !store || !variant) return false;
+  if (/^your_|^changeme$|^placeholder|^skip$|^xxx/i.test(key)) return false;
+  return true;
+}
+function isLemonSqueezyWebhookArmed() {
+  const sec = _lemonWebhookSecret();
+  if (!sec || sec.length < 8) return false;
+  if (/^your_|^changeme$|^placeholder|^skip$|^xxx/i.test(sec)) return false;
+  return true;
+}
+function isLemonSqueezySettleReady() {
+  return isLemonSqueezyArmed() && isLemonSqueezyWebhookArmed();
+}
+function verifyLemonSqueezyWebhookSignature(rawBodyBuf, sigHeader, secret) {
+  const sec = String(secret || _lemonWebhookSecret() || '').trim();
+  if (!sec || sec.length < 8) return { ok: false, error: 'lemonsqueezy_webhook_secret_not_configured' };
+  const sigHex = String(sigHeader || '').trim().toLowerCase();
+  if (!sigHex) return { ok: false, error: 'missing_lemonsqueezy_signature' };
+  const rawBuf = Buffer.isBuffer(rawBodyBuf) ? rawBodyBuf : Buffer.from(String(rawBodyBuf || ''), 'utf8');
+  const expectedHex = crypto.createHmac('sha256', sec).update(rawBuf).digest('hex');
+  const expectedBuf = Buffer.from(expectedHex, 'utf8');
+  const candBuf = Buffer.from(sigHex, 'utf8');
+  if (candBuf.length !== expectedBuf.length) return { ok: false, error: 'invalid_lemonsqueezy_signature' };
+  try {
+    if (!crypto.timingSafeEqual(candBuf, expectedBuf)) return { ok: false, error: 'invalid_lemonsqueezy_signature' };
+  } catch (_) {
+    return { ok: false, error: 'invalid_lemonsqueezy_signature' };
+  }
+  return { ok: true };
+}
 function isStripeArmed() {
   const key = _stripeSecretKey();
   if (!key || key.length < 16) return false;
@@ -435,6 +545,236 @@ async function createStripeCheckoutSessionForSovereign(order, opts) {
   };
 }
 
+async function createPaddleTransactionForSovereign(order, opts) {
+  if (!order || !order.orderId) throw new Error('order_required');
+  if (!isPaddleArmed()) throw new Error('paddle_not_configured');
+  const amount = Number(order.subtotal_fiat || 0);
+  if (!(amount > 0)) throw new Error('invalid_amount');
+  const unitCents = Math.round(amount * 100);
+  if (unitCents < 100) throw new Error('paddle_amount_below_minimum');
+  const base = String(process.env.PUBLIC_APP_URL || process.env.APP_BASE_URL || 'https://zeusai.pro').replace(/\/$/, '');
+  const currency = (String(order.currency || 'USD').trim().toUpperCase() === 'EUR') ? 'EUR' : 'USD';
+  const host = paddleEnv() === 'sandbox' ? 'sandbox-api.paddle.com' : 'api.paddle.com';
+  const productId = String(process.env.PADDLE_PRODUCT_ID || '').trim();
+  const itemPrice = {
+    description: String(order.serviceName || order.serviceId || 'ZeusAI Digital Deliverable').slice(0, 120),
+    name: String(order.serviceName || order.serviceId || 'ZeusAI Service').slice(0, 120),
+    unit_price: { amount: String(unitCents), currency_code: currency },
+    tax_mode: 'account_setting',
+  };
+  if (productId) {
+    itemPrice.product_id = productId;
+  } else {
+    itemPrice.product = {
+      name: String(order.serviceName || order.serviceId || 'ZeusAI Service').slice(0, 120),
+      tax_category: 'saas',
+      description: String(order.serviceName || 'Autonomous AI deliverable by ZeusAI').slice(0, 200),
+    };
+  }
+  const payload = {
+    currency_code: currency,
+    collection_mode: 'automatic',
+    items: [{ quantity: 1, price: itemPrice }],
+    custom_data: {
+      orderId: String(order.orderId),
+      serviceId: String(order.serviceId || ''),
+      rail: 'paddle',
+    },
+    checkout: {
+      url: base + '/checkout/' + encodeURIComponent(order.orderId) + '?paddle=success',
+    },
+  };
+  const bodyStr = JSON.stringify(payload);
+  const reqFn = (opts && typeof opts.httpsRequest === 'function') ? opts.httpsRequest : https.request;
+  const parsed = await new Promise((resolve, reject) => {
+    const req = reqFn({
+      hostname: host,
+      port: 443,
+      path: '/transactions',
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + _paddleApiKey(),
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(bodyStr),
+        'User-Agent': 'ZeusAI-SovereignCommerce/1.0',
+      },
+      timeout: 15000,
+    }, (res) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c)));
+      res.on('end', () => {
+        const raw = Buffer.concat(chunks).toString('utf8');
+        let json = null;
+        try { json = JSON.parse(raw); } catch (_) { json = null; }
+        resolve({ status: res.statusCode || 500, json, raw });
+      });
+    });
+    req.on('timeout', () => req.destroy(new Error('paddle_request_timeout')));
+    req.on('error', (err) => reject(err));
+    req.write(bodyStr);
+    req.end();
+  });
+  const data = parsed.json && parsed.json.data;
+  const checkoutUrl = (data && data.checkout && data.checkout.url)
+    || (data && data.id ? `https://${paddleEnv() === 'sandbox' ? 'sandbox-' : ''}pay.paddle.io/checkout?_ptxn=${encodeURIComponent(data.id)}` : null);
+  if (parsed.status < 200 || parsed.status >= 300 || !data || !data.id || !checkoutUrl) {
+    const detail = (parsed.json && parsed.json.error && (parsed.json.error.detail || parsed.json.error.code))
+      || ('paddle_http_' + parsed.status);
+    throw new Error(String(detail).slice(0, 200));
+  }
+  return {
+    ok: true,
+    protocol: PROTOCOL,
+    provider: 'paddle',
+    merchantOfRecord: true,
+    transactionId: data.id,
+    url: checkoutUrl,
+    status: data.status || 'ready',
+    orderId: order.orderId,
+    webhookArmed: isPaddleWebhookArmed(),
+  };
+}
+
+async function createLemonSqueezyCheckoutForSovereign(order, opts) {
+  if (!order || !order.orderId) throw new Error('order_required');
+  if (!isLemonSqueezyArmed()) throw new Error('lemonsqueezy_not_configured');
+  const amount = Number(order.subtotal_fiat || 0);
+  if (!(amount > 0)) throw new Error('invalid_amount');
+  const unitCents = Math.round(amount * 100);
+  if (unitCents < 100) throw new Error('lemonsqueezy_amount_below_minimum');
+  const base = String(process.env.PUBLIC_APP_URL || process.env.APP_BASE_URL || 'https://zeusai.pro').replace(/\/$/, '');
+  const buyerEmail = String((order.buyer && order.buyer.email) || (opts && opts.email) || '').trim();
+  const payload = {
+    data: {
+      type: 'checkouts',
+      attributes: {
+        custom_price: unitCents,
+        product_options: {
+          name: String(order.serviceName || order.serviceId || 'ZeusAI Service').slice(0, 120),
+          description: `Order ${order.orderId} · Instant Ed25519 digital delivery`,
+          redirect_url: base + '/checkout/' + encodeURIComponent(order.orderId) + '?ls=success',
+          receipt_button_text: 'Open Your ZeusAI Delivery',
+          receipt_link_url: base + '/checkout/' + encodeURIComponent(order.orderId),
+        },
+        checkout_options: {
+          embed: false,
+          media: false,
+          logo: true,
+          desc: true,
+          discount: false,
+        },
+        checkout_data: Object.assign(
+          { custom: { orderId: String(order.orderId), serviceId: String(order.serviceId || '') } },
+          buyerEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail) ? { email: buyerEmail } : {}
+        ),
+        test_mode: String(process.env.LEMONSQUEEZY_TEST_MODE || '') === '1',
+      },
+      relationships: {
+        store: { data: { type: 'stores', id: _lemonStoreId() } },
+        variant: { data: { type: 'variants', id: _lemonVariantId() } },
+      },
+    },
+  };
+  const bodyStr = JSON.stringify(payload);
+  const reqFn = (opts && typeof opts.httpsRequest === 'function') ? opts.httpsRequest : https.request;
+  const parsed = await new Promise((resolve, reject) => {
+    const req = reqFn({
+      hostname: 'api.lemonsqueezy.com',
+      port: 443,
+      path: '/v1/checkouts',
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + _lemonApiKey(),
+        Accept: 'application/vnd.api+json',
+        'Content-Type': 'application/vnd.api+json',
+        'Content-Length': Buffer.byteLength(bodyStr),
+        'User-Agent': 'ZeusAI-SovereignCommerce/1.0',
+      },
+      timeout: 15000,
+    }, (res) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c)));
+      res.on('end', () => {
+        const raw = Buffer.concat(chunks).toString('utf8');
+        let json = null;
+        try { json = JSON.parse(raw); } catch (_) { json = null; }
+        resolve({ status: res.statusCode || 500, json, raw });
+      });
+    });
+    req.on('timeout', () => req.destroy(new Error('lemonsqueezy_request_timeout')));
+    req.on('error', (err) => reject(err));
+    req.write(bodyStr);
+    req.end();
+  });
+  const data = parsed.json && parsed.json.data;
+  const url = data && data.attributes && data.attributes.url;
+  if (parsed.status < 200 || parsed.status >= 300 || !data || !data.id || !url) {
+    const detail = (parsed.json && Array.isArray(parsed.json.errors) && parsed.json.errors[0] && parsed.json.errors[0].detail)
+      || ('lemonsqueezy_http_' + parsed.status);
+    throw new Error(String(detail).slice(0, 200));
+  }
+  return {
+    ok: true,
+    protocol: PROTOCOL,
+    provider: 'lemonsqueezy',
+    merchantOfRecord: true,
+    checkoutId: data.id,
+    url,
+    orderId: order.orderId,
+    webhookArmed: isLemonSqueezyWebhookArmed(),
+  };
+}
+
+/**
+ * Self-Healing Smart Card Router:
+ * Automatically routes Card / Apple Pay / Google Pay buyers to the best live,
+ * settle-ready provider with real-time in-request failover:
+ *   Paddle (MoR) → LemonSqueezy (MoR) → Stripe → PayPal Guest Card → NOWPayments
+ */
+function selectBestCardRail() {
+  const order = [];
+  if (isPaddleSettleReady()) order.push('paddle');
+  if (isLemonSqueezySettleReady()) order.push('lemonsqueezy');
+  if (isStripeSettleReady()) order.push('stripe');
+  if (isPaypalArmed()) order.push('paypal');
+  if (isNowPaymentsArmed()) order.push('nowpayments');
+  return order;
+}
+
+async function createSmartCardCheckoutForSovereign(order, opts) {
+  const candidates = selectBestCardRail();
+  const attempts = [];
+  for (const rail of candidates) {
+    try {
+      if (rail === 'paddle') {
+        const r = await createPaddleTransactionForSovereign(order, opts);
+        return { ok: true, provider: 'paddle', merchantOfRecord: true, url: r.url, refId: r.transactionId, raw: r, attempts };
+      }
+      if (rail === 'lemonsqueezy') {
+        const r = await createLemonSqueezyCheckoutForSovereign(order, opts);
+        return { ok: true, provider: 'lemonsqueezy', merchantOfRecord: true, url: r.url, refId: r.checkoutId, raw: r, attempts };
+      }
+      if (rail === 'stripe') {
+        const r = await createStripeCheckoutSessionForSovereign(order, opts);
+        return { ok: true, provider: 'stripe', merchantOfRecord: false, url: r.url, refId: r.sessionId, raw: r, attempts };
+      }
+      if (rail === 'paypal') {
+        const r = await createPaypalOrderForSovereign(order);
+        return { ok: true, provider: 'paypal', merchantOfRecord: false, url: r.approveHref, refId: r.paypalOrderId, raw: r, attempts };
+      }
+      if (rail === 'nowpayments') {
+        const r = await createNowPaymentsInvoiceForSovereign(order, { payCurrency: 'any' });
+        return { ok: true, provider: 'nowpayments', merchantOfRecord: false, url: r.invoiceUrl, refId: r.invoiceId, raw: r, attempts };
+      }
+    } catch (e) {
+      attempts.push({ rail, error: String((e && e.message) || e).slice(0, 140) });
+    }
+  }
+  const err = new Error('all_card_rails_unavailable');
+  err.attempts = attempts;
+  throw err;
+}
+
 function getStatus() {
   return {
     ok: true,
@@ -447,7 +787,15 @@ function getStatus() {
     stripeArmed: isStripeArmed(),
     stripeWebhookArmed: isStripeWebhookArmed(),
     stripeSettleReady: isStripeSettleReady(),
-    honesty: 'Optional rails; BTC direct remains primary settle path.',
+    paddleArmed: isPaddleArmed(),
+    paddleWebhookArmed: isPaddleWebhookArmed(),
+    paddleSettleReady: isPaddleSettleReady(),
+    paddleEnv: paddleEnv(),
+    lemonSqueezyArmed: isLemonSqueezyArmed(),
+    lemonSqueezyWebhookArmed: isLemonSqueezyWebhookArmed(),
+    lemonSqueezySettleReady: isLemonSqueezySettleReady(),
+    smartCardOrder: selectBestCardRail(),
+    honesty: 'Optional fiat/MoR rails; BTC direct remains always-on primary settle path.',
   };
 }
 
@@ -461,6 +809,19 @@ module.exports = {
   isStripeSettleReady,
   verifyStripeWebhookSignature,
   createStripeCheckoutSessionForSovereign,
+  paddleEnv,
+  isPaddleArmed,
+  isPaddleWebhookArmed,
+  isPaddleSettleReady,
+  verifyPaddleWebhookSignature,
+  createPaddleTransactionForSovereign,
+  isLemonSqueezyArmed,
+  isLemonSqueezyWebhookArmed,
+  isLemonSqueezySettleReady,
+  verifyLemonSqueezyWebhookSignature,
+  createLemonSqueezyCheckoutForSovereign,
+  selectBestCardRail,
+  createSmartCardCheckoutForSovereign,
   paypalEnv,
   classifyPaypalBuyerError,
   createPaypalOrderForSovereign,

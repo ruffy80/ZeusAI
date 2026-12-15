@@ -4143,9 +4143,27 @@ function pageReport() {
   const payload = report && report.payload ? report.payload : {};
   const sold = Number(payload.services_sold) || 0;
   const empty = sold === 0 ? '0 this week — be the first' : String(sold);
+  let kpiSnap = null;
+  try {
+    kpiSnap = require('../../../backend/modules/autonomous-kpi-os').getWeeklySnapshot();
+  } catch (_) {}
+  const k7 = (kpiSnap && kpiSnap.last7d && kpiSnap.last7d.kpis) || {
+    humanUniqueVisitors: 0, freeAuditsRun: 0, leadsCaptured: 0, checkoutOpens: 0, paidOrders: 0, settledRevenueUsd: 0,
+  };
+  const bots7 = (kpiSnap && kpiSnap.last7d && kpiSnap.last7d.botRequestsFiltered) || 0;
+  const smartOrder = (kpiSnap && kpiSnap.paymentRails && Array.isArray(kpiSnap.paymentRails.smartCardOrder))
+    ? kpiSnap.paymentRails.smartCardOrder.join(' → ')
+    : 'paypal → nowpayments → btc';
   return `<section style="padding-top:140px" id="weeklyReport">
   <h1>Weekly public report</h1>
   <p>Week ${ _esc(payload.week || '') }. Signed with the witness key. Empty counts stay zero.</p>
+  <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0 22px">
+    <div class="card" style="padding:14px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-dim)">1. Humans (7d)</div><div style="font-size:26px;font-weight:800;margin-top:4px">${_esc(String(k7.humanUniqueVisitors))}</div><div style="font-size:11.5px;color:var(--ink-dim)">${_esc(String(bots7))} bots filtered</div></div>
+    <div class="card" style="padding:14px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-dim)">2. Free Audits (7d)</div><div style="font-size:26px;font-weight:800;margin-top:4px">${_esc(String(k7.freeAuditsRun))}</div><div style="font-size:11.5px;color:var(--ink-dim)">Live AI-readiness runs</div></div>
+    <div class="card" style="padding:14px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-dim)">3. Leads Captured</div><div style="font-size:26px;font-weight:800;margin-top:4px">${_esc(String(k7.leadsCaptured))}</div><div style="font-size:11.5px;color:var(--ink-dim)">Opt-in emails &amp; keys</div></div>
+    <div class="card" style="padding:14px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-dim)">4. Checkout Opens</div><div style="font-size:26px;font-weight:800;margin-top:4px">${_esc(String(k7.checkoutOpens))}</div><div style="font-size:11.5px;color:var(--ink-dim)">Card router: ${_esc(smartOrder || 'btc')}</div></div>
+    <div class="card" style="padding:14px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-dim)">5. Settled Revenue</div><div style="font-size:26px;font-weight:800;margin-top:4px;color:#00ffa3">$${_esc(Number(k7.settledRevenueUsd || 0).toFixed(2))}</div><div style="font-size:11.5px;color:var(--ink-dim)">${_esc(String(k7.paidOrders))} paid orders (7d)</div></div>
+  </div>
   <ul>
     <li>Services sold: ${_esc(empty)}</li>
     <li>BTC received: ${_esc(payload.btc_received || '0.00000000')}</li>
@@ -4153,7 +4171,7 @@ function pageReport() {
     <li>Scores generated: ${_esc(payload.notes && payload.notes.scores_generated ? payload.notes.scores_generated : '0')}</li>
     <li>New services: ${_esc(payload.notes && payload.notes.new_services ? payload.notes.new_services : '0')}</li>
   </ul>
-  <p><a href="/witness">Witness Proofs</a> · <button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" data-live-inspect="/report.json" data-live-title="Weekly Report JSON">Inspect report.json</button> · <button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" data-live-inspect="/witness.json" data-live-title="Witness Ledger JSON">Inspect witness.json</button></p>
+  <p style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><a href="/witness">Witness Proofs</a> · <button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" data-live-inspect="/report.json" data-live-title="Weekly Report JSON">Inspect report.json</button> · <button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" data-live-inspect="/api/kpi/weekly" data-live-title="5-KPI Funnel Snapshot">Inspect 5-KPI Funnel</button> · <button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" data-live-inspect="/api/outreach/surgical/status" data-live-title="Outreach &amp; DNS Deliverability">Inspect Outreach &amp; DNS</button> · <button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" data-live-inspect="/witness.json" data-live-title="Witness Ledger JSON">Inspect witness.json</button></p>
   <details style="margin-top:14px"><summary style="cursor:pointer;color:var(--ink-dim);font-size:13px">Inspect Signed Weekly Report JSON${report && report.signature ? ' (✓ Ed25519 Signed)' : ''}</summary><pre style="margin-top:10px">${_esc(JSON.stringify(report, null, 2))}</pre></details>
 </section>`;
 }

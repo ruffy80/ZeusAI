@@ -770,8 +770,17 @@ app.post('/api/lead', express.json({ limit: '8kb' }), (req, res) => {
       } catch (e) { console.warn('[lead] persist failed:', e.message); }
     }
 
-    // 2. Feed the autonomous lead-hunter pipeline (qualification + outreach).
+    // 2. Feed the autonomous lead-hunter pipeline + KPIOS 5-KPI funnel.
     try { if (_leadHunter && typeof _leadHunter.ingestLead === 'function') _leadHunter.ingestLead(record); } catch (_) {}
+    if (!isDupe) {
+      try {
+        require('./modules/autonomous-kpi-os').recordLead({
+          ua: record.ua,
+          source: record.source,
+          email: record.email,
+        });
+      } catch (_) {}
+    }
 
     // 3. Best-effort owner notification (never blocks the response).
     if (!isDupe) {
@@ -2129,6 +2138,8 @@ console.log('[UNICORN] Pentru debug rapid: dacă backend nu pornește, verifică
 // Raw body buffers needed for webhook signature verification
 app.use('/api/payment/webhook/stripe', express.raw({ type: 'application/json' }));
 app.use('/api/webhooks/stripe', express.raw({ type: 'application/json' }));
+app.use('/api/webhooks/paddle', express.raw({ type: 'application/json' }));
+app.use('/api/webhooks/lemonsqueezy', express.raw({ type: 'application/json' }));
 app.use('/webhooks/stripe', express.raw({ type: 'application/json' }));
 app.use('/api/github/webhook', express.raw({ type: 'application/json' }));
 app.use('/api/payment/webhook/paypal', express.raw({ type: 'application/json' }));
@@ -13363,6 +13374,75 @@ app.get(['/api/payment/methods', '/api/payments/methods'], (req, res) => {
       honesty: 'gateway-fallback',
       primaryRail: 'btc-direct',
     });
+  }
+});
+
+// Step 4, 5 & 6 Autonomous Revenue, Payment MoR Webhooks, Surgical Outreach & 5-KPI Endpoints
+async function _forwardRawWebhookToSite(req, res, targetPath, sigHeaderName) {
+  try {
+    const siteBase = String(process.env.SITE_INTERNAL_URL || 'http://127.0.0.1:3001').replace(/\/+$/, '');
+    const rawBody = Buffer.isBuffer(req.body) ? req.body : Buffer.from(typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {}), 'utf8');
+    const hdrs = { 'Content-Type': 'application/json' };
+    if (sigHeaderName && req.headers[sigHeaderName]) hdrs[sigHeaderName] = String(req.headers[sigHeaderName]);
+    const r = await fetch(siteBase + targetPath, { method: 'POST', headers: hdrs, body: rawBody, signal: AbortSignal.timeout(10000) });
+    const txt = await r.text();
+    res.status(r.status).type('application/json').send(txt);
+  } catch (e) {
+    res.status(502).json({ ok: false, error: 'webhook_proxy_failed', detail: String((e && e.message) || e).slice(0, 120) });
+  }
+}
+
+app.post('/api/webhooks/paddle', (req, res) => _forwardRawWebhookToSite(req, res, '/api/webhooks/paddle', 'paddle-signature'));
+app.post('/api/webhooks/lemonsqueezy', (req, res) => _forwardRawWebhookToSite(req, res, '/api/webhooks/lemonsqueezy', 'x-signature'));
+
+app.get(['/api/kpi/weekly', '/api/kpi/funnel'], (req, res) => {
+  try {
+    const kpiOs = require('./modules/autonomous-kpi-os');
+    res.set('Cache-Control', 'no-store');
+    res.json(kpiOs.getWeeklySnapshot());
+  } catch (e) {
+    res.status(503).json({ ok: false, error: String((e && e.message) || e).slice(0, 120) });
+  }
+});
+
+app.post('/api/kpi/digest/send', requireAdminSecretOrJwt, asyncHandler(async (req, res) => {
+  const kpiOs = require('./modules/autonomous-kpi-os');
+  const out = await kpiOs.sendWeeklyExecutiveDigest({ force: true });
+  res.set('Cache-Control', 'no-store');
+  res.json(out);
+}));
+
+app.get('/api/outreach/surgical/status', asyncHandler(async (req, res) => {
+  const saoe = require('./modules/surgical-audit-outreach');
+  const dnsInfo = await saoe.checkDeliverabilityDns();
+  res.set('Cache-Control', 'no-store');
+  res.json(Object.assign({}, saoe.getStatus(), { dns: dnsInfo }));
+}));
+
+app.all('/api/outreach/unsubscribe', (req, res) => {
+  try {
+    const saoe = require('./modules/surgical-audit-outreach');
+    const emailQ = String(req.query.email || (req.body && req.body.email) || '');
+    const tokenQ = String(req.query.token || (req.body && req.body.token) || '');
+    const result = saoe.handleUnsubscribe(emailQ, tokenQ);
+    if (req.method === 'POST' || String(req.headers.accept || '').includes('application/json')) {
+      return res.status(result.ok ? 200 : 400).json(result);
+    }
+    res.status(result.ok ? 200 : 400).type('text/html; charset=utf-8').send(
+      `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Unsubscribe · ZeusAI</title></head><body style="font-family:system-ui,sans-serif;background:#070b14;color:#eaf0ff;padding:48px 20px;text-align:center"><div style="max-width:480px;margin:0 auto;background:#0e1526;border:1px solid #1e293b;border-radius:14px;padding:28px"><h1 style="margin:0 0 12px;font-size:22px">${result.ok ? '✓ Unsubscribed' : 'Invalid Unsubscribe Link'}</h1><p style="color:#94a3b8;margin:0 0 18px">${result.ok ? 'You have been permanently removed from all ZeusAI outreach emails.' : 'This unsubscribe link is invalid or expired.'}</p><a href="/" style="color:#00ffa3;text-decoration:none;font-weight:700">← Return to ZeusAI</a></div></body></html>`
+    );
+  } catch (_) {
+    res.status(500).json({ ok: false, error: 'unsubscribe_failed' });
+  }
+});
+
+app.post('/api/webhooks/resend', express.json({ limit: '256kb' }), (req, res) => {
+  try {
+    const saoe = require('./modules/surgical-audit-outreach');
+    res.set('Cache-Control', 'no-store');
+    res.json(saoe.handleResendWebhook(req.body || {}));
+  } catch (e) {
+    res.status(500).json({ ok: false, error: 'resend_webhook_failed' });
   }
 });
 
