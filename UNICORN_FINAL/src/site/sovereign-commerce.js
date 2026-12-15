@@ -1537,6 +1537,7 @@ function markOrderPaidFromProvider(orderId, proof) {
         rail: provider,
         amountUsd: order.subtotal_fiat,
         source: (order.meta && (order.meta.ref || order.meta.utm_source || order.meta.dial)) || null,
+        utmCampaign: (order.meta && order.meta.utm_campaign) || null,
         email: order.buyer && order.buyer.email,
       });
     }
@@ -2719,6 +2720,7 @@ async function handle(req, res, ctx) {
           sku: out.order.serviceId,
           rail: String((body && body.rail) || 'btc').toLowerCase(),
           source: String((body && (body.ref || body.utm_source)) || '').trim() || null,
+          utmCampaign: String((body && body.utm_campaign) || '').trim() || null,
         });
       }
     } catch (_) {}

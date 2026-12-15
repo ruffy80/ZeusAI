@@ -353,7 +353,9 @@ class SocialMediaViralizer {
   }
 
   startAutoPosting() {
-    cron.schedule('0 */6 * * *', async () => {
+    // Adaptive 3h check window; AVSE/1.0 + VUK/1.0 enforce per-channel safe
+    // daily caps, minimum spacing, anti-repetition similarity & ban quarantine.
+    cron.schedule('0 */3 * * *', async () => {
       await this.postToAllPlatforms();
     });
     // Never fire outbound social blasts immediately on process boot/restart (prevents restart spam loops).
@@ -389,17 +391,22 @@ class SocialMediaViralizer {
     return ['#AI', '#MachineLearning', '#Crypto', '#Web3', '#Sustainability', '#Automation', '#Future'];
   }
 
-  async generatePostContent(channel = 'web') {
+  async generatePostContent(channel = 'web', opts = {}) {
+    try {
+      const avse = require('./autonomous-viral-strategy-os');
+      const post = avse.composeStrategicPost(channel, opts);
+      if (post && post.text) return post;
+    } catch (_) { /* fall through to social-gravity-os */ }
     try {
       const sgp = require('./social-gravity-os');
       const post = sgp.composePost(channel);
       if (post && post.text) return post;
-    } catch (_) { /* fall through to honest origin copy */ }
-    const url = 'https://zeusai.pro/origin';
+    } catch (_) { /* fall through to factual live tool copy */ }
+    const url = 'https://zeusai.pro/tools/ai-readiness-audit?utm_source=' + encodeURIComponent(String(channel || 'web')) + '&utm_medium=social';
     return {
-      text: '0 paid humans. Origin #1 is still open at ZeusAI.\n' + url,
+      text: 'Free live AI-Readiness check (/llms.txt, GPTBot/ClaudeBot access, JSON-LD) + 27 live MCP tools & 6-Campus Verifiable Academy:\n' + url,
       url,
-      hashtags: ['AI', 'Origin1', 'ZeusAI'],
+      hashtags: ['AI', 'MCP', 'ZeusAI'],
       channel: String(channel || 'web'),
     };
   }
@@ -421,13 +428,23 @@ class SocialMediaViralizer {
     const force = !!(opts && opts.force);
     let sgp = null;
     let vuk = null;
+    let avse = null;
     try { sgp = require('./social-gravity-os'); } catch (_) { sgp = null; }
     try { vuk = require('./viral-unification-os'); } catch (_) { vuk = null; }
+    try { avse = require('./autonomous-viral-strategy-os'); } catch (_) { avse = null; }
     if (vuk && typeof vuk.noteFullCycle === 'function') vuk.noteFullCycle('viralizer');
 
     const tryChannel = async (name, armed, fn) => {
       if (!armed) { skipped.push(name); return; }
-      const content = await this.generatePostContent(name);
+      if (avse && typeof avse.canPostToChannel === 'function') {
+        const avseGate = avse.canPostToChannel(name, { force });
+        if (!avseGate.ok) {
+          results[name] = { success: false, skipped: true, platform: name, reason: avseGate.reason || 'avse_gate', actionNeeded: avseGate.actionNeeded || undefined };
+          skipped.push(name + ':' + (avseGate.reason || 'avse_gate'));
+          return;
+        }
+      }
+      const content = await this.generatePostContent(name, opts);
       if (vuk && typeof vuk.admit === 'function') {
         const gate = vuk.admit({
           channel: name, source: 'viralizer', kind: 'site-viral',
@@ -452,6 +469,19 @@ class SocialMediaViralizer {
         results[name] = await fn(content);
       } catch (err) {
         results[name] = { success: false, platform: name, error: err && err.message };
+      }
+      if (avse && typeof avse.recordOutcome === 'function' && !(results[name] && results[name].skipped)) {
+        try {
+          avse.recordOutcome({
+            channel: name,
+            pillar: content.pillar || null,
+            angle: content.angle || null,
+            success: !!(results[name] && results[name].success),
+            error: results[name] && (results[name].error || results[name].reason),
+            text: content.text || '',
+            permalink: results[name] && results[name].permalink,
+          });
+        } catch (_) { /* outcome telemetry never blocks publishing */ }
       }
       if (results[name] && results[name].skipped) {
         skipped.push(name + ':' + (results[name].reason || 'skipped'));
@@ -1199,7 +1229,9 @@ class SocialMediaViralizer {
       ['reddit', !!(t.redditClientId && t.redditClientSecret && t.redditUsername && t.redditPassword && t.redditSubreddit), (c) => this.postToReddit(c)],
     ];
     let vuk = null;
+    let avse = null;
     try { vuk = require('./viral-unification-os'); } catch (_) { vuk = null; }
+    try { avse = require('./autonomous-viral-strategy-os'); } catch (_) { avse = null; }
     const results = {};
     let posted = 0;
     for (const [name, armed, fn] of targets) {
@@ -1207,6 +1239,14 @@ class SocialMediaViralizer {
       if (!armed) {
         results[key] = { success: false, skipped: true, posted: false, reason: 'keys_missing', serviceId: item.id };
         continue;
+      }
+      // Enforce AVSE/1.0 anti-suspension quarantine + safe daily caps on shelf rotation too
+      if (avse && typeof avse.canPostToChannel === 'function') {
+        const avseGate = avse.canPostToChannel(name);
+        if (!avseGate.ok) {
+          results[key] = { success: false, skipped: true, posted: false, reason: avseGate.reason || 'avse_gate', serviceId: item.id };
+          continue;
+        }
       }
       if (vuk && typeof vuk.admit === 'function') {
         const gate = vuk.admit({ channel: name, source: 'viralizer', kind: 'shelf-service', contentHash: content.contentHash });
@@ -1220,10 +1260,26 @@ class SocialMediaViralizer {
         const success = !!(r && r.success);
         results[key] = Object.assign({}, r, { serviceId: item.id, posted: success });
         if (success) posted += 1;
+        if (avse && typeof avse.recordOutcome === 'function') {
+          try {
+            avse.recordOutcome({
+              channel: name,
+              pillar: 'autonomous_store',
+              angle: 'data_proof',
+              success,
+              error: r && (r.error || r.reason),
+              text: content.text || '',
+              permalink: r && r.permalink,
+            });
+          } catch (_) {}
+        }
         if (vuk && typeof vuk.record === 'function') {
           vuk.record({ channel: name, source: 'viralizer', kind: 'shelf-service', success, reason: r && (r.reason || r.error), contentHash: content.contentHash });
         }
       } catch (err) {
+        if (avse && typeof avse.recordOutcome === 'function') {
+          try { avse.recordOutcome({ channel: name, pillar: 'autonomous_store', success: false, error: err && err.message }); } catch (_) {}
+        }
         results[key] = { success: false, posted: false, error: err && err.message, serviceId: item.id };
       }
     }

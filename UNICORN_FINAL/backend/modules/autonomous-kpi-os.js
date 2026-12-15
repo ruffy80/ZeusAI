@@ -83,6 +83,7 @@ function _emptyDay() {
     rails: {},
     sources: {},
     skus: {},
+    campaigns: {},
     _seenHashes: [],
   };
 }
@@ -168,7 +169,21 @@ function _maybeFlush(entry, kpiFile, force) {
   }
 }
 
-function recordVisit({ ip, ua, path: reqPath, referer, utmSource, ref, nowMs } = {}, opts = {}) {
+function _incCampaign(dayObj, campaign, field) {
+  const clean = String(campaign || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 64);
+  if (!clean) return;
+  if (!dayObj.campaigns || typeof dayObj.campaigns !== 'object') dayObj.campaigns = {};
+  if (!dayObj.campaigns[clean]) dayObj.campaigns[clean] = { visits: 0, checkouts: 0, paidOrders: 0 };
+  dayObj.campaigns[clean][field] = Number(dayObj.campaigns[clean][field] || 0) + 1;
+  const keys = Object.keys(dayObj.campaigns);
+  if (keys.length > 50) {
+    keys.sort((a, b) => ((dayObj.campaigns[b].visits || 0) + (dayObj.campaigns[b].paidOrders || 0) * 50)
+      - ((dayObj.campaigns[a].visits || 0) + (dayObj.campaigns[a].paidOrders || 0) * 50));
+    for (const old of keys.slice(50)) delete dayObj.campaigns[old];
+  }
+}
+
+function recordVisit({ ip, ua, path: reqPath, referer, utmSource, utmCampaign, ref, nowMs } = {}, opts = {}) {
   const kpiFile = opts.kpiFile || DEFAULT_KPI_FILE;
   const entry = _loadStore(kpiFile);
   const ts = Number(nowMs || Date.now());
@@ -179,6 +194,7 @@ function recordVisit({ ip, ua, path: reqPath, referer, utmSource, ref, nowMs } =
     return { ok: true, bot: true };
   }
   d.humanPageViews += 1;
+  if (utmCampaign) _incCampaign(d, utmCampaign, 'visits');
   const salt = dayKey(ts) + '|' + String(process.env.KPI_HASH_SALT || 'zeusai-kpi');
   const visitorHash = crypto.createHash('sha256').update(`${salt}|${ip || ''}|${ua || ''}`).digest('hex').slice(0, 14);
   if (!Array.isArray(d._seenHashes)) d._seenHashes = [];
@@ -220,7 +236,7 @@ function recordLead({ ua, source, email, nowMs } = {}, opts = {}) {
   return { ok: true };
 }
 
-function recordCheckout({ ua, sku, rail, source, nowMs } = {}, opts = {}) {
+function recordCheckout({ ua, sku, rail, source, utmCampaign, nowMs } = {}, opts = {}) {
   if (ua && isLikelyBot(ua)) return { ok: true, bot: true };
   const kpiFile = opts.kpiFile || DEFAULT_KPI_FILE;
   const entry = _loadStore(kpiFile);
@@ -229,11 +245,12 @@ function recordCheckout({ ua, sku, rail, source, nowMs } = {}, opts = {}) {
   if (rail) _incMap(d.rails, rail, 16);
   if (sku) _incMap(d.skus, sku, 40);
   if (source) _incMap(d.sources, source);
+  if (utmCampaign) _incCampaign(d, utmCampaign, 'checkouts');
   _maybeFlush(entry, kpiFile, true);
   return { ok: true };
 }
 
-function recordPaidOrder({ sku, rail, amountUsd, source, email, nowMs } = {}, opts = {}) {
+function recordPaidOrder({ sku, rail, amountUsd, source, utmCampaign, email, nowMs } = {}, opts = {}) {
   const em = String(email || '').trim().toLowerCase();
   if (em && /@(example\.(com|org|net)|localhost|invalid|zeusai\.test)$/i.test(em)) {
     return { ok: true, syntheticIgnored: true };
@@ -249,6 +266,7 @@ function recordPaidOrder({ sku, rail, amountUsd, source, email, nowMs } = {}, op
   if (rail) _incMap(d.rails, 'paid_' + rail, 16);
   if (sku) _incMap(d.skus, sku, 40);
   if (source) _incMap(d.sources, source);
+  if (utmCampaign) _incCampaign(d, utmCampaign, 'paidOrders');
   _maybeFlush(entry, kpiFile, true);
   return { ok: true };
 }
@@ -266,6 +284,7 @@ function _aggregateRange(daysObj, startOffsetDays, endOffsetDays, nowMs) {
     rails: {},
     sources: {},
     skus: {},
+    campaigns: {},
   };
   for (let i = startOffsetDays; i < endOffsetDays; i++) {
     const k = dayKey(nowMs - i * 86400000);
@@ -282,6 +301,12 @@ function _aggregateRange(daysObj, startOffsetDays, endOffsetDays, nowMs) {
     for (const [rk, rv] of Object.entries(d.rails || {})) agg.rails[rk] = (agg.rails[rk] || 0) + Number(rv || 0);
     for (const [sk, sv] of Object.entries(d.sources || {})) agg.sources[sk] = (agg.sources[sk] || 0) + Number(sv || 0);
     for (const [pk, pv] of Object.entries(d.skus || {})) agg.skus[pk] = (agg.skus[pk] || 0) + Number(pv || 0);
+    for (const [ck, cv] of Object.entries(d.campaigns || {})) {
+      if (!agg.campaigns[ck]) agg.campaigns[ck] = { visits: 0, checkouts: 0, paidOrders: 0 };
+      agg.campaigns[ck].visits += Number((cv && cv.visits) || 0);
+      agg.campaigns[ck].checkouts += Number((cv && cv.checkouts) || 0);
+      agg.campaigns[ck].paidOrders += Number((cv && cv.paidOrders) || 0);
+    }
   }
   const pct = (num, den) => (den > 0 ? Number(((num / den) * 100).toFixed(2)) : 0);
   const topN = (map, n = 5) => Object.entries(map)
@@ -307,6 +332,7 @@ function _aggregateRange(daysObj, startOffsetDays, endOffsetDays, nowMs) {
       visitorToPaidPct: pct(agg.paidOrders, agg.humanUniqueVisitors),
     },
     rails: agg.rails,
+    campaigns: agg.campaigns,
     topSources: topN(agg.sources, 5),
     topSkus: topN(agg.skus, 5),
   };

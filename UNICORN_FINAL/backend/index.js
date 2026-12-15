@@ -13412,6 +13412,28 @@ app.post('/api/kpi/digest/send', requireAdminSecretOrJwt, asyncHandler(async (re
   res.json(out);
 }));
 
+app.get('/api/viral/strategy', (req, res) => {
+  try {
+    const avse = require('./modules/autonomous-viral-strategy-os');
+    res.set('Cache-Control', 'no-store');
+    res.json(avse.getStrategyStatus());
+  } catch (e) {
+    res.status(503).json({ ok: false, error: String((e && e.message) || e).slice(0, 120) });
+  }
+});
+
+app.post('/api/viral/trigger', requireAdminSecretOrJwt, asyncHandler(async (req, res) => {
+  const viralizer = require('./modules/socialMediaViralizer');
+  const body = req.body || {};
+  const result = await viralizer.postToAllPlatforms({
+    force: body.force === true,
+    pillar: body.pillar || undefined,
+    angle: body.angle || undefined,
+  });
+  res.set('Cache-Control', 'no-store');
+  res.json({ ok: true, protocol: 'AVSE/1.0', result });
+}));
+
 app.get('/api/outreach/surgical/status', asyncHandler(async (req, res) => {
   const saoe = require('./modules/surgical-audit-outreach');
   const dnsInfo = await saoe.checkDeliverabilityDns();
