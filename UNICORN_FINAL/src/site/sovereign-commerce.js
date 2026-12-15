@@ -671,6 +671,8 @@ function readRawBody(req, maxBytes = 256 * 1024) {
   });
 }
 const SEEN_STRIPE_EVENTS = new Set();
+const SEEN_PADDLE_EVENTS = new Set();
+const SEEN_LEMON_EVENTS = new Set();
 function _recordRailTelemetry(railId, ok, latencyMs, detail) {
   try {
     const asri = require('../../backend/modules/autonomous-runtime-immunity');
@@ -1527,6 +1529,18 @@ function markOrderPaidFromProvider(orderId, proof) {
   }
   _fireDelivery(order);
   _fireFunnel('checkout_paid', { serviceId: order.serviceId, value: order.subtotal_fiat, provider });
+  try {
+    const kpiOs = require('../../backend/modules/autonomous-kpi-os');
+    if (kpiOs && typeof kpiOs.recordPaidOrder === 'function') {
+      kpiOs.recordPaidOrder({
+        sku: order.serviceId,
+        rail: provider,
+        amountUsd: order.subtotal_fiat,
+        source: (order.meta && (order.meta.ref || order.meta.utm_source || order.meta.dial)) || null,
+        email: order.buyer && order.buyer.email,
+      });
+    }
+  } catch (_) {}
   try {
     const _whBase = process.env.UNICORN_BACKEND_INTERNAL_URL || 'http://127.0.0.1:3000';
     fetch(_whBase + '/internal/webhooks/emit', {
@@ -2453,32 +2467,18 @@ ${require('./live-inspect-bootstrap').scriptTag().replace('<script>', `<script${
   if(paypalFailNow){paypalFailNow.addEventListener('click',function(){ var b=document.getElementById('payNowBtn'); if(b) b.click(); });}
   var payCardBtn=document.getElementById('payCardBtn');
   if(payCardBtn){payCardBtn.addEventListener('click',function(){
-    setAltMsg('Opening secure Visa / Mastercard card checkout…');
-    fetch('/api/order/'+encodeURIComponent(ORDER_ID)+'/stripe/create',{
+    setAltMsg('Opening secure Visa / Mastercard / Apple Pay checkout…');
+    fetch('/api/order/'+encodeURIComponent(ORDER_ID)+'/card/create',{
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({ access_token: TOK })
     }).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});}).then(function(res){
       if(res.ok && res.j && res.j.url){
         showDoublePay();
-        setAltMsg('Redirecting to secure Card checkout…');
-        window.location.href = res.j.url;
+        setAltMsg('Redirecting to secure Card checkout ('+(res.j.provider||'card')+')…');
+        window.location.assign(res.j.url);
         return;
       }
-      // Route card buyers to live PayPal Guest Card Checkout (Visa/Mastercard, no PayPal account needed)
-      fetch('/api/order/'+encodeURIComponent(ORDER_ID)+'/paypal/create',{
-        method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({ access_token: TOK, fundingPreference: 'card' })
-      }).then(function(r2){return r2.json().then(function(j2){return {ok:r2.ok,j:j2};});}).then(function(res2){
-        if(res2.ok && res2.j && res2.j.approveHref){
-          showDoublePay();
-          setAltMsg('Redirecting to Visa / Mastercard guest card checkout…');
-          window.location.assign(res2.j.approveHref);
-          return;
-        }
-        var b=document.getElementById('payNowBtn'); if(b) b.click();
-      }).catch(function(){
-        var b=document.getElementById('payNowBtn'); if(b) b.click();
-      });
+      var b=document.getElementById('payNowBtn'); if(b) b.click();
     }).catch(function(){
       startPaypal();
     });
@@ -2537,12 +2537,12 @@ ${require('./live-inspect-bootstrap').scriptTag().replace('<script>', `<script${
         'Nothing was charged. If PayPal said you are logged into the seller account: log out of PayPal (or use a private window) and retry with a buyer account — or pay instantly with Bitcoin / card-crypto on this invoice.'
       );
       setAltMsg('PayPal cancelled — Bitcoin and card/crypto still work on this order.');
-    } else if(qs.get('stripe')==='success'){
+    } else if(qs.get('stripe')==='success' || qs.get('paddle')==='success' || qs.get('ls')==='success'){
       setAltMsg('Card payment received — confirming activation…');
       var _sTicks=0;
       var _sTimer=setInterval(function(){ _sTicks++; poll(); if(_sTicks>=12) clearInterval(_sTimer); }, 1000);
       poll();
-    } else if(qs.get('stripe')==='cancel'){
+    } else if(qs.get('stripe')==='cancel' || qs.get('paddle')==='cancel' || qs.get('ls')==='cancel'){
       showPaypalFail('Card payment cancelled', 'Nothing was charged. Pay with Bitcoin (-10%), PayPal, or retry Card below.');
     } else if(qs.get('np')==='success'){
       setAltMsg('NOWPayments return received — waiting for IPN settle…');
@@ -2711,6 +2711,17 @@ async function handle(req, res, ctx) {
       }
     } catch (_) { /* mobdial best-effort */ }
     if (idemKey) _idempotencySet(idemKey, 201, out.order);
+    try {
+      const kpiOs = require('../../backend/modules/autonomous-kpi-os');
+      if (kpiOs && typeof kpiOs.recordCheckout === 'function' && out.order) {
+        kpiOs.recordCheckout({
+          ua: String((req.headers && req.headers['user-agent']) || ''),
+          sku: out.order.serviceId,
+          rail: String((body && body.rail) || 'btc').toLowerCase(),
+          source: String((body && (body.ref || body.utm_source)) || '').trim() || null,
+        });
+      }
+    } catch (_) {}
     const responseOrder = payPack
       ? Object.assign({}, out.order, { pay_pack: payPack, protocol_pios: 'PIOS/1.0' })
       : out.order;
@@ -3016,6 +3027,294 @@ async function handle(req, res, ctx) {
       } catch (_) {}
       return sendJson(res, 502, { error: 'nowpayments_create_failed', detail: String(e && e.message || e).slice(0, 200) }), true;
     }
+  }
+
+  // --- /api/order/:orderId/card/create — Self-Healing Smart Card Router
+  // Routes Card / Apple Pay / Google Pay to the best live rail with instant failover:
+  //   Paddle (MoR) → LemonSqueezy (MoR) → Stripe → PayPal Guest Card → NOWPayments
+  const mCardCreate = url.match(/^\/api\/order\/([a-zA-Z0-9_-]{6,64})\/card\/create$/);
+  if (mCardCreate && req.method === 'POST') {
+    const t0 = Date.now();
+    const order = ORDERS.get(mCardCreate[1]);
+    if (!order) return sendJson(res, 404, { error: 'order_not_found' }), true;
+    if (order.status !== 'pending') {
+      return sendJson(res, 409, { error: 'order_not_pending', status: order.status }), true;
+    }
+    const body = await readBody(req);
+    const tok = String((body && body.access_token) || req.headers['x-order-token'] || '');
+    if (!tok || !timingSafeEqStr(tok, String(order.access_token || ''))) {
+      return sendJson(res, 401, { error: 'unauthorized' }), true;
+    }
+    try {
+      const alt = require('../commerce/alt-rails-os');
+      const routed = await alt.createSmartCardCheckoutForSovereign(order, {
+        email: (body && body.email) || (order.buyer && order.buyer.email) || null,
+        httpsRequest: ctx && ctx._cardHttpsRequest,
+      });
+      const metaPatch = { selectedRail: 'card', settlementProvider: routed.provider };
+      if (routed.provider === 'paddle') {
+        metaPatch.paddleTransactionId = routed.refId;
+        metaPatch.paddleCheckoutUrl = routed.url;
+      } else if (routed.provider === 'lemonsqueezy') {
+        metaPatch.lemonCheckoutId = routed.refId;
+        metaPatch.lemonCheckoutUrl = routed.url;
+      } else if (routed.provider === 'stripe') {
+        metaPatch.stripeSessionId = routed.refId;
+        metaPatch.stripeCheckoutUrl = routed.url;
+      } else if (routed.provider === 'paypal') {
+        metaPatch.paypalOrderId = routed.refId;
+        metaPatch.paypalApproveHref = routed.url;
+      } else if (routed.provider === 'nowpayments') {
+        metaPatch.nowpaymentsInvoiceId = routed.refId;
+        metaPatch.nowpaymentsInvoiceUrl = routed.url;
+      }
+      order.meta = Object.assign({}, order.meta || {}, metaPatch);
+      try {
+        require('../commerce/invoice-attribution').stampOpen(order, {
+          requestedRail: 'card',
+          provider: routed.provider,
+          transactionId: routed.refId,
+          paymentStatus: 'waiting',
+        });
+      } catch (_) {}
+      try {
+        require('../commerce/payment-innovation-os').recordTelemetry({
+          type: 'smart_card_route',
+          rail: routed.provider,
+          failoverAttempts: routed.attempts.length,
+          orderId: order.orderId,
+        });
+      } catch (_) {}
+      persistOrder(order);
+      _recordRailTelemetry('smart-card-' + routed.provider, true, Date.now() - t0, 'session_created');
+      return sendJson(res, 200, {
+        ok: true,
+        provider: routed.provider,
+        merchantOfRecord: !!routed.merchantOfRecord,
+        url: routed.url,
+        refId: routed.refId,
+        failoverAttempts: routed.attempts,
+        orderId: order.orderId,
+      }), true;
+    } catch (e) {
+      const detail = String((e && e.message) || e).slice(0, 200);
+      _recordRailTelemetry('smart-card', false, Date.now() - t0, detail);
+      let failover = null;
+      try { failover = require('../commerce/payment-innovation-os').failoverPlan('card'); } catch (_) {}
+      return sendJson(res, 503, {
+        error: 'card_rails_unavailable',
+        detail,
+        attempts: (e && e.attempts) || [],
+        fallbackRail: 'btc',
+        failover,
+      }), true;
+    }
+  }
+
+  // --- /api/order/:orderId/paddle/create — Paddle Billing v2 (Merchant of Record)
+  const mPaddleCreate = url.match(/^\/api\/order\/([a-zA-Z0-9_-]{6,64})\/paddle\/create$/);
+  if (mPaddleCreate && req.method === 'POST') {
+    const order = ORDERS.get(mPaddleCreate[1]);
+    if (!order) return sendJson(res, 404, { error: 'order_not_found' }), true;
+    if (order.status !== 'pending') return sendJson(res, 409, { error: 'order_not_pending', status: order.status }), true;
+    const body = await readBody(req);
+    const tok = String((body && body.access_token) || req.headers['x-order-token'] || '');
+    if (!tok || !timingSafeEqStr(tok, String(order.access_token || ''))) {
+      return sendJson(res, 401, { error: 'unauthorized' }), true;
+    }
+    const alt = require('../commerce/alt-rails-os');
+    if (!alt.isPaddleSettleReady()) {
+      return sendJson(res, 503, { error: 'paddle_not_configured', fallbackRail: 'card' }), true;
+    }
+    try {
+      const created = await alt.createPaddleTransactionForSovereign(order, {
+        httpsRequest: ctx && ctx._paddleHttpsRequest,
+      });
+      order.meta = Object.assign({}, order.meta || {}, {
+        paddleTransactionId: created.transactionId,
+        paddleCheckoutUrl: created.url,
+        selectedRail: 'card',
+        settlementProvider: 'paddle',
+      });
+      persistOrder(order);
+      return sendJson(res, 200, created), true;
+    } catch (e) {
+      return sendJson(res, 502, { error: 'paddle_create_failed', detail: String((e && e.message) || e).slice(0, 200) }), true;
+    }
+  }
+
+  // --- /api/webhooks/paddle — HMAC-SHA256 verified Paddle Billing v2 webhook
+  if (url === '/api/webhooks/paddle' && req.method === 'POST') {
+    const rawRes = await readRawBody(req, 256 * 1024);
+    if (!rawRes.ok) {
+      return sendJson(res, rawRes.tooLarge ? 413 : 400, { error: rawRes.tooLarge ? 'payload_too_large' : 'body_read_failed' }), true;
+    }
+    const alt = require('../commerce/alt-rails-os');
+    const secret = String(process.env.PADDLE_WEBHOOK_SECRET || '').trim();
+    const allowInsecure = process.env.UNICORN_WEBHOOKS_INSECURE === '1' && process.env.NODE_ENV !== 'production';
+    if (secret) {
+      const sigCheck = alt.verifyPaddleWebhookSignature(rawRes.buf, req.headers['paddle-signature'], secret);
+      if (!sigCheck.ok) return sendJson(res, 401, { error: sigCheck.error || 'invalid_paddle_signature' }), true;
+    } else if (!allowInsecure) {
+      return sendJson(res, 401, { error: 'paddle_webhook_secret_not_configured' }), true;
+    }
+    let evt = null;
+    try { evt = JSON.parse(rawRes.buf.toString('utf8') || '{}'); } catch (_) {
+      return sendJson(res, 400, { error: 'invalid_json' }), true;
+    }
+    const evtId = String((evt && evt.event_id) || '');
+    if (evtId) {
+      if (SEEN_PADDLE_EVENTS.has(evtId)) {
+        return sendJson(res, 200, { received: true, ok: true, duplicate: true, eventId: evtId }), true;
+      }
+      SEEN_PADDLE_EVENTS.add(evtId);
+      if (SEEN_PADDLE_EVENTS.size > 2000) SEEN_PADDLE_EVENTS.delete(SEEN_PADDLE_EVENTS.values().next().value);
+    }
+    const evtType = String((evt && evt.event_type) || '');
+    const data = (evt && evt.data) || {};
+    const custom = (data && data.custom_data) || {};
+    let orderId = String(custom.orderId || '').trim();
+    let order = orderId ? ORDERS.get(orderId) : null;
+    if (!order && data.id) {
+      for (const cand of ORDERS.values()) {
+        if (cand.meta && cand.meta.paddleTransactionId === data.id) {
+          order = cand;
+          orderId = cand.orderId;
+          break;
+        }
+      }
+    }
+    if (evtType === 'transaction.completed' || evtType === 'transaction.paid') {
+      if (!order) return sendJson(res, 200, { received: true, ok: true, unmatched: true }), true;
+      const totals = (data.details && data.details.totals) || {};
+      const subtotalCents = totals.subtotal != null ? Number(totals.subtotal) : (totals.total != null ? Number(totals.total) : null);
+      const expectedUsd = Number(order.subtotal_fiat || 0);
+      if (subtotalCents != null && Number.isFinite(subtotalCents) && expectedUsd > 0) {
+        const receivedUsd = subtotalCents / 100;
+        if (receivedUsd + 0.05 < expectedUsd) {
+          return sendJson(res, 402, { error: 'provider_amount_mismatch', expectedAmountUsd: expectedUsd, receivedAmountUsd: receivedUsd }), true;
+        }
+      }
+      const customerEmail = String((data.customer && data.customer.email) || custom.email || '').trim().toLowerCase();
+      if (customerEmail && (!order.buyer || !order.buyer.email)) {
+        order.buyer = Object.assign({}, order.buyer || {}, { email: customerEmail });
+      }
+      const settled = markOrderPaidFromProvider(order.orderId, {
+        provider: 'paddle',
+        providerRef: data.id || evtId,
+        confirmations: 1,
+        meta: { paddleTransactionId: data.id || null, paddleEventId: evtId || null, merchantOfRecord: true },
+      });
+      return sendJson(res, 200, { received: true, ok: !!settled.ok, orderId: order.orderId, status: settled.status || order.status }), true;
+    }
+    if (evtType === 'adjustment.created' && String(data.action || '').toLowerCase() === 'refund') {
+      if (order) {
+        const revoked = revokeOrderFromProvider(order.orderId, {
+          provider: 'paddle',
+          providerRef: data.id || evtId,
+          reason: 'paddle_refund',
+        });
+        return sendJson(res, 200, { received: true, ok: !!revoked.ok, revoked: true, orderId: order.orderId }), true;
+      }
+    }
+    return sendJson(res, 200, { received: true, ok: true, eventType: evtType }), true;
+  }
+
+  // --- /api/order/:orderId/lemonsqueezy/create — LemonSqueezy (Merchant of Record)
+  const mLsCreate = url.match(/^\/api\/order\/([a-zA-Z0-9_-]{6,64})\/lemonsqueezy\/create$/);
+  if (mLsCreate && req.method === 'POST') {
+    const order = ORDERS.get(mLsCreate[1]);
+    if (!order) return sendJson(res, 404, { error: 'order_not_found' }), true;
+    if (order.status !== 'pending') return sendJson(res, 409, { error: 'order_not_pending', status: order.status }), true;
+    const body = await readBody(req);
+    const tok = String((body && body.access_token) || req.headers['x-order-token'] || '');
+    if (!tok || !timingSafeEqStr(tok, String(order.access_token || ''))) {
+      return sendJson(res, 401, { error: 'unauthorized' }), true;
+    }
+    const alt = require('../commerce/alt-rails-os');
+    if (!alt.isLemonSqueezySettleReady()) {
+      return sendJson(res, 503, { error: 'lemonsqueezy_not_configured', fallbackRail: 'card' }), true;
+    }
+    try {
+      const created = await alt.createLemonSqueezyCheckoutForSovereign(order, {
+        email: (body && body.email) || (order.buyer && order.buyer.email) || null,
+        httpsRequest: ctx && ctx._lemonHttpsRequest,
+      });
+      order.meta = Object.assign({}, order.meta || {}, {
+        lemonCheckoutId: created.checkoutId,
+        lemonCheckoutUrl: created.url,
+        selectedRail: 'card',
+        settlementProvider: 'lemonsqueezy',
+      });
+      persistOrder(order);
+      return sendJson(res, 200, created), true;
+    } catch (e) {
+      return sendJson(res, 502, { error: 'lemonsqueezy_create_failed', detail: String((e && e.message) || e).slice(0, 200) }), true;
+    }
+  }
+
+  // --- /api/webhooks/lemonsqueezy — HMAC-SHA256 verified LemonSqueezy webhook
+  if (url === '/api/webhooks/lemonsqueezy' && req.method === 'POST') {
+    const rawRes = await readRawBody(req, 256 * 1024);
+    if (!rawRes.ok) {
+      return sendJson(res, rawRes.tooLarge ? 413 : 400, { error: rawRes.tooLarge ? 'payload_too_large' : 'body_read_failed' }), true;
+    }
+    const alt = require('../commerce/alt-rails-os');
+    const secret = String(process.env.LEMONSQUEEZY_WEBHOOK_SECRET || '').trim();
+    const allowInsecure = process.env.UNICORN_WEBHOOKS_INSECURE === '1' && process.env.NODE_ENV !== 'production';
+    if (secret) {
+      const sigCheck = alt.verifyLemonSqueezyWebhookSignature(rawRes.buf, req.headers['x-signature'], secret);
+      if (!sigCheck.ok) return sendJson(res, 401, { error: sigCheck.error || 'invalid_lemonsqueezy_signature' }), true;
+    } else if (!allowInsecure) {
+      return sendJson(res, 401, { error: 'lemonsqueezy_webhook_secret_not_configured' }), true;
+    }
+    let evt = null;
+    try { evt = JSON.parse(rawRes.buf.toString('utf8') || '{}'); } catch (_) {
+      return sendJson(res, 400, { error: 'invalid_json' }), true;
+    }
+    const meta = (evt && evt.meta) || {};
+    const evtName = String(meta.event_name || '');
+    const data = (evt && evt.data) || {};
+    const attrs = (data && data.attributes) || {};
+    const evtId = `${evtName}:${data.id || ''}:${attrs.updated_at || ''}`;
+    if (data.id) {
+      if (SEEN_LEMON_EVENTS.has(evtId)) {
+        return sendJson(res, 200, { received: true, ok: true, duplicate: true, eventId: evtId }), true;
+      }
+      SEEN_LEMON_EVENTS.add(evtId);
+      if (SEEN_LEMON_EVENTS.size > 2000) SEEN_LEMON_EVENTS.delete(SEEN_LEMON_EVENTS.values().next().value);
+    }
+    const custom = (meta && meta.custom_data) || {};
+    const orderId = String(custom.orderId || '').trim();
+    const order = orderId ? ORDERS.get(orderId) : null;
+    if (evtName === 'order_created' && String(attrs.status || '').toLowerCase() === 'paid') {
+      if (!order) return sendJson(res, 200, { received: true, ok: true, unmatched: true }), true;
+      const expectedUsd = Number(order.subtotal_fiat || 0);
+      const subtotalCents = attrs.subtotal_usd != null ? Number(attrs.subtotal_usd) : (attrs.total_usd != null ? Number(attrs.total_usd) : null);
+      if (subtotalCents != null && Number.isFinite(subtotalCents) && expectedUsd > 0 && (subtotalCents / 100) + 0.05 < expectedUsd) {
+        return sendJson(res, 402, { error: 'provider_amount_mismatch', expectedAmountUsd: expectedUsd, receivedAmountUsd: subtotalCents / 100 }), true;
+      }
+      const userEmail = String(attrs.user_email || '').trim().toLowerCase();
+      if (userEmail && (!order.buyer || !order.buyer.email)) {
+        order.buyer = Object.assign({}, order.buyer || {}, { email: userEmail });
+      }
+      const settled = markOrderPaidFromProvider(order.orderId, {
+        provider: 'lemonsqueezy',
+        providerRef: String(data.id || attrs.identifier || evtId),
+        confirmations: 1,
+        meta: { lemonOrderId: data.id || null, lemonIdentifier: attrs.identifier || null, merchantOfRecord: true },
+      });
+      return sendJson(res, 200, { received: true, ok: !!settled.ok, orderId: order.orderId, status: settled.status || order.status }), true;
+    }
+    if (evtName === 'order_refunded' && order) {
+      const revoked = revokeOrderFromProvider(order.orderId, {
+        provider: 'lemonsqueezy',
+        providerRef: String(data.id || evtId),
+        reason: 'lemonsqueezy_refund',
+      });
+      return sendJson(res, 200, { received: true, ok: !!revoked.ok, revoked: true, orderId: order.orderId }), true;
+    }
+    return sendJson(res, 200, { received: true, ok: true, eventType: evtName }), true;
   }
 
   // --- /api/order/:orderId/stripe/create — native Stripe Checkout (Card · Apple Pay · Google Pay)

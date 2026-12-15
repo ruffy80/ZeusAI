@@ -407,6 +407,13 @@ async function sendOptInAuditReport({ email, host, ip, consent, dryRun, stateFil
   });
 
   try {
+    const kpiOs = require('../../backend/modules/autonomous-kpi-os');
+    if (kpiOs && typeof kpiOs.recordLead === 'function') {
+      kpiOs.recordLead({ source: 'opt_in_audit_report', email: cleanEmail });
+    }
+  } catch (_) {}
+
+  try {
     const lh = require('../../backend/modules/autonomous-lead-hunter');
     if (lh && typeof lh.ingestLead === 'function') {
       lh.ingestLead({

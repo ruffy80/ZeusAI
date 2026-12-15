@@ -44,6 +44,15 @@ function snapshot() {
   const stripeKey = real(process.env.STRIPE_SECRET_KEY);
   const stripeWebhook = real(process.env.STRIPE_WEBHOOK_SECRET);
   const stripeTest = /^sk_test_|^rk_test_/i.test(String(process.env.STRIPE_SECRET_KEY || ''));
+  const paddleKey = real(process.env.PADDLE_API_KEY);
+  const paddleWebhook = real(process.env.PADDLE_WEBHOOK_SECRET);
+  const paddleSandbox = String(process.env.PADDLE_ENV || '').toLowerCase() === 'sandbox'
+    || /^pdl_sdbx_/i.test(String(process.env.PADDLE_API_KEY || ''));
+  const lsKey = real(process.env.LEMONSQUEEZY_API_KEY)
+    && String(process.env.LEMONSQUEEZY_STORE_ID || '').trim().length > 0
+    && String(process.env.LEMONSQUEEZY_VARIANT_ID || '').trim().length > 0;
+  const lsWebhook = real(process.env.LEMONSQUEEZY_WEBHOOK_SECRET);
+  const lsSandbox = process.env.LEMONSQUEEZY_TEST_MODE === '1';
   let emailReady = false;
   try {
     const mailer = require('./transactional-email');
@@ -72,7 +81,19 @@ function snapshot() {
       stripe: {
         status: label({ configured: stripeKey, ready: stripeKey && stripeWebhook, sandbox: stripeTest }),
         requiredEnv: ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET'],
-        note: 'Without STRIPE_SECRET_KEY the card button opens a NOWPayments invoice. No Stripe session is invented.',
+        note: 'Without STRIPE_SECRET_KEY the smart card router automatically uses Paddle/LemonSqueezy (when armed), PayPal Guest Card, or NOWPayments.',
+      },
+      paddle: {
+        status: label({ configured: paddleKey, ready: paddleKey && paddleWebhook, sandbox: paddleSandbox }),
+        merchantOfRecord: true,
+        requiredEnv: ['PADDLE_API_KEY', 'PADDLE_WEBHOOK_SECRET'],
+        note: 'Optional Merchant of Record (Card, Apple Pay, Google Pay + global VAT/tax automation). Plug-and-play via env vars.',
+      },
+      lemonsqueezy: {
+        status: label({ configured: lsKey, ready: lsKey && lsWebhook, sandbox: lsSandbox }),
+        merchantOfRecord: true,
+        requiredEnv: ['LEMONSQUEEZY_API_KEY', 'LEMONSQUEEZY_STORE_ID', 'LEMONSQUEEZY_VARIANT_ID', 'LEMONSQUEEZY_WEBHOOK_SECRET'],
+        note: 'Optional Merchant of Record (Card, Apple Pay, Google Pay + global VAT/tax automation). Plug-and-play via env vars.',
       },
       email: {
         status: emailReady ? (process.env.NODE_ENV === 'test' ? 'TEST MODE' : 'OPERATIONAL') : 'NOT CONFIGURED',

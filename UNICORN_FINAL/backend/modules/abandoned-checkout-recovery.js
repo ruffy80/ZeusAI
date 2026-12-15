@@ -80,12 +80,30 @@ function saveRecoveryState(recState, stateFile = DEFAULT_STATE_FILE) {
   } catch (_) {}
 }
 
+function _escHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function isSyntheticOrNonDeliverableEmail(email) {
+  const e = String(email || '').trim().toLowerCase();
+  if (!e || !/^[^\s@]+@[^\s@]+\.[a-z]{2,24}$/i.test(e)) return true;
+  if (/@(example\.(com|org|net)|localhost|invalid|test\.local|zeusai\.test)$/i.test(e)) return true;
+  if (/^(smoke|canary|probe|synthetic|bot|noreply|no-reply)[._+-]/i.test(e)) return true;
+  return false;
+}
+
 function buildRecoveryEmail(order, stage) {
   const orderId = String(order.orderId || '');
   const svcName = String(order.serviceName || order.serviceId || 'ZeusAI Service');
   const usd = Number(order.subtotal_fiat || 0).toFixed(2);
   const btcUsd = (Number(order.subtotal_fiat || 0) * 0.9).toFixed(2);
   const resumeUrl = `${PUBLIC_BASE}/checkout/${encodeURIComponent(orderId)}`;
+  const safeSvc = _escHtml(svcName);
+  const safeUrl = _escHtml(resumeUrl);
 
   if (stage === 1) {
     return {
@@ -95,12 +113,18 @@ function buildRecoveryEmail(order, stage) {
         ``,
         `Your ZeusAI order (${svcName} — $${usd} USD) is still open and ready for instant activation.`,
         ``,
-        `Resume your checkout in 1 click (Bitcoin -10%, PayPal, or NOWPayments Card & 300+ Crypto):`,
+        `Resume your checkout in 1 click (Card / Apple Pay, PayPal, NOWPayments, or Bitcoin -10% at $${btcUsd}):`,
         resumeUrl,
         ``,
         `Instant delivery & Ed25519 cryptographic receipt unlock automatically the moment payment clears.`,
         `— ZeusAI Autonomous Commerce (${PUBLIC_BASE})`,
       ].join('\n'),
+      html: `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:580px;margin:0 auto;background:#0b1020;color:#eaf0ff;padding:24px;border-radius:14px;border:1px solid #1d2a44">`
+        + `<div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#00ffa3;font-weight:800">ZeusAI · Order Ready</div>`
+        + `<h2 style="margin:8px 0 10px;color:#fff">${safeSvc} ($${usd} USD)</h2>`
+        + `<p style="color:#cbd5e1;line-height:1.55;margin:0 0 16px">Your order is still saved and ready for instant activation. Complete checkout with Card / Apple Pay, PayPal, NOWPayments, or save 10% with Bitcoin ($${btcUsd}).</p>`
+        + `<p style="margin:0 0 16px"><a href="${safeUrl}" style="display:inline-block;background:#00ffa3;color:#041018;padding:12px 18px;border-radius:8px;font-weight:800;text-decoration:none">Resume Checkout in 1 Click →</a></p>`
+        + `<p style="font-size:12px;color:#64748b;margin:0">Instant file delivery + Ed25519 receipt unlocks automatically · ${PUBLIC_BASE}</p></div>`,
     };
   }
 
@@ -110,11 +134,17 @@ function buildRecoveryEmail(order, stage) {
       `Hi,`,
       ``,
       `Quick reminder: your ZeusAI order (${svcName}) is still saved.`,
-      `Pay with Bitcoin directly to save 10% ($${btcUsd} instead of $${usd}), or complete instantly via PayPal or NOWPayments (Card & 300+ Crypto):`,
+      `Pay with Bitcoin directly to save 10% ($${btcUsd} instead of $${usd}), or complete instantly via Card / Apple Pay, PayPal, or NOWPayments:`,
       resumeUrl,
       ``,
       `— ZeusAI Autonomous Commerce (${PUBLIC_BASE})`,
     ].join('\n'),
+    html: `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:580px;margin:0 auto;background:#0b1020;color:#eaf0ff;padding:24px;border-radius:14px;border:1px solid #1d2a44">`
+      + `<div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#ffd166;font-weight:800">ZeusAI · Save 10% with Bitcoin</div>`
+      + `<h2 style="margin:8px 0 10px;color:#fff">${safeSvc} — $${btcUsd} BTC (was $${usd})</h2>`
+      + `<p style="color:#cbd5e1;line-height:1.55;margin:0 0 16px">Your checkout session is still open. Save 10% automatically with Bitcoin, or complete in seconds with Card / Apple Pay, PayPal, or NOWPayments.</p>`
+      + `<p style="margin:0 0 16px"><a href="${safeUrl}" style="display:inline-block;background:#ffd166;color:#041018;padding:12px 18px;border-radius:8px;font-weight:800;text-decoration:none">Complete Order ($${btcUsd} BTC / $${usd} Card) →</a></p>`
+      + `<p style="font-size:12px;color:#64748b;margin:0">ZeusAI Autonomous Commerce · ${PUBLIC_BASE}</p></div>`,
   };
 }
 
@@ -134,7 +164,10 @@ async function runRecoverySweep(opts = {}) {
   if (!mailer) {
     try { mailer = require('../../src/commerce/transactional-email'); } catch (_) { mailer = null; }
   }
-  const emailReady = !!(mailer && typeof mailer.sendEmail === 'function'
+  const sendFn = mailer && (typeof mailer.sendRaw === 'function'
+    ? mailer.sendRaw
+    : (typeof mailer.sendEmail === 'function' ? mailer.sendEmail : null));
+  const emailReady = !!(sendFn
     && (typeof mailer.isConfigured !== 'function' || mailer.isConfigured()));
 
   const dispatched = [];
@@ -149,7 +182,7 @@ async function runRecoverySweep(opts = {}) {
     if (order.status !== 'pending') continue;
 
     const email = String((order.buyer && order.buyer.email) || '').trim().toLowerCase();
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || (!opts.allowSyntheticEmail && isSyntheticOrNonDeliverableEmail(email))) {
       metrics.skippedNoEmail += 1;
       continue;
     }
@@ -207,7 +240,19 @@ async function runRecoverySweep(opts = {}) {
 
     if (!dryRun) {
       try {
-        await mailer.sendEmail({ to: email, subject: msg.subject, text: msg.text });
+        const resSend = await sendFn.call(mailer, {
+          to: email,
+          subject: msg.subject,
+          text: msg.text,
+          html: msg.html,
+          direct: true,
+          type: 'abandoned_checkout_recovery_stage_' + targetStage,
+          orderId: order.orderId,
+        });
+        if (resSend && resSend.ok === false) {
+          metrics.lastError = String(resSend.error || resSend.reason || 'send_failed').slice(0, 160);
+          continue;
+        }
         recState[order.orderId] = Object.assign({}, rec, targetStage === 1
           ? { stage1At: new Date(now).toISOString() }
           : { stage2At: new Date(now).toISOString() });

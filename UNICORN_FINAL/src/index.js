@@ -2757,6 +2757,14 @@ function getPaymentConfigStatus() {
   const stripeConfigured = isConfiguredSecret('STRIPE_SECRET_KEY');
   const stripeWebhookConfigured = isConfiguredSecret('STRIPE_WEBHOOK_SECRET');
   const stripeSettleReady = stripeConfigured && stripeWebhookConfigured;
+  const paddleConfigured = isConfiguredSecret('PADDLE_API_KEY');
+  const paddleWebhookConfigured = isConfiguredSecret('PADDLE_WEBHOOK_SECRET');
+  const paddleSettleReady = paddleConfigured && paddleWebhookConfigured;
+  const lsConfigured = isConfiguredSecret('LEMONSQUEEZY_API_KEY')
+    && !!String(process.env.LEMONSQUEEZY_STORE_ID || '').trim()
+    && !!String(process.env.LEMONSQUEEZY_VARIANT_ID || '').trim();
+  const lsWebhookConfigured = isConfiguredSecret('LEMONSQUEEZY_WEBHOOK_SECRET');
+  const lsSettleReady = lsConfigured && lsWebhookConfigured;
   const paypalConfigured = isConfiguredSecret('PAYPAL_CLIENT_ID')
     && (isConfiguredSecret('PAYPAL_CLIENT_SECRET') || isConfiguredSecret('PAYPAL_SECRET'));
   const paypalWebhookConfigured = isConfiguredSecret('PAYPAL_WEBHOOK_ID');
@@ -2765,6 +2773,8 @@ function getPaymentConfigStatus() {
   const rails = [
     { id: 'btc-direct', configured: true, active: true, settleReady: true, primary: true, mode: 'owner-wallet-primary', payoutDestination: BTC_WALLET, action: 'none' },
     { id: 'stripe', configured: stripeConfigured, active: stripeSettleReady, settleReady: stripeSettleReady, primary: false, mode: stripeConfigured ? 'checkout-api' : 'optional-later', action: stripeSettleReady ? 'none' : 'optional: configure STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET later' },
+    { id: 'paddle', configured: paddleConfigured, active: paddleSettleReady, settleReady: paddleSettleReady, primary: false, merchantOfRecord: true, mode: paddleConfigured ? 'paddle-billing-v2' : 'optional-later', action: paddleSettleReady ? 'none' : 'optional: configure PADDLE_API_KEY and PADDLE_WEBHOOK_SECRET for global MoR Card/Apple Pay' },
+    { id: 'lemonsqueezy', configured: lsConfigured, active: lsSettleReady, settleReady: lsSettleReady, primary: false, merchantOfRecord: true, mode: lsConfigured ? 'lemonsqueezy-v1' : 'optional-later', action: lsSettleReady ? 'none' : 'optional: configure LEMONSQUEEZY_API_KEY, LEMONSQUEEZY_STORE_ID, LEMONSQUEEZY_VARIANT_ID and LEMONSQUEEZY_WEBHOOK_SECRET' },
     { id: 'btcpay', configured: btcpayConfigured, active: btcpayConfigured, primary: false, mode: btcpayConfigured ? 'invoice-api' : 'optional-later', action: btcpayConfigured ? 'none' : 'optional: configure BTCPAY_SERVER_URL, BTCPAY_API_KEY, BTCPAY_STORE_ID later' },
     { id: 'paypal', configured: paypalConfigured, active: paypalSettleReady, settleReady: paypalSettleReady, primary: false, mode: paypalConfigured ? 'orders-api' : 'optional-later', action: paypalSettleReady ? 'none' : 'optional: configure PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, and PAYPAL_WEBHOOK_ID later' },
     { id: 'nowpayments', configured: nowConfigured, active: nowSettleReady, settleReady: nowSettleReady, primary: false, mode: nowConfigured ? 'global-crypto' : 'optional-later', action: nowSettleReady ? 'none' : 'optional: configure NOWPAYMENTS_API_KEY and NOWPAYMENTS_IPN_SECRET later' },
@@ -2825,7 +2835,13 @@ function getPublicPaymentMethods() {
   const methods = [
     { id: 'crypto_btc', name: 'Bitcoin', currency: 'BTC', active: true, primary: true, settlement: '10-30 min', provider: 'btc-direct', btcAddress: BTC_WALLET },
   ];
-  if (status.rails.some((rail) => rail.id === 'stripe' && rail.active && rail.settleReady)) {
+  if (status.rails.some((rail) => rail.id === 'paddle' && rail.active && rail.settleReady)) {
+    methods.push({ id: 'card', name: 'Card / Apple Pay (Paddle MoR)', currency: 'USD', active: true, settleReady: true, primary: false, merchantOfRecord: true, settlement: 'instant', provider: 'paddle' });
+    methods.push({ id: 'paddle', name: 'Paddle (Card · Apple Pay)', currency: 'USD', active: true, settleReady: true, primary: false, merchantOfRecord: true, settlement: 'instant', provider: 'paddle' });
+  } else if (status.rails.some((rail) => rail.id === 'lemonsqueezy' && rail.active && rail.settleReady)) {
+    methods.push({ id: 'card', name: 'Card / Apple Pay (LemonSqueezy MoR)', currency: 'USD', active: true, settleReady: true, primary: false, merchantOfRecord: true, settlement: 'instant', provider: 'lemonsqueezy' });
+    methods.push({ id: 'lemonsqueezy', name: 'LemonSqueezy (Card · Apple Pay)', currency: 'USD', active: true, settleReady: true, primary: false, merchantOfRecord: true, settlement: 'instant', provider: 'lemonsqueezy' });
+  } else if (status.rails.some((rail) => rail.id === 'stripe' && rail.active && rail.settleReady)) {
     methods.push({ id: 'card', name: 'Credit Card', currency: 'USD', active: true, settleReady: true, primary: false, settlement: 'instant', provider: 'stripe' });
     methods.push({ id: 'stripe', name: 'Stripe', currency: 'USD', active: true, settleReady: true, primary: false, settlement: 'instant', provider: 'stripe' });
   }
@@ -4633,6 +4649,50 @@ async function unicornHandler(req, res) {
   const isVersionedAssetPath = requestedPath !== urlPath;
   const earlyPath = urlPath;
 
+  // Step 5: Signed outreach click-attribution redirect (/r/o/:token → /cert/<host> or fix checkout)
+  if (req.method === 'GET' && urlPath.startsWith('/r/o/')) {
+    const clkTok = urlPath.slice('/r/o/'.length).replace(/[^a-zA-Z0-9._-]/g, '');
+    try {
+      const saoe = require('../backend/modules/surgical-audit-outreach');
+      const hit = saoe.recordSignedClick(clkTok);
+      if (hit && hit.ok && hit.destination) {
+        try {
+          require('../backend/modules/autonomous-kpi-os').recordVisit({
+            ip: String(req.headers['x-real-ip'] || (req.socket && req.socket.remoteAddress) || ''),
+            ua: String(req.headers['user-agent'] || ''),
+            path: hit.target === 'fix' ? '/checkout/' : ('/cert/' + hit.host),
+            utmSource: 'outreach_' + hit.variant,
+          });
+        } catch (_) {}
+        res.writeHead(302, { Location: hit.destination, 'Cache-Control': 'no-store' });
+        return res.end();
+      }
+    } catch (_) {}
+    res.writeHead(302, { Location: '/tools/ai-readiness-audit', 'Cache-Control': 'no-store' });
+    return res.end();
+  }
+
+  // Step 6: Lightweight bot-filtered human visit telemetry for HTML pages
+  if (req.method === 'GET'
+    && !urlPath.startsWith('/api/')
+    && !urlPath.startsWith('/assets/')
+    && !urlPath.startsWith('/.well-known/')
+    && !urlPath.startsWith('/embed/')
+    && !urlPath.startsWith('/health')
+    && !/\.(js|css|svg|png|jpe?g|webp|ico|xml|txt|json|webmanifest|map)$/i.test(urlPath)) {
+    try {
+      const kpiOs = require('../backend/modules/autonomous-kpi-os');
+      kpiOs.recordVisit({
+        ip: String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || (req.socket && req.socket.remoteAddress) || '').split(',')[0].trim(),
+        ua: String(req.headers['user-agent'] || ''),
+        path: urlPath,
+        referer: String(req.headers.referer || ''),
+        utmSource: requestUrl.searchParams.get('utm_source') || '',
+        ref: requestUrl.searchParams.get('ref') || '',
+      });
+    } catch (_) {}
+  }
+
   if (urlPath.startsWith('/v1/') || urlPath === '/v1') {
     return proxyToBackend(req, res, process.env.BACKEND_API_URL || 'http://127.0.0.1:3000');
   }
@@ -5618,6 +5678,84 @@ async function unicornHandler(req, res) {
   if (urlPath === '/api/payment/methods' || urlPath === '/api/payments/methods') {
     res.writeHead(200, { 'Content-Type':'application/json', 'Cache-Control':'no-cache' });
     return res.end(JSON.stringify(getPublicPaymentMethods()));
+  }
+
+  if ((urlPath === '/api/kpi/weekly' || urlPath === '/api/kpi/funnel') && req.method === 'GET') {
+    try {
+      const kpiOs = require('../backend/modules/autonomous-kpi-os');
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(JSON.stringify(kpiOs.getWeeklySnapshot()));
+    } catch (e) {
+      res.writeHead(503, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ ok: false, error: String((e && e.message) || e).slice(0, 120) }));
+    }
+  }
+
+  if (urlPath === '/api/kpi/digest/send' && req.method === 'POST') {
+    if (!isAdminAuthorized()) {
+      res.writeHead(401, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      return res.end(JSON.stringify({ ok: false, error: 'unauthorized' }));
+    }
+    try {
+      const kpiOs = require('../backend/modules/autonomous-kpi-os');
+      const out = await kpiOs.sendWeeklyExecutiveDigest({ force: true });
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      return res.end(JSON.stringify(out));
+    } catch (e) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ ok: false, error: String((e && e.message) || e).slice(0, 120) }));
+    }
+  }
+
+  if (urlPath === '/api/outreach/surgical/status' && req.method === 'GET') {
+    try {
+      const saoe = require('../backend/modules/surgical-audit-outreach');
+      const dnsInfo = await saoe.checkDeliverabilityDns();
+      const statusObj = Object.assign({}, saoe.getStatus(), { dns: dnsInfo });
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(JSON.stringify(statusObj));
+    } catch (e) {
+      res.writeHead(503, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ ok: false, error: String((e && e.message) || e).slice(0, 120) }));
+    }
+  }
+
+  if (urlPath === '/api/outreach/unsubscribe' && (req.method === 'GET' || req.method === 'POST')) {
+    try {
+      const saoe = require('../backend/modules/surgical-audit-outreach');
+      const emailQ = requestUrl.searchParams.get('email') || '';
+      const tokenQ = requestUrl.searchParams.get('token') || '';
+      const result = saoe.handleUnsubscribe(emailQ, tokenQ);
+      if (req.method === 'POST' || String(req.headers.accept || '').includes('application/json')) {
+        res.writeHead(result.ok ? 200 : 400, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        return res.end(JSON.stringify(result));
+      }
+      res.writeHead(result.ok ? 200 : 400, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Unsubscribe · ZeusAI</title></head><body style="font-family:system-ui,sans-serif;background:#070b14;color:#eaf0ff;padding:48px 20px;text-align:center"><div style="max-width:480px;margin:0 auto;background:#0e1526;border:1px solid #1e293b;border-radius:14px;padding:28px"><h1 style="margin:0 0 12px;font-size:22px">${result.ok ? '✓ Unsubscribed' : 'Invalid Unsubscribe Link'}</h1><p style="color:#94a3b8;margin:0 0 18px">${result.ok ? 'You have been permanently removed from all ZeusAI outreach emails.' : 'This unsubscribe link is invalid or expired.'}</p><a href="/" style="color:#00ffa3;text-decoration:none;font-weight:700">← Return to ZeusAI</a></div></body></html>`);
+    } catch (e) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ ok: false, error: 'unsubscribe_failed' }));
+    }
+  }
+
+  if (urlPath === '/api/webhooks/resend' && req.method === 'POST') {
+    const chunks = [];
+    let total = 0;
+    req.on('data', (c) => { total += c.length; if (total <= 256 * 1024) chunks.push(c); });
+    req.on('end', () => {
+      let evt = {};
+      try { evt = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch (_) {}
+      try {
+        const saoe = require('../backend/modules/surgical-audit-outreach');
+        const out = saoe.handleResendWebhook(evt);
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify(out));
+      } catch (e) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: 'resend_webhook_failed' }));
+      }
+    });
+    return;
   }
 
   if (urlPath === '/api/payment/nowpayments/security') {

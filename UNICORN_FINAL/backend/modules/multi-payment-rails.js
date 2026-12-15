@@ -135,7 +135,8 @@ async function _createStripeSubscription({ customerId, priceId, trialDays }) {
 async function _getPaypalToken() {
   if (!PAYPAL_ID || !PAYPAL_SECRET) return null;
   try {
-    const base = process.env.PAYPAL_MODE === 'live'
+    const ppEnv = String(process.env.PAYPAL_ENV || process.env.PAYPAL_MODE || 'live').toLowerCase();
+    const base = (ppEnv === 'live' || ppEnv === 'production')
       ? 'https://api-m.paypal.com'
       : 'https://api-m.sandbox.paypal.com';
     const r = await fetch(`${base}/v1/oauth2/token`, {
@@ -157,7 +158,8 @@ async function _createPaypalOrder({ amountUsd, description }) {
   const token = await _getPaypalToken();
   if (!token) return { status: 'no_paypal_config' };
   try {
-    const base = process.env.PAYPAL_MODE === 'live'
+    const ppEnv = String(process.env.PAYPAL_ENV || process.env.PAYPAL_MODE || 'live').toLowerCase();
+    const base = (ppEnv === 'live' || ppEnv === 'production')
       ? 'https://api-m.paypal.com'
       : 'https://api-m.sandbox.paypal.com';
     const r = await fetch(`${base}/v2/checkout/orders`, {

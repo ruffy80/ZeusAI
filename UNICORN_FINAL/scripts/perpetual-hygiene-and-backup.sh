@@ -61,6 +61,20 @@ if command -v sqlite3 >/dev/null 2>&1; then
   done
 fi
 
+# 2b. Disk-Immunity JSONL Guard: cap unbounded state audit/replay logs > 50 MB safely
+STATE_DIR="${ZEUS_STATE_DIR:-/opt/zeusai/state}"
+if [ -d "$STATE_DIR" ]; then
+  for jf in "$STATE_DIR"/capability-state-audit.jsonl "$STATE_DIR"/orchestrator-replay.jsonl; do
+    if [ -f "$jf" ]; then
+      JBYTES="$(stat -c%s "$jf" 2>/dev/null || stat -f%z "$jf" 2>/dev/null || echo 0)"
+      if [ "$JBYTES" -gt 52428800 ]; then
+        tail -n 25000 "$jf" > "${jf}.trim.tmp" && mv "${jf}.trim.tmp" "$jf"
+        echo "[perpetual-hygiene] Disk-Immunity trimmed $(basename "$jf") from ${JBYTES} bytes to latest 25000 lines"
+      fi
+    fi
+  done
+fi
+
 # 3. Create compressed (and AES-256-CBC + PBKDF2 encrypted when BACKUP_PASSPHRASE is set) state snapshot
 mkdir -p "$BACKUP_DIR"
 ARCHIVE="${BACKUP_DIR}/unicorn-state-${TS}.tar.gz"
