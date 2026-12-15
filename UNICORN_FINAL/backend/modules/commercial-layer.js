@@ -643,7 +643,8 @@ function publishPreview(input) {
   let signature = null;
   let pubkey = null;
   if (consent) {
-    const signer = require('../../modules/witness/signer');
+    let signer = null;
+    try { signer = require('./witness/signer'); } catch (_) { signer = require('../../modules/witness/signer'); }
     const signed = signer.signContract({
       type: 'delivery_preview',
       id,
@@ -774,28 +775,46 @@ function buildReport() {
   let signature = null;
   let pubkey = null;
   try {
-    const signed = require('../../modules/witness/signer').signContract(payload);
+    let signer = null;
+    try { signer = require('./witness/signer'); } catch (_) { signer = require('../../modules/witness/signer'); }
+    const signed = signer.signContract(payload);
     signature = signed.signature;
     pubkey = signed.pubkey;
-  } catch (err) {
-    payload.signError = String(err && err.message || err);
+  } catch (_) {
+    signature = null;
+    pubkey = null;
   }
   const id = crypto.randomUUID();
   db().prepare('INSERT INTO reports (id, week_key, body_json, signature, pubkey) VALUES (?, ?, ?, ?, ?)')
     .run(id, key, JSON.stringify(payload), signature, pubkey);
-  return { ok: true, id, payload, signature, pubkey, witness: '/witness.json' };
+  return { ok: true, id, payload, signature, pubkey, witness: '/witness' };
 }
 
 function latestReport() {
   const row = db().prepare('SELECT * FROM reports ORDER BY created_at DESC LIMIT 1').get();
   if (row) {
+    const payload = JSON.parse(row.body_json);
+    let signature = row.signature;
+    let pubkey = row.pubkey;
+    if (!signature || payload.signError) {
+      delete payload.signError;
+      try {
+        let signer = null;
+        try { signer = require('./witness/signer'); } catch (_) { signer = require('../../modules/witness/signer'); }
+        const signed = signer.signContract(payload);
+        signature = signed.signature;
+        pubkey = signed.pubkey;
+        db().prepare('UPDATE reports SET body_json = ?, signature = ?, pubkey = ? WHERE id = ?')
+          .run(JSON.stringify(payload), signature, pubkey, row.id);
+      } catch (_) {}
+    }
     return {
       ok: true,
       id: row.id,
-      payload: JSON.parse(row.body_json),
-      signature: row.signature,
-      pubkey: row.pubkey,
-      witness: '/witness.json',
+      payload,
+      signature,
+      pubkey,
+      witness: '/witness',
     };
   }
   return buildReport();

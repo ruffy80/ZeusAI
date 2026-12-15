@@ -4154,7 +4154,7 @@ function pageReport() {
     <li>New services: ${_esc(payload.notes && payload.notes.new_services ? payload.notes.new_services : '0')}</li>
   </ul>
   <p><a href="/witness">Witness Proofs</a> · <button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" data-live-inspect="/report.json" data-live-title="Weekly Report JSON">Inspect report.json</button> · <button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" data-live-inspect="/witness.json" data-live-title="Witness Ledger JSON">Inspect witness.json</button></p>
-  <pre>${_esc(JSON.stringify(report, null, 2))}</pre>
+  <details style="margin-top:14px"><summary style="cursor:pointer;color:var(--ink-dim);font-size:13px">Inspect Signed Weekly Report JSON${report && report.signature ? ' (✓ Ed25519 Signed)' : ''}</summary><pre style="margin-top:10px">${_esc(JSON.stringify(report, null, 2))}</pre></details>
 </section>`;
 }
 function pageDeliveryPreview(id) {
@@ -9304,7 +9304,7 @@ function pageApiExplorer() {
   <h1 style="font-size:clamp(34px,4.4vw,56px);margin:10px 0 18px">Try every <span class="grad">endpoint</span> live.</h1>
   <p style="color:var(--ink-dim);font-size:15px">Public OpenAPI 3.1 inventory below. Click any endpoint to inspect the live response in-page — no raw JSON dump.</p>
   <div class="card" style="padding:16px;margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-    <input id="apiExplorePath" placeholder="/api/health" style="flex:1 1 260px;padding:10px;background:#0b0f17;border:1px solid #1f2a3b;color:#e7ecf3;border-radius:8px;font-family:var(--mono)">
+    <input id="apiExplorePath" value="/api/health" placeholder="/api/health" style="flex:1 1 260px;padding:10px;background:#0b0f17;border:1px solid #1f2a3b;color:#e7ecf3;border-radius:8px;font-family:var(--mono)">
     <button type="button" class="btn btn-primary" id="apiExploreBtn">Inspect live →</button>
   </div>
   <div id="apiList" class="card" style="padding:22px;margin-top:18px;font-family:var(--mono);font-size:13px;line-height:1.9;max-height:80vh;overflow:auto">Endpoint inventory will appear here.</div>
@@ -9335,9 +9335,10 @@ function pageApiExplorer() {
     } catch(_){}
     var btn = document.getElementById('apiExploreBtn');
     if (btn) btn.addEventListener('click', function(){
-      var p = (document.getElementById('apiExplorePath').value || '').trim();
-      if (!p) return;
+      var inpEl = document.getElementById('apiExplorePath');
+      var p = ((inpEl && inpEl.value) || '/api/health').trim() || '/api/health';
       if (p.charAt(0) !== '/') p = '/' + p;
+      if (inpEl) inpEl.value = p;
       openPath(p);
     });
     fetch('/openapi-public.json').then(r=>r.json()).then(d=>{

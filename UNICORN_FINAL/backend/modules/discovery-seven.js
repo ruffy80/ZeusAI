@@ -481,7 +481,7 @@ function sevenHtml() {
   <span class="kicker">D7/1.0 · refreshed from the live shelf</span>
   <h2 style="margin:8px 0 10px">The seven discovery checks</h2>
   <ol style="margin:0;padding-left:18px;font-size:14.5px;line-height:1.55">${items}</ol>
-  <p style="margin:14px 0 0;font-size:13px"><a href="/guides" data-link>Offer guides</a> · <a href="/api/discovery-seven" data-allow-raw="1">/api/discovery-seven</a> · <a href="/.well-known/discovery-seven.json" data-allow-raw="1">discovery-seven.json</a></p>
+  <p style="margin:14px 0 0;font-size:13px"><a href="/guides" data-link>Offer guides</a> · <a href="/api/discovery-seven" data-live-inspect="/api/discovery-seven" data-live-title="Discovery Seven API">/api/discovery-seven</a> · <a href="/.well-known/discovery-seven.json" data-live-inspect="/.well-known/discovery-seven.json" data-live-title="Discovery Seven Manifest">discovery-seven.json</a></p>
 </section>`;
 }
 

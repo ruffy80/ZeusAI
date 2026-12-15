@@ -150,7 +150,7 @@ function renderGithubActionInstallHtml(nonce = '') {
     <a href="/install/mcp">🤖 MCP (27 Tools)</a>
     <a href="/vs/zeusai.pro-vs-openai.com">⚔️ Battles</a>
     <a href="/flagship" style="color:#00ffa3">⭐ Top 3 Flagship</a>
-    <a href="/marketplace/unicorn">Unicorn Store (84)</a>
+    <a href="/marketplace/unicorn">Unicorn Store (87)</a>
   </nav>
 </header>
 
@@ -207,6 +207,7 @@ function renderGithubActionInstallHtml(nonce = '') {
       <button type="button" class="btn btn-ghost" id="badgeRefreshBtn">Preview Live Badge</button>
     </div>
     <div style="margin-bottom:10px"><img id="badgeLiveImg" src="${esc(DOMAIN)}/api/magnet/badge?domain=zeusai.pro" alt="ZeusAI Live README Badge" /></div>
+    <div id="badgeLiveStatus" class="mut-sm" style="margin-bottom:8px"></div>
     <pre id="badgeMdPre">[![ZeusAI AI-Readiness Live](${esc(DOMAIN)}/api/magnet/badge?domain=zeusai.pro)](${esc(DOMAIN)}/audit/zeusai.pro)</pre>
     <button type="button" class="btn btn-ghost" data-copy-target="badgeMdPre">📋 Copy README Markdown</button>
   </section>
@@ -241,10 +242,27 @@ ${liveInspect.scriptTag(safeNonce)}
   var rInp = document.getElementById('ghRef');
 
   function copyTxt(txt, btn){
-    try{
-      if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt);
-      if(btn){ var p = btn.textContent; btn.textContent = 'Copied! ✓'; setTimeout(function(){ btn.textContent = p; }, 1800); }
-    }catch(_){}
+    var s = String(txt || '');
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        var p = navigator.clipboard.writeText(s);
+        if (p && typeof p.catch === 'function') p.catch(function(){});
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = s;
+        ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch(_) {}
+        document.body.removeChild(ta);
+      }
+    } catch(_) {}
+    if (btn) {
+      if (!btn.dataset.origLabel) btn.dataset.origLabel = btn.textContent;
+      btn.textContent = 'Copied! ✓';
+      clearTimeout(btn._cpTimer);
+      btn._cpTimer = setTimeout(function(){ btn.textContent = btn.dataset.origLabel; }, 1800);
+    }
   }
 
   function cleanHost(v){
@@ -305,12 +323,14 @@ ${liveInspect.scriptTag(safeNonce)}
   var bImg = document.getElementById('badgeLiveImg');
   var bPre = document.getElementById('badgeMdPre');
   var bBtn = document.getElementById('badgeRefreshBtn');
+  var bSt = document.getElementById('badgeLiveStatus');
   function updateBadge(){
     var h = cleanHost(bInp && bInp.value) || 'zeusai.pro';
     var bUrl = originBase + '/api/magnet/badge?domain=' + encodeURIComponent(h);
     var rUrl = originBase + '/audit/' + encodeURIComponent(h);
-    if(bImg) bImg.src = bUrl;
+    if(bImg) bImg.src = bUrl + '&t=' + Date.now();
     if(bPre) bPre.textContent = '[![ZeusAI AI-Readiness Live](' + bUrl + ')](' + rUrl + ')';
+    if(bSt) { bSt.style.color = '#00ffa3'; bSt.textContent = '✓ Live SVG badge refreshed for ' + h + ' (' + new Date().toISOString().slice(11, 19) + ' UTC)'; }
   }
   if(bBtn) bBtn.addEventListener('click', updateBadge);
   if(bInp) bInp.addEventListener('change', updateBadge);

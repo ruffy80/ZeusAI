@@ -459,7 +459,7 @@ function renderAcademyPageHtml(nonce = '') {
       return escH(text)
         .replace(/\\x60([^\\x60]+)\\x60/g, '<code>$1</code>')
         .replace(/\\*\\*([^*]+)\\*\\*/g, '<strong>$1</strong>')
-        .replace(/\\*([^*]+)\\*/g, '<em>$1</em>');
+        .replace(/(^|[\\s(])\\*([^\\s*][^*]*?[^\\s*])\\*(?=[\\s).,;:!?]|$)/g, '$1<em>$2</em>');
     }
     function renderMarkdownHtml(md){
       var lines = String(md || '').replace(/\\r\\n/g, '\\n').split('\\n');

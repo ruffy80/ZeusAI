@@ -60,7 +60,7 @@ function renderMcpInstallHtml(nonce = '') {
   const nodeSnippet = `npm install ${DOMAIN}/sdk/zeusai-sdk.tgz\n\nconst { ZeusAI } = require('@zeusai/sdk');\nconst client = new ZeusAI({ baseUrl: '${DOMAIN}' });\nconst audit = await client.auditWebsite('https://your-site.com');\nconsole.log(audit.liveScore, audit.detectedGaps);`;
   const pySnippet = `pip install --extra-index-url ${DOMAIN}/sdk/simple/ zeusai\n\nfrom zeusai import ZeusAI\nclient = ZeusAI(base_url="${DOMAIN}")\nprint(client.audit_website("https://your-site.com"))`;
   const curlSnippet = `curl -sS -X POST ${mcpUrl} \\\n  -H 'Content-Type: application/json' \\\n  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`;
-  const defaultEmbed = `<script src="${DOMAIN}/embed/zeus-audit.js"></script>`;
+  const defaultEmbed = `<script src="${DOMAIN}/embed/ai-checker.js"></script>`;
   const defaultSeal = `<script src="${DOMAIN}/embed/zeus-seal.js" data-domain="your-site.com"></script>`;
   const defaultTicker = `<script src="${DOMAIN}/embed/zeus-ticker.js"></script>`;
   const ogImg = `${DOMAIN}/og/default.png`;
@@ -68,6 +68,8 @@ function renderMcpInstallHtml(nonce = '') {
   const toolsHtml = tools.map((t, idx) => `<div class="tool-card">
     <div class="tool-head"><span class="tool-num">#${idx + 1}</span><code>${esc(t.name)}</code></div>
     <p class="mut-sm">${esc(t.description || '')}</p>
+    <button type="button" class="btn btn-ghost" style="padding:5px 10px;font-size:12px" data-run-mcp-tool="${esc(t.name)}">▶ Run Live →</button>
+    <div class="tool-out" data-tool-out="${esc(t.name)}" style="display:none;margin-top:8px;padding:8px 10px;border-radius:8px;background:#050811;border:1px solid #1d2a44;font-size:12px;color:#a7f3d0;white-space:pre-wrap;word-break:break-word"></div>
   </div>`).join('');
 
   const appLd = {
@@ -142,7 +144,8 @@ function renderMcpInstallHtml(nonce = '') {
     <a href="/index/ai-readiness" style="color:#7dd3fc">🌍 World Index</a>
     <a href="/install/github-action" style="color:#ffd166">⚙️ GitHub Action</a>
     <a href="/vs/zeusai.pro-vs-openai.com">⚔️ Battles</a>
-    <a href="/marketplace/unicorn">Unicorn Store (86)</a>
+    <a href="/marketplace/unicorn">Unicorn Store (87)</a>
+    <a href="/partners">🤝 Partners</a>
     <a href="/lang/es">🌍 8 Languages</a>
   </nav>
 </header>
@@ -151,15 +154,13 @@ function renderMcpInstallHtml(nonce = '') {
   <section class="hero">
     <span class="kicker">UMAP/1.0 · MCP 2025-03-26 Streamable HTTP · Zero Auth for Discovery &amp; Audits</span>
     <h1>Install ZeusAI into Your AI Agent or Website in 10 Seconds</h1>
-    <p>Connect <b>${tools.length || 27} live autonomous MCP tools</b> (AI-Readiness Seismograph Movers, Fix-Pack Diff Previews, Self-Evolving CEGO/2.0 Bandit, Competitor Duels, World Index Leaderboard &amp; 86-SKU Live Preview) directly to Claude, Cursor, ChatGPT, Windsurf, Node.js, or Python — or embed our <b>1-line Viral Widgets</b> earning <b>10% BTC commissions</b>.</p>
+    <p>Connect <b>${tools.length || 27} live autonomous MCP tools</b> (AI-Readiness Seismograph Movers, Fix-Pack Diff Previews, Self-Evolving CEGO/2.0 Bandit, Competitor Duels, World Index Leaderboard &amp; 87-SKU Live Preview) directly to Claude, Cursor, ChatGPT, Windsurf, Node.js, or Python — or embed our <b>1-line Viral Widgets</b> earning <b>20% partner commissions</b>.</p>
     <div class="row">
       <button type="button" class="btn btn-acc" id="mcpLivePingBtn">⚡ Test Live MCP Server Now (${tools.length || 27} Tools)</button>
+      <a class="btn btn-ghost" href="#mcp-tools-playground">▶ Run Any of the ${tools.length || 27} Tools Live ↓</a>
+      <a class="btn btn-ghost" href="/partners">🤝 Interactive Partner Widget Builder →</a>
       <a class="btn btn-ghost" href="/install/github-action">⚙️ 1-Click GitHub Action CI Gate →</a>
       <a class="btn btn-ghost" href="https://glama.ai/mcp/connectors/io.github.ruffy80/zeusai-unicorn-mcp" target="_blank" rel="noopener">🏅 Verified on Glama MCP Directory →</a>
-      <a class="btn btn-ghost" href="https://registry.modelcontextprotocol.io/v0/servers?search=io.github.ruffy80/zeusai-unicorn-mcp" target="_blank" rel="noopener">🌐 Official MCP Registry →</a>
-      <button type="button" class="btn btn-ghost" data-live-inspect="/.well-known/mcp/server-card.json" data-live-title="MCP Server Card (SEP-1649)">🔍 Inspect MCP Server Card</button>
-      <button type="button" class="btn btn-ghost" data-live-inspect="/.well-known/smithery.json" data-live-title="Smithery Manifest">🔍 Inspect Smithery Manifest</button>
-      <button type="button" class="btn btn-ghost" data-live-inspect="/.well-known/agent.json" data-live-title="Google A2A Agent Card">🔍 Inspect A2A Card</button>
     </div>
     <pre id="mcpPingOut" style="display:none;margin-top:12px"></pre>
   </section>
@@ -167,9 +168,9 @@ function renderMcpInstallHtml(nonce = '') {
   <section class="card" style="border-color:rgba(0,255,163,.42)">
     <h2>🧩 1-Line Viral Partner Audit Widget (WordPress · Shopify · Webflow · Any HTML)</h2>
     <p class="mut-sm">Embed a free live 12-point AI-Readiness scanner on your blog, agency site, or SaaS docs. Every visitor who upgrades to a Fix Pack or Bundle via your widget gets <b>10% off</b> and credits you <b>10% BTC partner commission</b>. Cross-origin CORS is open worldwide.</p>
-    <form id="mcpPartnerForm" class="row" style="margin-bottom:10px">
-      <input id="mcpPartnerEmail" class="inp" type="email" required placeholder="your@email.com — optional: personalize embed snippet with your 10% partner code">
-      <button class="btn btn-acc" type="submit">Inject My 10% Partner Code →</button>
+    <form id="mcpPartnerForm" class="row" style="margin-bottom:10px" novalidate>
+      <input id="mcpPartnerEmail" class="inp" type="email" required placeholder="your@email.com — personalize embed snippet with your 20% partner code">
+      <button class="btn btn-acc" type="submit">Inject My Partner Code →</button>
     </form>
     <div id="mcpPartnerMsg" class="mut-sm"></div>
     <pre id="embedSnippetPre">${esc(defaultEmbed)}</pre>
@@ -195,7 +196,7 @@ function renderMcpInstallHtml(nonce = '') {
   <div class="grid2">
     <section class="card" style="margin:0">
       <h3>🤖 Claude Code (CLI 1-Liner)</h3>
-      <p class="mut-sm">Run once in terminal to unlock all ${tools.length || 24} ZeusAI MCP tools inside Claude Code:</p>
+      <p class="mut-sm">Run once in terminal to unlock all ${tools.length || 27} ZeusAI MCP tools inside Claude Code:</p>
       <pre id="cfgClaudeCode">${esc(claudeCodeCmd)}</pre>
       <button type="button" class="btn btn-ghost" data-copy-target="cfgClaudeCode">📋 Copy Claude Code Command</button>
     </section>
@@ -236,10 +237,18 @@ function renderMcpInstallHtml(nonce = '') {
     </section>
   </div>
 
-  <section class="card">
-    <h2>🛠️ All ${tools.length || 27} Live MCP Tools Available on <code>${esc(mcpUrl)}</code></h2>
-    <p class="mut-sm">Every tool below executes live against the ZeusAI Unicorn backend with real telemetry and Ed25519 verifiability.</p>
+  <section class="card" id="mcp-tools-playground">
+    <h2>🛠️ Interactive Playground — Run Any of the ${tools.length || 27} Live MCP Tools</h2>
+    <p class="mut-sm">Click <b>▶ Run Live →</b> on any tool below to execute a real JSON-RPC 2.0 call against <code>${esc(mcpUrl)}</code> and view the formatted live result right here.</p>
     <div class="tools-grid">${toolsHtml}</div>
+    <details style="margin-top:16px;padding:10px 14px;border-radius:10px;background:#070c19;border:1px solid rgba(255,255,255,.1)">
+      <summary style="cursor:pointer;font-size:13px;font-weight:700;color:#7dd3fc">Technical Discovery Manifests (For Automated MCP &amp; A2A Clients)</summary>
+      <div class="row" style="margin-top:10px">
+        <button type="button" class="btn btn-ghost" data-live-inspect="/.well-known/mcp/server-card.json" data-live-title="MCP Server Card (SEP-1649)">Inspect MCP Server Card</button>
+        <button type="button" class="btn btn-ghost" data-live-inspect="/.well-known/smithery.json" data-live-title="Smithery Manifest">Inspect Smithery Manifest</button>
+        <button type="button" class="btn btn-ghost" data-live-inspect="/.well-known/agent.json" data-live-title="Google A2A Agent Card">Inspect A2A Agent Card</button>
+      </div>
+    </details>
   </section>
 
   <section class="card" style="background:linear-gradient(135deg,rgba(0,255,163,.1),rgba(56,189,248,.09));border-color:rgba(0,255,163,.35)">
@@ -263,17 +272,77 @@ ${liveInspect.scriptTag(safeNonce)}
   try{if(window.trustedTypes&&window.trustedTypes.createPolicy&&!window.trustedTypes.defaultPolicy){window.trustedTypes.createPolicy('default',{createHTML:function(s){return String(s);},createScriptURL:function(s){return String(s);},createScript:function(s){return String(s);}});}}catch(_){}
 
   function copyText(txt, btn){
+    var s = String(txt || '');
     try {
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt);
-      if (btn) { var prev = btn.textContent; btn.textContent = 'Copied! ✓'; setTimeout(function(){ btn.textContent = prev; }, 1800); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        var p = navigator.clipboard.writeText(s);
+        if (p && typeof p.catch === 'function') p.catch(function(){});
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = s;
+        ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch(_) {}
+        document.body.removeChild(ta);
+      }
     } catch(_) {}
+    if (btn) {
+      if (!btn.dataset.origLabel) btn.dataset.origLabel = btn.textContent;
+      btn.textContent = 'Copied! ✓';
+      clearTimeout(btn._cpTimer);
+      btn._cpTimer = setTimeout(function(){ btn.textContent = btn.dataset.origLabel; }, 1800);
+    }
+  }
+
+  function formatMcpResult(name, j){
+    var rawText = j && j.result && Array.isArray(j.result.content) && j.result.content[0] && j.result.content[0].text;
+    var parsed = null;
+    if (rawText) { try { parsed = JSON.parse(rawText); } catch(_) {} }
+    if (parsed && typeof parsed === 'object') {
+      var lines = ['✓ ' + name + ' (live)'];
+      Object.keys(parsed).slice(0, 8).forEach(function(k){
+        var v = parsed[k];
+        if (v == null) return;
+        if (Array.isArray(v)) lines.push('• ' + k + ': ' + v.length + ' item(s)');
+        else if (typeof v === 'object') lines.push('• ' + k + ': ' + JSON.stringify(v).slice(0, 120));
+        else lines.push('• ' + k + ': ' + String(v).slice(0, 120));
+      });
+      return lines.join('\\n');
+    }
+    if (rawText) return String(rawText).slice(0, 400);
+    if (j && j.error) return 'Error: ' + String(j.error.message || j.error);
+    return '✓ Live response received (' + name + ')';
   }
 
   document.addEventListener('click', function(ev){
     var b = ev.target && ev.target.closest && ev.target.closest('button[data-copy-target]');
-    if (!b) return;
-    var el = document.getElementById(b.getAttribute('data-copy-target'));
-    if (el) copyText(el.textContent || '', b);
+    if (b) {
+      var el = document.getElementById(b.getAttribute('data-copy-target'));
+      if (el) copyText(el.textContent || '', b);
+      return;
+    }
+    var runBtn = ev.target && ev.target.closest && ev.target.closest('button[data-run-mcp-tool]');
+    if (runBtn) {
+      var tName = runBtn.getAttribute('data-run-mcp-tool');
+      var outEl = document.querySelector('[data-tool-out="' + tName + '"]');
+      if (outEl) { outEl.style.display = 'block'; outEl.textContent = 'Running ' + tName + ' live…'; }
+      runBtn.disabled = true;
+      var sampleArgs = /audit|scan|fix|diff|llms|cert/i.test(tName)
+        ? { url: 'https://openai.com', domain: 'openai.com' }
+        : (/duel|vs|battle/i.test(tName) ? { domainA: 'openai.com', domainB: 'anthropic.com' } : {});
+      fetch('/api/mcp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 'run-' + tName, method: 'tools/call', params: { name: tName, arguments: sampleArgs } })
+      }).then(function(r){ return r.json(); }).then(function(j){
+        runBtn.disabled = false;
+        if (outEl) outEl.textContent = formatMcpResult(tName, j);
+      }).catch(function(){
+        runBtn.disabled = false;
+        if (outEl) outEl.textContent = 'Network error — please retry.';
+      });
+    }
   });
 
   var copyEmbedBtn = document.getElementById('copyEmbedBtn');
@@ -308,18 +377,21 @@ ${liveInspect.scriptTag(safeNonce)}
     pForm.addEventListener('submit', function(ev){
       ev.preventDefault();
       var em = String((document.getElementById('mcpPartnerEmail') || {}).value || '').trim();
-      if (!em) return;
-      if (pMsg) pMsg.textContent = 'Minting cryptographic partner code…';
+      if (!em || em.indexOf('@') < 1) {
+        if (pMsg) { pMsg.style.color = '#fda4af'; pMsg.textContent = 'Please enter a valid email address to generate your 20% partner code.'; }
+        return;
+      }
+      if (pMsg) { pMsg.style.color = '#93a8cf'; pMsg.textContent = 'Minting cryptographic partner code…'; }
       fetch('/api/referral/code', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: em })
       }).then(function(r){ return r.json(); }).then(function(j){
         var code = j && (j.code || (j.referral && j.referral.code));
-        if (!code) { if (pMsg) pMsg.textContent = 'Could not mint partner code — verify email format.'; return; }
-        var snippet = '<script src="${DOMAIN}/embed/zeus-audit.js" data-ref="' + code + '"><' + '/script>';
+        if (!code) { if (pMsg) { pMsg.style.color = '#fda4af'; pMsg.textContent = 'Could not mint partner code — verify email format.'; } return; }
+        var snippet = '<script src="${DOMAIN}/embed/ai-checker.js" data-ref="' + code + '"><' + '/script>';
         embedPre.textContent = snippet;
-        if (pMsg) pMsg.textContent = '✅ Partner code ' + code + ' injected! Every checkout from your embedded widget now credits your 10% BTC commission.';
+        if (pMsg) { pMsg.style.color = '#00ffa3'; pMsg.textContent = '✅ Partner code ' + code + ' injected! Every checkout from your embedded widget now credits your 20% partner commission.'; }
       }).catch(function(){
-        if (pMsg) pMsg.textContent = 'Network error — retry.';
+        if (pMsg) { pMsg.style.color = '#fda4af'; pMsg.textContent = 'Network error — retry.'; }
       });
     });
   }

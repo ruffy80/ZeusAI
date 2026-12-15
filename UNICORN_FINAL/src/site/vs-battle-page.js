@@ -389,7 +389,7 @@ function renderVsBattleHtml(rawPair, nonce = '') {
     <a href="/flagship" style="color:#00ffa3">⭐ Top 3 Flagship</a>
     <a href="/install/mcp">🤖 MCP (27 Tools)</a>
     <a href="/install/github-action">⚙️ GitHub Action</a>
-    <a href="/marketplace/unicorn">Unicorn Store (84)</a>
+    <a href="/marketplace/unicorn">Unicorn Store (87)</a>
   </nav>
 </header>
 
@@ -486,10 +486,27 @@ ${liveInspect.scriptTag(safeNonce)}
     return String(v||'').trim().toLowerCase().replace(/^https?:\\/\\//,'').replace(/[/?#].*$/,'').replace(/[^a-z0-9.-]/g,'');
   }
   function copyTxt(txt, btn){
-    try{
-      if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt);
-      if(btn){ var p = btn.textContent; btn.textContent = 'Copied! ✓'; setTimeout(function(){ btn.textContent = p; }, 1800); }
-    }catch(_){}
+    var s = String(txt || '');
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        var p = navigator.clipboard.writeText(s);
+        if (p && typeof p.catch === 'function') p.catch(function(){});
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = s;
+        ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch(_) {}
+        document.body.removeChild(ta);
+      }
+    } catch(_) {}
+    if (btn) {
+      if (!btn.dataset.origLabel) btn.dataset.origLabel = btn.textContent;
+      btn.textContent = 'Copied! ✓';
+      clearTimeout(btn._cpTimer);
+      btn._cpTimer = setTimeout(function(){ btn.textContent = btn.dataset.origLabel; }, 1800);
+    }
   }
   function scanHost(h){
     return fetch('/api/magnet/instant-audit-teaser', {
