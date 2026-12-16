@@ -9,6 +9,8 @@
 [![ZeusAI Unicorn MCP connector](https://glama.ai/mcp/connectors/io.github.ruffy80/zeusai-unicorn-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.ruffy80/zeusai-unicorn-mcp)
 [![Google A2A](https://img.shields.io/badge/Google%20A2A-Agent%20Card-00d4ff.svg)](https://zeusai.pro/.well-known/agent.json)
 [![License](https://img.shields.io/badge/license-Proprietary-gold.svg)](./SECURITY.md)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-ruffy80-zeusai-44675ceb/badge.svg)](https://www.tensorblock.co/mcp/servers/github-ruffy80-zeusai-44675ceb)
+
 
 ---
 
