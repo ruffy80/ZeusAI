@@ -124,6 +124,7 @@ const BLOCKED_PREFIXES = [
  *  more specific user-agent group replaces the * group. */
 const ROBOTS_DISALLOW_LINES = Object.freeze([
   'Disallow: /*?lang=',
+  'Disallow: /services?buy=',
   'Disallow: /api/',
   'Disallow: /admin',
   'Disallow: /admin/',

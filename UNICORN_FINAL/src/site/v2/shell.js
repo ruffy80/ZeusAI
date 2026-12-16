@@ -534,6 +534,22 @@ function buildJsonLd(title, route, canonical, desc, opts) {
     items.push({ '@type': 'ListItem', position: i + 2, name: s.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()), item: base + acc });
   });
   blocks.push({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items });
+  // 4b) AIOS/1.0 SpeakableSpecification for Google AI Overviews & AI Mode citation extraction.
+  if (route === '/' || route === '/pricing' || route === '/services' || route === '/docs' || route === '/about' || route === '/contact' || String(route || '').indexOf('/solutions/') === 0) {
+    blocks.push({
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: title || 'ZeusAI',
+      url: canonical,
+      description: desc,
+      isPartOf: { '@type': 'WebSite', name: 'ZeusAI', url: base + '/' },
+      publisher: { '@id': base + '/#organization' },
+      speakable: {
+        '@type': 'SpeakableSpecification',
+        cssSelector: ['h1', '.hero p', '.ai-answer-capsule', 'meta[name="description"]'],
+      },
+    });
+  }
   // 5) FAQPage on /how, /pricing and /faq — small but valuable for rich results.
   try {
     if (route === '/services' || route === '/pricing') {

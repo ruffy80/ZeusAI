@@ -151,8 +151,34 @@ function renderWorldIndexHtml(nonce = '') {
     name: 'ZeusAI Global AI-Readiness World Index & Seismograph (AIWI/1.0)',
     description: 'Live 12-point benchmark ranking global websites on AI-Search readiness (/llms.txt, AI crawler robots.txt, Schema.org JSON-LD, OpenGraph, HSTS & CSP Security) with real-time score regression tracking.',
     url: `${DOMAIN}/index/ai-readiness`,
-    creator: { '@type': 'Organization', name: 'ZeusAI', url: DOMAIN },
+    creator: { '@id': `${DOMAIN}/#organization` },
     variableMeasured: ['AI-Readiness Score (0-100)', '/llms.txt presence', 'AI crawler access', 'Schema.org JSON-LD', 'HSTS & CSP Security Headers'],
+  };
+  const definedTermsLd = {
+    '@context': 'https://schema.org',
+    '@type': 'DefinedTermSet',
+    name: 'AI-Search Readiness Technical Standards (AIWI/1.0)',
+    url: `${DOMAIN}/index/ai-readiness`,
+    hasDefinedTerm: [
+      {
+        '@type': 'DefinedTerm',
+        name: 'AI-Readiness Score (0-100)',
+        description: 'Live 12-point deterministic measurement of how clearly a public website exposes /llms.txt, AI crawler access (OAI-SearchBot, GPTBot, PerplexityBot, ClaudeBot), Schema.org JSON-LD, OpenGraph, HSTS, and CSP headers.',
+      },
+      {
+        '@type': 'DefinedTerm',
+        name: '/llms.txt',
+        description: 'A root-level plain-text Markdown index designed for ChatGPT Search, Perplexity, Claude, and autonomous AI agents to read canonical product, pricing, and documentation links without guessing.',
+      },
+    ],
+  };
+  const speakableIdxLd = {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: 'Global AI-Readiness World Index & Seismograph',
+    url: `${DOMAIN}/index/ai-readiness`,
+    publisher: { '@id': `${DOMAIN}/#organization` },
+    speakable: { '@type': 'SpeakableSpecification', cssSelector: ['h1', '.hero p', 'meta[name="description"]'] },
   };
 
   const scannedList = (snap.entries || []).filter((e) => e.status === 'scanned').slice(0, 20);
@@ -199,6 +225,8 @@ function renderWorldIndexHtml(nonce = '') {
 <meta name="twitter:image" content="${esc(ogImg)}">
 <script type="application/ld+json"${nonceAttr}>${safeJsonLd(datasetLd)}</script>
 <script type="application/ld+json"${nonceAttr}>${safeJsonLd(itemListLd)}</script>
+<script type="application/ld+json"${nonceAttr}>${safeJsonLd(definedTermsLd)}</script>
+<script type="application/ld+json"${nonceAttr}>${safeJsonLd(speakableIdxLd)}</script>
 <style>
   :root{--bg:#060912;--card:#0d1323;--line:#1d2a44;--fg:#eaf0ff;--mut:#93a8cf;--acc:#00ffa3;--blue:#38bdf8;--gold:#ffd166;--vio:#a78bfa;--bad:#f87171}
   *{box-sizing:border-box}

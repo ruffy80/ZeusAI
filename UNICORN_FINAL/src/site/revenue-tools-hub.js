@@ -476,12 +476,42 @@ function renderToolPageHtml(slug, nonce = '') {
     ${faqHtml}
   </div>`;
 
+  const howToSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'HowTo',
+    name: `How to Use ${tool.h1}`,
+    description: tool.description,
+    totalTime: 'PT1M',
+    step: tool.mode === 'calculator' ? [
+      { '@type': 'HowToStep', position: 1, name: 'Select your current frontier LLM', text: 'Pick OpenAI GPT-4o, Claude 3.7 Sonnet, Gemini 2.5 Pro, or DeepSeek V3 and enter monthly API request volume.' },
+      { '@type': 'HowToStep', position: 2, name: 'Set routine workload split', text: 'Adjust the percentage of classification, extraction, and FAQ calls eligible for lightweight routing.' },
+      { '@type': 'HowToStep', position: 3, name: 'Review monthly savings & routing blueprint', text: 'Compare single-model API cost against hybrid complexity routing with zero signup required.' },
+    ] : [
+      { '@type': 'HowToStep', position: 1, name: 'Enter any public website URL', text: 'Paste your domain (and optional competitor URL for a head-to-head battle) — zero login required.' },
+      { '@type': 'HowToStep', position: 2, name: 'Run live 12-point AI-Search verification', text: 'ZeusAI fetches live HTML, /robots.txt, /llms.txt, Schema JSON-LD, OpenGraph, HSTS, and CSP headers in ~3 seconds.' },
+      { '@type': 'HowToStep', position: 3, name: 'Deploy generated fixes & signed badge', text: 'Copy the tailored code preview, claim your Ed25519 certificate at /cert/<domain>, or unlock the 5-file Fix Pack.' },
+    ],
+  };
+  const speakablePageSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: tool.title,
+    description: tool.description,
+    url: `${DOMAIN}/tools/${tool.slug}`,
+    publisher: { '@id': `${DOMAIN}/#organization` },
+    speakable: {
+      '@type': 'SpeakableSpecification',
+      cssSelector: ['h1', '.sub', 'meta[name="description"]'],
+    },
+  };
+
   return renderBaseLayout({
     title: tool.title,
     description: tool.description,
     canonicalPath: `/tools/${tool.slug}`,
+    robots: 'index, follow',
     bodyHtml,
-    jsonLdList: [appSchema, faqSchema],
+    jsonLdList: [appSchema, faqSchema, howToSchema, speakablePageSchema],
     nonce: safeNonce,
   });
 }
