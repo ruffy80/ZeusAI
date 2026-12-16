@@ -271,6 +271,7 @@ function _emptyState() {
       D: { sent: 0, delivered: 0, opened: 0, clicked: 0, converted: 0, bounced: 0, complained: 0 },
     },
     lifecycleByEmail: {},
+    discoveredContacts: {},
     totals: {
       discovered: 0,
       sent: 0,
@@ -545,12 +546,34 @@ function discoverDefectProspects(opts = {}) {
       ? aiwi.getLeaderboard({ limit: 500, scannedOnly: true })
       : (aiwi && typeof aiwi.getIndexData === 'function' ? aiwi.getIndexData({ limit: 500 }) : null);
     const rows = (idx && (idx.entries || idx.domains || idx.rows)) || [];
+    let platinumAdded = 0;
     for (const row of rows) {
       if (!row || row.status !== 'scanned') continue;
       const host = _cleanHost(row.host);
       if (!host || seenHosts.has(host)) continue;
       const score = Number(row.score);
-      if (!Number.isFinite(score) || score >= 85) continue;
+      if (!Number.isFinite(score)) continue;
+      if (score >= 90) {
+        if (platinumAdded >= 8) continue;
+        seenHosts.add(host);
+        platinumAdded += 1;
+        prospects.push({
+          host,
+          label: row.label || host,
+          category: row.category || 'saas',
+          score,
+          defects: [],
+          isPlatinum: true,
+          severityScore: 42,
+          email: null,
+          optIn: false,
+          source: 'aiwi_platinum_hall_of_fame',
+          certUrl: `${APP_URL}/cert/${encodeURIComponent(host)}`,
+          fixUrl: `${APP_URL}/badges?domain=${encodeURIComponent(host)}`,
+        });
+        continue;
+      }
+      if (score >= 85) continue;
       const defects = [];
       if (row.hasLlmsTxt === false) defects.push('missing /llms.txt');
       if (Array.isArray(row.aiBotsBlocked) && row.aiBotsBlocked.length > 0) {
@@ -564,23 +587,26 @@ function discoverDefectProspects(opts = {}) {
         + (row.hasLlmsTxt === false ? 30 : 0)
         + (row.hasJsonLd === false ? 15 : 0)
         + Math.max(0, 85 - score);
+      const offer = matchServiceOffer({ host, category: row.category || 'saas', score, defects });
       prospects.push({
         host,
         label: row.label || host,
         category: row.category || 'saas',
         score,
         defects,
+        isPlatinum: false,
+        matchedSku: offer.sku,
         severityScore,
         email: null,
         optIn: false,
         source: 'aiwi_world_index',
         certUrl: `${APP_URL}/cert/${encodeURIComponent(host)}`,
-        fixUrl: `${APP_URL}/checkout/?plan=unicorn%3Aai-fix-pack&url=${encodeURIComponent('https://' + host + '/')}`,
+        fixUrl: offer.checkoutUrl,
       });
     }
   } catch (_) {}
 
-  // 2. Real opt-in inbound leads (from /api/lead and marketing leads)
+  // 2. Real opt-in inbound leads (from /api/lead, marketing leads & audit-watchlist)
   const leadFiles = opts.leadsFile
     ? [opts.leadsFile]
     : [
@@ -618,6 +644,34 @@ function discoverDefectProspects(opts = {}) {
       }
     } catch (_) {}
   }
+
+  // 2b. Opt-in Audit Watchlist subscribers (audit-watchlist.json)
+  const watchlistFile = opts.watchlistFile || path.join(STATE_DIR, 'audit-watchlist.json');
+  try {
+    if (fs.existsSync(watchlistFile)) {
+      const wl = JSON.parse(fs.readFileSync(watchlistFile, 'utf8'));
+      const subs = Array.isArray(wl) ? wl : (Array.isArray(wl && wl.subscriptions) ? wl.subscriptions : Object.values((wl && wl.items) || {}));
+      for (const item of subs) {
+        const email = _cleanEmail(item && item.email);
+        const host = _cleanHost(item && (item.host || item.domain));
+        if (!email || !host || seenInboundEmails.has(email)) continue;
+        seenInboundEmails.add(email);
+        prospects.push({
+          host,
+          label: host,
+          category: 'audit_watchlist',
+          score: Number.isFinite(Number(item.lastScore)) ? Number(item.lastScore) : null,
+          defects: ['subscribed to live AI-readiness drift alerts'],
+          severityScore: 115,
+          email,
+          optIn: true,
+          source: 'audit_watchlist',
+          certUrl: `${APP_URL}/cert/${encodeURIComponent(host)}`,
+          fixUrl: `${APP_URL}/checkout/?plan=unicorn%3Aai-fix-pack&url=${encodeURIComponent('https://' + host + '/')}&email=${encodeURIComponent(email)}`,
+        });
+      }
+    }
+  } catch (_) {}
 
   prospects.sort((a, b) => (b.severityScore || 0) - (a.severityScore || 0));
   return prospects.slice(0, limit);
@@ -830,19 +884,67 @@ async function tick(opts = {}) {
     limit: opts.limit || 30,
     aiwi: opts.aiwi,
     leadsFile: opts.leadsFile,
+    watchlistFile: opts.watchlistFile,
   });
+
+  // Autonomous Public Corporate Contact Enrichment (strictly public security.txt / humans.txt / JSON-LD)
+  if (!st.discoveredContacts || typeof st.discoveredContacts !== 'object') st.discoveredContacts = {};
+  const shouldEnrich = opts.enrichContacts !== false
+    && ((!dryRun && process.env.NODE_ENV !== 'test') || typeof opts.fetchFn === 'function');
+  const enrichLimit = Math.max(0, Math.min(10, Number(opts.enrichLimit != null ? opts.enrichLimit : 5)));
+  let enrichedThisTick = 0;
+  for (const p of prospects) {
+    if (p.email) continue;
+    const cached = st.discoveredContacts[p.host];
+    const cachedFresh = cached && cached.checkedAt && (nowMs - (Date.parse(cached.checkedAt) || 0)) < CONTACT_CACHE_TTL_MS;
+    if (cachedFresh) {
+      if (cached.email) {
+        p.email = cached.email;
+        p.contactSource = cached.source || 'cached_public';
+      }
+      continue;
+    }
+    if (shouldEnrich && enrichedThisTick < enrichLimit) {
+      enrichedThisTick += 1;
+      try {
+        const found = await discoverPublicBusinessContact(p.host, {
+          force: true,
+          fetchFn: opts.fetchFn,
+          timeoutMs: opts.enrichTimeoutMs || 3000,
+        });
+        st.discoveredContacts[p.host] = {
+          email: (found && found.email) || null,
+          source: (found && found.source) || 'none_published',
+          checkedAt: new Date(nowMs).toISOString(),
+        };
+        if (found && found.email) {
+          p.email = found.email;
+          p.contactSource = found.source;
+        }
+      } catch (_) {}
+    }
+  }
+  const contactKeys = Object.keys(st.discoveredContacts);
+  if (contactKeys.length > 500) {
+    for (const oldKey of contactKeys.slice(0, contactKeys.length - 500)) delete st.discoveredContacts[oldKey];
+  }
+
   st.totals.discovered = prospects.length;
   st.queue = prospects.map((p) => {
-    const v = pickBanditVariant(st, { random: opts.random });
+    const offer = matchServiceOffer(p);
+    const v = offer.isPlatinum ? 'D' : pickBanditVariant(st, { random: opts.random });
     return {
       host: p.host,
       category: p.category,
       score: p.score,
       defects: p.defects,
+      isPlatinum: !!offer.isPlatinum,
+      matchedSku: offer.sku,
       optIn: !!p.optIn,
       hasEmail: !!p.email,
+      contactSource: p.contactSource || (p.optIn ? p.source : null),
       certUrl: p.certUrl,
-      fixUrl: p.fixUrl,
+      fixUrl: offer.checkoutUrl,
       recommendedVariant: v,
     };
   });
@@ -944,6 +1046,9 @@ async function tick(opts = {}) {
     dailyCap,
     sentToday,
     queuedProspects: st.queue.length,
+    enrichedThisTick,
+    enrichedPublicContactsCount: Object.values(st.discoveredContacts || {}).filter((c) => c && c.email).length,
+    platinumQueuedCount: st.queue.filter((q) => q && q.isPlatinum).length,
     dispatchedCount: dispatched.length,
     dispatched,
     skippedCount: skipped.length,
@@ -958,17 +1063,23 @@ function getStatus(opts = {}) {
   let queued = Array.isArray(st.queue) ? st.queue : [];
   if (queued.length === 0 && !opts.skipLiveDiscover) {
     try {
-      queued = discoverDefectProspects({ limit: 15 }).map((p) => ({
-        host: p.host,
-        category: p.category,
-        score: p.score,
-        defects: p.defects,
-        optIn: !!p.optIn,
-        hasEmail: !!p.email,
-        certUrl: p.certUrl,
-        fixUrl: p.fixUrl,
-        recommendedVariant: pickBanditVariant(st),
-      }));
+      queued = discoverDefectProspects({ limit: 15 }).map((p) => {
+        const offer = matchServiceOffer(p);
+        return {
+          host: p.host,
+          category: p.category,
+          score: p.score,
+          defects: p.defects,
+          isPlatinum: !!offer.isPlatinum,
+          matchedSku: offer.sku,
+          optIn: !!p.optIn,
+          hasEmail: !!p.email,
+          contactSource: p.contactSource || (p.optIn ? p.source : null),
+          certUrl: p.certUrl,
+          fixUrl: offer.checkoutUrl,
+          recommendedVariant: offer.isPlatinum ? 'D' : pickBanditVariant(st),
+        };
+      });
     } catch (_) {}
   }
   return {
@@ -982,6 +1093,9 @@ function getStatus(opts = {}) {
     sentToday: Number((st.dailyCounts && st.dailyCounts[today]) || 0),
     dns: _dnsCache.result || null,
     totals: st.totals,
+    enrichedPublicContactsCount: Object.values(st.discoveredContacts || {}).filter((c) => c && c.email).length,
+    platinumQueuedCount: queued.filter((q) => q && q.isPlatinum).length,
+    optInLifecycleCount: Object.keys(st.lifecycleByEmail || {}).length,
     bandit: getBanditSummary(st),
     queuedProspects: queued.slice(0, 15),
     recentSends: (st.recentSends || []).slice(0, 10),
