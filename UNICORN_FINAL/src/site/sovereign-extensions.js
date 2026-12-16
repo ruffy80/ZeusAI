@@ -638,6 +638,10 @@ async function handle(req, res, ctx) {
       '- Official Product Hunt: https://www.producthunt.com/@zeusai',
       '- Official Skool Community Profile: https://www.skool.com/@vladoi-ionut-5899',
       '- Official GitHub Repository: https://github.com/ruffy80/ZeusAI',
+      '- Open CC-BY-4.0 Research Dataset (GitHub + GitHub Pages): https://github.com/ruffy80/ai-readiness-open-dataset | https://ruffy80.github.io/ai-readiness-open-dataset/',
+      `- Live 2026 State of AI-Search Research Study: ${OWNER.domain}/research/state-of-ai-search`,
+      `- Verified Platinum Hall of Fame (90-100/100 Brands): ${OWNER.domain}/hall-of-fame`,
+      `- Free Live SVG Badge & Embed Studio: ${OWNER.domain}/badges`,
       '',
       (() => {
         try { return require('../../backend/modules/discovery-seven').llmsOfferLines(OWNER.domain); }
@@ -2074,6 +2078,81 @@ async function handle(req, res, ctx) {
     res.end(req.method === 'HEAD' ? '' : svg);
     recordMetric('/badge/:host.svg', 200, Buffer.byteLength(svg));
     return true;
+  }
+
+  // ── OBME/1.0 Organic Backlink Magnet Engine (/research, /hall-of-fame, /badges, /index/category/:cat) ──
+  if (urlPath === '/research/state-of-ai-search' || urlPath === '/research/state-of-ai-search/') {
+    const obme = require('./backlink-magnet-hub');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = obme.renderStateOfAiSearchHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric('/research/state-of-ai-search', 200, html.length);
+    return true;
+  }
+
+  if (urlPath === '/research/open-dataset.json' || urlPath === '/api/research/open-dataset.json') {
+    const obme = require('./backlink-magnet-hub');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'application/json; charset=utf-8',
+      body: JSON.stringify(obme.buildOpenDatasetJson(), null, 2),
+      cacheControl: 'public, max-age=300',
+    });
+  }
+
+  if (urlPath === '/research/open-dataset.csv' || urlPath === '/api/research/open-dataset.csv') {
+    const obme = require('./backlink-magnet-hub');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Content-Disposition', 'inline; filename="zeusai-ai-readiness-2026.csv"');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'text/csv; charset=utf-8',
+      body: obme.buildOpenDatasetCsv(),
+      cacheControl: 'public, max-age=300',
+    });
+  }
+
+  if (urlPath === '/hall-of-fame' || urlPath === '/hall-of-fame/') {
+    const obme = require('./backlink-magnet-hub');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = obme.renderHallOfFameHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric('/hall-of-fame', 200, html.length);
+    return true;
+  }
+
+  if (urlPath === '/badges' || urlPath === '/badges/') {
+    const obme = require('./backlink-magnet-hub');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = obme.renderBadgeStudioHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric('/badges', 200, html.length);
+    return true;
+  }
+
+  if (urlPath.startsWith('/index/category/')) {
+    const catSlug = urlPath.slice('/index/category/'.length).replace(/\/+$/, '').toLowerCase();
+    const obme = require('./backlink-magnet-hub');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = obme.renderIndustryIndexHtml(catSlug, nonce);
+    if (html) {
+      const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' };
+      if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+      res.writeHead(200, hdrs);
+      res.end(html);
+      recordMetric('/index/category/:cat', 200, html.length);
+      return true;
+    }
   }
 
   // ── Autonomous Research Benchmark Press Study (/press/ai-readiness-study) ──
