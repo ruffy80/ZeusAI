@@ -641,7 +641,8 @@ async function handle(req, res, ctx) {
       '- Open CC-BY-4.0 Research Dataset (GitHub + GitHub Pages): https://github.com/ruffy80/ai-readiness-open-dataset | https://ruffy80.github.io/ai-readiness-open-dataset/',
       `- Live 2026 State of AI-Search Research Study: ${OWNER.domain}/research/state-of-ai-search`,
       `- Verified Platinum Hall of Fame (90-100/100 Brands): ${OWNER.domain}/hall-of-fame`,
-      `- Free Live SVG Badge & Embed Studio: ${OWNER.domain}/badges`,
+      `- Free Live SVG Badge & Shadow-DOM Widget Studio: ${OWNER.domain}/badges (${OWNER.domain}/embed/badge.js)`,
+      `- Research RSS & JSON Syndication Feeds: ${OWNER.domain}/research/feed.xml | ${OWNER.domain}/research/feed.json`,
       '',
       (() => {
         try { return require('../../backend/modules/discovery-seven').llmsOfferLines(OWNER.domain); }
@@ -2068,6 +2069,10 @@ async function handle(req, res, ctx) {
   if (urlPath.startsWith('/badge/') && urlPath.endsWith('.svg')) {
     const badge = require('./badge-svg-renderer');
     const hostParam = decodeURIComponent(urlPath.slice(7, -4));
+    try {
+      const obme = require('./backlink-magnet-hub');
+      obme.recordBadgeEmbedReferer(hostParam, req && req.headers && req.headers.referer);
+    } catch (_) { /* non-blocking referer telemetry */ }
     const svg = badge.renderScoreBadgeSvg(hostParam);
     res.writeHead(200, {
       'Content-Type': 'image/svg+xml; charset=utf-8',
@@ -2113,6 +2118,54 @@ async function handle(req, res, ctx) {
       contentType: 'text/csv; charset=utf-8',
       body: obme.buildOpenDatasetCsv(),
       cacheControl: 'public, max-age=300',
+    });
+  }
+
+  if (urlPath === '/embed/badge.js') {
+    const obme = require('./backlink-magnet-hub');
+    try {
+      obme.recordBadgeEmbedReferer('', req && req.headers && req.headers.referer);
+    } catch (_) { /* non-blocking referer telemetry */ }
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'text/javascript; charset=utf-8',
+      body: obme.renderEmbedBadgeScript(),
+      cacheControl: 'public, max-age=3600',
+    });
+  }
+
+  if (urlPath === '/research/feed.xml') {
+    const obme = require('./backlink-magnet-hub');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'application/rss+xml; charset=utf-8',
+      body: obme.buildResearchRssXml(),
+      cacheControl: 'public, max-age=300',
+    });
+  }
+
+  if (urlPath === '/research/feed.json') {
+    const obme = require('./backlink-magnet-hub');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'application/feed+json; charset=utf-8',
+      body: JSON.stringify(obme.buildResearchJsonFeed(), null, 2),
+      cacheControl: 'public, max-age=300',
+    });
+  }
+
+  if (urlPath === '/research/verified-adopters.json') {
+    const obme = require('./backlink-magnet-hub');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'application/json; charset=utf-8',
+      body: JSON.stringify(obme.getVerifiedBadgeAdopters(), null, 2),
+      cacheControl: 'public, max-age=60',
     });
   }
 

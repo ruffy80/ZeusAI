@@ -19,12 +19,94 @@
 // =====================================================================
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
 const aiwi = require('../../backend/modules/ai-readiness-world-index');
 const liveInspect = require('./live-inspect-bootstrap');
 
 const DOMAIN = String(process.env.PUBLIC_APP_URL || process.env.APP_BASE_URL || 'https://zeusai.pro')
   .replace(/^['"]|['"]$/g, '')
   .replace(/\/+$/, '');
+
+const ADOPTERS_FILE = path.join(__dirname, '..', '..', 'data', 'verified-badge-adopters.json');
+const adoptersMemory = new Map();
+let adoptersLoaded = false;
+
+function _loadAdopters() {
+  if (adoptersLoaded) return;
+  adoptersLoaded = true;
+  try {
+    if (fs.existsSync(ADOPTERS_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(ADOPTERS_FILE, 'utf8'));
+      if (parsed && Array.isArray(parsed.adopters)) {
+        for (const item of parsed.adopters) {
+          if (item && item.referrerHost) adoptersMemory.set(item.referrerHost, item);
+        }
+      }
+    }
+  } catch (_) { /* optional disk persistence */ }
+}
+
+function _isPublicExternalHost(hostname) {
+  const h = String(hostname || '').trim().toLowerCase().replace(/\.$/, '');
+  if (!h || !h.includes('.') || h.length > 253) return false;
+  if (h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal')) return false;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h) || h.includes(':')) return false;
+  let ownHost = 'zeusai.pro';
+  try { ownHost = new URL(DOMAIN).hostname.toLowerCase(); } catch (_) { /* default */ }
+  if (h === ownHost || h.endsWith('.' + ownHost)) return false;
+  return /^[a-z0-9.-]+$/.test(h);
+}
+
+function recordBadgeEmbedReferer(badgeHost, refererHeader) {
+  try {
+    const rawRef = String(refererHeader || '').trim();
+    if (!rawRef) return null;
+    const u = new URL(rawRef);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+    const refHost = u.hostname.toLowerCase();
+    if (!_isPublicExternalHost(refHost)) return null;
+    _loadAdopters();
+    const now = new Date().toISOString();
+    const prev = adoptersMemory.get(refHost);
+    const cleanBadgeHost = String(badgeHost || '').trim().toLowerCase().replace(/[^a-z0-9.-]/g, '').slice(0, 128);
+    const entry = {
+      referrerHost: refHost,
+      badgeHost: cleanBadgeHost || (prev && prev.badgeHost) || refHost,
+      firstSeenAt: (prev && prev.firstSeenAt) || now,
+      lastSeenAt: now,
+      hits: Number((prev && prev.hits) || 0) + 1,
+    };
+    adoptersMemory.set(refHost, entry);
+    if (adoptersMemory.size > 1000) {
+      const oldestKey = adoptersMemory.keys().next().value;
+      if (oldestKey) adoptersMemory.delete(oldestKey);
+    }
+    try {
+      fs.mkdirSync(path.dirname(ADOPTERS_FILE), { recursive: true });
+      fs.writeFileSync(ADOPTERS_FILE, JSON.stringify({
+        updatedAt: now,
+        adopters: Array.from(adoptersMemory.values()),
+      }, null, 2));
+    } catch (_) { /* ignore read-only fs in tests */ }
+    return entry;
+  } catch (_) {
+    return null;
+  }
+}
+
+function getVerifiedBadgeAdopters() {
+  _loadAdopters();
+  const list = Array.from(adoptersMemory.values())
+    .sort((a, b) => (b.hits - a.hits) || String(b.lastSeenAt).localeCompare(String(a.lastSeenAt)));
+  return {
+    ok: true,
+    protocol: 'OBME/2.0',
+    count: list.length,
+    note: 'Strictly live external HTTP(S) Referer detections from /badge/:host.svg and /embed/badge.js (zero fabricated rows).',
+    adopters: list,
+  };
+}
 
 const INDUSTRY_META = Object.freeze({
   ai: { slug: 'ai', name: 'AI Labs & Foundation Models', desc: 'Live AI-Search readiness benchmark of leading AI labs, LLM platforms, and generative AI companies.' },
@@ -176,6 +258,8 @@ function renderObmeShell({ title, description, canonicalPath, jsonLdBlocks, body
 <meta name="description" content="${esc(description)}">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="${esc(canonicalUrl)}">
+<link rel="alternate" type="application/rss+xml" title="ZeusAI AI-Search Readiness Research Feed" href="${esc(DOMAIN)}/research/feed.xml">
+<link rel="alternate" type="application/feed+json" title="ZeusAI Research JSON Feed" href="${esc(DOMAIN)}/research/feed.json">
 <meta property="og:title" content="${esc(title)} · ZeusAI">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(canonicalUrl)}">
@@ -480,39 +564,46 @@ function renderHallOfFameHtml(nonce = '') {
 function renderBadgeStudioHtml(nonce = '') {
   const badgesUrl = `${DOMAIN}/badges`;
   const defHost = 'zeusai.pro';
+  const defWidget = `<script src="${DOMAIN}/embed/badge.js" data-domain="${defHost}" async></script>`;
   const defMd = `[![ZeusAI AI-Readiness](${DOMAIN}/badge/${defHost}.svg)](${DOMAIN}/cert/${defHost})`;
   const defHtml = `<a href="${DOMAIN}/cert/${defHost}" target="_blank" rel="noopener"><img src="${DOMAIN}/badge/${defHost}.svg" alt="ZeusAI Verified AI-Readiness for ${defHost}" height="24"/></a>`;
   const defDuel = `[![${defHost} vs openai.com AI-Readiness](${DOMAIN}/og/duel/${defHost}-vs-openai.com.png)](${DOMAIN}/vs/${defHost}-vs-openai.com)`;
 
   const bodyHtml = `
   <section class="hero">
-    <span class="kicker">OBME/1.0 · Free Auto-Updating SVG Shields &amp; Trust Seals</span>
+    <span class="kicker">OBME/2.0 · Free Auto-Updating SVG Shields &amp; Shadow-DOM Trust Seals</span>
     <h1>🛡️ Universal AI-Readiness Badge &amp; Embed Studio</h1>
-    <p class="sub">Generate live, zero-JavaScript SVG verification badges and 1200×630 battle cards for your <b>GitHub README, website footer, Mintlify/Docusaurus docs, or Notion page</b>. Badges auto-update whenever your live 12-point score changes.</p>
+    <p class="sub">Generate live verification badges, one-line Shadow-DOM Trust Seals, and 1200×630 battle cards for your <b>GitHub README, website footer, Mintlify/Docusaurus docs, or Notion page</b>. Badges auto-update whenever your live 12-point score changes.</p>
     <form id="badgeGenForm" class="row">
       <input id="badgeHostInp" class="inp" type="text" required value="${defHost}" placeholder="your-domain.com">
       <button type="submit" class="btn btn-acc">⚡ Generate Live Badges →</button>
       <a class="btn btn-ghost" href="/tools/ai-readiness-audit">🔍 Run Fresh Live Scan First</a>
+      <a class="btn btn-ghost" href="https://glama.ai/mcp/connectors/io.github.ruffy80/zeusai-unicorn-mcp" target="_blank" rel="noopener">🏅 Verified MCP on Glama</a>
     </form>
   </section>
 
   <section class="panel">
     <h2 style="margin:0 0 10px">Live Preview for <code id="badgeHostLbl">${defHost}</code></h2>
     <p style="margin:0 0 12px"><img id="badgeSvgPreview" src="/badge/${defHost}.svg" alt="Live ZeusAI AI-Readiness Badge" height="28"/></p>
+    <div style="margin-bottom:16px">
+      <strong>1. One-Line Website Footer Trust Seal (Zero-CSS-Leak Shadow-DOM Widget)</strong>
+      <pre id="badgeWidgetOut">${esc(defWidget)}</pre>
+      <button type="button" class="btn btn-acc" data-copy-el="badgeWidgetOut">📋 Copy 1-Line JS Widget</button>
+    </div>
     <div class="grid-2">
       <div>
-        <strong>1. GitHub README / Docs Markdown Badge</strong>
+        <strong>2. GitHub README / Docs Markdown Badge</strong>
         <pre id="badgeMdOut">${esc(defMd)}</pre>
         <button type="button" class="btn btn-acc" data-copy-el="badgeMdOut">📋 Copy Markdown Badge</button>
       </div>
       <div>
-        <strong>2. Website Footer / Security Page HTML Seal</strong>
+        <strong>3. Website Footer / Security Page HTML SVG Seal</strong>
         <pre id="badgeHtmlOut">${esc(defHtml)}</pre>
         <button type="button" class="btn btn-ghost" data-copy-el="badgeHtmlOut">📋 Copy HTML Seal</button>
       </div>
     </div>
     <div style="margin-top:16px">
-      <strong>3. Live Head-to-Head Competitor Duel Card (Markdown)</strong>
+      <strong>4. Live Head-to-Head Competitor Duel Card (Markdown)</strong>
       <pre id="badgeDuelOut">${esc(defDuel)}</pre>
       <button type="button" class="btn btn-ghost" data-copy-el="badgeDuelOut">📋 Copy Duel Card Markdown</button>
     </div>
@@ -549,10 +640,12 @@ function renderBadgeStudioHtml(nonce = '') {
     var lbl = document.getElementById('badgeHostLbl');
     var img = document.getElementById('badgeSvgPreview');
     var md = document.getElementById('badgeMdOut');
+    var wg = document.getElementById('badgeWidgetOut');
     var ht = document.getElementById('badgeHtmlOut');
     var dl = document.getElementById('badgeDuelOut');
     if (lbl) lbl.textContent = h;
     if (img) img.src = '/badge/' + enc + '.svg';
+    if (wg) wg.textContent = '<script src="' + origin + '/embed/badge.js" data-domain="' + h + '" async><' + '/script>';
     if (md) md.textContent = '[![ZeusAI AI-Readiness](' + origin + '/badge/' + enc + '.svg)](' + origin + '/cert/' + enc + ')';
     if (ht) ht.textContent = '<a href="' + origin + '/cert/' + enc + '" target="_blank" rel="noopener"><img src="' + origin + '/badge/' + enc + '.svg" alt="ZeusAI Verified AI-Readiness for ' + h + '" height="24"/></a>';
     if (dl) dl.textContent = '[![' + h + ' vs ' + rival + ' AI-Readiness](' + origin + '/og/duel/' + enc + '-vs-' + rival + '.png)](' + origin + '/vs/' + enc + '-vs-' + rival + ')';
@@ -670,11 +763,155 @@ function renderIndustryIndexHtml(rawCat, nonce = '') {
   });
 }
 
+// ── 5. OBME/2.0 One-Line Shadow-DOM Trust Widget (/embed/badge.js) ──────────
+function renderEmbedBadgeScript() {
+  return `(function(){
+  var origin = ${JSON.stringify(DOMAIN)};
+  var script = document.currentScript;
+  if (!script) return;
+  var rawDomain = script.getAttribute('data-domain') || (window.location && window.location.hostname) || 'zeusai.pro';
+  var host = String(rawDomain).trim().toLowerCase().replace(/^https?:\\/\\//, '').replace(/[/?#].*$/, '').replace(/[^a-z0-9.-]/g, '');
+  if (!host || host.indexOf('.') === -1) host = 'zeusai.pro';
+  var enc = encodeURIComponent(host);
+  var wrap = document.createElement('span');
+  wrap.className = 'zeusai-trust-seal';
+  wrap.style.display = 'inline-block';
+  wrap.style.verticalAlign = 'middle';
+  var target = wrap.attachShadow ? wrap.attachShadow({ mode: 'open' }) : wrap;
+  var style = document.createElement('style');
+  style.textContent = 'a{display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border-radius:999px;background:#090f1d;border:1px solid #1e3358;color:#eaf0ff;font:600 12px/1 -apple-system,Segoe UI,Roboto,sans-serif;text-decoration:none;transition:border-color .15s}a:hover{border-color:#00ffa3}img{height:20px;display:block;border-radius:4px}';
+  var a = document.createElement('a');
+  a.href = origin + '/cert/' + enc;
+  a.target = '_blank';
+  a.rel = 'noopener';
+  a.title = 'Verify live 12-point AI-Search Readiness certificate for ' + host + ' on ZeusAI';
+  var img = document.createElement('img');
+  img.src = origin + '/badge/' + enc + '.svg';
+  img.alt = 'ZeusAI AI-Readiness Verified: ' + host;
+  img.loading = 'lazy';
+  a.appendChild(img);
+  target.appendChild(style);
+  target.appendChild(a);
+  if (script.parentNode) script.parentNode.insertBefore(wrap, script.nextSibling);
+})();\n`;
+}
+
+// ── 6. OBME/2.0 Research & Leaderboard RSS 2.0 + JSON Feed 1.1 ──────────────
+function _buildResearchFeedItems() {
+  const ds = buildOpenDatasetJson();
+  const snap = getLiveScannedSnapshot();
+  const updatedIso = /^\d{4}-\d{2}-\d{2}T/.test(String(ds.generatedAt || ''))
+    ? ds.generatedAt
+    : `${String(ds.generatedAt || '2026-12-16').slice(0, 10)}T00:00:00.000Z`;
+  const items = [
+    {
+      id: `${DOMAIN}/research/state-of-ai-search`,
+      url: `${DOMAIN}/research/state-of-ai-search`,
+      title: `State of AI-Search Readiness 2026 (${snap.total} Live Domains · Mean ${snap.avgScore}/100)`,
+      summary: `CC-BY-4.0 empirical benchmark of ${snap.total} production websites for ChatGPT Search, Perplexity, Claude & Google AI Overviews: ${snap.llmsPct}% publish /llms.txt, ${snap.platinum.length} brands reach Platinum (90–100/100).`,
+      datePublished: updatedIso,
+      tags: ['ai-search', 'geo', 'llms-txt', 'open-dataset'],
+    },
+    {
+      id: `${DOMAIN}/hall-of-fame`,
+      url: `${DOMAIN}/hall-of-fame`,
+      title: `Verified AI-Readiness Platinum Hall of Fame (${snap.platinum.length} Brands at 90–100/100)`,
+      summary: `Live registry of ${snap.platinum.length} verified Platinum websites with free auto-updating Ed25519 badges and instant duel links.`,
+      datePublished: updatedIso,
+      tags: ['hall-of-fame', 'ai-readiness', 'badges'],
+    },
+    {
+      id: `${DOMAIN}/badges`,
+      url: `${DOMAIN}/badges`,
+      title: 'Universal Live AI-Readiness SVG Badge & Shadow-DOM Trust Seal Studio',
+      summary: 'Embed auto-updating AI-Search Readiness SVG shields or the one-line Shadow-DOM JS Trust Seal in GitHub READMEs, docs, and site footers.',
+      datePublished: updatedIso,
+      tags: ['badges', 'github', 'developer-tools'],
+    },
+  ];
+  for (const ind of snap.industries) {
+    items.push({
+      id: `${DOMAIN}/index/category/${ind.slug}`,
+      url: `${DOMAIN}/index/category/${ind.slug}`,
+      title: `${ind.name} AI-Readiness Leaderboard (${ind.count} Sites · Avg ${ind.avgScore}/100)`,
+      summary: `${ind.llmsPct}% of audited ${ind.name} sites publish /llms.txt. Top site: ${(ind.entries[0] && ind.entries[0].host) || 'n/a'} (${(ind.entries[0] && ind.entries[0].score) || 0}/100).`,
+      datePublished: updatedIso,
+      tags: ['leaderboard', ind.slug, 'ai-readiness'],
+    });
+  }
+  return { updatedIso, items };
+}
+
+function buildResearchJsonFeed() {
+  const { updatedIso, items } = _buildResearchFeedItems();
+  return {
+    version: 'https://jsonfeed.org/version/1.1',
+    title: 'ZeusAI AI-Search Readiness Research & Open Benchmark Feed',
+    home_page_url: `${DOMAIN}/research/state-of-ai-search`,
+    feed_url: `${DOMAIN}/research/feed.json`,
+    description: 'Live empirical AI-Search Readiness reports, CC-BY-4.0 dataset updates, Platinum Hall of Fame & 8 industry leaderboards.',
+    language: 'en',
+    updated: updatedIso,
+    items: items.map((it) => ({
+      id: it.id,
+      url: it.url,
+      title: it.title,
+      summary: it.summary,
+      date_published: it.datePublished,
+      tags: it.tags,
+    })),
+  };
+}
+
+function _xmlEsc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function buildResearchRssXml() {
+  const { updatedIso, items } = _buildResearchFeedItems();
+  const pubRfc = new Date(updatedIso).toUTCString();
+  const xmlItems = items.map((it) => [
+    '    <item>',
+    `      <title>${_xmlEsc(it.title)}</title>`,
+    `      <link>${_xmlEsc(it.url)}</link>`,
+    `      <guid isPermaLink="true">${_xmlEsc(it.id)}</guid>`,
+    `      <description>${_xmlEsc(it.summary)}</description>`,
+    `      <pubDate>${_xmlEsc(pubRfc)}</pubDate>`,
+    '    </item>',
+  ].join('\n')).join('\n');
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+    '  <channel>',
+    '    <title>ZeusAI AI-Search Readiness Research &amp; Open Benchmark Feed</title>',
+    `    <link>${_xmlEsc(DOMAIN)}/research/state-of-ai-search</link>`,
+    `    <atom:link href="${_xmlEsc(DOMAIN)}/research/feed.xml" rel="self" type="application/rss+xml"/>`,
+    '    <description>Live empirical AI-Search Readiness reports, CC-BY-4.0 dataset updates, Platinum Hall of Fame &amp; 8 industry leaderboards.</description>',
+    '    <language>en-us</language>',
+    `    <lastBuildDate>${_xmlEsc(pubRfc)}</lastBuildDate>`,
+    xmlItems,
+    '  </channel>',
+    '</rss>',
+    '',
+  ].join('\n');
+}
+
 module.exports = {
   INDUSTRY_META,
   INDUSTRY_SLUGS,
   buildOpenDatasetJson,
   buildOpenDatasetCsv,
+  buildResearchJsonFeed,
+  buildResearchRssXml,
+  renderEmbedBadgeScript,
+  recordBadgeEmbedReferer,
+  getVerifiedBadgeAdopters,
   renderStateOfAiSearchHtml,
   renderHallOfFameHtml,
   renderBadgeStudioHtml,

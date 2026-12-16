@@ -54,7 +54,7 @@ const FETCH_TIMEOUT_MS = 8000;
 function indexNowKey() {
   if (process.env.INDEXNOW_KEY) return String(process.env.INDEXNOW_KEY).slice(0, 64);
   if (process.env.MARKETING_INDEXNOW_KEY) return String(process.env.MARKETING_INDEXNOW_KEY).slice(0, 64);
-  return crypto.createHash('sha256').update('zeusai-indexnow:' + HOST).digest('hex').slice(0, 32);
+  return crypto.createHash('sha256').update('zeusai-indexnow-v2:' + HOST).digest('hex').slice(0, 32);
 }
 
 /** Protocol-correct key URL: https://{host}/{key}.txt */
@@ -222,6 +222,10 @@ async function pingAll(opts) {
         const form = new URLSearchParams();
         form.append('hub.mode', 'publish');
         form.append('hub.url', `${APP_URL}/feed.json`);
+        form.append('hub.url', `${APP_URL}/research/feed.xml`);
+        form.append('hub.url', `${APP_URL}/research/feed.json`);
+        form.append('hub.url', `${APP_URL}/sitemap-index.xml`);
+        form.append('hub.url', `${APP_URL}/sitemap-tools.xml`);
         form.append('hub.url', `${APP_URL}/sitemap.xml`);
         const wr = await fetch('https://pubsubhubbub.appspot.com/', {
           method: 'POST',

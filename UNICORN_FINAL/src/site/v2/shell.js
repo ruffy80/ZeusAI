@@ -506,9 +506,14 @@ function buildJsonLd(title, route, canonical, desc, opts) {
       'https://discord.gg/rqK7UJVm9H',
       'https://www.producthunt.com/@zeusai',
       'https://www.skool.com/@vladoi-ionut-5899',
+      'https://github.com/ruffy80',
       'https://github.com/ruffy80/ZeusAI',
+      'https://github.com/ruffy80/ai-readiness-open-dataset',
+      'https://ruffy80.github.io/ai-readiness-open-dataset/',
       'https://registry.modelcontextprotocol.io',
-      'https://glama.ai',
+      'https://glama.ai/mcp/connectors/io.github.ruffy80/zeusai-unicorn-mcp',
+      'https://pypi.org/project/zeusai/',
+      'https://www.npmjs.com/package/zeusai-audit',
     ],
     founder: { '@type': 'Person', name: OWNER.name },
     hasMerchantReturnPolicy: merchantOffer.returnPolicy(base),
@@ -763,6 +768,8 @@ function verificationMeta() {
   tags.push('<link rel="me" href="https://www.facebook.com/zeusaiunicorn">');
   tags.push('<link rel="me" href="https://x.com/Webby09262107">');
   tags.push('<link rel="me" href="https://github.com/ruffy80/ZeusAI">');
+  tags.push('<link rel="alternate" type="application/rss+xml" title="ZeusAI AI-Search Readiness Research Feed" href="https://zeusai.pro/research/feed.xml">');
+  tags.push('<link rel="alternate" type="application/feed+json" title="ZeusAI Research JSON Feed" href="https://zeusai.pro/research/feed.json">');
   return tags.join('\n');
 }
 
