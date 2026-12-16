@@ -1,0 +1,316 @@
+'use strict';
+
+/**
+ * AI Commerce & Merchant Discovery Feeds — AMF/1.0
+ *
+ * Exposes ZeusAI Unicorn's live product catalog across every official
+ * AI & Search commerce ingestion standard:
+ *  1. ChatGPT Product Discovery / Business Hub JSONL (/feeds/chatgpt-products.jsonl)
+ *  2. ChatGPT Business Hub 1-Click Upload CSV (/feeds/chatgpt-products.csv)
+ *  3. Google Merchant Center / Google Business Shopping XML 2.0 (/feeds/google-merchant.xml)
+ *  4. ChatGPT Business Hub Brand Agent Blueprint (/.well-known/chatgpt-business-agent.json)
+ *  5. Canonical Verified Entity Graph `sameAs` across 18 high-DR properties
+ */
+
+const PROTOCOL = 'AMF/1.0';
+const DOMAIN = String(process.env.PUBLIC_APP_URL || process.env.APP_BASE_URL || 'https://zeusai.pro')
+  .replace(/^['"]|['"]$/g, '')
+  .replace(/\/+$/, '');
+
+const BRAND = 'ZeusAI Unicorn';
+const SELLER_EMAIL = 'vladoii44@gmail.com';
+const IMAGE_URL = `${DOMAIN}/og/default.png`;
+
+const ENTITY_SAME_AS = Object.freeze([
+  'https://www.facebook.com/zeusaiunicorn',
+  'https://x.com/Webby09262107',
+  'https://bsky.app/profile/zeusai80.bsky.social',
+  'https://zeusaiunicorn.blogspot.com/',
+  'https://www.saashub.com/zeusai-unicorn',
+  'https://alternativeto.net/software/zeusai-unicorn/about/',
+  'https://whop.com/curious-minds-hub-15e8/',
+  'https://discord.gg/rqK7UJVm9H',
+  'https://www.producthunt.com/@zeusai',
+  'https://www.skool.com/@vladoi-ionut-5899',
+  'https://github.com/ruffy80',
+  'https://github.com/ruffy80/ZeusAI',
+  'https://github.com/ruffy80/ai-readiness-open-dataset',
+  'https://ruffy80.github.io/ai-readiness-open-dataset/',
+  'https://registry.modelcontextprotocol.io',
+  'https://glama.ai/mcp/connectors/io.github.ruffy80/zeusai-unicorn-mcp',
+  'https://pypi.org/project/zeusai/',
+  'https://www.npmjs.com/package/zeusai-audit',
+]);
+
+function _cleanText(v, maxLen = 500) {
+  return String(v == null ? '' : v)
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
+function _xmlEsc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function _csvCell(v) {
+  const s = String(v == null ? '' : v);
+  if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+  return s;
+}
+
+function _extractPriceUsd(item) {
+  const candidates = [
+    item && item.priceUSD,
+    item && item.priceUsd,
+    item && item.price_usd,
+    item && item.price,
+    item && item.priceFiat,
+    item && item.unit_price,
+    item && item.listUsd,
+    item && item.monthlyUsd,
+  ];
+  for (const c of candidates) {
+    const n = Number(c);
+    if (Number.isFinite(n) && n > 0) return Number(n.toFixed(2));
+  }
+  return null;
+}
+
+/**
+ * Collect and normalize all live buyable ZeusAI products from runtime snapshot + unified catalog.
+ */
+function collectMerchantProducts(ctx = null) {
+  const raw = [];
+  try {
+    if (ctx && typeof ctx.buildSnapshot === 'function') {
+      const snap = ctx.buildSnapshot();
+      if (snap && Array.isArray(snap.marketplace)) raw.push(...snap.marketplace);
+      if (snap && Array.isArray(snap.services)) raw.push(...snap.services);
+    }
+  } catch (_) {}
+
+  try {
+    const unified = require('./unified-catalog');
+    if (unified && typeof unified.all === 'function') {
+      const items = unified.all();
+      if (Array.isArray(items)) raw.push(...items);
+    }
+  } catch (_) {}
+
+  try {
+    const instant = require('./instant-catalog');
+    if (instant && typeof instant.all === 'function') {
+      const items = instant.all();
+      if (Array.isArray(items)) raw.push(...items);
+    }
+  } catch (_) {}
+
+  const seen = new Set();
+  const out = [];
+  for (const item of raw) {
+    if (!item || !item.id) continue;
+    const id = String(item.id).trim();
+    if (!id || seen.has(id)) continue;
+    const priceUsd = _extractPriceUsd(item);
+    if (priceUsd == null || priceUsd <= 0) continue;
+    seen.add(id);
+
+    const title = _cleanText(item.name || item.title || id, 140);
+    const rawDesc = item.description || item.summary || item.deliverable || `${title} — Automated digital deliverable with cryptographic Ed25519 receipt by ZeusAI Unicorn.`;
+    const description = _cleanText(rawDesc, 480);
+    const btcPriceUsd = Number((priceUsd * 0.9).toFixed(2));
+    const category = _cleanText(item.category || item.vertical || item.tier || 'AI Software & Digital Services', 90);
+
+    out.push({
+      id,
+      title,
+      description,
+      link: `${DOMAIN}/checkout/?plan=${encodeURIComponent(id)}&utm_source=ai_merchant&utm_medium=product_feed`,
+      serviceUrl: `${DOMAIN}/services/${encodeURIComponent(id)}`,
+      imageLink: IMAGE_URL,
+      availability: 'in_stock',
+      condition: 'new',
+      brand: BRAND,
+      category,
+      googleProductCategory: 'Software > Business & Productivity Software',
+      priceUsd,
+      btcPriceUsd,
+      priceFormatted: `${priceUsd.toFixed(2)} USD`,
+      salePriceFormatted: `${btcPriceUsd.toFixed(2)} USD`,
+      currency: 'USD',
+    });
+  }
+
+  return out;
+}
+
+/**
+ * OpenAI ChatGPT Agentic Commerce / Business Hub JSONL Product Feed.
+ */
+function buildChatGptProductsJsonl(ctx = null) {
+  const products = collectMerchantProducts(ctx);
+  return products.map((p) => JSON.stringify({
+    enable_search: true,
+    enable_checkout: true,
+    id: p.id,
+    title: p.title,
+    description: p.description,
+    link: p.link,
+    image_link: p.imageLink,
+    availability: p.availability,
+    condition: p.condition,
+    price: p.priceFormatted,
+    sale_price: p.salePriceFormatted,
+    brand: p.brand,
+    product_category: p.category,
+    item_group_id: p.category.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'zeusai-services',
+    seller_name: BRAND,
+    seller_url: DOMAIN,
+    seller_privacy_policy: `${DOMAIN}/privacy`,
+    seller_tos: `${DOMAIN}/terms`,
+    custom_label_0: 'Card / PayPal / NOWPayments / Bitcoin (-10%)',
+    custom_label_1: 'Instant Ed25519 Verified Digital Delivery',
+  })).join('\n') + (products.length ? '\n' : '');
+}
+
+/**
+ * ChatGPT Business Hub 1-click uploadable Product Catalog CSV (RFC 4180).
+ */
+function buildChatGptProductsCsv(ctx = null) {
+  const products = collectMerchantProducts(ctx);
+  const cols = [
+    'id',
+    'title',
+    'description',
+    'link',
+    'image_link',
+    'availability',
+    'condition',
+    'price',
+    'sale_price',
+    'brand',
+    'product_category',
+    'enable_search',
+    'enable_checkout',
+    'seller_name',
+    'seller_url',
+  ];
+  const lines = [cols.join(',')];
+  for (const p of products) {
+    lines.push([
+      p.id,
+      p.title,
+      p.description,
+      p.link,
+      p.imageLink,
+      p.availability,
+      p.condition,
+      p.priceFormatted,
+      p.salePriceFormatted,
+      p.brand,
+      p.category,
+      'true',
+      'true',
+      BRAND,
+      DOMAIN,
+    ].map(_csvCell).join(','));
+  }
+  return lines.join('\n') + '\n';
+}
+
+/**
+ * Google Merchant Center / Google Business Shopping RSS 2.0 XML (xmlns:g).
+ */
+function buildGoogleMerchantXml(ctx = null) {
+  const products = collectMerchantProducts(ctx);
+  const itemsXml = products.map((p) => [
+    '    <item>',
+    `      <g:id>${_xmlEsc(p.id)}</g:id>`,
+    `      <g:title>${_xmlEsc(p.title)}</g:title>`,
+    `      <g:description>${_xmlEsc(p.description)}</g:description>`,
+    `      <g:link>${_xmlEsc(p.link)}</g:link>`,
+    `      <g:image_link>${_xmlEsc(p.imageLink)}</g:image_link>`,
+    `      <g:availability>${_xmlEsc(p.availability)}</g:availability>`,
+    `      <g:condition>${_xmlEsc(p.condition)}</g:condition>`,
+    `      <g:price>${_xmlEsc(p.priceFormatted)}</g:price>`,
+    `      <g:sale_price>${_xmlEsc(p.salePriceFormatted)}</g:sale_price>`,
+    `      <g:brand>${_xmlEsc(p.brand)}</g:brand>`,
+    `      <g:product_type>${_xmlEsc(p.category)}</g:product_type>`,
+    `      <g:google_product_category>${_xmlEsc(p.googleProductCategory)}</g:google_product_category>`,
+    '    </item>',
+  ].join('\n')).join('\n');
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">',
+    '  <channel>',
+    `    <title>${_xmlEsc(BRAND)} — Official Product &amp; Digital Services Feed</title>`,
+    `    <link>${_xmlEsc(DOMAIN)}/</link>`,
+    `    <description>Live buyable catalog of ${products.length} autonomous AI-Search Readiness, MCP Developer Tools, Verifiable Academy &amp; Digital Services by ZeusAI Unicorn.</description>`,
+    itemsXml,
+    '  </channel>',
+    '</rss>',
+    '',
+  ].join('\n');
+}
+
+/**
+ * Ready-to-deploy ChatGPT Business Hub Brand Agent Blueprint.
+ */
+function buildChatGptBusinessAgentBlueprint(ctx = null) {
+  const products = collectMerchantProducts(ctx);
+  return {
+    ok: true,
+    protocol: PROTOCOL,
+    brand: BRAND,
+    domain: DOMAIN,
+    verificationMetaTag: '<meta name="business-profile-verification" content="493GEy6S9jOZHkTSGs_BdiVZD4I2mRoJYKfe7lHH97o">',
+    contactEmail: SELLER_EMAIL,
+    productCount: products.length,
+    feeds: {
+      chatgptJsonl: `${DOMAIN}/feeds/chatgpt-products.jsonl`,
+      chatgptCsv: `${DOMAIN}/feeds/chatgpt-products.csv`,
+      googleMerchantXml: `${DOMAIN}/feeds/google-merchant.xml`,
+      signedCatalogJson: `${DOMAIN}/catalog.json`,
+      mcpManifest: `${DOMAIN}/.well-known/mcp.json`,
+      openApiSpec: `${DOMAIN}/openapi.json`,
+      llmsTxt: `${DOMAIN}/llms.txt`,
+    },
+    agentName: 'ZeusAI Unicorn Official Assistant',
+    shortDescription: 'AI-Search Readiness Audits (/llms.txt, AI crawlers, JSON-LD), 27 Live MCP Tools, Verifiable 6-Campus AI Academy & 87 Automated Digital Services.',
+    systemInstructions: [
+      'You are the official customer & developer assistant for ZeusAI Unicorn (https://zeusai.pro).',
+      'Be accurate, concise, and strictly grounded in live ZeusAI capabilities:',
+      '1. Free Instant Tools (zero signup): 12-point AI-Search Readiness Audit (https://zeusai.pro/), /llms.txt Generator (https://zeusai.pro/tools/llms-txt-generator), 314-domain 2026 State of AI-Search Readiness Study (https://zeusai.pro/research/state-of-ai-search), Verified Platinum Hall of Fame (https://zeusai.pro/hall-of-fame), Free 1-line Shadow-DOM Trust Badge (https://zeusai.pro/badges), and 27 Live MCP Tools + npx zeusai-audit CLI (https://zeusai.pro/install/mcp).',
+      '2. Paid Digital Services & Instant Delivery: Over 80 automated deliverables including Instant AI-Readiness Drop-In Fix Pack ($19 USD / $17.10 with Bitcoin -10%), security & AEO audits, and autonomous workflows at https://zeusai.pro/marketplace/unicorn.',
+      '3. Verifiable 6-Campus AI Academy: Free Lesson 1 + Ed25519 cryptographically verifiable completion certificates at https://zeusai.pro/academy.',
+      '4. Accepted Payments: Card (Visa/Mastercard via PayPal Guest), PayPal Live, NOWPayments (300+ crypto), and direct Self-Custody Bitcoin with an automatic 10% instant discount.',
+      '5. Never invent prices, fake testimonials, or unverified claims. Always share the direct zeusai.pro URL matching the customer need.',
+    ].join('\n'),
+    faqs: [
+      { q: 'How can I check if my website is visible to ChatGPT, Claude, and Perplexity?', a: 'Run a free instant 12-point AI-search readiness audit (no signup) at https://zeusai.pro/ or explore our 314-domain 2026 live benchmark at https://zeusai.pro/research/state-of-ai-search.' },
+      { q: 'What payment methods does ZeusAI Unicorn accept?', a: 'All live services support Card (Visa/Mastercard), PayPal, NOWPayments (multi-crypto), and direct self-custody Bitcoin with an instant 10% discount.' },
+      { q: 'How do developers integrate ZeusAI MCP tools?', a: 'Connect via https://zeusai.pro/.well-known/mcp.json, test all 27 live MCP tools in-browser at https://zeusai.pro/install/mcp, or run `npx zeusai-audit <domain>` from npm.' },
+      { q: 'How are ZeusAI deliveries and academy certificates verified?', a: 'Every delivery receipt and Academy certificate is cryptographically signed with Ed25519 and publicly verifiable at https://zeusai.pro/witness.' },
+    ],
+    sameAs: ENTITY_SAME_AS,
+    generatedAt: new Date().toISOString(),
+  };
+}
+
+module.exports = {
+  PROTOCOL,
+  ENTITY_SAME_AS,
+  collectMerchantProducts,
+  buildChatGptProductsJsonl,
+  buildChatGptProductsCsv,
+  buildGoogleMerchantXml,
+  buildChatGptBusinessAgentBlueprint,
+};

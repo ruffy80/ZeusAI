@@ -502,6 +502,10 @@ function buildJsonLd(title, route, canonical, desc, opts) {
     sameAs: [
       'https://www.facebook.com/zeusaiunicorn',
       'https://x.com/Webby09262107',
+      'https://bsky.app/profile/zeusai80.bsky.social',
+      'https://zeusaiunicorn.blogspot.com/',
+      'https://www.saashub.com/zeusai-unicorn',
+      'https://alternativeto.net/software/zeusai-unicorn/about/',
       'https://whop.com/curious-minds-hub-15e8/',
       'https://discord.gg/rqK7UJVm9H',
       'https://www.producthunt.com/@zeusai',
