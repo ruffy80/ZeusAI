@@ -100,12 +100,75 @@ function renderAcademyPageHtml(nonce = '') {
     : `<p style="margin:8px 0"><strong>${leaderboard.total_certificates_issued}</strong> Ed25519-signed certificates issued on-chain/witness ledger.</p>
        <ul>${leaderboard.recent_certificates.map((r, i) => `<li><code>${esc(r.id)}</code> · ${esc(safeMemberLabel(r.member, i))} · ${esc(r.campus)} · <a href="/witness/${esc(r.id)}">Verify →</a></li>`).join('')}</ul>`;
 
+  const safeLd = (obj) => JSON.stringify(obj).replace(/</g, '\\u003c');
   const schemaLd = {
     '@context': 'https://schema.org',
     '@type': 'EducationalOrganization',
+    '@id': `${DOMAIN}/academy#org`,
     name: 'ZeusAI Verifiable Academy',
     url: `${DOMAIN}/academy`,
-    description: 'Proof-based trading and AI business education where every lesson, signal, and certificate is cryptographically signed with Ed25519.',
+    description: 'Proof-based trading, DeFi, Cybersecurity, and AI Agents education across 6 hands-on campuses where every lesson, thesis, and certificate is cryptographically signed with Ed25519.',
+    sameAs: [
+      'https://www.facebook.com/zeusaiunicorn',
+      'https://x.com/Webby09262107',
+      'https://whop.com/curious-minds-hub-15e8/',
+      'https://discord.gg/rqK7UJVm9H',
+      'https://github.com/ruffy80/ZeusAI',
+    ],
+  };
+  const courseListLd = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: 'ZeusAI Verifiable Academy — 6 Hands-On Campuses',
+    itemListElement: campuses.map((c, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      item: {
+        '@type': 'Course',
+        name: c.name,
+        description: c.deliverable,
+        url: `${DOMAIN}/academy#${encodeURIComponent(c.id)}`,
+        provider: { '@type': 'Organization', name: 'ZeusAI Verifiable Academy', sameAs: `${DOMAIN}/academy` },
+        offers: {
+          '@type': 'Offer',
+          category: 'Paid',
+          priceCurrency: 'USD',
+          price: String(c.priceUsd || 49),
+          availability: 'https://schema.org/InStock',
+          url: `${DOMAIN}/academy`,
+        },
+      },
+    })),
+  };
+  const breadcrumbLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${DOMAIN}/` },
+      { '@type': 'ListItem', position: 2, name: 'Verifiable Academy', item: `${DOMAIN}/academy` },
+    ],
+  };
+  const academyFaqLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: [
+      {
+        '@type': 'Question',
+        name: 'How are ZeusAI Verifiable Academy certificates verified?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Every completed lesson, pre-trade thesis, and graduation certificate is cryptographically signed with Ed25519 and publicly inspectable at https://zeusai.pro/witness.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'Can I start ZeusAI Academy for free?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Yes. Lesson 1 across all 6 campuses is open free with zero signup. Full 6-campus access supports Bitcoin (-10% automatic discount), Card, PayPal, NOWPayments, and Whop Storefront.',
+        },
+      },
+    ],
   };
 
   return `<!doctype html>
@@ -113,8 +176,9 @@ function renderAcademyPageHtml(nonce = '') {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>ZeusAI Verifiable Academy — Proof-Based Trading &amp; AI Business Education</title>
-  <meta name="description" content="Learn trading and AI business. Every lesson signed with Ed25519. Every result verifiable at /witness. No guru, no promises — just proof." />
+  <meta name="robots" content="index, follow" />
+  <title>ZeusAI Verifiable Academy — 6-Campus AI, DeFi &amp; Ed25519 Certified Education</title>
+  <meta name="description" content="6 hands-on campuses (AI Agents, DeFi, Quant Trading, Cybersecurity, SaaS Growth &amp; LLM Systems). Free Lesson 1, Ed25519 signed certificates at /witness." />
   <link rel="canonical" href="${esc(DOMAIN)}/academy" />
   <meta property="og:title" content="ZeusAI Verifiable Academy — Proof, Not Promises" />
   <meta property="og:description" content="The first education platform where every lesson and certificate is cryptographically signed with Ed25519." />
@@ -125,7 +189,10 @@ function renderAcademyPageHtml(nonce = '') {
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="${esc(DOMAIN)}/og/default.png" />
-  <script type="application/ld+json">${JSON.stringify(schemaLd)}</script>
+  <script type="application/ld+json"${N}>${safeLd(schemaLd)}</script>
+  <script type="application/ld+json"${N}>${safeLd(courseListLd)}</script>
+  <script type="application/ld+json"${N}>${safeLd(breadcrumbLd)}</script>
+  <script type="application/ld+json"${N}>${safeLd(academyFaqLd)}</script>
   <style>
     :root{--bg:#080814;--card:#111024;--border:rgba(138,92,255,.32);--text:#eef2ff;--muted:#a8b3d1;--accent:#8a5cff;--cyan:#00d4ff;--ok:#10b981;--warn:#f59e0b}
     *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}

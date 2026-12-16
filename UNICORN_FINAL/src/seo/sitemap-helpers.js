@@ -123,6 +123,7 @@ const BLOCKED_PREFIXES = [
 /** robots.txt Disallow lines. Googlebot gets the same list, because a
  *  more specific user-agent group replaces the * group. */
 const ROBOTS_DISALLOW_LINES = Object.freeze([
+  'Disallow: /*?lang=',
   'Disallow: /api/',
   'Disallow: /admin',
   'Disallow: /admin/',
@@ -292,6 +293,25 @@ function isBlockedPath(pathname) {
   return BLOCKED_PREFIXES.some((pre) => p.startsWith(pre));
 }
 
+/**
+ * Single-source-of-truth guard matching shell.js _robotsMeta():
+ * returns true for thin/doorway authority & geo routes deliberately marked
+ * `noindex, follow` so they NEVER leak into any XML sitemap (GSIG/1.0).
+ */
+function isNoindexDoorwayPath(pathname) {
+  const p = normalizePath(pathname);
+  if (!p) return true;
+  return /(-alternative|-vs-zeus-ai)$/.test(p)
+    || p.indexOf('/best-ai-tool-for/') === 0
+    || p.indexOf('/best-code-review-tool-for/') === 0
+    || p.indexOf('/best-code-analysis-tool-for/') === 0
+    || p === '/ai-readiness-score'
+    || p === '/benchmarks'
+    || p === '/public-health-scores'
+    || p === '/testimonials'
+    || p === '/case-studies';
+}
+
 function dateFromMtime(file) {
   try {
     const ms = fs.statSync(file).mtimeMs;
@@ -451,35 +471,112 @@ function serviceUrlset(base) {
 }
 
 function toolsUrlset(base) {
-  const entries = TOOL_HUB_PAGES.map((entry) => ({
-    path: entry.path,
-    lastmod: lastmodForEntry(entry),
-    changefreq: entry.changefreq,
-    priority: entry.priority,
-  }));
-  // Dynamically include ALL live-scanned AIWI/1.0 /audit/:host, /cert/:host & curated /vs/ duels
-  // (only real scanned domains — zero thin/unscanned doorway pages).
+  // Dynamically read live-scanned AIWI/1.0 + ACME/1.0 domains so /sitemap-tools.xml
+  // ONLY emits 100% indexable /audit/:host, /cert/:host & /vs/A-vs-B URLs (zero
+  // unscanned `noindex, follow` leaks in Google Search Console).
+  let scanned = [];
+  let pairs = [];
+  const scannedHosts = new Set();
   try {
     const aiwi = require('../../backend/modules/ai-readiness-world-index');
     const lb = aiwi && typeof aiwi.getLeaderboard === 'function'
       ? aiwi.getLeaderboard({ category: 'all', limit: 1000, scannedOnly: true })
       : null;
-    const scanned = (lb && Array.isArray(lb.entries)) ? lb.entries : [];
+    scanned = (lb && Array.isArray(lb.entries)) ? lb.entries : [];
     for (const item of scanned) {
-      if (!item || !item.host) continue;
-      const hostEnc = encodeURIComponent(String(item.host).toLowerCase());
-      const lm = item.scannedAt ? String(item.scannedAt).slice(0, 10) : todayDate();
-      entries.push({ path: `/audit/${hostEnc}`, lastmod: lm, changefreq: 'weekly', priority: '0.8' });
-      entries.push({ path: `/cert/${hostEnc}`, lastmod: lm, changefreq: 'weekly', priority: '0.75' });
+      if (item && item.host) scannedHosts.add(String(item.host).toLowerCase());
     }
-    const pairs = (aiwi && Array.isArray(aiwi.CURATED_BATTLE_PAIRS)) ? aiwi.CURATED_BATTLE_PAIRS : [];
-    for (const pair of pairs) {
-      if (!Array.isArray(pair) || pair.length < 2) continue;
-      const slug = `${encodeURIComponent(pair[0])}-vs-${encodeURIComponent(pair[1])}`;
-      entries.push({ path: `/vs/${slug}`, lastmod: todayDate(), changefreq: 'weekly', priority: '0.8' });
+    pairs = (aiwi && Array.isArray(aiwi.CURATED_BATTLE_PAIRS)) ? aiwi.CURATED_BATTLE_PAIRS : [];
+  } catch (_) {}
+  try {
+    const acme = require('../../backend/modules/autonomous-client-magnet');
+    if (acme && typeof acme.listPersistedAudits === 'function') {
+      for (const a of acme.listPersistedAudits() || []) {
+        if (a && a.host) scannedHosts.add(String(a.host).toLowerCase());
+      }
     }
   } catch (_) {}
+
+  const enforceScannedVs = scannedHosts.size > 0;
+  const isVsBothScanned = (vsPath) => {
+    if (!enforceScannedVs) return true;
+    const raw = String(vsPath || '').replace(/^\/vs\//, '').toLowerCase();
+    const parts = raw.split('-vs-');
+    if (parts.length !== 2) return false;
+    return scannedHosts.has(decodeURIComponent(parts[0])) && scannedHosts.has(decodeURIComponent(parts[1]));
+  };
+
+  const entries = TOOL_HUB_PAGES
+    .filter((entry) => !String(entry.path || '').startsWith('/vs/') || isVsBothScanned(entry.path))
+    .map((entry) => ({
+      path: entry.path,
+      lastmod: lastmodForEntry(entry),
+      changefreq: entry.changefreq,
+      priority: entry.priority,
+    }));
+
+  for (const item of scanned) {
+    if (!item || !item.host) continue;
+    const hostEnc = encodeURIComponent(String(item.host).toLowerCase());
+    const lm = item.scannedAt ? String(item.scannedAt).slice(0, 10) : todayDate();
+    entries.push({ path: `/audit/${hostEnc}`, lastmod: lm, changefreq: 'weekly', priority: '0.8' });
+    entries.push({ path: `/cert/${hostEnc}`, lastmod: lm, changefreq: 'weekly', priority: '0.75' });
+  }
+  for (const pair of pairs) {
+    if (!Array.isArray(pair) || pair.length < 2) continue;
+    const a = String(pair[0]).toLowerCase();
+    const b = String(pair[1]).toLowerCase();
+    if (enforceScannedVs && (!scannedHosts.has(a) || !scannedHosts.has(b))) continue;
+    const slug = `${encodeURIComponent(a)}-vs-${encodeURIComponent(b)}`;
+    entries.push({ path: `/vs/${slug}`, lastmod: todayDate(), changefreq: 'weekly', priority: '0.8' });
+  }
   return buildUrlsetXml(base, entries);
+}
+
+function masterSitemapIndexXml(base) {
+  return buildSitemapIndexXml(base, [
+    '/sitemap.xml',
+    '/sitemap-tools.xml',
+    '/seo/sitemap-services.xml',
+    '/sitemap-authority.xml',
+    '/sitemap-geo.xml',
+  ]);
+}
+
+function getSitemapHealthReport(base) {
+  const b = normalizeBase(base);
+  const countLocs = (xml) => ((String(xml || '').match(/<loc>([^<]+)<\/loc>/g) || []).map((m) => m.slice(5, -6)));
+  const authorityXml = (() => { try { return require('../site/v2/authority-desk').urlsetXml(b); } catch (_) { return ''; } })();
+  const geoXml = (() => { try { return require('../site/v2/geo-desk').urlsetXml(b); } catch (_) { return ''; } })();
+  const sitemaps = {
+    '/sitemap.xml': countLocs(marketingUrlset(b)),
+    '/sitemap-tools.xml': countLocs(toolsUrlset(b)),
+    '/seo/sitemap-services.xml': countLocs(serviceUrlset(b)),
+    '/sitemap-authority.xml': countLocs(authorityXml),
+    '/sitemap-geo.xml': countLocs(geoXml),
+  };
+  const summary = {};
+  let totalUrls = 0;
+  let noindexLeaks = 0;
+  for (const [key, urls] of Object.entries(sitemaps)) {
+    const leaks = urls.filter((u) => {
+      const p = u.replace(/^https?:\/\/[^/]+/, '');
+      return isBlockedPath(p) || isNoindexDoorwayPath(p);
+    });
+    summary[key] = { urls: urls.length, noindexLeaks: leaks.length };
+    totalUrls += urls.length;
+    noindexLeaks += leaks.length;
+  }
+  return {
+    ok: noindexLeaks === 0,
+    protocol: 'GSIG/1.0',
+    masterIndex: `${b}/sitemap-index.xml`,
+    totalUrls,
+    noindexLeaks,
+    crawlBudgetGuards: ['Disallow: /*?lang=', 'zero_noindex_sitemaps', 'scanned_only_vs_duels'],
+    sitemaps: summary,
+    generatedAt: new Date().toISOString(),
+  };
 }
 
 function robotsTxt(base) {
@@ -499,6 +596,7 @@ function robotsTxt(base) {
     .reduce((acc, bot) => acc.concat(['', 'User-agent: ' + bot], publicAllows, ROBOTS_DISALLOW_LINES), []);
   return block.concat([''], google, aiBots, [
     '',
+    'Sitemap: ' + b + '/sitemap-index.xml',
     'Sitemap: ' + b + '/sitemap.xml',
     'Sitemap: ' + b + '/sitemap-tools.xml',
     'Sitemap: ' + b + '/seo/sitemap-services.xml',
@@ -520,11 +618,14 @@ module.exports = {
   xmlStylesheetPi,
   sitemapXsl,
   isBlockedPath,
+  isNoindexDoorwayPath,
   publicBlogEntries,
   publicServiceEntries,
   marketingEntries,
   buildUrlsetXml,
   buildSitemapIndexXml,
+  masterSitemapIndexXml,
+  getSitemapHealthReport,
   corePublicPaths,
   marketingUrlset,
   serviceUrlset,

@@ -294,6 +294,25 @@ async function handle(req, res, ctx) {
     return true;
   }
 
+  // ── /sitemap-index.xml & /api/seo/sitemap-health (GSIG/1.0) ───────────
+  if (urlPath === '/sitemap-index.xml') {
+    const seo = require('../seo/sitemap-helpers');
+    const xml = seo.masterSitemapIndexXml(OWNER.domain);
+    res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=600' });
+    res.end(xml);
+    recordMetric(urlPath, 200, xml.length);
+    return true;
+  }
+
+  if (urlPath === '/api/seo/sitemap-health') {
+    const seo = require('../seo/sitemap-helpers');
+    const body = JSON.stringify(seo.getSitemapHealthReport(OWNER.domain), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
   // ── /sitemap.xml ───────────────────────────────────────────────────────
   if (urlPath === '/sitemap.xml') {
     const seo = require('../seo/sitemap-helpers');

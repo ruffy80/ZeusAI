@@ -684,7 +684,10 @@ function paths() {
 
 function urlsetXml(origin) {
   const base = String(origin || ORIGIN).replace(/\/+$/, '');
-  const rows = paths().map((path) => '  <url><loc>' + base + path + '</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>');
+  const { isNoindexDoorwayPath } = require('../../seo/sitemap-helpers');
+  const rows = paths()
+    .filter((p) => !isNoindexDoorwayPath(p))
+    .map((p) => '  <url><loc>' + base + p + '</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>');
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     + rows.join('\n') + '\n</urlset>\n';
 }
@@ -812,12 +815,22 @@ function knowledgeGraph() {
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
+    '@id': ORIGIN + '/#organization',
     name: 'ZeusAI',
     url: ORIGIN + '/',
     email: 'vladoi_ionut@yahoo.com',
     founder: { '@type': 'Person', name: 'Vladoi Ionut' },
+    sameAs: [
+      'https://www.facebook.com/zeusaiunicorn',
+      'https://x.com/Webby09262107',
+      'https://whop.com/curious-minds-hub-15e8/',
+      'https://discord.gg/rqK7UJVm9H',
+      'https://www.producthunt.com/@zeusai',
+      'https://www.skool.com/@vladoi-ionut-5899',
+      'https://github.com/ruffy80/ZeusAI',
+    ],
     description: DISCLAIMER,
-    knowsAbout: ['file delivery', 'Bitcoin checkout', 'AI API cost demo'],
+    knowsAbout: ['AI-Search readiness audits', '/llms.txt', 'MCP tools', 'Ed25519 verifiable education', 'file delivery', 'Bitcoin checkout', 'AI API cost demo'],
   };
 }
 

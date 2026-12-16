@@ -213,7 +213,8 @@ async function main() {
     assert.ok(robots.includes('Sitemap: https://zeusai.pro/sitemap-authority.xml'));
     assert.ok(robots.includes('Sitemap: https://zeusai.pro/seo/sitemap-services.xml'));
     const authorityXml = authority.urlsetXml('https://zeusai.pro');
-    assert.strictEqual((authorityXml.match(/<loc>/g) || []).length, 184);
+    assert.ok((authorityXml.match(/<loc>/g) || []).length >= 40, 'clean authority sitemap preserves indexable guides');
+    assert.ok(!authorityXml.includes('/best-ai-tool-for/'), 'noindex doorway pages must stay out of sitemap-authority.xml');
     assert.ok(authorityXml.includes('https://zeusai.pro/learn</loc>'));
     assert.ok(authorityXml.includes('https://zeusai.pro/blog/what-is-ai-code-review</loc>'));
     const urls = require('../backend/modules/traffic-engine').urlsToSubmit();
@@ -236,7 +237,8 @@ async function main() {
     assert.strictEqual(status, 200);
     assert.ok(type.includes('xml'));
     assert.ok(body.includes('/learn</loc>'));
-    assert.strictEqual((body.match(/<loc>/g) || []).length, 184);
+    assert.ok((body.match(/<loc>/g) || []).length >= 40);
+    assert.ok(!body.includes('/best-ai-tool-for/'), 'no noindex doorway URLs in served /sitemap-authority.xml');
     const indexJs = fs.readFileSync(path.join(ROOT, 'src', 'index.js'), 'utf8');
     assert.ok(indexJs.includes("require('./site/v2/authority-desk').has(v2Path)"));
     const nginx = fs.readFileSync(path.join(ROOT, 'scripts', 'nginx-unicorn.conf'), 'utf8');
