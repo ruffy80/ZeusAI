@@ -557,10 +557,20 @@ function composeStrategicPost(channel = 'web', opts = {}) {
 
     const url = _utmUrl(targetPath, ch, pick.pillar, angle);
     const isShortChannel = ['x', 'bluesky', 'mastodon', 'threads'].includes(ch);
-    const rawText = isShortChannel
-      ? `${shortBody}\n${url}`
-      : `${title}\n\n${longBody}\n${url}`;
-    const text = isShortChannel ? rawText.slice(0, 290) : rawText.slice(0, 1400);
+    let text;
+    if (isShortChannel) {
+      // Never truncate the URL mid-query; trim only the intro body if needed to fit <= 278 chars.
+      const maxBody = Math.max(48, 278 - url.length - 1);
+      const safeBody = shortBody.length > maxBody
+        ? shortBody.slice(0, maxBody - 1).replace(/\s+\S*$/, '').trim() + '…'
+        : shortBody;
+      text = `${safeBody}\n${url}`;
+    } else {
+      const maxLong = Math.max(120, 1400 - url.length - 1);
+      const head = `${title}\n\n${longBody}`;
+      const safeHead = head.length > maxLong ? head.slice(0, maxLong - 1).trim() + '…' : head;
+      text = `${safeHead}\n${url}`;
+    }
 
     result = {
       protocol: PROTOCOL,

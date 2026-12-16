@@ -610,8 +610,10 @@ function discoverDefectProspects(opts = {}) {
   const leadFiles = opts.leadsFile
     ? [opts.leadsFile]
     : [
+      path.join(__dirname, '..', '..', 'data', 'inbound-leads.jsonl'),
       path.join(__dirname, '..', '..', 'data', 'leads', 'inbound-leads.jsonl'),
       path.join(__dirname, '..', '..', 'data', 'marketing', 'leads.jsonl'),
+      '/var/www/unicorn/shared/data/inbound-leads.jsonl',
     ];
   const seenInboundEmails = new Set();
   for (const leadsFile of leadFiles) {
@@ -650,7 +652,13 @@ function discoverDefectProspects(opts = {}) {
   try {
     if (fs.existsSync(watchlistFile)) {
       const wl = JSON.parse(fs.readFileSync(watchlistFile, 'utf8'));
-      const subs = Array.isArray(wl) ? wl : (Array.isArray(wl && wl.subscriptions) ? wl.subscriptions : Object.values((wl && wl.items) || {}));
+      const subs = Array.isArray(wl)
+        ? wl
+        : (Array.isArray(wl && wl.subscribers)
+          ? wl.subscribers
+          : (Array.isArray(wl && wl.subscriptions)
+            ? wl.subscriptions
+            : Object.values((wl && wl.items) || {})));
       for (const item of subs) {
         const email = _cleanEmail(item && item.email);
         const host = _cleanHost(item && (item.host || item.domain));
@@ -673,8 +681,21 @@ function discoverDefectProspects(opts = {}) {
     }
   } catch (_) {}
 
-  prospects.sort((a, b) => (b.severityScore || 0) - (a.severityScore || 0));
-  return prospects.slice(0, limit);
+  // Prioritize: (1) opt-in leads first, (2) reserved Platinum Hall-of-Fame slots (Variant D),
+  // (3) highest-severity defect prospects filling the rest of `limit`.
+  const optIns = prospects.filter((p) => p.optIn).sort((a, b) => (b.severityScore || 0) - (a.severityScore || 0));
+  const platinums = prospects.filter((p) => !p.optIn && p.isPlatinum).sort((a, b) => (b.score || 0) - (a.score || 0));
+  const defects = prospects.filter((p) => !p.optIn && !p.isPlatinum).sort((a, b) => (b.severityScore || 0) - (a.severityScore || 0));
+  const platQuota = Math.min(platinums.length, Math.min(6, Math.max(1, Math.floor(limit / 4))));
+  const selected = optIns.slice(0, limit);
+  const remainingAfterOptIn = Math.max(0, limit - selected.length);
+  const defQuota = Math.max(0, remainingAfterOptIn - platQuota);
+  selected.push(...defects.slice(0, defQuota));
+  selected.push(...platinums.slice(0, Math.max(0, limit - selected.length)));
+  if (selected.length < limit) {
+    selected.push(...defects.slice(defQuota, defQuota + (limit - selected.length)));
+  }
+  return selected.slice(0, limit);
 }
 
 /**

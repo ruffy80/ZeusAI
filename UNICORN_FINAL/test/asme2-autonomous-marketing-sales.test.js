@@ -257,3 +257,74 @@ test('SAOE/2.1: tick() enriches public corporate contacts, discovers Platinum br
   assert.ok(st.queuedProspects.some((q) => q.host === 'platinumhq.dev' && q.recommendedVariant === 'D' && q.hasEmail === true));
   assert.ok(st.queuedProspects.some((q) => q.host === 'gapcorp.io' && q.hasEmail === true && q.matchedSku === 'unicorn:ai-fix-pack'));
 });
+
+test('RVS/1.0 Hardening: untruncated X URLs, Platinum quota reservation, watchlist subscribers, /cert comma 301 & Revenue Sentinel', async () => {
+  // 1. AVSE X captions never cut URL mid-query
+  const avse = require('../backend/modules/autonomous-viral-strategy-os');
+  const dir = tmpDir('rvs-hardening-');
+  const feed = avse.buildRotatingSocialJsonFeed({ stateFile: path.join(dir, 'avse.json'), count: 6 });
+  for (const item of feed.items) {
+    const xCap = item._social.x_caption;
+    assert.ok(xCap.length <= 280, `x_caption exceeded 280 chars: ${xCap.length}`);
+    const lastLine = xCap.split('\n').pop();
+    assert.ok(lastLine.startsWith('https://zeusai.pro/from/x?'), `expected full X URL, got: ${lastLine}`);
+    assert.ok(lastLine.includes('utm_campaign=avse_'), `URL utm_campaign truncated: ${lastLine}`);
+    assert.ok(!lastLine.endsWith('_uti') && !lastLine.endsWith('_d'), `URL appears truncated: ${lastLine}`);
+  }
+
+  // 2. SAOE reserves Platinum slots even when 35 defect prospects exist, and reads `subscribers` key
+  const saoe = require('../backend/modules/surgical-audit-outreach');
+  const watchlistFile = path.join(dir, 'audit-watchlist.json');
+  fs.writeFileSync(watchlistFile, JSON.stringify({
+    version: 1,
+    subscribers: [{ email: 'cto@realwatch.io', host: 'realwatch.io', lastScore: 50 }],
+  }));
+  const entries = [];
+  for (let i = 0; i < 35; i += 1) {
+    entries.push({ host: `defect${i}.io`, status: 'scanned', category: 'saas', score: 30, hasLlmsTxt: false, aiBotsBlocked: ['gptbot'], hasJsonLd: false });
+  }
+  entries.push({ host: 'plat1.dev', status: 'scanned', category: 'devtools', score: 100, hasLlmsTxt: true, aiBotsBlocked: [], hasJsonLd: true });
+  entries.push({ host: 'plat2.dev', status: 'scanned', category: 'devtools', score: 96, hasLlmsTxt: true, aiBotsBlocked: [], hasJsonLd: true });
+  const list = saoe.discoverDefectProspects({ limit: 12, aiwi: { getLeaderboard: () => ({ entries }) }, watchlistFile });
+  assert.ok(list.some((p) => p.email === 'cto@realwatch.io' && p.optIn === true));
+  assert.ok(list.filter((p) => p.isPlatinum).length >= 2);
+
+  // 3. Comma-glued /cert/zendesk.com,https://... redirects cleanly 301 -> /cert/zendesk.com
+  const ext = require('../src/site/sovereign-extensions');
+  let statusCode = 0;
+  let headers = {};
+  const handled = await ext.handle(
+    { url: '/cert/zendesk.com,https://zeusai.pro/badge/zendesk.com.svg', method: 'GET', headers: { host: 'zeusai.pro' } },
+    { writeHead(c, h) { statusCode = c; headers = h || {}; }, setHeader() {}, end() {} },
+    {}
+  );
+  assert.equal(handled, true);
+  assert.equal(statusCode, 301);
+  assert.equal(headers.Location, '/cert/zendesk.com');
+
+  // 4. deepseek-loop gates Ollama behind ENABLE_OLLAMA opt-in
+  const loopSrc = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'deepseek-loop.js'), 'utf8');
+  assert.ok(loopSrc.includes('if (OLLAMA_ENABLED)'));
+
+  // 5. Revenue Sentinel guards outbox storm (>256 KB), probes endpoints & persists status JSON
+  const sentinel = require('../scripts/revenue-sentinel');
+  const outboxFile = path.join(dir, 'email.jsonl');
+  const statusFile = path.join(dir, 'sentinel-status.json');
+  fs.writeFileSync(outboxFile, 'x'.repeat(300 * 1024));
+  const res = await sentinel.runSentinel({
+    statusFile,
+    outboxFile,
+    backupDir: path.join(dir, 'backups'),
+    pressureFile: path.join(dir, 'no-pressure.json'),
+    dbFile: path.join(dir, 'no.db'),
+    noSideEffects: true,
+    dryRun: true,
+    indexNowKey: 'testkey',
+    probeFn: async () => ({ ok: true, status: 200, ms: 5 }),
+    saoe: { tick: async () => ({ ok: true, queuedProspects: 10, enrichedPublicContactsCount: 2, platinumQueuedCount: 2, dispatchedCount: 0 }) },
+  });
+  assert.equal(res.ok, true);
+  assert.equal(res.outboxBytes, 0);
+  assert.ok(res.remediations.some((r) => r.startsWith('outbox_truncated_from_')));
+  assert.ok(fs.existsSync(statusFile));
+});

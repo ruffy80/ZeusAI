@@ -76,6 +76,9 @@ const AGI_FALLBACK_URL       = process.env.DEEPSEEK_LOOP_AGI_URL || (BACKEND_URL
 const AGE_FALLBACK_URL       = process.env.DEEPSEEK_LOOP_AGE_URL || (BACKEND_URL + '/api/age/act');
 const OLLAMA_BASE_URL        = process.env.DEEPSEEK_LOOP_OLLAMA_URL || 'http://127.0.0.1:11434';
 const OLLAMA_MODEL           = process.env.DEEPSEEK_LOOP_OLLAMA_MODEL || 'llama3';
+const OLLAMA_ENABLED         = ['1', 'true', 'yes', 'on'].includes(
+  String(process.env.ENABLE_OLLAMA || process.env.DEEPSEEK_LOOP_OLLAMA_ENABLED || '').toLowerCase()
+);
 const STABLE_WINDOW_HOURS    = Math.max(1, parseInt(process.env.DEEPSEEK_LOOP_STABLE_WINDOW_HOURS || '24', 10));
 const SLOW_INTERVAL_MS       = Math.max(60_000, parseInt(process.env.DEEPSEEK_LOOP_SLOW_INTERVAL_MS || '60000', 10));
 // When EVERY advisor provider is unreachable (bad/expired keys, daily quota
@@ -630,48 +633,52 @@ async function askDeepSeek(status) {
     }
   }
 
-  // Ollama fallback (local inference, lightweight tasks only).
-  // Fallback Ollama local.
-  try {
-    const prompt =
-      'Return ONLY JSON with shape {"action":"...","params":{},"reason":"..."}. ' +
-      'Allowed actions: ' + ALLOWED_ACTIONS.join(', ') + '. ' +
-      'Prefer none if uncertain. STATUS=' + JSON.stringify(status);
-    const payload = JSON.stringify({
-      model: OLLAMA_MODEL,
-      prompt,
-      stream: false,
-      options: {
-        temperature: ADVISOR_TEMPERATURE,
-        num_predict: ADVISOR_MAX_COMPLETION,
-      },
-    });
-    const res = await request(OLLAMA_BASE_URL + '/api/generate', {
-      method: 'POST',
-      timeoutMs: 25_000,
-      headers: {
-        'Content-Type': 'application/json',
-        'Content-Length': Buffer.byteLength(payload),
-      },
-    }, payload);
-    if (res.status >= 200 && res.status < 300) {
-      let parsed;
-      try { parsed = JSON.parse(res.body); } catch (_) { parsed = null; }
-      const text = parsed && typeof parsed.response === 'string' ? parsed.response.trim() : '';
-      if (text) {
-        const action = JSON.parse(text);
-        log('info', 'advisor_provider_ok', { provider: 'ollama-fallback', model: OLLAMA_MODEL });
-        return action;
+  // Ollama fallback (local inference — OPT-IN ONLY via ENABLE_OLLAMA=1 so CPU-only
+  // production VPS hosts never load multi-GB models that trigger ram_critical / commerce_paused).
+  if (OLLAMA_ENABLED) {
+    try {
+      const prompt =
+        'Return ONLY JSON with shape {"action":"...","params":{},"reason":"..."}. ' +
+        'Allowed actions: ' + ALLOWED_ACTIONS.join(', ') + '. ' +
+        'Prefer none if uncertain. STATUS=' + JSON.stringify(status);
+      const payload = JSON.stringify({
+        model: OLLAMA_MODEL,
+        prompt,
+        stream: false,
+        options: {
+          temperature: ADVISOR_TEMPERATURE,
+          num_predict: ADVISOR_MAX_COMPLETION,
+        },
+      });
+      const res = await request(OLLAMA_BASE_URL + '/api/generate', {
+        method: 'POST',
+        timeoutMs: 25_000,
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Length': Buffer.byteLength(payload),
+        },
+      }, payload);
+      if (res.status >= 200 && res.status < 300) {
+        let parsed;
+        try { parsed = JSON.parse(res.body); } catch (_) { parsed = null; }
+        const text = parsed && typeof parsed.response === 'string' ? parsed.response.trim() : '';
+        if (text) {
+          const action = JSON.parse(text);
+          log('info', 'advisor_provider_ok', { provider: 'ollama-fallback', model: OLLAMA_MODEL });
+          return action;
+        }
+        throw new Error('ollama_empty_response');
       }
-      throw new Error('ollama_empty_response');
+      throw new Error('ollama_http_' + res.status);
+    } catch (e) {
+      lastError = e;
+      log('warn', 'advisor_provider_failed', {
+        provider: 'ollama-fallback',
+        error: String(e && e.message || e).slice(0, 200),
+      });
     }
-    throw new Error('ollama_http_' + res.status);
-  } catch (e) {
-    lastError = e;
-    log('warn', 'advisor_provider_failed', {
-      provider: 'ollama-fallback',
-      error: String(e && e.message || e).slice(0, 200),
-    });
+  } else {
+    log('info', 'ollama_fallback_skipped', { reason: 'disabled_unless_enable_ollama_1' });
   }
 
   log('warn', 'advisor_default_action', { reason: 'all providers failed, using safe fallback action' });
