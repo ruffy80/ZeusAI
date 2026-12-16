@@ -5260,18 +5260,22 @@ async function unicornHandler(req, res) {
       // Do NOT override /robots.txt here — sovereign-extensions owns the
       // authoritative AI-agent-friendly robots.txt at the root.
       // IndexNow key file — protocol requires https://{host}/{key}.txt.
-      // Keep /indexnow-{key}.txt as a backward-compatible alias.
-      // Must match backend traffic-engine derivation
-      // (sha256('zeusai-indexnow:'+host) → 32 hex).
+      // Keep /indexnow-{key}.txt as a backward-compatible alias and serve BOTH
+      // the active v2 key (unblocks stale Bing 403 key cache) and legacy v1 key.
       {
         const inHost = (() => { try { return new URL(APP_URL).host; } catch (_) { return 'zeusai.pro'; } })();
+        const legacyV1Key = crypto.createHash('sha256').update('zeusai-indexnow:' + inHost).digest('hex').slice(0, 32);
+        const v2Key = crypto.createHash('sha256').update('zeusai-indexnow-v2:' + inHost).digest('hex').slice(0, 32);
         const inKey = process.env.INDEXNOW_KEY
           ? String(process.env.INDEXNOW_KEY).slice(0, 64)
           : (process.env.MARKETING_INDEXNOW_KEY
             ? String(process.env.MARKETING_INDEXNOW_KEY).slice(0, 64)
-            : crypto.createHash('sha256').update('zeusai-indexnow:' + inHost).digest('hex').slice(0, 32));
+            : v2Key);
         if (fu === '/' + inKey + '.txt' || fu === '/indexnow-' + inKey + '.txt') {
           return ftext(200, inKey);
+        }
+        if (fu === '/' + legacyV1Key + '.txt' || fu === '/indexnow-' + legacyV1Key + '.txt') {
+          return ftext(200, legacyV1Key);
         }
         if (/^\/indexnow-[0-9a-f]{16,64}\.txt$/.test(fu) || /^\/[0-9a-f]{16,64}\.txt$/.test(fu)) {
           return ftext(404, 'unknown indexnow key');

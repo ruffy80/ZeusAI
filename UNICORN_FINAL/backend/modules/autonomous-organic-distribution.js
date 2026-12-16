@@ -22,6 +22,8 @@ const INDEXNOW_ENGINES = [
   { id: 'indexnow-global', url: 'https://api.indexnow.org/indexnow' },
   { id: 'bing-chatgpt', url: 'https://www.bing.com/indexnow' },
   { id: 'yandex', url: 'https://yandex.com/indexnow' },
+  { id: 'seznam', url: 'https://search.seznam.cz/indexnow' },
+  { id: 'naver', url: 'https://searchadvisor.naver.com/indexnow' },
 ];
 
 const state = {
@@ -47,13 +49,26 @@ function getIndexNowKey(hostOverride) {
   const host = String(hostOverride || getHost()).trim().toLowerCase();
   const explicit = String(process.env.INDEXNOW_KEY || '').trim();
   if (explicit && /^[0-9a-f]{16,64}$/i.test(explicit)) return explicit;
-  return crypto.createHash('sha256').update('zeusai-indexnow:' + host).digest('hex').slice(0, 32);
+  return crypto.createHash('sha256').update('zeusai-indexnow-v2:' + host).digest('hex').slice(0, 32);
 }
 
 function collectDistributionUrls() {
   const urls = new Set([
     `${PUBLIC_BASE}/`,
     `${PUBLIC_BASE}/flagship`,
+    `${PUBLIC_BASE}/research/state-of-ai-search`,
+    `${PUBLIC_BASE}/hall-of-fame`,
+    `${PUBLIC_BASE}/badges`,
+    `${PUBLIC_BASE}/research/feed.xml`,
+    `${PUBLIC_BASE}/research/feed.json`,
+    `${PUBLIC_BASE}/index/category/ai`,
+    `${PUBLIC_BASE}/index/category/devtools`,
+    `${PUBLIC_BASE}/index/category/saas`,
+    `${PUBLIC_BASE}/index/category/crypto`,
+    `${PUBLIC_BASE}/index/category/commerce`,
+    `${PUBLIC_BASE}/index/category/enterprise`,
+    `${PUBLIC_BASE}/index/category/media`,
+    `${PUBLIC_BASE}/index/category/community`,
     `${PUBLIC_BASE}/index/ai-readiness`,
     `${PUBLIC_BASE}/feed/ai-readiness.xml`,
     `${PUBLIC_BASE}/api/aiwi/movers`,
