@@ -499,7 +499,17 @@ function buildJsonLd(title, route, canonical, desc, opts) {
     url: base + '/',
     logo: base + assetPath('/assets/icons/icon-512.png'),
     email: OWNER.email,
-    sameAs: ['https://github.com/ruffy80/ZeusAI', 'https://registry.modelcontextprotocol.io', 'https://glama.ai'],
+    sameAs: [
+      'https://www.facebook.com/zeusaiunicorn',
+      'https://x.com/Webby09262107',
+      'https://whop.com/curious-minds-hub-15e8/',
+      'https://discord.gg/rqK7UJVm9H',
+      'https://www.producthunt.com/@zeusai',
+      'https://www.skool.com/@vladoi-ionut-5899',
+      'https://github.com/ruffy80/ZeusAI',
+      'https://registry.modelcontextprotocol.io',
+      'https://glama.ai',
+    ],
     founder: { '@type': 'Person', name: OWNER.name },
     hasMerchantReturnPolicy: merchantOffer.returnPolicy(base),
   });
@@ -734,6 +744,9 @@ function verificationMeta() {
     tags.push(`<meta name="business-profile-verification" content="${chatgptBiz}">`);
   }
   tags.push('<link rel="me" href="https://mastodon.social/@zeusai">');
+  tags.push('<link rel="me" href="https://www.facebook.com/zeusaiunicorn">');
+  tags.push('<link rel="me" href="https://x.com/Webby09262107">');
+  tags.push('<link rel="me" href="https://github.com/ruffy80/ZeusAI">');
   return tags.join('\n');
 }
 
@@ -1015,6 +1028,7 @@ function footer(route, opts) {
     <div class="foot-lead-cta">
       <a class="btn btn-primary" href="/services" data-link>Marketplace</a>
       <a class="btn" href="https://whop.com/curious-minds-hub-15e8/" target="_blank" rel="noopener">Whop · 30% Affiliates</a>
+      <a class="btn" href="https://www.facebook.com/zeusaiunicorn" target="_blank" rel="noopener">Facebook</a>
       <a class="btn" href="https://discord.gg/rqK7UJVm9H" target="_blank" rel="noopener">Discord</a>
       <a class="btn" href="https://x.com/Webby09262107" target="_blank" rel="noopener">X / Twitter</a>
       <a class="btn" href="/telegram" data-link data-telegram="footer">Telegram</a>

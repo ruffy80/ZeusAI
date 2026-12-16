@@ -180,19 +180,27 @@ function renderViralShareStripHtml({ host, score, passedCount = 0, checksTotal =
     : `${DOMAIN}/audit/${encodeURIComponent(cleanHost)}`;
   const shareText = `${cleanHost} scored ${sc}/100 (${passedCount}/${checksTotal}) on the live 12-point AI-Readiness audit for ChatGPT, Perplexity, Claude & Gemini via @Webby09262107. Check your site free:`;
   const xHref = `https://x.com/intent/tweet?text=${encodeURIComponent(`${shareText} ${targetUrl}`)}`;
+  const fbShareHref = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(targetUrl)}&quote=${encodeURIComponent(shareText)}`;
   const liHref = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(targetUrl)}`;
+  const waHref = `https://wa.me/?text=${encodeURIComponent(`${shareText} ${targetUrl}`)}`;
+  const tgHref = `https://t.me/share/url?url=${encodeURIComponent(targetUrl)}&text=${encodeURIComponent(shareText)}`;
   const bskyHref = `https://bsky.app/intent/compose?text=${encodeURIComponent(`${shareText} ${targetUrl}`)}`;
   const discordHref = 'https://discord.gg/rqK7UJVm9H';
+  const fbPageHref = 'https://www.facebook.com/zeusaiunicorn';
   const whopHref = 'https://whop.com/curious-minds-hub-15e8/';
 
   return `<div style="margin:14px 0;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
     <div style="font-size:13px;font-weight:700;color:#e2e8f0">📣 Share Live ${esc(String(sc))}/100 Scorecard &amp; Earn 30%:</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="${esc(xHref)}" target="_blank" rel="noopener">Post on X</a>
+      <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="${esc(xHref)}" target="_blank" rel="noopener">𝕏 Share on X</a>
+      <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="${esc(fbShareHref)}" target="_blank" rel="noopener">Facebook</a>
       <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="${esc(liHref)}" target="_blank" rel="noopener">LinkedIn</a>
+      <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="${esc(waHref)}" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="${esc(tgHref)}" target="_blank" rel="noopener">Telegram</a>
       <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="${esc(bskyHref)}" target="_blank" rel="noopener">Bluesky</a>
-      <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="${esc(discordHref)}" target="_blank" rel="noopener">💬 Join Discord</a>
-      <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px;border-color:rgba(0,255,163,.4);color:#00ffa3" href="${esc(whopHref)}" target="_blank" rel="noopener">💸 Whop Store · 30% Affiliates</a>
+      <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="${esc(discordHref)}" target="_blank" rel="noopener">💬 Discord</a>
+      <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="${esc(fbPageHref)}" target="_blank" rel="noopener">⚡ ZeusAI FB</a>
+      <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px;border-color:rgba(0,255,163,.4);color:#00ffa3" href="${esc(whopHref)}" target="_blank" rel="noopener">💸 Whop · 30% Affiliates</a>
       ${pageType === 'cert'
         ? `<a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="/audit/${encodeURIComponent(cleanHost)}">🔍 Full 12-Point Audit</a>`
         : `<a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="/cert/${encodeURIComponent(cleanHost)}">🛡️ Ed25519 Certificate</a>`}
@@ -256,6 +264,8 @@ function renderCertificateHtml(rawHost, auditRecord, nonce = '') {
   const cert = buildSignedCertificatePayload(host, auditRecord);
   const ogImg = `${DOMAIN}/og/audit/${encodeURIComponent(host)}.png`;
   const embedHtml = `<a href="${DOMAIN}/cert/${encodeURIComponent(host)}" target="_blank" rel="noopener"><img src="${DOMAIN}/badge/${encodeURIComponent(host)}.svg" alt="ZeusAI Verified AI-Readiness Certificate for ${host}" height="24"/></a>`;
+  const embedMarkdown = `[![ZeusAI AI-Readiness ${cert.score}/100](${DOMAIN}/badge/${encodeURIComponent(host)}.svg)](${DOMAIN}/cert/${encodeURIComponent(host)})`;
+  const quickRivals = ['zeusai.pro', 'openai.com', 'anthropic.com', 'shopify.com'].filter((r) => r !== host).slice(0, 3);
   const xrayHtml = renderFourEngineXrayHtml(auditRecord, host, { showCertLink: false });
   const shareHtml = renderViralShareStripHtml({
     host,
@@ -334,13 +344,30 @@ function renderCertificateHtml(rawHost, auditRecord, nonce = '') {
   ${xrayHtml}
   ${shareHtml}
 
+  <section class="card" style="border-color:rgba(0,255,163,.35)">
+    <h2 style="margin:0 0 6px;font-size:18px">⚔️ Challenge a Competitor — Live Head-to-Head AI-Readiness Duel</h2>
+    <p style="margin:0 0 12px;color:var(--mut);font-size:13.5px">Compare <b>${esc(host)}</b> side-by-side against any rival on 12 live ChatGPT, Perplexity, Claude &amp; security signals and generate a shareable 1200×630 battle card:</p>
+    <form id="certDuelForm" class="row" style="margin-bottom:10px">
+      <input id="certDuelRival" type="text" required placeholder="competitor.com" style="flex:1;min-width:200px;padding:10px 12px;border-radius:10px;border:1px solid #273759;background:#0a1224;color:#fff;font-size:14px" />
+      <button type="submit" class="btn btn-acc">⚔️ Launch Live Duel →</button>
+    </form>
+    <div class="row">
+      <span style="font-size:12px;color:var(--mut)">Instant duels:</span>
+      ${quickRivals.map((rv) => `<a class="btn btn-ghost" style="padding:5px 10px;font-size:12px" href="/vs/${encodeURIComponent(`${host}-vs-${rv}`)}">${esc(host)} vs ${esc(rv)} →</a>`).join('')}
+    </div>
+  </section>
+
   <section class="card">
-    <h2 style="margin:0 0 8px;font-size:18px">Embed Verified Footer Trust Badge (Free Dofollow Proof)</h2>
+    <h2 style="margin:0 0 8px;font-size:18px">Embed Verified Trust Badge (HTML + GitHub README Markdown)</h2>
     <p style="margin:0 0 10px;color:var(--mut);font-size:13.5px">Paste into your website footer, security page, or GitHub README — updates automatically as your live score improves:</p>
     <p style="margin:0 0 10px"><img src="/badge/${encodeURIComponent(host)}.svg" alt="ZeusAI AI-Readiness Badge for ${esc(host)}" /></p>
+    <div style="font-size:12px;font-weight:700;color:#93a8cf;margin-bottom:4px">HTML Footer Badge</div>
     <pre id="certEmbedPre">${esc(embedHtml)}</pre>
+    <div style="font-size:12px;font-weight:700;color:#93a8cf;margin:10px 0 4px">GitHub README Markdown Badge</div>
+    <pre id="certMdPre">${esc(embedMarkdown)}</pre>
     <div class="row" style="margin-top:10px">
-      <button type="button" class="btn btn-acc" id="copyCertEmbedBtn">📋 Copy Verified Footer Badge HTML</button>
+      <button type="button" class="btn btn-acc" id="copyCertEmbedBtn">📋 Copy HTML Badge</button>
+      <button type="button" class="btn btn-ghost" id="copyCertMdBtn">📋 Copy Markdown Badge</button>
       <a class="btn btn-ghost" href="/audit/${encodeURIComponent(host)}">Open Full 12-Point Audit →</a>
       ${cert.score < 95 ? `<a class="btn btn-ghost" href="/checkout/?plan=unicorn%3Aai-fix-pack&amp;url=${encodeURIComponent(targetUrl)}&amp;rail=btc">⚡ Reach 95+ with $17.10 BTC Fix Pack →</a>` : ''}
     </div>
@@ -350,14 +377,29 @@ ${liveInspect.scriptTag(safeNonce)}
 <script${N}>
 (function(){
   try{if(window.trustedTypes&&window.trustedTypes.createPolicy&&!window.trustedTypes.defaultPolicy){window.trustedTypes.createPolicy('default',{createHTML:function(s){return String(s==null?'':s);},createScriptURL:function(s){return String(s==null?'':s);},createScript:function(s){return String(s==null?'':s);}});}}catch(_){}
-  var btn = document.getElementById('copyCertEmbedBtn');
-  var pre = document.getElementById('certEmbedPre');
-  if (btn && pre) {
+  function wireCopy(btnId, preId){
+    var btn = document.getElementById(btnId);
+    var pre = document.getElementById(preId);
+    if (!btn || !pre) return;
     btn.addEventListener('click', function(){
       try { if (navigator.clipboard) navigator.clipboard.writeText(pre.textContent || ''); } catch(_){}
       var prev = btn.textContent;
       btn.textContent = 'Copied! ✓';
       setTimeout(function(){ btn.textContent = prev; }, 1800);
+    });
+  }
+  wireCopy('copyCertEmbedBtn', 'certEmbedPre');
+  wireCopy('copyCertMdBtn', 'certMdPre');
+  var duelForm = document.getElementById('certDuelForm');
+  var duelInp = document.getElementById('certDuelRival');
+  var baseHost = ${JSON.stringify(host)};
+  if (duelForm && duelInp) {
+    duelForm.addEventListener('submit', function(ev){
+      ev.preventDefault();
+      var rival = String(duelInp.value || '').trim().toLowerCase().replace(/^https?:\\/\\//, '').replace(/[/?#].*$/, '').replace(/[^a-z0-9.-]/g, '');
+      if (rival && rival !== baseHost) {
+        window.location.href = '/vs/' + encodeURIComponent(baseHost + '-vs-' + rival);
+      }
     });
   }
 })();
