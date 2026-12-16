@@ -619,9 +619,8 @@ jobs:
 
       - name: 🩺 Post-promote topology lean (no server-doctor restart)
         if: success() && steps.queue-freshness.outputs.proceed == 'true' && steps.deploy-freshness.outputs.proceed == 'true'
-        timeout-minutes: 6
         run: |
-          ssh -o StrictHostKeyChecking=no -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 root@${{ secrets.HETZNER_HOST }} bash -s << 'SSHEOF'
+          ssh -o StrictHostKeyChecking=no root@${{ secrets.HETZNER_HOST }} bash -s << 'SSHEOF'
           # Atomic deploy already canary-gated + promoted. Do NOT run
           # server-doctor.sh here — it historically did `pm2 delete all` and
           # defeated the just-promoted topology (and opened a window for rescue).
