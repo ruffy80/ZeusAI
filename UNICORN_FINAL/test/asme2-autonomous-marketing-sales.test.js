@@ -328,3 +328,66 @@ test('RVS/1.0 Hardening: untruncated X URLs, Platinum quota reservation, watchli
   assert.ok(res.remediations.some((r) => r.startsWith('outbox_truncated_from_')));
   assert.ok(fs.existsSync(statusFile));
 });
+
+test('AMF/1.0: ChatGPT Product Feeds (JSONL/CSV), Google Merchant XML, Brand Agent Blueprint & 18-property Entity Graph sameAs', async () => {
+  const ext = require('../src/site/sovereign-extensions');
+  const amf = require('../src/commerce/ai-merchant-feeds');
+  const call = async (url, headers = {}) => {
+    let status = 200;
+    let respHeaders = {};
+    let body = '';
+    const res = {
+      writeHead(s, h) {
+        status = s;
+        for (const [k, v] of Object.entries(h || {})) respHeaders[String(k).toLowerCase()] = v;
+      },
+      setHeader(k, v) { respHeaders[String(k).toLowerCase()] = v; },
+      end(chunk) { if (chunk) body += String(chunk); },
+    };
+    const handled = await ext.handle({ url, method: 'GET', headers: Object.assign({ host: 'zeusai.pro' }, headers) }, res, {});
+    return { handled, status, headers: respHeaders, body };
+  };
+
+  assert.ok(amf.ENTITY_SAME_AS.length >= 18);
+  assert.ok(amf.ENTITY_SAME_AS.includes('https://zeusaiunicorn.blogspot.com/'));
+  assert.ok(amf.ENTITY_SAME_AS.includes('https://www.saashub.com/zeusai-unicorn'));
+
+  // ChatGPT JSONL Feed + ETag/304
+  const jsonl = await call('/feeds/chatgpt-products.jsonl');
+  assert.equal(jsonl.handled, true);
+  assert.equal(jsonl.status, 200);
+  const rows = jsonl.body.trim().split('\n').map((l) => JSON.parse(l));
+  assert.ok(rows.length >= 10, `expected >=10 products in JSONL feed, got ${rows.length}`);
+  assert.equal(rows[0].enable_search, true);
+  assert.equal(rows[0].availability, 'in_stock');
+  assert.ok(rows[0].link.includes('https://zeusai.pro/checkout/?plan='));
+  const jsonl304 = await call('/feeds/chatgpt-products.jsonl', { 'if-none-match': jsonl.headers.etag });
+  assert.equal(jsonl304.status, 304);
+
+  // ChatGPT 1-Click Upload CSV
+  const csv = await call('/feeds/chatgpt-products.csv');
+  assert.equal(csv.status, 200);
+  assert.ok(csv.body.startsWith('id,title,description,link,image_link,availability,'));
+  assert.ok(csv.body.trim().split('\n').length >= 11);
+
+  // Google Merchant Shopping XML 2.0
+  const gxml = await call('/feeds/google-merchant.xml');
+  assert.equal(gxml.status, 200);
+  assert.ok(gxml.body.includes('xmlns:g="http://base.google.com/ns/1.0"'));
+  assert.ok(gxml.body.includes('<g:availability>in_stock</g:availability>'));
+  assert.ok(gxml.body.includes('<g:brand>ZeusAI Unicorn</g:brand>'));
+
+  // ChatGPT Business Brand Agent Blueprint
+  const bp = await call('/.well-known/chatgpt-business-agent.json');
+  assert.equal(bp.status, 200);
+  const bpJson = JSON.parse(bp.body);
+  assert.equal(bpJson.ok, true);
+  assert.ok(bpJson.productCount >= 10);
+  assert.ok(bpJson.verificationMetaTag.includes('493GEy6S9jOZHkTSGs_BdiVZD4I2mRoJYKfe7lHH97o'));
+
+  // /structured-data.json now populates full Entity Graph sameAs (was empty [])
+  const sd = await call('/structured-data.json');
+  assert.equal(sd.status, 200);
+  const sdJson = JSON.parse(sd.body);
+  assert.ok(Array.isArray(sdJson[0].sameAs) && sdJson[0].sameAs.length >= 18);
+});

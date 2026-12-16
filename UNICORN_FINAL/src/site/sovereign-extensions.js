@@ -701,6 +701,10 @@ async function handle(req, res, ctx) {
       `- [Viral Unification kernel](${OWNER.domain}/.well-known/viral-unification.json)`,
       `- [Visible Surface proof](${OWNER.domain}/.well-known/visible-social.json)`,
       `- [Service catalog (signed)](${OWNER.domain}/catalog.json)`,
+      `- [ChatGPT Product Discovery Feed (JSONL)](${OWNER.domain}/feeds/chatgpt-products.jsonl)`,
+      `- [ChatGPT Business Hub Product Catalog (CSV)](${OWNER.domain}/feeds/chatgpt-products.csv)`,
+      `- [Google Merchant / Shopping Product Feed (XML)](${OWNER.domain}/feeds/google-merchant.xml)`,
+      `- [ChatGPT Business Brand Agent Blueprint](${OWNER.domain}/.well-known/chatgpt-business-agent.json)`,
       `- [Agent catalog](${OWNER.domain}/api/agent/catalog)`,
       `- [OpenAPI spec](${OWNER.domain}/openapi.json)`,
       `- [AI plugin manifest](${OWNER.domain}/.well-known/ai-plugin.json)`,
@@ -2750,19 +2754,62 @@ async function handle(req, res, ctx) {
     return true;
   }
 
+  // ── AMF/1.0 — ChatGPT Product Feeds (JSONL/CSV), Google Merchant XML & Brand Agent Blueprint ──
+  if (urlPath === '/feeds/chatgpt-products.jsonl') {
+    const amf = require('../commerce/ai-merchant-feeds');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'application/x-ndjson; charset=utf-8',
+      body: amf.buildChatGptProductsJsonl(ctx),
+      cacheControl: 'public, max-age=300',
+    });
+  }
+
+  if (urlPath === '/feeds/chatgpt-products.csv') {
+    const amf = require('../commerce/ai-merchant-feeds');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'text/csv; charset=utf-8',
+      body: amf.buildChatGptProductsCsv(ctx),
+      cacheControl: 'public, max-age=300',
+    });
+  }
+
+  if (urlPath === '/feeds/google-merchant.xml') {
+    const amf = require('../commerce/ai-merchant-feeds');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'application/xml; charset=utf-8',
+      body: amf.buildGoogleMerchantXml(ctx),
+      cacheControl: 'public, max-age=300',
+    });
+  }
+
+  if (urlPath === '/.well-known/chatgpt-business-agent.json') {
+    const amf = require('../commerce/ai-merchant-feeds');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'application/json; charset=utf-8',
+      body: JSON.stringify(amf.buildChatGptBusinessAgentBlueprint(ctx), null, 2),
+      cacheControl: 'public, max-age=300',
+    });
+  }
+
   // ── /structured-data.json — JSON-LD Organization + Website ──────────────
   if (urlPath === '/structured-data.json') {
+    const amf = require('../commerce/ai-merchant-feeds');
     return (sendJson(res, 200, [
       {
         '@context': 'https://schema.org',
         '@type': 'Organization',
         '@id': `${OWNER.domain}#org`,
-        name: 'ZeusAI',
+        name: 'ZeusAI Unicorn',
+        alternateName: 'ZeusAI',
         legalName: OWNER.name,
         url: OWNER.domain,
         logo: `${OWNER.domain}${assetPath('/assets/zeus/brand.jpg')}`,
         email: OWNER.email,
-        sameAs: [],
+        sameAs: amf.ENTITY_SAME_AS,
         founder: { '@type': 'Person', name: OWNER.name },
       },
       {
