@@ -423,6 +423,17 @@ function renderStateOfAiSearchHtml(nonce = '') {
         <button type="button" class="btn btn-ghost" data-copy-el="citeBibPre">📋 Copy BibTeX</button>
       </div>
     </div>
+  </section>
+
+  <section class="panel" style="border-color:rgba(56,189,248,.45)">
+    <h2 style="margin:0 0 6px">📧 Get Your Domain's Free 12-Point Fix Pack &amp; Rival Score Alerts</h2>
+    <p class="mut-sm" style="margin:0 0 12px">Enter your website and business email — ZeusAI's autonomous audit engine sends your live gap breakdown, matched fix files, and head-to-head competitor alerts (1-click unsubscribe anytime):</p>
+    <form id="obmeLeadForm" class="row">
+      <input id="obmeLeadDomain" class="inp" type="text" required placeholder="yourdomain.com">
+      <input id="obmeLeadEmail" class="inp" type="email" required placeholder="you@yourdomain.com">
+      <button type="submit" class="btn btn-acc">⚡ Send Free Fix Pack →</button>
+    </form>
+    <p id="obmeLeadStatus" class="mut-sm" style="margin:8px 0 0"></p>
   </section>`;
 
   const jsonLdBlocks = [
@@ -459,12 +470,36 @@ function renderStateOfAiSearchHtml(nonce = '') {
     },
   ];
 
+  const leadScript = `
+  var lf = document.getElementById('obmeLeadForm');
+  if (lf) {
+    lf.addEventListener('submit', function(ev) {
+      ev.preventDefault();
+      var dom = String((document.getElementById('obmeLeadDomain') || {}).value || '').trim();
+      var em = String((document.getElementById('obmeLeadEmail') || {}).value || '').trim();
+      var stEl = document.getElementById('obmeLeadStatus');
+      if (stEl) stEl.textContent = 'Queueing your live 12-point diagnostic...';
+      fetch('/api/lead', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: em, domain: dom, source: 'research_study_optin', vertical: 'ai_readiness' }),
+      }).then(function(r){ return r.json().catch(function(){ return { ok: r.ok }; }); }).then(function(d){
+        if (stEl) stEl.textContent = (d && d.ok !== false)
+          ? '✓ Subscribed! Check your inbox shortly for your live diagnostic & matched fix pack.'
+          : 'Could not submit right now — please check your email address and retry.';
+      }).catch(function(){
+        if (stEl) stEl.textContent = 'Network error — please retry.';
+      });
+    });
+  }`;
+
   return renderObmeShell({
     title: `State of AI-Search Readiness 2026 (${snap.total} Global Sites Benchmarked)`,
     description: `Open CC-BY-4.0 research benchmark of ${snap.total} websites: ${snap.avgScore}/100 avg score, ${snap.llmsPct}% publish /llms.txt, ${snap.platinum.length} Platinum brands. Free CSV/JSON dataset & citation kit.`,
     canonicalPath: '/research/state-of-ai-search',
     jsonLdBlocks,
     bodyHtml,
+    scriptCode: leadScript,
     nonce,
   });
 }

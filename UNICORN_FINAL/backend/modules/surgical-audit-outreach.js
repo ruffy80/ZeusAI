@@ -48,7 +48,162 @@ const VARIANTS = Object.freeze([
   { id: 'A', label: 'missing_llms_gap', description: 'Highlights missing /llms.txt & exact live score' },
   { id: 'B', label: 'blocked_ai_crawlers', description: 'Highlights blocked AI bots / citation invisibility' },
   { id: 'C', label: 'live_benchmark_report', description: 'Leads with live verified /cert/<host> benchmark' },
+  { id: 'D', label: 'platinum_congrats_backlink', description: 'Congratulates 90-100/100 brands with free Shadow-DOM Trust Seal' },
 ]);
+
+const CATEGORY_LEADERS = Object.freeze({
+  ai: 'e2b.dev',
+  devtools: 'mintlify.com',
+  saas: 'semrush.com',
+  crypto: 'trezor.io',
+  enterprise: 'grafana.com',
+  commerce: 'woocommerce.com',
+  media: 'wired.com',
+  community: 'stripe.com',
+});
+
+const PUBLIC_CORP_EMAIL_RE = /\b(security|hello|contact|marketing|seo|growth|press|partnerships|info|team|support|devrel)@([a-z0-9.-]+\.[a-z]{2,24})\b/gi;
+const _contactCache = new Map();
+const CONTACT_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const STAGE2_DELAY_MS = 3 * 24 * 60 * 60 * 1000;
+const STAGE3_DELAY_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * ASME/2.0 Precision Need-to-Service Matcher:
+ * Maps each domain's exact detected gaps & industry to the highest-converting ZeusAI SKU.
+ */
+function matchServiceOffer(prospect) {
+  const host = _cleanHost(prospect && prospect.host) || 'your-site.com';
+  const cat = String((prospect && prospect.category) || 'saas').toLowerCase();
+  const score = prospect && prospect.score != null ? Number(prospect.score) : null;
+  const defects = Array.isArray(prospect && prospect.defects) ? prospect.defects : [];
+  const joined = defects.join(' ').toLowerCase();
+  const urlEnc = encodeURIComponent('https://' + host + '/');
+
+  if (score != null && score >= 90) {
+    return {
+      sku: 'obme:platinum-trust-seal',
+      name: 'Verified Platinum Hall of Fame & 1-Line Shadow-DOM Trust Seal (Free)',
+      priceLabel: 'Free ($0)',
+      pitch: `${host} scored ${score}/100 and qualifies for our Verified Platinum Hall of Fame. Embed our 1-line auto-updating Trust Seal on your footer or GitHub README.`,
+      ctaLabel: 'Claim Free Platinum Trust Seal →',
+      checkoutUrl: `${APP_URL}/badges?domain=${encodeURIComponent(host)}`,
+      isPlatinum: true,
+    };
+  }
+  if (/blocking\s|missing \/llms\.txt|json-ld/.test(joined)) {
+    return {
+      sku: 'unicorn:ai-fix-pack',
+      name: 'AI-Search Readiness & /llms.txt Express Fix Pack',
+      priceLabel: '$29 (or -10% BTC)',
+      pitch: `Auto-generated /llms.txt, AI-crawler robots.txt rules (OAI-SearchBot, PerplexityBot, Claude-SearchBot), and validated Schema.org JSON-LD ready to drop into ${host}.`,
+      ctaLabel: 'Get Ready-to-Deploy Fix Pack →',
+      checkoutUrl: `${APP_URL}/checkout/?plan=unicorn%3Aai-fix-pack&url=${urlEnc}`,
+      isPlatinum: false,
+    };
+  }
+  if (/hsts|csp|security/.test(joined) || cat === 'crypto' || cat === 'enterprise') {
+    return {
+      sku: 'unicorn:security-hardening',
+      name: 'Cybersecurity & AI-Agent Hardening Pack',
+      priceLabel: '$49 (or -10% BTC)',
+      pitch: `Production HSTS, strict CSP TrustedHTML headers, and Ed25519 attestation templates engineered for ${host}.`,
+      ctaLabel: 'View Security Hardening Suite →',
+      checkoutUrl: `${APP_URL}/services?q=security&domain=${encodeURIComponent(host)}`,
+      isPlatinum: false,
+    };
+  }
+  if (cat === 'ai' || cat === 'devtools') {
+    return {
+      sku: 'unicorn:mcp-router-pro',
+      name: 'Autonomous LLM Cost Router + 27-Tool Remote MCP Server',
+      priceLabel: 'From $29/mo (Card / PayPal / BTC -10%)',
+      pitch: `Cut LLM inference costs automatically with deterministic multi-provider routing and plug into 27 live MCP tools (io.github.ruffy80/zeusai-unicorn-mcp).`,
+      ctaLabel: 'Explore MCP & Cost Router →',
+      checkoutUrl: `${APP_URL}/install/mcp?domain=${encodeURIComponent(host)}`,
+      isPlatinum: false,
+    };
+  }
+  return {
+    sku: 'unicorn:ai-fix-pack',
+    name: 'AI-Search Readiness & Autonomous Growth Pack',
+    priceLabel: '$29 (or -10% BTC)',
+    pitch: `Complete 12-point AI-Search remediation package + live continuous drift alerts for ${host}.`,
+    ctaLabel: 'Unlock Full Remediation Pack →',
+    checkoutUrl: `${APP_URL}/checkout/?plan=unicorn%3Aai-fix-pack&url=${urlEnc}`,
+    isPlatinum: false,
+  };
+}
+
+/**
+ * ASME/2.0 Public Corporate Contact Discovery (strictly machine-published corporate endpoints only:
+ * /.well-known/security.txt, /humans.txt, homepage JSON-LD Organization.email — NEVER personal emails).
+ */
+async function discoverPublicBusinessContact(rawHost, opts = {}) {
+  const host = _cleanHost(rawHost);
+  if (!host) return { ok: false, host: null, email: null, source: null };
+  const now = Date.now();
+  const cached = _contactCache.get(host);
+  if (!opts.force && cached && (now - cached.at) < CONTACT_CACHE_TTL_MS) {
+    return cached.value;
+  }
+  const fetchFn = opts.fetchFn || (typeof fetch === 'function' ? fetch : null);
+  if (!fetchFn) return { ok: false, host, email: null, source: 'fetch_unavailable' };
+
+  const endpoints = [
+    { url: `https://${host}/.well-known/security.txt`, source: 'security_txt' },
+    { url: `https://${host}/humans.txt`, source: 'humans_txt' },
+    { url: `https://${host}/`, source: 'homepage_jsonld' },
+  ];
+
+  const extractRoleEmail = (text, onlyJsonLd = false) => {
+    let haystack = String(text || '').slice(0, 120000);
+    if (onlyJsonLd) {
+      const ldMatches = haystack.match(/<script[^>]+application\/ld\+json[^>]*>[\s\S]*?<\/script>/gi) || [];
+      haystack = ldMatches.join('\n');
+    }
+    if (!haystack) return null;
+    PUBLIC_CORP_EMAIL_RE.lastIndex = 0;
+    let m;
+    while ((m = PUBLIC_CORP_EMAIL_RE.exec(haystack)) !== null) {
+      const candidate = _cleanEmail(`${m[1]}@${m[2]}`);
+      if (!candidate) continue;
+      const mailDomain = candidate.split('@')[1];
+      if (mailDomain === host || mailDomain.endsWith('.' + host)) {
+        return candidate;
+      }
+    }
+    return null;
+  };
+
+  for (const ep of endpoints) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), Number(opts.timeoutMs || 3500));
+      try {
+        const resp = await fetchFn(ep.url, {
+          method: 'GET',
+          redirect: 'follow',
+          headers: { 'User-Agent': 'ZeusAI-Readiness-Audit/2.0 (+https://zeusai.pro/research/state-of-ai-search)' },
+          signal: ctrl.signal,
+        });
+        if (!resp || !resp.ok) continue;
+        const body = await resp.text();
+        const found = extractRoleEmail(body, ep.source === 'homepage_jsonld');
+        if (found) {
+          const val = { ok: true, host, email: found, source: ep.source };
+          _contactCache.set(host, { at: now, value: val });
+          return val;
+        }
+      } finally {
+        clearTimeout(timer);
+      }
+    } catch (_) { /* move to next public endpoint */ }
+  }
+  const emptyVal = { ok: true, host, email: null, source: 'none_published' };
+  _contactCache.set(host, { at: now, value: emptyVal });
+  return emptyVal;
+}
 
 let _dnsCache = { checkedAt: 0, result: null };
 
@@ -113,7 +268,9 @@ function _emptyState() {
       A: { sent: 0, delivered: 0, opened: 0, clicked: 0, converted: 0, bounced: 0, complained: 0 },
       B: { sent: 0, delivered: 0, opened: 0, clicked: 0, converted: 0, bounced: 0, complained: 0 },
       C: { sent: 0, delivered: 0, opened: 0, clicked: 0, converted: 0, bounced: 0, complained: 0 },
+      D: { sent: 0, delivered: 0, opened: 0, clicked: 0, converted: 0, bounced: 0, complained: 0 },
     },
+    lifecycleByEmail: {},
     totals: {
       discovered: 0,
       sent: 0,
@@ -249,8 +406,8 @@ function handleUnsubscribe(email, token, opts = {}) {
 
 function signClickToken({ host, variant = 'A', target = 'cert' }) {
   const cleanH = _cleanHost(host) || 'zeusai.pro';
-  const v = ['A', 'B', 'C'].includes(variant) ? variant : 'A';
-  const t = target === 'fix' ? 'fix' : 'cert';
+  const v = ['A', 'B', 'C', 'D'].includes(variant) ? variant : 'A';
+  const t = target === 'fix' ? 'fix' : (target === 'badges' ? 'badges' : 'cert');
   const payload = Buffer.from(JSON.stringify({ h: cleanH, v, t }), 'utf8').toString('base64url');
   const sig = crypto.createHmac('sha256', _secret()).update('saoe-clk|' + payload).digest('base64url').slice(0, 16);
   return `${payload}.${sig}`;
@@ -269,11 +426,13 @@ function verifyClickToken(token) {
     const obj = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
     const host = _cleanHost(obj && obj.h);
     if (!host) return null;
-    const variant = ['A', 'B', 'C'].includes(obj.v) ? obj.v : 'A';
-    const target = obj.t === 'fix' ? 'fix' : 'cert';
+    const variant = ['A', 'B', 'C', 'D'].includes(obj.v) ? obj.v : 'A';
+    const target = obj.t === 'fix' ? 'fix' : (obj.t === 'badges' ? 'badges' : 'cert');
     const destination = target === 'fix'
       ? `${APP_URL}/checkout/?plan=unicorn%3Aai-fix-pack&url=${encodeURIComponent('https://' + host + '/')}&ref=saoe_${variant}`
-      : `${APP_URL}/cert/${encodeURIComponent(host)}?utm_source=outreach&utm_medium=email&utm_campaign=saoe_${variant}`;
+      : (target === 'badges'
+        ? `${APP_URL}/badges?domain=${encodeURIComponent(host)}&utm_source=outreach&utm_medium=email&utm_campaign=saoe_${variant}`
+        : `${APP_URL}/cert/${encodeURIComponent(host)}?utm_source=outreach&utm_medium=email&utm_campaign=saoe_${variant}`);
     return { host, variant, target, destination };
   } catch (_) {
     return null;
@@ -465,57 +624,122 @@ function discoverDefectProspects(opts = {}) {
 }
 
 /**
- * Build short, human, zero-hype value-first outreach email tied to a live /cert/<host> audit.
+ * Build short, human, zero-hype value-first outreach email tied to a live /cert/<host> audit,
+ * precision-matched to the domain's exact needed ZeusAI service and 3-stage lifecycle step.
  */
-function buildSurgicalEmail({ prospect, email, variant = 'A' }) {
+function buildSurgicalEmail({ prospect, email, variant = 'A', stage = 1 }) {
   const host = _cleanHost(prospect && prospect.host) || 'your-site.com';
   const score = prospect && prospect.score != null ? Number(prospect.score) : null;
+  const cat = String((prospect && prospect.category) || 'saas').toLowerCase();
+  const leader = CATEGORY_LEADERS[cat] || 'semrush.com';
   const defects = Array.isArray(prospect && prospect.defects) && prospect.defects.length
     ? prospect.defects.join(', ')
     : 'missing /llms.txt and AI crawler schema';
-  const clkCert = `${APP_URL}/r/o/${signClickToken({ host, variant, target: 'cert' })}`;
-  const clkFix = `${APP_URL}/r/o/${signClickToken({ host, variant, target: 'fix' })}`;
+  const offer = matchServiceOffer(prospect);
+  const effectiveVariant = offer.isPlatinum ? 'D' : variant;
+  const clkCert = `${APP_URL}/r/o/${signClickToken({ host, variant: effectiveVariant, target: 'cert' })}`;
+  const clkFix = `${APP_URL}/r/o/${signClickToken({ host, variant: effectiveVariant, target: offer.isPlatinum ? 'badges' : 'fix' })}`;
+  const duelUrl = `${APP_URL}/vs/${encodeURIComponent(host)}-vs-${encodeURIComponent(leader === host ? 'openai.com' : leader)}`;
   const unsubUrl = buildUnsubscribeUrl(email);
 
   let subject;
-  if (variant === 'B') {
+  if (offer.isPlatinum || effectiveVariant === 'D') {
+    subject = `🏆 ${host} reached Verified Platinum (${score}/100) in our 2026 AI-Search Index`;
+  } else if (stage === 2) {
+    subject = `${host} vs ${leader}: live ChatGPT & Perplexity visibility duel`;
+  } else if (stage === 3) {
+    subject = `Final follow-up for ${host}: ${offer.name} (BTC -10% / Card / PayPal)`;
+  } else if (effectiveVariant === 'B') {
     subject = `${host}: quick AI crawler visibility check (${defects.split(',')[0]})`;
-  } else if (variant === 'C' && score != null) {
+  } else if (effectiveVariant === 'C' && score != null) {
     subject = `Live AI-Readiness report for ${host} (${score}/100)`;
   } else {
     subject = `Quick fix for ${host} in ChatGPT & Perplexity search`;
   }
 
   const scoreLine = score != null ? `Current live score: ${score}/100.` : 'Live audit report ready.';
-  const text = [
-    `Hi ${host} team,`,
-    '',
-    `I ran a live AI-search readiness check on ${host} and noticed: ${defects}.`,
-    scoreLine,
-    '',
-    `You can inspect the full live breakdown (free, no login required) here:`,
-    clkCert,
-    '',
-    `If you want the ready-to-upload fix files (llms.txt, robots.txt AI rules, JSON-LD) generated automatically for ${host}:`,
-    clkFix,
-    '',
-    `Best,`,
-    `Ionut · ZeusAI (${APP_URL})`,
-    '',
-    `Unsubscribe in 1 click: ${unsubUrl}`,
-  ].join('\n');
+  let bodyLines;
+  if (offer.isPlatinum || effectiveVariant === 'D') {
+    bodyLines = [
+      `Hi ${host} team,`,
+      '',
+      `Congrats — ${host} scored ${score}/100 in our 2026 State of AI-Search Readiness Index (313 live domains) and is featured in our Verified Platinum Hall of Fame.`,
+      '',
+      `Live certificate: ${clkCert}`,
+      `Free 1-line auto-updating Trust Seal for your footer or GitHub README: ${clkFix}`,
+      '',
+      `Best,`,
+      `Ionut · ZeusAI (${APP_URL})`,
+      '',
+      `Unsubscribe in 1 click: ${unsubUrl}`,
+    ];
+  } else if (stage === 2) {
+    bodyLines = [
+      `Hi ${host} team,`,
+      '',
+      `Following up on your AI-search audit (${scoreLine}) — we generated a live head-to-head comparison against category leader ${leader}:`,
+      duelUrl,
+      '',
+      `Recommended service matched to ${host}'s gaps (${defects}): ${offer.name} (${offer.priceLabel})`,
+      clkFix,
+      '',
+      `Best,`,
+      `Ionut · ZeusAI (${APP_URL})`,
+      '',
+      `Unsubscribe in 1 click: ${unsubUrl}`,
+    ];
+  } else if (stage === 3) {
+    bodyLines = [
+      `Hi ${host} team,`,
+      '',
+      `Quick final note — if you want to close ${host}'s AI-search gaps (${defects}) automatically without manual engineering hours, our ${offer.name} delivers ready-to-deploy files with instant cryptographic receipts:`,
+      clkFix,
+      `Multi-rail checkout: Card, PayPal, NOWPayments, or Bitcoin (-10% instant discount).`,
+      '',
+      `Live report: ${clkCert}`,
+      '',
+      `Best,`,
+      `Ionut · ZeusAI (${APP_URL})`,
+      '',
+      `Unsubscribe in 1 click: ${unsubUrl}`,
+    ];
+  } else {
+    bodyLines = [
+      `Hi ${host} team,`,
+      '',
+      `I ran a live AI-search readiness check on ${host} and noticed: ${defects}.`,
+      scoreLine,
+      '',
+      `You can inspect the full live breakdown (free, no login required) here:`,
+      clkCert,
+      '',
+      `Matched solution for ${host}: ${offer.name} (${offer.priceLabel}) — ${offer.pitch}`,
+      clkFix,
+      '',
+      `Best,`,
+      `Ionut · ZeusAI (${APP_URL})`,
+      '',
+      `Unsubscribe in 1 click: ${unsubUrl}`,
+    ];
+  }
+  const text = bodyLines.join('\n');
 
   const html = `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;color:#0f172a;line-height:1.55;font-size:14.5px">`
     + `<p>Hi <strong>${_esc(host)}</strong> team,</p>`
-    + `<p>I ran a live AI-search visibility check on <strong>${_esc(host)}</strong> and spotted a concrete gap: <strong>${_esc(defects)}</strong>. ${_esc(scoreLine)}</p>`
+    + (offer.isPlatinum
+      ? `<p>Congrats — <strong>${_esc(host)}</strong> scored <strong>${_esc(score)}/100</strong> in our 2026 State of AI-Search Readiness Index and is featured in our Verified Platinum Hall of Fame.</p>`
+      : `<p>I ran a live AI-search visibility check on <strong>${_esc(host)}</strong> and spotted a concrete gap: <strong>${_esc(defects)}</strong>. ${_esc(scoreLine)}</p>`)
+    + (stage === 2 ? `<p>Live head-to-head comparison vs category leader <strong>${_esc(leader)}</strong>: <a href="${_esc(duelUrl)}" style="color:#0369a1">${_esc(duelUrl)}</a></p>` : '')
     + `<p style="margin:18px 0"><a href="${_esc(clkCert)}" style="display:inline-block;background:#0b1020;color:#00ffa3;padding:10px 16px;border-radius:8px;font-weight:700;text-decoration:none">View Live Report for ${_esc(host)} →</a></p>`
-    + `<p>If you'd like the ready-to-deploy fix files (<code>llms.txt</code>, AI crawler rules, and JSON-LD) generated automatically, they're available <a href="${_esc(clkFix)}" style="color:#0369a1">here</a>.</p>`
+    + `<p><strong>Matched for ${_esc(host)}:</strong> ${_esc(offer.name)} (${_esc(offer.priceLabel)}) — ${_esc(offer.pitch)} <a href="${_esc(clkFix)}" style="color:#0369a1;font-weight:700">${_esc(offer.ctaLabel)}</a></p>`
     + `<p style="margin-top:20px;color:#475569">— Ionut · <a href="${_esc(APP_URL)}" style="color:#0369a1">${_esc(DOMAIN)}</a></p>`
     + `<p style="margin-top:18px;font-size:11.5px;color:#94a3b8">You can opt out anytime with <a href="${_esc(unsubUrl)}" style="color:#64748b">1-click unsubscribe</a>.</p>`
     + `</div>`;
 
   return {
-    variant,
+    variant: effectiveVariant,
+    stage,
+    matchedService: offer,
     subject,
     text,
     html,
@@ -525,6 +749,7 @@ function buildSurgicalEmail({ prospect, email, variant = 'A' }) {
     },
     certClickUrl: clkCert,
     fixClickUrl: clkFix,
+    duelUrl,
     unsubscribeUrl: unsubUrl,
   };
 }
@@ -650,15 +875,26 @@ async function tick(opts = {}) {
       }
       const lastEmailMs = Date.parse(st.sentByEmail[p.email] || '') || 0;
       const lastHostMs = Date.parse(st.sentByHost[p.host] || '') || 0;
-      if ((lastEmailMs && (nowMs - lastEmailMs) < COOLDOWN_MS) || (lastHostMs && (nowMs - lastHostMs) < COOLDOWN_MS)) {
+      const lc = (st.lifecycleByEmail && st.lifecycleByEmail[p.email]) || { stage: 0, lastSentMs: 0 };
+      let nextStage = 1;
+      if (p.optIn && lc.stage > 0) {
+        if (lc.stage === 1 && (nowMs - lc.lastSentMs) >= STAGE2_DELAY_MS) {
+          nextStage = 2;
+        } else if (lc.stage === 2 && (nowMs - lc.lastSentMs) >= STAGE3_DELAY_MS) {
+          nextStage = 3;
+        } else {
+          skipped.push({ host: p.host, reason: lc.stage >= 3 ? 'lifecycle_complete' : 'lifecycle_wait' });
+          continue;
+        }
+      } else if ((lastEmailMs && (nowMs - lastEmailMs) < COOLDOWN_MS) || (lastHostMs && (nowMs - lastHostMs) < COOLDOWN_MS)) {
         skipped.push({ host: p.host, reason: 'cooldown_30d' });
         continue;
       }
 
       const variant = pickBanditVariant(st, { random: opts.random });
-      const msg = buildSurgicalEmail({ prospect: p, email: p.email, variant });
+      const msg = buildSurgicalEmail({ prospect: p, email: p.email, variant, stage: nextStage });
       if (dryRun) {
-        dispatched.push({ host: p.host, variant, subject: msg.subject, dryRun: true });
+        dispatched.push({ host: p.host, variant: msg.variant, stage: nextStage, matchedSku: msg.matchedService.sku, subject: msg.subject, dryRun: true });
         continue;
       }
       try {
@@ -678,13 +914,15 @@ async function tick(opts = {}) {
           st.dailyCounts[today] = sentToday;
           st.sentByEmail[p.email] = iso;
           st.sentByHost[p.host] = iso;
+          if (!st.lifecycleByEmail) st.lifecycleByEmail = {};
+          st.lifecycleByEmail[p.email] = { stage: nextStage, lastSentMs: nowMs, host: p.host, matchedSku: msg.matchedService.sku };
           st.totals.sent += 1;
-          if (st.bandit[variant]) st.bandit[variant].sent += 1;
+          if (st.bandit[msg.variant]) st.bandit[msg.variant].sent += 1;
           if (r.messageId) {
-            st.messageIndex[r.messageId] = { host: p.host, variant, sentAt: iso };
+            st.messageIndex[r.messageId] = { host: p.host, variant: msg.variant, stage: nextStage, sentAt: iso };
           }
-          st.recentSends.unshift({ host: p.host, variant, provider: r.provider || 'resend', sentAt: iso, optIn: !!p.optIn });
-          dispatched.push({ host: p.host, variant, provider: r.provider || 'resend', messageId: r.messageId || null });
+          st.recentSends.unshift({ host: p.host, variant: msg.variant, stage: nextStage, matchedSku: msg.matchedService.sku, provider: r.provider || 'resend', sentAt: iso, optIn: !!p.optIn });
+          dispatched.push({ host: p.host, variant: msg.variant, stage: nextStage, matchedSku: msg.matchedService.sku, provider: r.provider || 'resend', messageId: r.messageId || null });
         } else {
           skipped.push({ host: p.host, reason: (r && (r.error || r.reason)) || 'send_failed' });
         }
@@ -760,8 +998,11 @@ function getStatus(opts = {}) {
 module.exports = {
   PROTOCOL,
   VARIANTS,
+  CATEGORY_LEADERS,
   checkDeliverabilityDns,
   discoverDefectProspects,
+  discoverPublicBusinessContact,
+  matchServiceOffer,
   buildSurgicalEmail,
   pickBanditVariant,
   getBanditSummary,

@@ -84,6 +84,11 @@ class LegalFortress {
   }
 
   startEmailNotifications() {
+    // Boot notification emails caused a 7.7M-request Resend outbox storm across PM2 restarts.
+    // Keep startup silent by default so 100% of daily Resend quota serves real customers & sales.
+    if (String(process.env.LEGAL_FORTRESS_BOOT_EMAIL || '') !== '1') {
+      return;
+    }
     this.sendLegalNotification(
       'Legal Fortress Activ',
       `Sistemul de protecție legală a fost activat pentru ${this.owner.name}.\n\nAdresă BTC: ${this.owner.btcAddress}\nEmail: ${this.owner.email}\n\nToate modulele sunt înregistrate ca proprietatea dumneavoastră.\nToate plățile sunt direcționate exclusiv către adresa BTC.\nOrice încălcare va fi detectată și raportată automat.`

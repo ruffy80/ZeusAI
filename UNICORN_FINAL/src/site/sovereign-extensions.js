@@ -643,6 +643,7 @@ async function handle(req, res, ctx) {
       `- Verified Platinum Hall of Fame (90-100/100 Brands): ${OWNER.domain}/hall-of-fame`,
       `- Free Live SVG Badge & Shadow-DOM Widget Studio: ${OWNER.domain}/badges (${OWNER.domain}/embed/badge.js)`,
       `- Research RSS & JSON Syndication Feeds: ${OWNER.domain}/research/feed.xml | ${OWNER.domain}/research/feed.json`,
+      `- Autonomous 6h Social Syndication Bridge (IFTTT/Make/Zapier/Buffer RSS): ${OWNER.domain}/social/autoviral-feed.xml | ${OWNER.domain}/social/autoviral-feed.json`,
       '',
       (() => {
         try { return require('../../backend/modules/discovery-seven').llmsOfferLines(OWNER.domain); }
@@ -2167,6 +2168,69 @@ async function handle(req, res, ctx) {
       body: JSON.stringify(obme.getVerifiedBadgeAdopters(), null, 2),
       cacheControl: 'public, max-age=60',
     });
+  }
+
+  // ── ASME/2.0 Autonomous Social RSS/JSON Syndication Feed & Unified Status ──
+  if (urlPath === '/social/autoviral-feed.xml') {
+    const avse = require('../../backend/modules/autonomous-viral-strategy-os');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'application/rss+xml; charset=utf-8',
+      body: avse.buildRotatingSocialRssXml(),
+      cacheControl: 'public, max-age=300',
+    });
+  }
+
+  if (urlPath === '/social/autoviral-feed.json') {
+    const avse = require('../../backend/modules/autonomous-viral-strategy-os');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'application/feed+json; charset=utf-8',
+      body: JSON.stringify(avse.buildRotatingSocialJsonFeed(), null, 2),
+      cacheControl: 'public, max-age=300',
+    });
+  }
+
+  if (urlPath === '/social/status.json' || urlPath === '/api/asme/status') {
+    const avse = require('../../backend/modules/autonomous-viral-strategy-os');
+    const saoe = require('../../backend/modules/surgical-audit-outreach');
+    const avseSt = avse.getStrategyStatus();
+    const saoeSt = saoe.getStatus();
+    const body = JSON.stringify({
+      ok: true,
+      protocol: 'ASME/2.0',
+      generatedAt: new Date().toISOString(),
+      social: {
+        protocol: avseSt.protocol,
+        rotatingRssUrl: `${OWNER.domain}/social/autoviral-feed.xml`,
+        rotatingJsonUrl: `${OWNER.domain}/social/autoviral-feed.json`,
+        pillarLeaderboard: avseSt.pillarLeaderboard,
+        channels: avseSt.channels,
+        quarantinedChannels: avseSt.quarantinedChannels,
+        socialEcosystem: avseSt.socialEcosystem,
+      },
+      outreach: {
+        protocol: saoeSt.protocol,
+        paused: saoeSt.paused,
+        pauseReason: saoeSt.pauseReason,
+        dailyCap: saoeSt.dailyCap,
+        sentToday: saoeSt.sentToday,
+        totals: saoeSt.totals,
+        bandit: saoeSt.bandit,
+        compliance: saoeSt.compliance,
+        webhookEndpoint: `${OWNER.domain}/api/webhooks/resend`,
+      },
+    }, null, 2);
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(body);
+    recordMetric('/api/asme/status', 200, Buffer.byteLength(body));
+    return true;
   }
 
   if (urlPath === '/hall-of-fame' || urlPath === '/hall-of-fame/') {
