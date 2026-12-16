@@ -517,10 +517,14 @@ function composeStrategicPost(channel = 'web', opts = {}) {
 
     if (pick.pillar === 'ai_readiness_index') {
       const dom = _liveDefectDomain(cursor, opts);
-      targetPath = `/cert/${encodeURIComponent(dom.host)}`;
-      title = `Live AI-Readiness Check: ${dom.host} scores ${dom.score}/100 (${dom.gaps})`;
-      shortBody = `Live AI-search scan: ${dom.host} scores ${dom.score}/100 (${dom.gaps}). Most websites still block ChatGPT & Perplexity crawlers without realizing it. Check any domain free in 5s:`;
-      longBody = `We continuously scan 500+ public websites for AI-search readiness (/llms.txt, GPTBot/ClaudeBot/PerplexityBot crawler access, JSON-LD & security headers).\n\nLatest live finding: ${dom.host} currently scores ${dom.score}/100 (${dom.gaps}).\n\nInspect the live certificate or run a free check on your own domain (no signup required):`;
+      targetPath = cursor % 2 === 0 ? `/cert/${encodeURIComponent(dom.host)}` : '/research/state-of-ai-search';
+      title = cursor % 2 === 0
+        ? `Live AI-Readiness Check: ${dom.host} scores ${dom.score}/100 (${dom.gaps})`
+        : 'State of AI-Search Readiness 2026: 313 Live Production Websites Audited (CC-BY-4.0)';
+      shortBody = cursor % 2 === 0
+        ? `Live AI-search scan: ${dom.host} scores ${dom.score}/100 (${dom.gaps}). Most sites still block ChatGPT & Perplexity crawlers. Check any domain free:`
+        : `We live-audited 313 sites for ChatGPT Search, Perplexity & Claude: 68% publish /llms.txt, only 53% have valid JSON-LD, 117 reach Platinum (90-100/100). Open study:`;
+      longBody = `We continuously scan 313+ production websites for AI-search readiness (/llms.txt, GPTBot/ClaudeBot/PerplexityBot crawler access, JSON-LD & security headers).\n\nLatest live finding: ${dom.host} currently scores ${dom.score}/100 (${dom.gaps}). Explore our 2026 Open Study (${APP_URL}/research/state-of-ai-search), Verified Platinum Hall of Fame (${APP_URL}/hall-of-fame), or claim a free 1-line Shadow-DOM Trust Seal (${APP_URL}/badges):`;
     } else if (pick.pillar === 'mcp_devtools') {
       targetPath = '/install/mcp';
       title = '27 Live MCP Tools + `npx zeusai-audit` CLI for AI-Readiness & Automation';
@@ -642,6 +646,116 @@ function getStrategyStatus(opts = {}) {
   };
 }
 
+/**
+ * ASME/2.0 Rotating Autonomous Social Syndication Feed (RSS 2.0 + JSON Feed 1.1).
+ * Rotates deterministically every 6 hours across all 6 pillars + live data so any
+ * official RSS-to-Social bridge (IFTTT, Make.com, Zapier, Buffer, dlvr.it) publishes
+ * fresh, non-repeating posts to Facebook Page, X, LinkedIn, Threads & Pinterest 24/7.
+ */
+function _buildRotatingSocialItems(opts = {}) {
+  const nowMs = Number(opts.nowMs || Date.now());
+  const slotMs = 6 * 3600 * 1000;
+  const currentSlot = Math.floor(nowMs / slotMs);
+  const count = Math.max(1, Math.min(18, Number(opts.count || 12)));
+  const items = [];
+  for (let i = 0; i < count; i += 1) {
+    const slot = currentSlot - i;
+    const slotIso = new Date(slot * slotMs).toISOString();
+    const pillar = PILLARS[Math.abs(slot) % PILLARS.length];
+    const angle = ANGLES[Math.abs(slot) % ANGLES.length];
+    const xPost = composeStrategicPost('x', Object.assign({}, opts, { pillar: pillar.id, angle, skipSaveCursor: true }));
+    const fbPost = composeStrategicPost('facebook', Object.assign({}, opts, { pillar: pillar.id, angle, skipSaveCursor: true }));
+    const ogImg = pillar.id === 'enterprise_battles'
+      ? `${APP_URL}/og/duel/${encodeURIComponent(_liveBattlePair(Math.abs(slot)).slug)}.png`
+      : `${APP_URL}/og/default.png`;
+    items.push({
+      id: `${APP_URL}/social/autoviral-slot/${slot}-${pillar.id}`,
+      slot,
+      pillar: pillar.id,
+      pillarLabel: pillar.label,
+      angle,
+      title: fbPost.title,
+      url: fbPost.url,
+      shortText: xPost.text,
+      longText: fbPost.text,
+      imageUrl: ogImg,
+      hashtags: pillar.tags,
+      datePublished: slotIso,
+    });
+  }
+  return { currentSlot, updatedIso: new Date(currentSlot * slotMs).toISOString(), items };
+}
+
+function buildRotatingSocialJsonFeed(opts = {}) {
+  const { updatedIso, items } = _buildRotatingSocialItems(opts);
+  return {
+    version: 'https://jsonfeed.org/version/1.1',
+    title: 'ZeusAI Unicorn · Autonomous Multi-Channel Social Syndication Feed',
+    home_page_url: `${APP_URL}/`,
+    feed_url: `${APP_URL}/social/autoviral-feed.json`,
+    description: 'Auto-rotating 6-hour verified social posts across AI-Readiness Research, 27-Tool MCP, Verifiable Academy, 87 Autonomous Services, Sovereign BTC & Live Rival Duels.',
+    language: 'en',
+    updated: updatedIso,
+    items: items.map((it) => ({
+      id: it.id,
+      url: it.url,
+      title: it.title,
+      summary: it.shortText,
+      content_text: it.longText,
+      image: it.imageUrl,
+      date_published: it.datePublished,
+      tags: it.hashtags,
+      _social: {
+        x_caption: it.shortText,
+        facebook_caption: it.longText,
+        pillar: it.pillar,
+        angle: it.angle,
+      },
+    })),
+  };
+}
+
+function _xmlEsc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function buildRotatingSocialRssXml(opts = {}) {
+  const { updatedIso, items } = _buildRotatingSocialItems(opts);
+  const pubRfc = new Date(updatedIso).toUTCString();
+  const xmlItems = items.map((it) => [
+    '    <item>',
+    `      <title>${_xmlEsc(it.title)}</title>`,
+    `      <link>${_xmlEsc(it.url)}</link>`,
+    `      <guid isPermaLink="false">${_xmlEsc(it.id)}</guid>`,
+    `      <description>${_xmlEsc(it.shortText)}</description>`,
+    `      <enclosure url="${_xmlEsc(it.imageUrl)}" length="24576" type="image/png"/>`,
+    `      <category>${_xmlEsc(it.pillarLabel)}</category>`,
+    `      <pubDate>${_xmlEsc(new Date(it.datePublished).toUTCString())}</pubDate>`,
+    '    </item>',
+  ].join('\n')).join('\n');
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+    '  <channel>',
+    '    <title>ZeusAI Unicorn · Autonomous Social Syndication Feed</title>',
+    `    <link>${_xmlEsc(APP_URL)}/</link>`,
+    `    <atom:link href="${_xmlEsc(APP_URL)}/social/autoviral-feed.xml" rel="self" type="application/rss+xml"/>`,
+    '    <description>Connect this RSS feed to IFTTT, Make.com, Zapier, Buffer, or dlvr.it for 100% autonomous 6-hour publishing to Facebook Page, X, LinkedIn &amp; Threads.</description>',
+    '    <language>en-us</language>',
+    `    <lastBuildDate>${_xmlEsc(pubRfc)}</lastBuildDate>`,
+    xmlItems,
+    '  </channel>',
+    '</rss>',
+    '',
+  ].join('\n');
+}
+
 module.exports = {
   PROTOCOL,
   PILLARS,
@@ -658,5 +772,7 @@ module.exports = {
   selectNextPillarAndAngle,
   composeStrategicPost,
   buildReadyToPublishPack,
+  buildRotatingSocialJsonFeed,
+  buildRotatingSocialRssXml,
   getStrategyStatus,
 };

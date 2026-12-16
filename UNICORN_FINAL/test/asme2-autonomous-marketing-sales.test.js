@@ -1,0 +1,203 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+function tmpDir(prefix) {
+  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+}
+
+test('ASME/2.0 Outbox Guard: replayOutbox caps attempts, deduplicates, expires stale rows & halts immediately on 429', async () => {
+  const dir = tmpDir('outbox-guard-');
+  const outboxFile = path.join(dir, 'email.jsonl');
+  const emailMod = require('../backend/email');
+  const nowMs = Date.now();
+  const staleIso = new Date(nowMs - 48 * 3600 * 1000).toISOString();
+  const freshIso = new Date(nowMs - 60 * 1000).toISOString();
+
+  const rows = [
+    { at: staleIso, to: 'owner@example.com', subject: 'Old Stale Notice', text: 'old', retries: 0 },
+    { at: freshIso, to: 'a@acme.io', subject: 'Dup Notice', text: '1', retries: 0 },
+    { at: freshIso, to: 'a@acme.io', subject: 'Dup Notice', text: '2', retries: 0 },
+    { at: freshIso, to: 'b@acme.io', subject: 'Trigger 429', text: '3', retries: 0 },
+    { at: freshIso, to: 'c@acme.io', subject: 'Should Not Run After 429', text: '4', retries: 0 },
+  ];
+  fs.writeFileSync(outboxFile, rows.map((r) => JSON.stringify(r)).join('\n') + '\n', 'utf8');
+
+  const attempted = [];
+  const res = await emailMod.replayOutbox({
+    limit: 10,
+    outboxFile,
+    nowMs,
+    sendFn: async (msg) => {
+      attempted.push(msg.to);
+      assert.equal(msg.skipOutboxOnFail, true, 'replayOutbox must pass skipOutboxOnFail=true to prevent snowball');
+      if (msg.to === 'a@acme.io') return { ok: true, messageId: 'ok_1' };
+      return { ok: false, rateLimited: true, error: 'http 429 Too many requests' };
+    },
+  });
+
+  assert.equal(res.ok, true);
+  assert.equal(res.replayed, 1);
+  assert.equal(res.attempts, 2, 'Must stop immediately on 429 without firing c@acme.io');
+  assert.equal(res.expired, 1);
+  assert.equal(res.deduped, 1);
+  assert.equal(res.abortedOnRateLimit, true);
+  assert.deepEqual(attempted, ['a@acme.io', 'b@acme.io']);
+  assert.equal(res.remaining, 2);
+});
+
+test('ASME/2.0 SAOE Need-to-Service Matcher, 3-Stage Opt-In Lifecycle & Public Corporate Contact Filter', async () => {
+  const saoe = require('../backend/modules/surgical-audit-outreach');
+
+  // 1. Precision service matching across verticals & scores
+  const mAiGap = saoe.matchServiceOffer({ host: 'acme.io', category: 'saas', score: 35, defects: ['missing /llms.txt', 'blocking gptbot'] });
+  assert.equal(mAiGap.sku, 'unicorn:ai-fix-pack');
+
+  const mSec = saoe.matchServiceOffer({ host: 'vaultx.io', category: 'crypto', score: 65, defects: ['missing HSTS'] });
+  assert.equal(mSec.sku, 'unicorn:security-hardening');
+
+  const mDev = saoe.matchServiceOffer({ host: 'devcloud.dev', category: 'devtools', score: 78, defects: ['needs optimization'] });
+  assert.equal(mDev.sku, 'unicorn:mcp-router-pro');
+
+  const mPlat = saoe.matchServiceOffer({ host: 'mintlify.com', category: 'devtools', score: 100, defects: [] });
+  assert.equal(mPlat.sku, 'obme:platinum-trust-seal');
+  assert.equal(mPlat.isPlatinum, true);
+
+  // 2. Platinum Variant D + Stage 2 Rival Duel + Stage 3 Multi-Rail Offer
+  const platMail = saoe.buildSurgicalEmail({
+    prospect: { host: 'mintlify.com', category: 'devtools', score: 100, defects: [] },
+    email: 'hello@mintlify.com',
+    variant: 'A',
+    stage: 1,
+  });
+  assert.equal(platMail.variant, 'D');
+  assert.ok(platMail.subject.includes('Verified Platinum'));
+
+  const stage2Mail = saoe.buildSurgicalEmail({
+    prospect: { host: 'acme.io', category: 'saas', score: 42, defects: ['missing /llms.txt'] },
+    email: 'founder@acme.io',
+    variant: 'A',
+    stage: 2,
+  });
+  assert.ok(stage2Mail.subject.includes('vs semrush.com'));
+  assert.ok(stage2Mail.text.includes('/vs/acme.io-vs-semrush.com'));
+
+  const stage3Mail = saoe.buildSurgicalEmail({
+    prospect: { host: 'acme.io', category: 'saas', score: 42, defects: ['missing /llms.txt'] },
+    email: 'founder@acme.io',
+    variant: 'A',
+    stage: 3,
+  });
+  assert.ok(stage3Mail.text.includes('Bitcoin (-10%'));
+
+  // 3. Public corporate contact discovery ignores personal emails & extracts role mail from security.txt
+  const found = await saoe.discoverPublicBusinessContact('acmecorp.example', {
+    force: true,
+    fetchFn: async (url) => {
+      if (url.includes('/.well-known/security.txt')) {
+        return { ok: true, text: async () => 'Contact: mailto:john.doe@acmecorp.example\nContact: mailto:security@acmecorp.example\n' };
+      }
+      return { ok: false, text: async () => '' };
+    },
+  });
+  assert.equal(found.ok, true);
+  assert.equal(found.email, 'security@acmecorp.example');
+  assert.equal(found.source, 'security_txt');
+
+  // 4. 3-Stage Opt-In Lifecycle progression over Day 0 -> Day 3 -> Day 7
+  const dir = tmpDir('saoe-lc-');
+  const stateFile = path.join(dir, 'saoe-state.json');
+  const suppFile = path.join(dir, 'saoe-supp.json');
+  const leadsFile = path.join(dir, 'inbound.jsonl');
+  fs.writeFileSync(leadsFile, JSON.stringify({ email: 'cto@betaapp.io', domain: 'betaapp.io', vertical: 'ai', score: 50 }) + '\n');
+
+  const sent = [];
+  const fakeMailer = {
+    isConfigured: () => true,
+    sendRaw: async (p) => { sent.push(p); return { ok: true, provider: 'resend', messageId: 're_' + sent.length }; },
+  };
+  const fakeDns = async (n) => (n.startsWith('_dmarc') ? [['v=DMARC1; p=none;']] : (n.includes('domainkey') ? [['p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQ']] : [['v=spf1 include:_spf.resend.com ~all']]));
+  const fakeAiwi = { getLeaderboard: () => ({ entries: [] }) };
+  const t0 = Date.UTC(2026, 11, 16, 10, 0, 0);
+
+  const r1 = await saoe.tick({ nowMs: t0, stateFile, suppressionFile: suppFile, leadsFile, mailer: fakeMailer, resolveTxt: fakeDns, aiwi: fakeAiwi, dryRun: false });
+  assert.equal(r1.dispatchedCount, 1);
+  assert.equal(r1.dispatched[0].stage, 1);
+
+  // Day 1 -> wait
+  const rWait = await saoe.tick({ nowMs: t0 + 24 * 3600 * 1000, stateFile, suppressionFile: suppFile, leadsFile, mailer: fakeMailer, resolveTxt: fakeDns, aiwi: fakeAiwi, dryRun: false });
+  assert.equal(rWait.dispatchedCount, 0);
+
+  // Day 4 -> Stage 2 Rival Duel
+  const r2 = await saoe.tick({ nowMs: t0 + 4 * 24 * 3600 * 1000, stateFile, suppressionFile: suppFile, leadsFile, mailer: fakeMailer, resolveTxt: fakeDns, aiwi: fakeAiwi, dryRun: false });
+  assert.equal(r2.dispatchedCount, 1);
+  assert.equal(r2.dispatched[0].stage, 2);
+
+  // Day 12 -> Stage 3 Final Offer
+  const r3 = await saoe.tick({ nowMs: t0 + 12 * 24 * 3600 * 1000, stateFile, suppressionFile: suppFile, leadsFile, mailer: fakeMailer, resolveTxt: fakeDns, aiwi: fakeAiwi, dryRun: false });
+  assert.equal(r3.dispatchedCount, 1);
+  assert.equal(r3.dispatched[0].stage, 3);
+
+  // Day 25 -> Lifecycle complete (no spam!)
+  const r4 = await saoe.tick({ nowMs: t0 + 25 * 24 * 3600 * 1000, stateFile, suppressionFile: suppFile, leadsFile, mailer: fakeMailer, resolveTxt: fakeDns, aiwi: fakeAiwi, dryRun: false });
+  assert.equal(r4.dispatchedCount, 0);
+});
+
+test('ASME/2.0 Social RSS/JSON Syndication Feed (/social/autoviral-feed.{xml,json}), /api/asme/status & /research opt-in form', async () => {
+  const sov = require('../src/site/sovereign-extensions');
+  const call = async (url, headers = {}) => {
+    let status = 0;
+    const outHeaders = {};
+    let body = '';
+    const res = {
+      getHeader: () => null,
+      setHeader: (k, v) => { outHeaders[k.toLowerCase()] = v; },
+      writeHead: (c, h) => {
+        status = c;
+        for (const [k, v] of Object.entries(h || {})) outHeaders[k.toLowerCase()] = v;
+      },
+      end: (b) => { body = String(b || ''); },
+    };
+    const handled = await sov.handle({ url, method: 'GET', headers }, res, {});
+    return { handled, status, headers: outHeaders, body };
+  };
+
+  // Rotating 6h RSS 2.0 Social Syndication Feed with ETag/304
+  const rss1 = await call('/social/autoviral-feed.xml');
+  assert.equal(rss1.handled, true);
+  assert.equal(rss1.status, 200);
+  assert.ok(rss1.body.includes('<rss version="2.0"'));
+  assert.ok(rss1.body.includes('autoviral-feed.xml'));
+  assert.ok(rss1.body.includes('<enclosure '));
+  const rss2 = await call('/social/autoviral-feed.xml', { 'if-none-match': rss1.headers.etag });
+  assert.equal(rss2.status, 304);
+
+  // Rotating JSON Feed 1.1
+  const jf1 = await call('/social/autoviral-feed.json');
+  assert.equal(jf1.handled, true);
+  assert.equal(jf1.status, 200);
+  const parsed = JSON.parse(jf1.body);
+  assert.equal(parsed.version, 'https://jsonfeed.org/version/1.1');
+  assert.ok(Array.isArray(parsed.items) && parsed.items.length >= 6);
+  assert.ok(parsed.items[0]._social && parsed.items[0]._social.x_caption);
+
+  // Unified ASME/2.0 status endpoint
+  const st = await call('/social/status.json');
+  assert.equal(st.handled, true);
+  assert.equal(st.status, 200);
+  const stJson = JSON.parse(st.body);
+  assert.equal(stJson.ok, true);
+  assert.equal(stJson.protocol, 'ASME/2.0');
+  assert.ok(stJson.social.rotatingRssUrl.includes('/social/autoviral-feed.xml'));
+  assert.ok(stJson.outreach.webhookEndpoint.includes('/api/webhooks/resend'));
+
+  // Research page contains the opt-in lead capture form feeding SAOE/2.0
+  const study = await call('/research/state-of-ai-search', { 'x-csp-nonce': 'nAsme1' });
+  assert.equal(study.status, 200);
+  assert.ok(study.body.includes('id="obmeLeadForm"'));
+  assert.ok(study.body.includes('/api/lead'));
+});
