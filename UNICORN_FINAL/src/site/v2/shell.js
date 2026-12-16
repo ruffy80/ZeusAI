@@ -1063,6 +1063,9 @@ function footer(route, opts) {
       <a href="/flagship">Top 3 Flagship AI Solutions</a>
       <a href="/vs/openai.com-vs-anthropic.com">Head-to-Head AI Battles</a>
       <a href="/press/ai-readiness-study">Live Research Study</a>
+      <a href="/research/state-of-ai-search">2026 Open Benchmark (CC-BY-4.0)</a>
+      <a href="/hall-of-fame">Platinum Hall of Fame</a>
+      <a href="/badges">Free SVG Badge Studio</a>
       <a href="/sitemap-index.xml" data-allow-raw="1">Sitemap Index</a>
     </nav>
   </div>

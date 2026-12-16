@@ -41,6 +41,17 @@ const TOOL_HUB_PAGES = Object.freeze([
   { path: '/enterprise', changefreq: 'weekly', priority: '0.85', source: 'shell' },
   { path: '/solutions/continuous-rd', changefreq: 'weekly', priority: '0.85', source: 'shell' },
   { path: '/press/ai-readiness-study', changefreq: 'daily', priority: '0.95', source: 'shell' },
+  { path: '/research/state-of-ai-search', changefreq: 'daily', priority: '0.95', source: 'shell' },
+  { path: '/hall-of-fame', changefreq: 'daily', priority: '0.95', source: 'shell' },
+  { path: '/badges', changefreq: 'weekly', priority: '0.95', source: 'shell' },
+  { path: '/index/category/ai', changefreq: 'daily', priority: '0.9', source: 'shell' },
+  { path: '/index/category/devtools', changefreq: 'daily', priority: '0.9', source: 'shell' },
+  { path: '/index/category/saas', changefreq: 'daily', priority: '0.9', source: 'shell' },
+  { path: '/index/category/crypto', changefreq: 'daily', priority: '0.9', source: 'shell' },
+  { path: '/index/category/commerce', changefreq: 'daily', priority: '0.9', source: 'shell' },
+  { path: '/index/category/enterprise', changefreq: 'daily', priority: '0.9', source: 'shell' },
+  { path: '/index/category/media', changefreq: 'daily', priority: '0.9', source: 'shell' },
+  { path: '/index/category/community', changefreq: 'daily', priority: '0.85', source: 'shell' },
   { path: '/tools/llms-txt-generator', changefreq: 'weekly', priority: '0.95', source: 'shell' },
   { path: '/tools/ai-readiness-audit', changefreq: 'weekly', priority: '0.95', source: 'shell' },
   { path: '/tools/llms-txt-validator', changefreq: 'weekly', priority: '0.9', source: 'shell' },
@@ -590,6 +601,8 @@ function robotsTxt(base) {
     'Allow: /api/magnet/badge',
     'Allow: /api/mcp',
     'Allow: /api/distribution/feed.json',
+    'Allow: /api/research/open-dataset.csv',
+    'Allow: /api/research/open-dataset.json',
   ];
   const block = ['User-agent: *'].concat(publicAllows, ROBOTS_DISALLOW_LINES);
   const google = ['User-agent: Googlebot'].concat(publicAllows, ROBOTS_DISALLOW_LINES);
