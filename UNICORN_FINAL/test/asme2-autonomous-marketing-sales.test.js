@@ -201,3 +201,59 @@ test('ASME/2.0 Social RSS/JSON Syndication Feed (/social/autoviral-feed.{xml,jso
   assert.ok(study.body.includes('id="obmeLeadForm"'));
   assert.ok(study.body.includes('/api/lead'));
 });
+
+test('SAOE/2.1: tick() enriches public corporate contacts, discovers Platinum brands (Variant D) & picks up audit-watchlist opt-ins', async () => {
+  const saoe = require('../backend/modules/surgical-audit-outreach');
+  const dir = tmpDir('saoe-enrich-');
+  const stateFile = path.join(dir, 'saoe-state.json');
+  const suppFile = path.join(dir, 'saoe-supp.json');
+  const watchlistFile = path.join(dir, 'audit-watchlist.json');
+  fs.writeFileSync(watchlistFile, JSON.stringify({
+    subscriptions: [{ email: 'ops@watchedsite.io', host: 'watchedsite.io', lastScore: 44 }],
+  }));
+
+  const fakeAiwi = {
+    getLeaderboard: () => ({
+      entries: [
+        { host: 'gapcorp.io', status: 'scanned', category: 'saas', score: 35, hasLlmsTxt: false, aiBotsBlocked: ['gptbot'], hasJsonLd: false },
+        { host: 'platinumhq.dev', status: 'scanned', category: 'devtools', score: 100, hasLlmsTxt: true, aiBotsBlocked: [], hasJsonLd: true },
+      ],
+    }),
+  };
+  const fakeFetch = async (url) => {
+    if (url.includes('gapcorp.io/.well-known/security.txt')) {
+      return { ok: true, text: async () => 'Contact: mailto:security@gapcorp.io\n' };
+    }
+    if (url.includes('platinumhq.dev/humans.txt')) {
+      return { ok: true, text: async () => 'Team: hello@platinumhq.dev\n' };
+    }
+    return { ok: false, text: async () => '' };
+  };
+  const fakeDns = async (n) => (n.startsWith('_dmarc') ? [['v=DMARC1; p=none;']] : (n.includes('domainkey') ? [['p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQ']] : [['v=spf1 include:_spf.resend.com ~all']]));
+  const sent = [];
+  const fakeMailer = {
+    isConfigured: () => true,
+    sendRaw: async (p) => { sent.push(p); return { ok: true, provider: 'resend', messageId: 're_wl_1' }; },
+  };
+
+  const res = await saoe.tick({
+    stateFile,
+    suppressionFile: suppFile,
+    watchlistFile,
+    aiwi: fakeAiwi,
+    fetchFn: fakeFetch,
+    resolveTxt: fakeDns,
+    mailer: fakeMailer,
+    dryRun: false,
+  });
+
+  // Watchlist opt-in auto-sends immediately; non-opt-in public corporate contacts are enriched & queued safely without violating Resend AUP
+  assert.equal(res.dispatchedCount, 1);
+  assert.equal(sent[0].to, 'ops@watchedsite.io');
+
+  const st = saoe.getStatus({ stateFile });
+  assert.equal(st.enrichedPublicContactsCount, 2);
+  assert.equal(st.platinumQueuedCount, 1);
+  assert.ok(st.queuedProspects.some((q) => q.host === 'platinumhq.dev' && q.recommendedVariant === 'D' && q.hasEmail === true));
+  assert.ok(st.queuedProspects.some((q) => q.host === 'gapcorp.io' && q.hasEmail === true && q.matchedSku === 'unicorn:ai-fix-pack'));
+});
