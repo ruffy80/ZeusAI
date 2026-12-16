@@ -359,15 +359,24 @@ test('AMF/1.0: ChatGPT Product Feeds (JSONL/CSV), Google Merchant XML, Brand Age
   const rows = jsonl.body.trim().split('\n').map((l) => JSON.parse(l));
   assert.ok(rows.length >= 10, `expected >=10 products in JSONL feed, got ${rows.length}`);
   assert.equal(rows[0].enable_search, true);
+  assert.equal(rows[0].is_eligible_search, true);
+  assert.ok(Array.isArray(rows[0].target_countries) && rows[0].target_countries.includes('US'));
   assert.equal(rows[0].availability, 'in_stock');
   assert.ok(rows[0].link.includes('https://zeusai.pro/checkout/?plan='));
   const jsonl304 = await call('/feeds/chatgpt-products.jsonl', { 'if-none-match': jsonl.headers.etag });
   assert.equal(jsonl304.status, 304);
 
+  // Gzipped JSONL (.jsonl.gz) for ChatGPT Business Hub URL ingestion
+  const gzBuf = amf.buildChatGptProductsJsonlGz();
+  assert.ok(Buffer.isBuffer(gzBuf) && gzBuf.length > 50);
+  const unzipped = require('zlib').gunzipSync(gzBuf).toString('utf8');
+  assert.ok(unzipped.includes('"target_countries":["US","GB","RO","CA","DE"]'));
+
   // ChatGPT 1-Click Upload CSV
   const csv = await call('/feeds/chatgpt-products.csv');
   assert.equal(csv.status, 200);
-  assert.ok(csv.body.startsWith('id,title,description,link,image_link,availability,'));
+  assert.ok(csv.body.startsWith('id,mpn,title,description,link,image_link,availability,'));
+  assert.ok(csv.body.includes('target_countries'));
   assert.ok(csv.body.trim().split('\n').length >= 11);
 
   // Google Merchant Shopping XML 2.0
