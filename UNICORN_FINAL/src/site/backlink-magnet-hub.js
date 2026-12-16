@@ -20,6 +20,7 @@
 'use strict';
 
 const aiwi = require('../../backend/modules/ai-readiness-world-index');
+const liveInspect = require('./live-inspect-bootstrap');
 
 const DOMAIN = String(process.env.PUBLIC_APP_URL || process.env.APP_BASE_URL || 'https://zeusai.pro')
   .replace(/^['"]|['"]$/g, '')
@@ -232,6 +233,7 @@ ${ldHtml}
   </nav>
 </header>
 <main class="wrap">${bodyHtml}</main>
+${liveInspect.scriptTag(safeNonce)}
 <script${N}>
 (function(){
   try{if(window.trustedTypes&&window.trustedTypes.createPolicy&&!window.trustedTypes.defaultPolicy){window.trustedTypes.createPolicy('default',{createHTML:function(s){return String(s==null?'':s);},createScriptURL:function(s){return String(s==null?'':s);},createScript:function(s){return String(s==null?'':s);}});}}catch(_){}
@@ -294,8 +296,8 @@ function renderStateOfAiSearchHtml(nonce = '') {
     <h1>State of AI-Search Readiness 2026: Live Benchmark Across ${snap.total} Global Websites</h1>
     <p class="sub">Real-time empirical study measuring how ${snap.total} major AI labs, SaaS, DevTools, Crypto, Commerce, Enterprise &amp; Media websites perform across 12 deterministic signals for <b>ChatGPT Search, Perplexity, Claude &amp; Google AI Overviews</b> — zero synthetic numbers, auto-updated from live HTTP fetches.</p>
     <div class="row">
-      <a class="btn btn-acc" href="/research/open-dataset.csv">⬇ Download Open CSV (CC-BY-4.0)</a>
-      <a class="btn btn-ghost" href="/research/open-dataset.json">⬇ Download Open JSON</a>
+      <a class="btn btn-acc" href="/research/open-dataset.csv" download="zeusai-ai-readiness-2026.csv">⬇ Download CSV Dataset (CC-BY-4.0)</a>
+      <button type="button" class="btn btn-ghost" data-live-inspect="/research/open-dataset.json" data-live-title="State of AI-Search Readiness 2026 Open Dataset (CC-BY-4.0)">🔍 Inspect Live Dataset</button>
       <a class="btn btn-ghost" href="https://github.com/ruffy80/ai-readiness-open-dataset" target="_blank" rel="noopener">🐙 GitHub Open Dataset</a>
       <a class="btn btn-ghost" href="${esc(xShare)}" target="_blank" rel="noopener">𝕏 Share Study</a>
       <a class="btn btn-ghost" href="${esc(fbShare)}" target="_blank" rel="noopener">Facebook</a>
