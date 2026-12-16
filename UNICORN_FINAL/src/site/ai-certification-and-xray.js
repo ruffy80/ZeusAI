@@ -276,6 +276,50 @@ function renderCertificateHtml(rawHost, auditRecord, nonce = '') {
   });
   const tierColor = cert.tier === 'PLATINUM' ? '#00ffa3' : (cert.tier === 'GOLD' ? '#38bdf8' : (cert.tier === 'VERIFIED' ? '#ffd166' : '#fca5a5'));
   const targetUrl = `https://${host}`;
+  const safeLd = (obj) => JSON.stringify(obj).replace(/</g, '\\u003c');
+  const certJsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: `${host} — Verified AI-Readiness Certificate (${cert.score}/100 · ${cert.tier})`,
+      description: `Cryptographically signed AI-Search Readiness Certificate for ${host}: ${cert.score}/100 (${cert.passedCount}/${cert.checksTotal} checks) across ChatGPT Search, Perplexity, Claude & Gemini.`,
+      url: cert.certificateUrl,
+      isPartOf: { '@type': 'WebSite', name: 'ZeusAI', url: `${DOMAIN}/` },
+      publisher: { '@id': `${DOMAIN}/#organization` },
+      dateModified: cert.issuedAt,
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${DOMAIN}/` },
+        { '@type': 'ListItem', position: 2, name: 'AI-Readiness World Index', item: `${DOMAIN}/index/ai-readiness` },
+        { '@type': 'ListItem', position: 3, name: `${host} Certificate`, item: cert.certificateUrl },
+      ],
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: [
+        {
+          '@type': 'Question',
+          name: `What is ${host}'s AI-Search Readiness score for ChatGPT, Perplexity, Claude & Gemini?`,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: `${host} scored ${cert.score}/100 (Tier: ${cert.tier}, ${cert.passedCount}/${cert.checksTotal} live checks passed) in ZeusAI ZAIC/1.0 live verification covering /llms.txt, AI crawler robots.txt, Schema.org JSON-LD, OpenGraph, HSTS, and CSP headers.`,
+          },
+        },
+        {
+          '@type': 'Question',
+          name: `How is the ZeusAI certificate for ${host} cryptographically verified?`,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: `Every certificate payload is hashed with SHA-256 (${cert.sha256.slice(0, 16)}...) and attested at ${cert.jsonProofUrl}, with an auto-updating SVG trust badge available at ${cert.badgeSvgUrl}.`,
+          },
+        },
+      ],
+    },
+  ].map((b) => `<script type="application/ld+json"${N}>${safeLd(b)}</script>`).join('\n');
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -295,6 +339,7 @@ function renderCertificateHtml(rawHost, auditRecord, nonce = '') {
 <meta property="og:image" content="${esc(ogImg)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="${esc(ogImg)}">
+${certJsonLd}
 <style${N}>
   :root{--bg:#050812;--card:#0c1224;--line:#1d2a44;--fg:#eaf0ff;--mut:#93a8cf;--acc:#00ffa3;--blue:#38bdf8}
   *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 -apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:64px}

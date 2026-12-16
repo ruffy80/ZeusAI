@@ -91,13 +91,14 @@ function getToolSlugs() {
   return Object.keys(TOOL_CATALOG);
 }
 
-function renderBaseLayout({ title, description, canonicalPath, bodyHtml, jsonLdList = [], nonce = '', ogImage = '' }) {
+function renderBaseLayout({ title, description, canonicalPath, bodyHtml, jsonLdList = [], nonce = '', ogImage = '', robots = '' }) {
   const canonicalUrl = `${DOMAIN}${canonicalPath}`;
   const ogImgUrl = ogImage || `${DOMAIN}/og/default.png`;
   const safeNonce = String(nonce || '').replace(/[^a-zA-Z0-9+/=_-]/g, '');
   const nonceAttr = safeNonce ? ` nonce="${safeNonce}"` : '';
+  const robotsMeta = robots ? `\n  <meta name="robots" content="${esc(robots)}" />` : '';
   const ldScripts = jsonLdList
-    .map((obj) => `<script type="application/ld+json"${nonceAttr}>${JSON.stringify(obj)}</script>`)
+    .map((obj) => `<script type="application/ld+json"${nonceAttr}>${JSON.stringify(obj).replace(/</g, '\\u003c')}</script>`)
     .join('\n');
   return `<!doctype html>
 <html lang="en">
@@ -107,7 +108,7 @@ function renderBaseLayout({ title, description, canonicalPath, bodyHtml, jsonLdL
   <meta name="business-profile-verification" content="493GEy6S9jOZHkTSGs_BdiVZD4I2mRoJYKfe7lHH97o" />
   <link rel="me" href="https://mastodon.social/@zeusai" />
   <title>${esc(title)} · ZeusAI</title>
-  <meta name="description" content="${esc(description)}" />
+  <meta name="description" content="${esc(description)}" />${robotsMeta}
   <link rel="canonical" href="${esc(canonicalUrl)}" />
   <meta property="og:title" content="${esc(title)} · ZeusAI" />
   <meta property="og:description" content="${esc(description)}" />
@@ -503,6 +504,7 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
         description: `Run a live 12-point AI-Search, SEO, and Security audit for ${cleanHost}.`,
         canonicalPath: `/audit/${encodeURIComponent(cleanHost)}`,
         ogImage: `${DOMAIN}/og/audit/${encodeURIComponent(cleanHost)}.png`,
+        robots: 'noindex, follow',
         bodyHtml,
         nonce,
       }),
@@ -672,6 +674,51 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
     </div>
   </div>`;
 
+  const auditUrl = `${DOMAIN}/audit/${encodeURIComponent(cleanHost)}`;
+  const auditJsonLdList = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: `Does ${cleanHost} Have /llms.txt? AI-Readiness Score ${currentScoreNum}/100`,
+      description: `Live 12-point AI-Search audit & 4-Engine X-Ray for ${cleanHost}: ${currentScoreNum}/100 (${Number(auditRecord.passedCount || 0)}/${Number(auditRecord.checksTotal || 12)} checks).`,
+      url: auditUrl,
+      dateModified: auditRecord.scannedAt || new Date().toISOString(),
+      isPartOf: { '@type': 'WebSite', name: 'ZeusAI', url: `${DOMAIN}/` },
+      publisher: { '@id': `${DOMAIN}/#organization` },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${DOMAIN}/` },
+        { '@type': 'ListItem', position: 2, name: 'AI-Readiness World Index', item: `${DOMAIN}/index/ai-readiness` },
+        { '@type': 'ListItem', position: 3, name: `${cleanHost} Audit`, item: auditUrl },
+      ],
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: [
+        {
+          '@type': 'Question',
+          name: `Does ${cleanHost} pass AI-Search readiness for ChatGPT, Perplexity & Claude?`,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: `In live 12-point ZeusAI verification, ${cleanHost} scored ${currentScoreNum}/100 (${Number(auditRecord.passedCount || 0)} of ${Number(auditRecord.checksTotal || 12)} checks passed), measuring /llms.txt, AI crawler robots.txt rules, Schema.org JSON-LD, OpenGraph, HSTS, and CSP headers.`,
+          },
+        },
+        {
+          '@type': 'Question',
+          name: `Where can I inspect the Ed25519 certificate for ${cleanHost}?`,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: `The cryptographically attested ZAIC/1.0 certificate and auto-updating SVG trust badge for ${cleanHost} are published at ${DOMAIN}/cert/${encodeURIComponent(cleanHost)}.`,
+          },
+        },
+      ],
+    },
+  ];
+
   return {
     indexed: true,
     html: renderBaseLayout({
@@ -679,6 +726,8 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
       description: `Live 12-point AI-Search audit & 4-Engine X-Ray for ${cleanHost}: ${auditRecord.score}/100 (${auditRecord.passedCount}/${auditRecord.checksTotal} checks). Inspect /llms.txt, AI crawler robots.txt, JSON-LD & Ed25519 certificate.`,
       canonicalPath: `/audit/${encodeURIComponent(cleanHost)}`,
       ogImage: ogCardUrl,
+      robots: 'index, follow',
+      jsonLdList: auditJsonLdList,
       bodyHtml,
       nonce,
     }),

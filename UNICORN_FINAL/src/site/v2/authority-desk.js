@@ -637,9 +637,10 @@ function paths() {
 
 function urlsetXml(origin) {
   const base = String(origin || 'https://zeusai.pro').replace(/\/+$/, '');
-  const rows = paths().map((path) => {
-    return '  <url><loc>' + base + path + '</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>';
-  });
+  const { isNoindexDoorwayPath } = require('../../seo/sitemap-helpers');
+  const rows = paths()
+    .filter((p) => !isNoindexDoorwayPath(p))
+    .map((p) => '  <url><loc>' + base + p + '</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>');
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     + rows.join('\n') + '\n</urlset>\n';
 }

@@ -441,7 +441,7 @@ function _catalogCard(p) {
     ? ` itemscope itemtype="https://schema.org/Product" itemid="${_esc(schema.url)}#product"`
     : '';
   const identity = schema.merchant
-    ? `<link itemprop="image" href="${_esc(schema.image)}"><meta itemprop="sku" content="${_esc(schema.item.id)}"><link itemprop="url" href="${_esc(schema.url)}">`
+    ? `<link itemprop="image" href="${_esc(schema.image)}"><meta itemprop="sku" content="${_esc(schema.item.id)}"><meta itemprop="mpn" content="${_esc(schema.item.id)}"><div itemprop="brand" itemscope itemtype="https://schema.org/Brand"><meta itemprop="name" content="ZeusAI"></div><link itemprop="url" href="${_esc(schema.url)}">`
     : '';
   const priceFigure = `<span data-pricing-value="${id}">${priceTxt}</span>${billing}`;
   const offerBlock = schema.merchant
@@ -1034,6 +1034,21 @@ function footer(route, opts) {
       <a class="btn" href="/telegram" data-link data-telegram="footer">Telegram</a>
       <a class="btn" href="/contact" data-link>Book Demo</a>
     </div>
+    <nav class="foot-tools-hub" aria-label="Free AI Tools and Live Benchmarks" style="display:flex;flex-wrap:wrap;gap:10px 14px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08);font-size:12.5px">
+      <strong style="color:var(--gold)">Free AI Tools &amp; Live Index:</strong>
+      <a href="/tools/ai-readiness-audit">Free AI-Readiness Audit</a>
+      <a href="/index/ai-readiness">Global AI-Readiness World Index</a>
+      <a href="/academy">6-Campus Verifiable Academy</a>
+      <a href="/install/mcp">27 Live MCP Tools</a>
+      <a href="/install/github-action">GitHub Action CI Gate</a>
+      <a href="/tools/llms-txt-generator">Free /llms.txt Generator</a>
+      <a href="/tools/robots-txt-checker">AI Crawler robots.txt Checker</a>
+      <a href="/tools/llm-cost-calculator">Multi-LLM API Cost Calculator</a>
+      <a href="/flagship">Top 3 Flagship AI Solutions</a>
+      <a href="/vs/openai.com-vs-anthropic.com">Head-to-Head AI Battles</a>
+      <a href="/press/ai-readiness-study">Live Research Study</a>
+      <a href="/sitemap-index.xml" data-allow-raw="1">Sitemap Index</a>
+    </nav>
   </div>
   <div class="foot-grid">
     <div>
@@ -2717,7 +2732,7 @@ function _atlasCard(p) {
     ? ` itemscope itemtype="https://schema.org/Product" itemid="${_esc(schema.url)}#product"`
     : '';
   const identity = schema.merchant
-    ? `<link itemprop="image" href="${_esc(schema.image)}"><meta itemprop="sku" content="${_esc(schema.item.id)}"><link itemprop="url" href="${_esc(schema.url)}">`
+    ? `<link itemprop="image" href="${_esc(schema.image)}"><meta itemprop="sku" content="${_esc(schema.item.id)}"><meta itemprop="mpn" content="${_esc(schema.item.id)}"><div itemprop="brand" itemscope itemtype="https://schema.org/Brand"><meta itemprop="name" content="ZeusAI"></div><link itemprop="url" href="${_esc(schema.url)}">`
     : '';
   const priceFigure = `<span data-pricing-value="${_esc(id)}">${priceTxt}</span>${billing}`;
   const offerBlock = schema.merchant
@@ -10209,7 +10224,7 @@ function routeTitle(route) {
   }
   if (route.startsWith('/order/')) return 'Order Passport';
   if (route.startsWith('/twin/')) return 'Buyer Twin';
-  const map = { '/buy':'Buy now', '/outcomes':'Outcomes', '/rails':'Payment rails', '/twin':'Buyer Twin', '/vom':'Vertical Outcome Machines', '/continuity':'Continuity Attestation', '/standard':'Merchant Trust Standard', '/seo':'SEO desk', '/commercial':'Commercial desk', '/agents':'Agent Commerce Protocol', '/services':'Enterprise AI Marketplace and Model Router', '/marketplace':'Enterprise AI Marketplace and Model Router', '/pricing':'Live LLM Cost Pricing and Bitcoin Checkout', '/solutions/ai-pricing':'AI Pricing Engine', '/solutions/ai-checkout':'AI Checkout Optimizer', '/solutions/ai-self-healing':'AI Self-Healing Ops', '/checkout':'Checkout', '/dashboard':'Dashboard', '/how':'How it works', '/docs':'Public Model Router and Self-Healing API Docs', '/about':'About', '/legal':'Legal', '/trust':'Trust Center', '/security':'Security', '/responsible-ai':'Responsible AI', '/dpa':'Data Processing Agreement', '/payment-terms':'Payment Terms', '/operator':'Operator Console', '/observability':'Observability', '/enterprise':'Enterprise Licenses', '/store':'Instant Store', '/account':'Account', '/myaccount':'Account', '/my-account':'Account', '/innovations':'30Y Cryptographic Durability', '/wizard':'Find my plan', '/status':'Live status', '/social-network':'ZeusAI Social', '/admin/social-network':'Admin ZeusAI Social', '/changelog':'Changelog', '/terms':'Terms of Service', '/privacy':'Privacy Policy', '/refund':'Refund Guarantee', '/sla':'SLA', '/pledge':'Anti-Dark-Pattern Pledge', '/cancel':'Universal Cancel', '/gift':'Gift-as-Capability', '/aura':'Live Conversion Aura', '/api-explorer':'API Explorer', '/transparency':'Pricing Bandit Transparency', '/frontier':'Frontier Inventions', '/deepseek-cockpit':'DeepSeek Autonomy Cockpit', '/contact':'Contact', '/faq':'FAQ', '/blog':'Insights', '/affiliate':'Affiliate Program', '/partners':'Partners', '/roadmap':'Public Roadmap', '/careers':'Careers', '/press':'Press Kit' };
+  const map = { '/buy':'Buy now', '/outcomes':'Outcomes', '/rails':'Payment rails', '/twin':'Buyer Twin', '/vom':'Vertical Outcome Machines', '/continuity':'Continuity Attestation', '/standard':'Merchant Trust Standard', '/seo':'SEO desk', '/commercial':'Commercial desk', '/agents':'Agent Commerce Protocol', '/services':'Enterprise AI Marketplace and Model Router', '/marketplace':'Enterprise AI Marketplace and Model Router', '/pricing':'AI Automation Pricing ($9–$199) · BTC -10% & Card', '/solutions/ai-pricing':'AI Pricing Engine', '/solutions/ai-checkout':'AI Checkout Optimizer', '/solutions/ai-self-healing':'AI Self-Healing Ops', '/checkout':'Checkout', '/dashboard':'Dashboard', '/how':'How it works', '/docs':'27 Live MCP Tools, Model Router & Self-Healing API', '/about':'About', '/legal':'Legal', '/trust':'Trust Center', '/security':'Security', '/responsible-ai':'Responsible AI', '/dpa':'Data Processing Agreement', '/payment-terms':'Payment Terms', '/operator':'Operator Console', '/observability':'Observability', '/enterprise':'Enterprise Licenses', '/store':'Instant Store', '/account':'Account', '/myaccount':'Account', '/my-account':'Account', '/innovations':'30Y Cryptographic Durability', '/wizard':'Find my plan', '/status':'Live status', '/social-network':'ZeusAI Social', '/admin/social-network':'Admin ZeusAI Social', '/changelog':'Changelog', '/terms':'Terms of Service', '/privacy':'Privacy Policy', '/refund':'Refund Guarantee', '/sla':'SLA', '/pledge':'Anti-Dark-Pattern Pledge', '/cancel':'Universal Cancel', '/gift':'Gift-as-Capability', '/aura':'Live Conversion Aura', '/api-explorer':'API Explorer', '/transparency':'Pricing Bandit Transparency', '/frontier':'Frontier Inventions', '/deepseek-cockpit':'DeepSeek Autonomy Cockpit', '/contact':'Contact', '/faq':'FAQ', '/blog':'Insights', '/affiliate':'Affiliate Program', '/partners':'Partners', '/roadmap':'Public Roadmap', '/careers':'Careers', '/press':'Press Kit' };
   return map[route] || 'ZeusAI';
 }
 
@@ -10242,14 +10257,14 @@ function routeDescription(route) {
     '/commercial': 'Measured visits, checkouts, payments, and deliveries from the stored funnel. Null means that store did not load. The audit price is not copied on this page.',
     '/guides': 'One public article per ZeusAI shelf offer: deliverable, clock, live price, and the same checkout as the card.',
     '/services': 'Browse the ZeusAI marketplace: model router offers, self-healing packs, and LLM cost tools. Each card shows the live shelf price and the file you receive.',
-    '/pricing': 'ZeusAI pricing for the model router and self-healing shelf. The list price and the Bitcoin amount come from one live quote. Receipts are signed and stored.',
+    '/pricing': 'Transparent ZeusAI pricing ($9–$199) across 87 AI services & 6-Campus Academy. Pay by Card, PayPal, NOWPayments or Bitcoin (-10%) with Ed25519 receipts.',
     '/solutions/ai-pricing': 'AI pricing engine for real-time quote optimization, conversion-aware offer ranking and auditable checkout revalidation.',
     '/solutions/ai-checkout': 'AI checkout optimizer for higher completion rates, better payment reliability and faster delivery activation.',
     '/solutions/ai-self-healing': 'AI self-healing operations with SLO tracking, error pattern detection and guarded autonomous remediation.',
     '/checkout': 'Create a ZeusAI invoice, pay with BTC or supported rails, and receive signed delivery credentials instantly.',
     '/dashboard': 'Operator dashboard for ZeusAI receipts, services, revenue proof, system health and live commerce telemetry.',
     '/how': 'How ZeusAI routes quotes, invoices, receipts, AI modules and delivery through verifiable autonomous workflows.',
-    '/docs': 'ZeusAI API docs for the model router, self-healing checks, OpenAPI, and signed receipts. An agent can read the catalog and start a checkout. Rendered as HTML.',
+    '/docs': 'Connect 27 live MCP tools (zero API key), OpenAI-compatible model router (/v1/chat/completions), npx zeusai-audit CLI, and Ed25519 receipts in 10 seconds.',
     '/about': 'The story and ownership model behind ZeusAI, built as a sovereign AI OS by Vladoi Ionut.',
     '/legal': 'Legal terms, ownership, payments and usage rules for ZeusAI services and autonomous AI commerce.',
     '/trust': 'Public ZeusAI Trust Center with uptime, deploy SHA, integrity signature, BTC wallet proof, audit logs and security posture.',
