@@ -2021,7 +2021,18 @@ async function handle(req, res, ctx) {
   }
 
   if (urlPath.startsWith('/cert/')) {
-    const hostParam = decodeURIComponent(urlPath.slice(6).replace(/\/+$/, '')).trim().toLowerCase();
+    const rawHostParam = decodeURIComponent(urlPath.slice(6).replace(/\/+$/, '')).trim().toLowerCase();
+    // Cleanly redirect CSV-glued crawler URLs like /cert/zendesk.com,https://zeusai.pro/badge/... -> /cert/zendesk.com
+    if (rawHostParam.includes(',')) {
+      const cleanHost = rawHostParam.split(',')[0].replace(/^https?:\/\//i, '').replace(/\/.*$/, '').trim();
+      if (cleanHost) {
+        res.writeHead(301, { Location: `/cert/${encodeURIComponent(cleanHost)}`, 'Cache-Control': 'public, max-age=86400' });
+        res.end();
+        recordMetric('/cert/:host', 301, 0);
+        return true;
+      }
+    }
+    const hostParam = rawHostParam;
     const certMod = require('./ai-certification-and-xray');
     const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
     let rec = null;
@@ -2198,10 +2209,18 @@ async function handle(req, res, ctx) {
     const saoe = require('../../backend/modules/surgical-audit-outreach');
     const avseSt = avse.getStrategyStatus();
     const saoeSt = saoe.getStatus();
+    let sentinelSt = null;
+    try {
+      const sentinelFile = process.env.REVENUE_SENTINEL_STATUS_FILE || '/opt/zeusai/state/revenue-sentinel-status.json';
+      if (fs.existsSync(sentinelFile)) {
+        sentinelSt = JSON.parse(fs.readFileSync(sentinelFile, 'utf8'));
+      }
+    } catch (_) { sentinelSt = null; }
     const body = JSON.stringify({
       ok: true,
       protocol: 'ASME/2.0',
       generatedAt: new Date().toISOString(),
+      sentinel: sentinelSt,
       social: {
         protocol: avseSt.protocol,
         rotatingRssUrl: `${OWNER.domain}/social/autoviral-feed.xml`,
