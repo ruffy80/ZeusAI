@@ -12,7 +12,11 @@
  *  5. Canonical Verified Entity Graph `sameAs` across 18 high-DR properties
  */
 
-const PROTOCOL = 'AMF/1.0';
+const zlib = require('zlib');
+
+const PROTOCOL = 'AMF/1.1';
+const TARGET_COUNTRIES = Object.freeze(['US', 'GB', 'RO', 'CA', 'DE']);
+const STORE_COUNTRY = 'US';
 const DOMAIN = String(process.env.PUBLIC_APP_URL || process.env.APP_BASE_URL || 'https://zeusai.pro')
   .replace(/^['"]|['"]$/g, '')
   .replace(/\/+$/, '');
@@ -157,9 +161,12 @@ function collectMerchantProducts(ctx = null) {
 function buildChatGptProductsJsonl(ctx = null) {
   const products = collectMerchantProducts(ctx);
   return products.map((p) => JSON.stringify({
+    is_eligible_search: true,
+    is_eligible_checkout: false,
     enable_search: true,
-    enable_checkout: true,
+    enable_checkout: false,
     id: p.id,
+    mpn: p.id,
     title: p.title,
     description: p.description,
     link: p.link,
@@ -171,13 +178,25 @@ function buildChatGptProductsJsonl(ctx = null) {
     brand: p.brand,
     product_category: p.category,
     item_group_id: p.category.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'zeusai-services',
+    target_countries: TARGET_COUNTRIES,
+    store_country: STORE_COUNTRY,
+    shipping: 'US:::0.00 USD',
     seller_name: BRAND,
     seller_url: DOMAIN,
     seller_privacy_policy: `${DOMAIN}/privacy`,
     seller_tos: `${DOMAIN}/terms`,
+    return_policy: `${DOMAIN}/terms`,
+    return_window: 14,
     custom_label_0: 'Card / PayPal / NOWPayments / Bitcoin (-10%)',
     custom_label_1: 'Instant Ed25519 Verified Digital Delivery',
   })).join('\n') + (products.length ? '\n' : '');
+}
+
+/**
+ * Gzip-compressed OpenAI ChatGPT JSONL Feed (.jsonl.gz) required by ChatGPT Business Hub URL ingestion.
+ */
+function buildChatGptProductsJsonlGz(ctx = null) {
+  return zlib.gzipSync(Buffer.from(buildChatGptProductsJsonl(ctx), 'utf8'));
 }
 
 /**
@@ -187,6 +206,7 @@ function buildChatGptProductsCsv(ctx = null) {
   const products = collectMerchantProducts(ctx);
   const cols = [
     'id',
+    'mpn',
     'title',
     'description',
     'link',
@@ -197,14 +217,24 @@ function buildChatGptProductsCsv(ctx = null) {
     'sale_price',
     'brand',
     'product_category',
+    'target_countries',
+    'store_country',
+    'shipping',
+    'is_eligible_search',
+    'is_eligible_checkout',
     'enable_search',
     'enable_checkout',
     'seller_name',
     'seller_url',
+    'seller_privacy_policy',
+    'seller_tos',
+    'return_policy',
+    'return_window',
   ];
   const lines = [cols.join(',')];
   for (const p of products) {
     lines.push([
+      p.id,
       p.id,
       p.title,
       p.description,
@@ -216,10 +246,19 @@ function buildChatGptProductsCsv(ctx = null) {
       p.salePriceFormatted,
       p.brand,
       p.category,
+      TARGET_COUNTRIES.join(','),
+      STORE_COUNTRY,
+      'US:::0.00 USD',
       'true',
+      'false',
       'true',
+      'false',
       BRAND,
       DOMAIN,
+      `${DOMAIN}/privacy`,
+      `${DOMAIN}/terms`,
+      `${DOMAIN}/terms`,
+      '14',
     ].map(_csvCell).join(','));
   }
   return lines.join('\n') + '\n';
@@ -276,6 +315,7 @@ function buildChatGptBusinessAgentBlueprint(ctx = null) {
     productCount: products.length,
     feeds: {
       chatgptJsonl: `${DOMAIN}/feeds/chatgpt-products.jsonl`,
+      chatgptJsonlGz: `${DOMAIN}/feeds/chatgpt-products.jsonl.gz`,
       chatgptCsv: `${DOMAIN}/feeds/chatgpt-products.csv`,
       googleMerchantXml: `${DOMAIN}/feeds/google-merchant.xml`,
       signedCatalogJson: `${DOMAIN}/catalog.json`,
@@ -307,9 +347,11 @@ function buildChatGptBusinessAgentBlueprint(ctx = null) {
 
 module.exports = {
   PROTOCOL,
+  TARGET_COUNTRIES,
   ENTITY_SAME_AS,
   collectMerchantProducts,
   buildChatGptProductsJsonl,
+  buildChatGptProductsJsonlGz,
   buildChatGptProductsCsv,
   buildGoogleMerchantXml,
   buildChatGptBusinessAgentBlueprint,

@@ -701,6 +701,7 @@ async function handle(req, res, ctx) {
       `- [Viral Unification kernel](${OWNER.domain}/.well-known/viral-unification.json)`,
       `- [Visible Surface proof](${OWNER.domain}/.well-known/visible-social.json)`,
       `- [Service catalog (signed)](${OWNER.domain}/catalog.json)`,
+      `- [ChatGPT Product Discovery Feed (JSONL.GZ)](${OWNER.domain}/feeds/chatgpt-products.jsonl.gz)`,
       `- [ChatGPT Product Discovery Feed (JSONL)](${OWNER.domain}/feeds/chatgpt-products.jsonl)`,
       `- [ChatGPT Business Hub Product Catalog (CSV)](${OWNER.domain}/feeds/chatgpt-products.csv)`,
       `- [Google Merchant / Shopping Product Feed (XML)](${OWNER.domain}/feeds/google-merchant.xml)`,
@@ -2755,6 +2756,29 @@ async function handle(req, res, ctx) {
   }
 
   // ── AMF/1.0 — ChatGPT Product Feeds (JSONL/CSV), Google Merchant XML & Brand Agent Blueprint ──
+  if (urlPath === '/feeds/chatgpt-products.jsonl.gz') {
+    const amf = require('../commerce/ai-merchant-feeds');
+    const buf = amf.buildChatGptProductsJsonlGz(ctx);
+    const etag = '"' + crypto.createHash('sha1').update(buf).digest('base64').slice(0, 22) + '"';
+    if (req.headers['if-none-match'] === etag) {
+      res.writeHead(304, { ETag: etag, 'Cache-Control': 'public, max-age=300' });
+      res.end();
+      recordMetric(urlPath, 304, 0);
+      return true;
+    }
+    res.writeHead(200, {
+      'Content-Type': 'application/gzip',
+      'Content-Disposition': 'inline; filename="chatgpt-products.jsonl.gz"',
+      'Content-Length': buf.length,
+      ETag: etag,
+      'Cache-Control': 'public, max-age=300',
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(buf);
+    recordMetric(urlPath, 200, buf.length);
+    return true;
+  }
+
   if (urlPath === '/feeds/chatgpt-products.jsonl') {
     const amf = require('../commerce/ai-merchant-feeds');
     return sendCacheableCanonical(req, res, {
