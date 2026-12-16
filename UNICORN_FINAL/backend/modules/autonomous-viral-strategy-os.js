@@ -29,6 +29,7 @@ const crypto = require('crypto');
 
 const WHOP_STORE_URL = String(process.env.WHOP_STORE_URL || 'https://whop.com/curious-minds-hub-15e8/').trim();
 const DISCORD_INVITE_URL = String(process.env.DISCORD_INVITE_URL || 'https://discord.gg/rqK7UJVm9H').trim();
+const FACEBOOK_PAGE_URL = String(process.env.FACEBOOK_PAGE_URL || 'https://www.facebook.com/zeusaiunicorn').trim();
 
 const PROTOCOL = 'AVSE/1.0';
 const APP_URL = String(process.env.PUBLIC_APP_URL || process.env.APP_BASE_URL || 'https://zeusai.pro')
@@ -547,7 +548,7 @@ function composeStrategicPost(channel = 'web', opts = {}) {
       targetPath = `/vs/${encodeURIComponent(pair.slug)}`;
       title = `AI-Readiness Head-to-Head: ${pair.a} vs ${pair.b} (Live Benchmark)`;
       shortBody = `Live AI-search head-to-head: ${pair.a} vs ${pair.b} — who wins in /llms.txt, crawler access, and structured schema for ChatGPT & Perplexity? Inspect the live duel:`;
-      longBody = `Which websites actually show up in ChatGPT, Claude, and Perplexity answers? Compare **${pair.a} vs ${pair.b}** live across /llms.txt, AI crawler rules, JSON-LD, and security headers — or run a head-to-head against your own competitor:`;
+      longBody = `Which websites actually show up in ChatGPT, Claude, and Perplexity answers? Compare **${pair.a} vs ${pair.b}** live across /llms.txt, AI crawler rules, JSON-LD, and security headers — or run a head-to-head against your own competitor. Follow daily live benchmarks on Facebook (${FACEBOOK_PAGE_URL}) & Discord (${DISCORD_INVITE_URL}):`;
     }
 
     const url = _utmUrl(targetPath, ch, pick.pillar, angle);
@@ -589,6 +590,7 @@ function composeStrategicPost(channel = 'web', opts = {}) {
 function buildReadyToPublishPack(opts = {}) {
   const targets = [
     { channel: 'x', pillar: 'ai_readiness_index' },
+    { channel: 'facebook', pillar: 'enterprise_battles' },
     { channel: 'linkedin', pillar: 'verifiable_academy' },
     { channel: 'reddit', pillar: 'mcp_devtools' },
     { channel: 'producthunt', pillar: 'autonomous_store' },
@@ -627,6 +629,15 @@ function getStrategyStatus(opts = {}) {
     similarityGuardThreshold: SIMILARITY_THRESHOLD,
     recentPosts: (st.recentPosts || []).slice(0, 15),
     readyToPublishPack: buildReadyToPublishPack(opts),
+    socialEcosystem: {
+      facebook: FACEBOOK_PAGE_URL,
+      whop: WHOP_STORE_URL,
+      discord: DISCORD_INVITE_URL,
+      x: 'https://x.com/Webby09262107',
+      productHunt: 'https://www.producthunt.com/@zeusai',
+      skool: 'https://www.skool.com/@vladoi-ionut-5899',
+      github: 'https://github.com/ruffy80/ZeusAI',
+    },
     updatedAt: st.updatedAt,
   };
 }

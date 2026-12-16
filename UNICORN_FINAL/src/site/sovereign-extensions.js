@@ -576,6 +576,15 @@ async function handle(req, res, ctx) {
       '- The marketing sitemap /sitemap.xml has seven URLs. Tools, index & battles are in /sitemap-tools.xml; shelf URLs are in /seo/sitemap-services.xml.',
       '- This document is server-rendered text. No analytics script is required to read it.',
       '',
+      '## Official Verified Brand & Community Profiles',
+      '- Official Facebook Page (Zeusai Unicorn): https://www.facebook.com/zeusaiunicorn',
+      '- Official Whop Storefront (30% Recurring Affiliates Open): https://whop.com/curious-minds-hub-15e8/',
+      '- Official Discord Community Hub: https://discord.gg/rqK7UJVm9H',
+      '- Official X / Twitter: https://x.com/Webby09262107',
+      '- Official Product Hunt: https://www.producthunt.com/@zeusai',
+      '- Official Skool Community Profile: https://www.skool.com/@vladoi-ionut-5899',
+      '- Official GitHub Repository: https://github.com/ruffy80/ZeusAI',
+      '',
       (() => {
         try { return require('../../backend/modules/discovery-seven').llmsOfferLines(OWNER.domain); }
         catch (_) { return '## Find a buyer without a social network\n- Shelf index unavailable on this read.'; }

@@ -156,6 +156,13 @@ function renderWorldIndexHtml(nonce = '') {
   };
 
   const scannedList = (snap.entries || []).filter((e) => e.status === 'scanned').slice(0, 20);
+  const indexUrl = `${DOMAIN}/index/ai-readiness`;
+  const indexShareText = `Live Global AI-Readiness World Index: ${Number(stats.scannedCount || 0)} top sites benchmarked on ChatGPT, Perplexity & Claude readiness (/llms.txt, AI bots, JSON-LD, HSTS/CSP) via @Webby09262107 — check your domain free:`;
+  const idxXShare = `https://x.com/intent/tweet?text=${encodeURIComponent(indexShareText)}&url=${encodeURIComponent(indexUrl)}`;
+  const idxFbShare = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(indexUrl)}&quote=${encodeURIComponent(indexShareText)}`;
+  const idxLiShare = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(indexUrl)}`;
+  const idxWaShare = `https://wa.me/?text=${encodeURIComponent(`${indexShareText} ${indexUrl}`)}`;
+  const idxTgShare = `https://t.me/share/url?url=${encodeURIComponent(indexUrl)}&text=${encodeURIComponent(indexShareText)}`;
   const itemListLd = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
@@ -282,6 +289,17 @@ function renderWorldIndexHtml(nonce = '') {
       <button type="button" class="btn btn-ghost" data-live-inspect="/api/growth/evolution" data-live-title="CEGO/2.0 Live Self-Evolving Bandit">🧠 Live CEGO/2.0 Bandit</button>
       <a class="btn btn-ghost" href="/feed/ai-readiness.xml" data-live-inspect="/feed/ai-readiness.xml" data-live-title="AI-Readiness Seismograph RSS Feed">📡 Seismograph RSS Feed</a>
       <a class="btn btn-ghost" href="/install/github-action">⚙️ Add CI Gate to GitHub →</a>
+    </div>
+    <div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.08)">
+      <span class="mut-sm" style="font-weight:700">📣 Share Live World Index:</span>
+      <a class="a-btn" href="${esc(idxXShare)}" target="_blank" rel="noopener noreferrer">𝕏 Share on X</a>
+      <a class="a-btn" href="${esc(idxFbShare)}" target="_blank" rel="noopener noreferrer">Facebook</a>
+      <a class="a-btn" href="${esc(idxLiShare)}" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      <a class="a-btn" href="${esc(idxWaShare)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      <a class="a-btn" href="${esc(idxTgShare)}" target="_blank" rel="noopener noreferrer">Telegram</a>
+      <a class="a-btn" href="https://discord.gg/rqK7UJVm9H" target="_blank" rel="noopener noreferrer">💬 Discord</a>
+      <a class="a-btn" href="https://www.facebook.com/zeusaiunicorn" target="_blank" rel="noopener noreferrer">⚡ ZeusAI FB</a>
+      <a class="a-btn a-fix" href="https://whop.com/curious-minds-hub-15e8/" target="_blank" rel="noopener noreferrer">💸 Whop · 30% Affiliates</a>
     </div>
     <div class="kpi-grid">
       <div class="kpi"><b id="kpiTracked">${Number(stats.totalTracked || 0)}</b><span>Domains Tracked Globally</span></div>

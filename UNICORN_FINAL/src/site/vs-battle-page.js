@@ -219,7 +219,10 @@ function renderVsBattleHtml(rawPair, nonce = '') {
     ? `Live 12-point AI-Search & Security battle: ${hostA} (${scoreA}/100) vs ${hostB} (${scoreB}/100) via @Webby09262107 on ZeusAI World Index`
     : `Compare ${hostA} vs ${hostB} live on 12 AI-Search & Security signals (/llms.txt, AI bots, JSON-LD, HSTS/CSP) via @Webby09262107`;
   const xShareUrl = `https://x.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(canonicalUrl)}`;
+  const fbShareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(canonicalUrl)}&quote=${encodeURIComponent(shareText)}`;
   const liShareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(canonicalUrl)}`;
+  const waShareUrl = `https://wa.me/?text=${encodeURIComponent(`${shareText} ${canonicalUrl}`)}`;
+  const tgShareUrl = `https://t.me/share/url?url=${encodeURIComponent(canonicalUrl)}&text=${encodeURIComponent(shareText)}`;
   const mdCardSnippet = `[![${hostA} vs ${hostB} AI-Readiness Battle](${ogCardUrl})](${canonicalUrl})`;
 
   const matrixRowsHtml = (acme.CANONICAL_CHECKS || []).map((chk) => {
@@ -402,7 +405,12 @@ function renderVsBattleHtml(rawPair, nonce = '') {
       ${!indexed ? '<button type="button" class="btn btn-acc" id="vsRunMissingBtn">⚔️ Run Live 12-Point Scan Now (Free · 3s)</button>' : ''}
       <button type="button" class="btn btn-ghost" id="vsCopyUrlBtn" data-copy-val="${esc(canonicalUrl)}">🔗 Copy Battle Link</button>
       <a class="btn btn-ghost" href="${esc(xShareUrl)}" target="_blank" rel="noopener noreferrer">𝕏 Share on X</a>
+      <a class="btn btn-ghost" href="${esc(fbShareUrl)}" target="_blank" rel="noopener noreferrer">Facebook</a>
       <a class="btn btn-ghost" href="${esc(liShareUrl)}" target="_blank" rel="noopener noreferrer">in Share on LinkedIn</a>
+      <a class="btn btn-ghost" href="${esc(waShareUrl)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      <a class="btn btn-ghost" href="${esc(tgShareUrl)}" target="_blank" rel="noopener noreferrer">Telegram</a>
+      <a class="btn btn-ghost" href="https://discord.gg/rqK7UJVm9H" target="_blank" rel="noopener noreferrer">💬 Discord</a>
+      <a class="btn btn-ghost" style="border-color:rgba(0,255,163,.4);color:#00ffa3" href="https://whop.com/curious-minds-hub-15e8/" target="_blank" rel="noopener noreferrer">💸 Whop · 30% Affiliates</a>
       <button type="button" class="btn btn-ghost" data-live-inspect="/api/aiwi/movers" data-live-title="AIWI/1.0 Live Seismograph Movers">📡 Seismograph Movers</button>
     </div>
     <div id="vsScanStatus" class="mut-sm" style="margin-top:10px"></div>

@@ -96,10 +96,12 @@ test('AVSE/1.0: Anti-Suspension Quarantine pauses suspended/flagged/email-unveri
   assert.ok(avse.jaccardSimilarity('Check ebay.com AI-readiness score 17/100 free', 'Check ebay.com AI-readiness score 17/100 free now') > 0.7);
   assert.ok(avse.jaccardSimilarity('DeFi AMM constant product math on Academy', '27 live MCP tools npm CLI for developers') < 0.2);
 
-  // Ready-to-publish pack covers 5 non-API platforms
+  // Ready-to-publish pack covers all 6 non-API platforms (incl. Facebook Page)
   const status = avse.getStrategyStatus({ stateFile, nowMs });
   assert.equal(status.ok, true);
-  assert.equal(status.readyToPublishPack.length, 5);
+  assert.equal(status.readyToPublishPack.length, 6);
+  assert.ok(status.readyToPublishPack.some((p) => p.channel === 'facebook'));
+  assert.equal(status.socialEcosystem.facebook, 'https://www.facebook.com/zeusaiunicorn');
   assert.ok(status.quarantinedChannels.mastodon);
   assert.ok(status.quarantinedChannels.bluesky);
 });
