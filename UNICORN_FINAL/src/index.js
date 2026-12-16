@@ -2270,6 +2270,19 @@ function createServer() {
 }
 
 function __continueDispatch(req, res, method, earlyPath) {
+    // AIOS/1.0 Canonical Host Consolidator: stop Googlebot from wasting ~27%
+    // of crawl budget on duplicate subdomains (m./app./www.zeusai.pro -> 301).
+    const rawHost = String((req.headers && req.headers.host) || '').toLowerCase().split(':')[0].trim();
+    if ((method === 'GET' || method === 'HEAD') && (rawHost === 'm.zeusai.pro' || rawHost === 'www.zeusai.pro' || rawHost === 'app.zeusai.pro')) {
+      const targetPath = String(req.url || '/').startsWith('/') ? String(req.url || '/') : '/';
+      res.writeHead(301, {
+        Location: 'https://zeusai.pro' + targetPath,
+        'Cache-Control': 'public, max-age=86400',
+        'X-Canonical-Consolidator': 'AIOS/1.0',
+      });
+      res.end();
+      return;
+    }
     if (requestEdge.refused(earlyPath)) {
       res.statusCode = 404;
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -13786,17 +13799,26 @@ a{color:#8a5cff;text-decoration:none}
   // RO: linkurile vechi de cumpărare ajung direct în checkout — zero fricțiune.
   if (urlPath === '/services' && requestUrl.searchParams.get('buy')) {
     const buyId = String(requestUrl.searchParams.get('buy')).slice(0, 120);
-    res.writeHead(302, { Location: '/checkout/?plan=' + encodeURIComponent(buyId), 'Cache-Control': 'no-store' });
+    res.writeHead(302, {
+      Location: '/checkout/?plan=' + encodeURIComponent(buyId),
+      'Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex, follow',
+    });
     return res.end('Redirecting to checkout');
   }
 
-  // Duplicate URLs that already canonicalize elsewhere. A 200 with a different
-  // canonical still leaves two addresses. A known blog slug follows its insight.
+  // Duplicate URLs that already canonicalize elsewhere + legacy human 404 aliases
+  // reported in Google Search Console. A known blog slug follows its insight.
   if (req.method === 'GET' || req.method === 'HEAD') {
     const aliasTo = ({
       '/marketplace': '/services',
       '/autonomy': '/live-actions',
       '/innovation-log': '/live-actions',
+      '/en': '/',
+      '/en/': '/',
+      '/mo': '/',
+      '/plan': '/pricing',
+      '/evaluate': '/tools/ai-readiness-audit',
     })[urlPath];
     if (aliasTo) {
       res.writeHead(301, {

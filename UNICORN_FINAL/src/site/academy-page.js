@@ -170,6 +170,14 @@ function renderAcademyPageHtml(nonce = '') {
       },
     ],
   };
+  const academySpeakableLd = {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: 'ZeusAI Verifiable Academy — 6-Campus Ed25519 Certified Education',
+    url: `${DOMAIN}/academy`,
+    publisher: { '@id': `${DOMAIN}/#organization` },
+    speakable: { '@type': 'SpeakableSpecification', cssSelector: ['h1', '.sub', 'meta[name="description"]'] },
+  };
 
   return `<!doctype html>
 <html lang="en">
@@ -193,6 +201,7 @@ function renderAcademyPageHtml(nonce = '') {
   <script type="application/ld+json"${N}>${safeLd(courseListLd)}</script>
   <script type="application/ld+json"${N}>${safeLd(breadcrumbLd)}</script>
   <script type="application/ld+json"${N}>${safeLd(academyFaqLd)}</script>
+  <script type="application/ld+json"${N}>${safeLd(academySpeakableLd)}</script>
   <style>
     :root{--bg:#080814;--card:#111024;--border:rgba(138,92,255,.32);--text:#eef2ff;--muted:#a8b3d1;--accent:#8a5cff;--cyan:#00d4ff;--ok:#10b981;--warn:#f59e0b}
     *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
