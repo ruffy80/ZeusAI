@@ -805,9 +805,14 @@ function installResponseFreshnessGuards(res) {
     return finalReason !== undefined ? origWriteHead(statusCode, finalReason) : origWriteHead(statusCode);
   };
   res.end = function patchedEnd(chunk, encoding, callback) {
-    if (String(res.getHeader('Content-Type') || '').toLowerCase().includes('text/html')) {
+    if (!res.headersSent && String(res.getHeader('Content-Type') || '').toLowerCase().includes('text/html')) {
       applyHtmlFreshnessHeaders(res);
-      return origEnd(injectLegacyNoCacheMeta(chunk), encoding, callback);
+      const nextChunk = injectLegacyNoCacheMeta(chunk);
+      if (nextChunk !== chunk && res.getHeader('Content-Length')) {
+        const len = Buffer.isBuffer(nextChunk) ? nextChunk.length : Buffer.byteLength(String(nextChunk), encoding || 'utf8');
+        res.setHeader('Content-Length', len);
+      }
+      return origEnd(nextChunk, encoding, callback);
     }
     return origEnd(chunk, encoding, callback);
   };

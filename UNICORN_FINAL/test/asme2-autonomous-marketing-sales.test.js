@@ -431,10 +431,11 @@ test('GSC & Merchant Center Autonomy Guard: honest digital returnPolicy, /witnes
     else process.env.SNM_STATE_DIR = prevSnm;
   }
 
-  // 3. Global X-Robots-Tag + canonical safety net in site & backend
+  // 3. Global X-Robots-Tag + canonical safety net + HTTP/2 Content-Length sync in site & backend
   const siteSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'index.js'), 'utf8');
   assert.ok(siteSrc.includes("res.setHeader('X-Robots-Tag', 'noindex, nofollow')"));
   assert.ok(siteSrc.includes('!res.headersSent && method !== \'HEAD\''));
+  assert.ok(siteSrc.includes('const nextChunk = injectLegacyNoCacheMeta(chunk);'));
   const backendSrc = fs.readFileSync(path.join(__dirname, '..', 'backend', 'index.js'), 'utf8');
   assert.ok(backendSrc.includes("res.set('X-Robots-Tag', 'noindex, nofollow')"));
 
