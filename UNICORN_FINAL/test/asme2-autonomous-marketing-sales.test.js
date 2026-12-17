@@ -406,12 +406,13 @@ test('AMF/1.0: ChatGPT Product Feeds (JSONL/CSV), Google Merchant XML, Brand Age
   }
 });
 
-test('GSC & Merchant Center Autonomy Guard: returnMethod, /witness canonical, global noindex/canonical hooks & RVS/1.1 seoGuard', async () => {
-  // 1. Clears all 55 GSC Merchant Listing returnMethod warnings
+test('GSC & Merchant Center Autonomy Guard: honest digital returnPolicy, /witness canonical, global noindex/canonical hooks & RVS/1.1 seoGuard', async () => {
+  // 1. Digital returnPolicy honors FreeReturn + FullRefund without fabricating physical ReturnByMail
   const merchantOffer = require('../src/seo/merchant-offer');
   const rp = merchantOffer.returnPolicy('https://zeusai.pro');
-  assert.equal(rp.returnMethod, 'https://schema.org/ReturnByMail');
   assert.equal(rp.returnFees, 'https://schema.org/FreeReturn');
+  assert.equal(rp.refundType, 'https://schema.org/FullRefund');
+  assert.equal(rp.returnMethod, undefined);
 
   // 2. /witness & /witness/:id emit explicit canonical + robots tags
   const dir = tmpDir('rvs11-seo-');
