@@ -366,11 +366,15 @@ test('AMF/1.0: ChatGPT Product Feeds (JSONL/CSV), Google Merchant XML, Brand Age
   const jsonl304 = await call('/feeds/chatgpt-products.jsonl', { 'if-none-match': jsonl.headers.etag });
   assert.equal(jsonl304.status, 304);
 
-  // Gzipped JSONL (.jsonl.gz) for ChatGPT Business Hub URL ingestion
+  // Gzipped JSONL (.jsonl.gz) for ChatGPT Business Hub URL ingestion (48 worldwide countries)
   const gzBuf = amf.buildChatGptProductsJsonlGz();
   assert.ok(Buffer.isBuffer(gzBuf) && gzBuf.length > 50);
   const unzipped = require('zlib').gunzipSync(gzBuf).toString('utf8');
-  assert.ok(unzipped.includes('"target_countries":["US","GB","RO","CA","DE"]'));
+  assert.ok(unzipped.includes('"target_countries":['), 'expected target_countries array');
+  assert.ok(amf.TARGET_COUNTRIES.length >= 48, `expected >=48 worldwide countries, got ${amf.TARGET_COUNTRIES.length}`);
+  for (const cc of ['US', 'BR', 'GB', 'RO', 'DE', 'JP', 'AU', 'IN', 'AE', 'ZA']) {
+    assert.ok(amf.TARGET_COUNTRIES.includes(cc), `missing global country ${cc}`);
+  }
 
   // ChatGPT 1-Click Upload CSV
   const csv = await call('/feeds/chatgpt-products.csv');
@@ -400,8 +404,8 @@ test('AMF/1.0: ChatGPT Product Feeds (JSONL/CSV), Google Merchant XML, Brand Age
   const sdJson = JSON.parse(sd.body);
   assert.ok(Array.isArray(sdJson[0].sameAs) && sdJson[0].sameAs.length >= 18);
 
-  // Google Merchant XML includes multi-country <g:shipping> blocks (US, RO, GB, DE, CA)
-  for (const cc of ['US', 'RO', 'GB', 'DE', 'CA']) {
+  // Google Merchant XML includes worldwide <g:shipping> blocks across all 6 continents
+  for (const cc of ['US', 'CA', 'BR', 'GB', 'RO', 'DE', 'FR', 'JP', 'AU', 'IN', 'AE', 'ZA']) {
     assert.ok(gxml.body.includes(`<g:country>${cc}</g:country>`), `missing <g:shipping> country ${cc}`);
   }
 });

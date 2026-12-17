@@ -14,8 +14,62 @@
 
 const zlib = require('zlib');
 
-const PROTOCOL = 'AMF/1.1';
-const TARGET_COUNTRIES = Object.freeze(['US', 'GB', 'RO', 'CA', 'DE']);
+const PROTOCOL = 'AMF/1.2';
+const GOOGLE_SHIPPING_REGIONS = Object.freeze([
+  // Americas (9)
+  { country: 'US', price: '0.00 USD' },
+  { country: 'CA', price: '0.00 CAD' },
+  { country: 'MX', price: '0.00 MXN' },
+  { country: 'BR', price: '0.00 BRL' },
+  { country: 'AR', price: '0.00 ARS' },
+  { country: 'CL', price: '0.00 CLP' },
+  { country: 'CO', price: '0.00 COP' },
+  { country: 'PE', price: '0.00 PEN' },
+  { country: 'UY', price: '0.00 UYU' },
+  // Europe (24)
+  { country: 'GB', price: '0.00 GBP' },
+  { country: 'IE', price: '0.00 EUR' },
+  { country: 'FR', price: '0.00 EUR' },
+  { country: 'DE', price: '0.00 EUR' },
+  { country: 'NL', price: '0.00 EUR' },
+  { country: 'BE', price: '0.00 EUR' },
+  { country: 'AT', price: '0.00 EUR' },
+  { country: 'CH', price: '0.00 CHF' },
+  { country: 'IT', price: '0.00 EUR' },
+  { country: 'ES', price: '0.00 EUR' },
+  { country: 'PT', price: '0.00 EUR' },
+  { country: 'SE', price: '0.00 SEK' },
+  { country: 'NO', price: '0.00 NOK' },
+  { country: 'DK', price: '0.00 DKK' },
+  { country: 'FI', price: '0.00 EUR' },
+  { country: 'PL', price: '0.00 PLN' },
+  { country: 'CZ', price: '0.00 CZK' },
+  { country: 'RO', price: '0.00 RON' },
+  { country: 'HU', price: '0.00 HUF' },
+  { country: 'GR', price: '0.00 EUR' },
+  { country: 'SK', price: '0.00 EUR' },
+  { country: 'BG', price: '0.00 BGN' },
+  { country: 'HR', price: '0.00 EUR' },
+  { country: 'UA', price: '0.00 UAH' },
+  // Asia-Pacific (11)
+  { country: 'AU', price: '0.00 AUD' },
+  { country: 'NZ', price: '0.00 NZD' },
+  { country: 'JP', price: '0.00 JPY' },
+  { country: 'KR', price: '0.00 KRW' },
+  { country: 'SG', price: '0.00 SGD' },
+  { country: 'IN', price: '0.00 INR' },
+  { country: 'HK', price: '0.00 HKD' },
+  { country: 'TW', price: '0.00 TWD' },
+  { country: 'MY', price: '0.00 MYR' },
+  { country: 'PH', price: '0.00 PHP' },
+  { country: 'TH', price: '0.00 THB' },
+  // Middle East & Africa (4) — Total: 48 worldwide markets across all 6 continents
+  { country: 'AE', price: '0.00 AED' },
+  { country: 'SA', price: '0.00 SAR' },
+  { country: 'IL', price: '0.00 ILS' },
+  { country: 'ZA', price: '0.00 ZAR' },
+]);
+const TARGET_COUNTRIES = Object.freeze(GOOGLE_SHIPPING_REGIONS.map((r) => r.country));
 const STORE_COUNTRY = 'US';
 const DOMAIN = String(process.env.PUBLIC_APP_URL || process.env.APP_BASE_URL || 'https://zeusai.pro')
   .replace(/^['"]|['"]$/g, '')
@@ -266,17 +320,9 @@ function buildChatGptProductsCsv(ctx = null) {
 
 /**
  * Google Merchant Center / Google Business Shopping RSS 2.0 XML (xmlns:g).
- * Includes explicit <g:shipping> blocks across all 5 target countries (US, RO, GB, DE, CA)
- * so Google Merchant Center never flags missing non-US shipping diagnostics.
+ * Includes explicit <g:shipping> blocks across all 48 global target countries
+ * (Americas, Europe, Asia-Pacific, Middle East & Africa) for worldwide free listings.
  */
-const GOOGLE_SHIPPING_REGIONS = Object.freeze([
-  { country: 'US', price: '0.00 USD' },
-  { country: 'RO', price: '0.00 RON' },
-  { country: 'GB', price: '0.00 GBP' },
-  { country: 'DE', price: '0.00 EUR' },
-  { country: 'CA', price: '0.00 CAD' },
-]);
-
 function buildGoogleMerchantXml(ctx = null) {
   const products = collectMerchantProducts(ctx);
   const shippingXml = GOOGLE_SHIPPING_REGIONS.map((s) => [
