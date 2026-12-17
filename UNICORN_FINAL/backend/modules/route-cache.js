@@ -102,10 +102,13 @@ function profilerMiddleware() {
 
 // ── Cache middleware ────────────────────────────────────────────────────
 // Caching LRU pentru răspunsuri GET cu TTL configurabil
-function cacheMiddleware(ttlMs = DEFAULT_TTL_MS) {
+function cacheMiddleware(ttlMs = DEFAULT_TTL_MS, cacheKey = null) {
   return function routeCache(req, res, next) {
     if (req.method !== 'GET') return next();
-    const key = req.originalUrl || req.url;
+    // Aliases that must return an identical payload can share one cache entry
+    // by passing an explicit key — otherwise each path caches its own snapshot
+    // and the two can diverge for the whole TTL after a catalog mutation.
+    const key = cacheKey || req.originalUrl || req.url;
     const cached = _cache.get(key);
     if (cached !== null) {
       _cacheHits++;

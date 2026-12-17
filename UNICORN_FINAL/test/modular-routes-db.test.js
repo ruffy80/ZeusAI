@@ -48,8 +48,10 @@ async function run() {
     }
     const app = express();
     modularRoutes.mount(app);
-    assert.ok(app._router, 'Router was not attached');
-    const routes = app._router.stack.filter((layer) => layer.route || layer.name === 'router');
+    // Express 5 exposes the router via app.router (app._router was removed).
+    const router = app.router;
+    assert.ok(router, 'Router was not attached');
+    const routes = router.stack.filter((layer) => layer.route || layer.name === 'router');
     assert.ok(routes.length >= 5, `Expected >= 5 route layers, got ${routes.length}`);
   });
 

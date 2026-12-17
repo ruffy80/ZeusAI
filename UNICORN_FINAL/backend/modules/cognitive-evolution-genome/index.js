@@ -393,14 +393,30 @@ class CognitiveEvolutionGenomeEngine {
     // so concurrent processes (backend + orchestrator) never fork prevHash in shared ledger.jsonl.
     const lockPath = path.join(resolveDataDir(), '.ledger.lock');
     let lockHeld = false;
-    try {
-      const st = fs.existsSync(lockPath) ? fs.statSync(lockPath) : null;
-      if (st && (Date.now() - st.mtimeMs) > 5000) {
-        try { fs.unlinkSync(lockPath); } catch (_) {}
+    {
+      // Retry briefly so the loser of the 'wx' race actually waits instead of
+      // appending unlocked (which could fork prevHash in the shared ledger).
+      const sleep = new Int32Array(new SharedArrayBuffer(4));
+      const deadline = Date.now() + 5000;
+      for (;;) {
+        try {
+          const st = fs.existsSync(lockPath) ? fs.statSync(lockPath) : null;
+          if (st && (Date.now() - st.mtimeMs) > 5000) {
+            try { fs.unlinkSync(lockPath); } catch (_) {}
+          }
+          fs.writeFileSync(lockPath, String(process.pid), { flag: 'wx' });
+          lockHeld = true;
+          break;
+        } catch (_) {
+          if (Date.now() > deadline) break; // give up: skip append below rather than corrupt the chain
+          Atomics.wait(sleep, 0, 0, 10);
+        }
       }
-      fs.writeFileSync(lockPath, String(process.pid), { flag: 'wx' });
-      lockHeld = true;
-    } catch (_) {}
+    }
+    if (!lockHeld) {
+      try { console.warn('[cognitive-evolution-genome] ledger lock busy — skipping append'); } catch (_) {}
+      return null;
+    }
 
     try {
       this._syncLedgerFromDisk();
@@ -884,7 +900,7 @@ class CognitiveEvolutionGenomeEngine {
       delta,
       championId: dom.championId,
       rfc,
-      ledgerEntryHash: ledgerEntry.entryHash,
+      ledgerEntryHash: ledgerEntry ? ledgerEntry.entryHash : null,
     };
   }
 

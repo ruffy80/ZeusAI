@@ -331,7 +331,15 @@ if (usingSqlite) {
 // ============================================================
 
 const users = usingSqlite ? {
-  create(user) { stmts.insertUser.run(user); return user; },
+  create(user) {
+    // better-sqlite3 throws RangeError on missing named params — default the
+    // optional columns so callers can pass a minimal user object.
+    stmts.insertUser.run({
+      emailVerified: 0, verifyToken: null, verifyExpires: null,
+      ...user,
+    });
+    return user;
+  },
   findByEmail(email) { return stmts.findUserByEmail.get(email) || null; },
   findById(id) { return stmts.findUserById.get(id) || null; },
   findByVerifyToken(token) { return stmts.findUserByVerifyToken.get(token, Date.now()) || null; },
@@ -617,7 +625,12 @@ const workflows = usingSqlite ? {
   },
   update(id, updates) {
     if (updates.actions) updates = { ...updates, actions: JSON.stringify(updates.actions) };
+    // Column names are interpolated into SQL — restrict to the real schema so
+    // a caller can never inject arbitrary SQL through update keys.
+    const allowed = new Set(['userId','name','trigger','actions','enabled','runCount','lastRunAt','createdAt']);
+    updates = Object.fromEntries(Object.entries(updates).filter(([k]) => allowed.has(k)));
     const sets = Object.keys(updates).map(k=>`${k}=?`).join(',');
+    if (!sets) return this.findById(id);
     db.prepare(`UPDATE workflows SET ${sets} WHERE id=?`).run(...Object.values(updates), id);
     return this.findById(id);
   },
@@ -663,7 +676,12 @@ const tenants = usingSqlite ? {
   },
   update(id, updates) {
     if (updates.branding) updates = {...updates, branding: JSON.stringify(updates.branding)};
+    // Column names are interpolated into SQL — restrict to the real schema so
+    // a caller can never inject arbitrary SQL through update keys.
+    const allowed = new Set(['name','subdomain','ownerId','branding','planId','active','createdAt']);
+    updates = Object.fromEntries(Object.entries(updates).filter(([k]) => allowed.has(k)));
     const sets = Object.keys(updates).map(k=>`${k}=?`).join(',');
+    if (!sets) return db.prepare('SELECT * FROM tenants WHERE id=?').get(id);
     db.prepare(`UPDATE tenants SET ${sets} WHERE id=?`).run(...Object.values(updates), id);
     return db.prepare('SELECT * FROM tenants WHERE id=?').get(id);
   },

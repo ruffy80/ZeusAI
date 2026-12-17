@@ -156,10 +156,16 @@ try {
     override: true,
   });
 } catch (_) { /* dotenv missing or .env.local absent — non-fatal */ }
+// Host-durable secret planes (/etc/zeusai/*, /var/www/unicorn/shared/*) are
+// skipped under NODE_ENV=test so the suite can never arm REAL provider keys —
+// observed live: a test boot injected 204 production secrets and fired real
+// Resend/Discord/social side effects. Opt back in with
+// UNICORN_ALLOW_HOST_SECRETS=1. Same contract as src/config/secrets.js.
+const __HOST_SECRETS_OK = process.env.NODE_ENV !== 'test' || process.env.UNICORN_ALLOW_HOST_SECRETS === '1';
 // Load deployment-wide social/payment secrets from /etc/zeusai/social.env (chmod 600).
 // Survives release switches (zero-touch) and centralizes Discord/Telegram/Twitter/Mailgun keys.
 try {
-  if (require('fs').existsSync('/etc/zeusai/social.env')) {
+  if (__HOST_SECRETS_OK && require('fs').existsSync('/etc/zeusai/social.env')) {
     require('dotenv').config({ path: '/etc/zeusai/social.env', override: true });
   }
 } catch (_) { /* non-fatal */ }
@@ -167,19 +173,19 @@ try {
 // override:false so a real key already in process/.env is never clobbered;
 // empty/missing slots get filled from the sanctum.
 try {
-  if (require('fs').existsSync('/etc/zeusai/secrets/ai-keys.env')) {
+  if (__HOST_SECRETS_OK && require('fs').existsSync('/etc/zeusai/secrets/ai-keys.env')) {
     require('dotenv').config({ path: '/etc/zeusai/secrets/ai-keys.env', override: false });
   }
 } catch (_) { /* non-fatal */ }
 try {
-  if (require('fs').existsSync('/var/www/unicorn/shared/.env')) {
+  if (__HOST_SECRETS_OK && require('fs').existsSync('/var/www/unicorn/shared/.env')) {
     require('dotenv').config({ path: '/var/www/unicorn/shared/.env', override: false });
   }
 } catch (_) { /* non-fatal */ }
 // Search Console key lives in its own file so nobody edits the main .env by hand.
 // override:false fills the slot only when the process does not already have it.
 try {
-  if (require('fs').existsSync('/var/www/unicorn/shared/search-console.env')) {
+  if (__HOST_SECRETS_OK && require('fs').existsSync('/var/www/unicorn/shared/search-console.env')) {
     require('dotenv').config({ path: '/var/www/unicorn/shared/search-console.env', override: false });
   }
 } catch (_) { /* non-fatal */ }
@@ -256,12 +262,14 @@ process.env.QIS_REQUIRED_PROCESSES = normalizeQisRequiredProcesses(process.env.Q
     const candidates = [
       path.join(__dirname, '..', '.env'),
       path.join(__dirname, '..', '.env.local'),
-      '/etc/zeusai/social.env',
-      '/etc/zeusai/secrets/ai-keys.env',
-      '/var/www/unicorn/shared/.env',
-      '/var/www/unicorn/shared/search-console.env',
-      '/etc/zeusai/secrets/social.env',
-      '/var/www/unicorn/shared/social.env',
+      ...(__HOST_SECRETS_OK ? [
+        '/etc/zeusai/social.env',
+        '/etc/zeusai/secrets/ai-keys.env',
+        '/var/www/unicorn/shared/.env',
+        '/var/www/unicorn/shared/search-console.env',
+        '/etc/zeusai/secrets/social.env',
+        '/var/www/unicorn/shared/social.env',
+      ] : []),
     ];
     let restored = 0;
     for (const file of candidates) {
@@ -2042,6 +2050,11 @@ function updateFunnelMetrics(event, value) {
   // Track funnel events
   if (event === 'checkout_open' || event === 'checkout_method_selected' || 
       event === 'checkout_confirm_btc' || event === 'checkout_confirm_paypal') {
+    // Cap the event log — under sustained traffic this array otherwise grows
+    // unbounded for the whole 60-minute window (memory leak).
+    if (_funnelMetrics.window.events.length >= 10000) {
+      _funnelMetrics.window.events.splice(0, _funnelMetrics.window.events.length - 5000);
+    }
     _funnelMetrics.window.events.push({ event, ts: now });
     _funnelMetrics.current[event] = (_funnelMetrics.current[event] || 0) + 1;
     
@@ -9019,13 +9032,16 @@ function _sendPricedUnicornServices(res) {
   }
 }
 
-app.get('/api/services/list', routeCache.cacheMiddleware(), (req, res) => _sendPricedUnicornServices(res));
+// /api/services is an alias of /api/services/list — share one cache entry so
+// the two can never serve divergent catalog snapshots during the TTL window.
+const SERVICES_LIST_CACHE_KEY = 'GET /api/services/list';
+app.get('/api/services/list', routeCache.cacheMiddleware(undefined, SERVICES_LIST_CACHE_KEY), (req, res) => _sendPricedUnicornServices(res));
 
 // Additive public alias — matches the canonical smoke-test contract (GET /api/services).
 // Same builder as /api/services/list, including the website-audit alias.
 // NOTE: in the production stack this route is intercepted at the nginx layer and
 // routed to unicorn_site (port 3001) which serves the full master catalog.
-app.get('/api/services', routeCache.cacheMiddleware(), (req, res) => _sendPricedUnicornServices(res));
+app.get('/api/services', routeCache.cacheMiddleware(undefined, SERVICES_LIST_CACHE_KEY), (req, res) => _sendPricedUnicornServices(res));
 
 app.get('/api/services/:id', (req, res) => {
   const id = String(req.params.id || '');
