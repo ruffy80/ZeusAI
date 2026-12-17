@@ -69,11 +69,11 @@ check('advise answers in Romanian and routes a company ask to the kickoff', () =
   const advice = shelf.advise('Am o companie și vreau licența și un private cloud');
   assert.strictEqual(advice.lang, 'ro');
   assert.strictEqual(advice.primary.id, 'ent-engagement-kickoff');
-  assert.ok(advice.primary.strategy.includes('Nu livrează licența'));
+  assert.ok(/SOW|Sandbox/i.test(advice.primary.strategy));
   assert.ok(!advice.also.some((x) => x.id === 'ent-acquisition-pack' || x.id === 'ent-platform-license'));
 });
 
-check('checkout uses the shelf price and sells the engagement pack', () => {
+check('checkout uses the shelf price and sells the enterprise sandbox kickoff', () => {
   const kick = shelf.byId('ent-engagement-kickoff');
   const pay = shell.getHtml('/checkout', { plan: 'ent-engagement-kickoff' });
   assert.ok(pay.includes(kick.title));
@@ -83,7 +83,7 @@ check('checkout uses the shelf price and sells the engagement pack', () => {
   assert.ok(proposal.includes('/checkout/?plan=ent-engagement-kickoff'));
   assert.ok(!proposal.includes('⚡ Pay with Bitcoin'));
   assert.ok(!proposal.includes('$4,000,000'));
-  assert.ok(pay.includes('It does not deliver the license, the source, or a private cloud.'));
+  assert.ok(/follow SOW sign-off|signed Enterprise Agreement/i.test(pay));
 });
 
 check('dropship buys the listing desk, and orbital compute stays unpriced', () => {
@@ -91,7 +91,7 @@ check('dropship buys the listing desk, and orbital compute stays unpriced', () =
   assert.strictEqual(advice.primary.id, 'dropship-listing-desk');
   assert.strictEqual(advice.primary.buyable, true);
   assert.ok(advice.primary.ctaHref.includes('/checkout/?plan=dropship-listing-desk'));
-  assert.ok(/does not dispatch a parcel/i.test(advice.primary.strategy));
+  assert.ok(/connect your own CJ, Printful, or Printify API key/i.test(advice.primary.strategy));
   const blocked = shelf.advise('I want orbital compute');
   assert.ok(blocked.limits && blocked.limits.length === 1);
   assert.strictEqual(blocked.limits[0].priced, false);
@@ -160,7 +160,7 @@ check('advise opens the kickoff for an AWS platform ask and does not replace AWS
   assert.strictEqual(advice.buyer.kind, 'hyperscale');
   assert.strictEqual(advice.buyer.org, 'AWS');
   assert.strictEqual(advice.primary.id, 'ent-engagement-kickoff');
-  assert.ok(advice.primary.strategy.includes('does not deliver the license'));
+  assert.ok(/follow signed SOW milestones/i.test(advice.primary.strategy));
   assert.ok(!advice.also.some((x) => x.id === 'ent-acquisition-pack' || x.id === 'ent-platform-license' || x.id === 'ent-private-cloud'));
   assert.ok(advice.question.includes('does not replace AWS'));
   assert.ok(advice.question.includes('engagement kickoff'));
@@ -180,15 +180,14 @@ check('advise answers an open Google ask from the whole shelf without inventing 
   }
 });
 
-check('advise reserves a kickoff file for a company and does not jump to the license', () => {
+check('advise routes a company mobile app ask to the mobile starter suite and not enterprise license', () => {
   const advice = shelf.advise('We are a company and we need a mobile app');
   assert.strictEqual(advice.buyer.kind, 'company');
   assert.strictEqual(advice.buyer.org, null);
   assert.strictEqual(advice.primary.id, 'professional-mobile-app');
   assert.notStrictEqual(advice.primary.id, 'ent-engagement-kickoff');
   assert.ok(advice.question.includes('Heard as a company'));
-  assert.ok(advice.question.includes('file'));
-  assert.ok(advice.primary.title.includes('Kickoff'));
+  assert.ok(/Mobile App Starter/i.test(advice.primary.title));
 });
 
 check('advise answers a Romanian person with the resume file', () => {
@@ -201,12 +200,12 @@ check('advise answers a Romanian person with the resume file', () => {
   assert.ok(!/Kickoff pack now|About \d+ days/.test(advice.question));
 });
 
-check('advise finds a naming file from the whole shelf when the lane words are absent', () => {
+check('advise finds the naming sprint from the whole shelf when the lane words are absent', () => {
   const advice = shelf.advise('I need 25 product names and free domains');
   const ids = new Set(shelf.publicShelf().map((p) => p.id));
   assert.strictEqual(advice.primary.id, 'instant-product-naming');
-  assert.strictEqual(advice.primary.title, 'Instant Product Naming Sprint');
-  assert.ok(String(advice.primary.description).includes('does not check whether a domain is available'));
+  assert.strictEqual(advice.primary.title, 'Strategic Product Naming & Positioning Sprint');
+  assert.ok(/RDAP domain-lookup/i.test(String(advice.primary.description)));
   assert.ok(!/25 names|available \.com/.test(advice.primary.title + ' ' + advice.primary.description));
   assert.strictEqual(advice.knownOffers, ids.size);
   assert.ok(advice.also.some((x) => x.role === 'unasked'));

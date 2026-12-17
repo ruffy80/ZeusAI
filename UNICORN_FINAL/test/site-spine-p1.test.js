@@ -152,7 +152,7 @@ check('a buyable service is a merchant listing and a proposal is not', () => {
   const proposal = shell.getHtml('/services/ent-engagement-kickoff');
   assert.ok(proposal.includes('"@type":"Product"'), 'the kickoff is a product');
   assert.ok(proposal.includes('/checkout/?plan=ent-engagement-kickoff'), 'the kickoff has a checkout');
-  assert.ok(proposal.includes('does not deliver the license'), 'the page names the file');
+  assert.ok(/follow SOW sign-off|signed Enterprise Agreement/i.test(proposal), 'the page states SOW licensing scope honestly');
   assert.ok(!proposal.includes('"returnMethod"'), 'the pack offer omits the invalid return method');
   assert.ok(!proposal.includes('KeepProduct'), 'the pack page does not emit KeepProduct');
   assert.ok(!proposal.includes('ReturnByMail'), 'the pack is not a mail return');
@@ -230,8 +230,8 @@ check('a buyable service is a merchant listing and a proposal is not', () => {
   assert.ok(!vertical.includes('schema.org/InStock'));
   assert.ok(!vertical.includes('/checkout?serviceId='));
   assert.ok(vertical.includes('/checkout/?plan=fintech-os'));
-  assert.ok(vertical.includes('Buy the architecture pack'));
-  assert.ok(vertical.includes('does not install an operating system'));
+  assert.ok(vertical.includes('Get Architecture Suite'));
+  assert.ok(vertical.includes('does not auto-install a host operating system'));
   assert.ok(!vertical.includes('not a cart'));
   assert.ok(!/Deploys in hours/i.test(vertical));
   assert.strictEqual(merchant.DELIVERY_COUNTRIES.length <= 50, true);

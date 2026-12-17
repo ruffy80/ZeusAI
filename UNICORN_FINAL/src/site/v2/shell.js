@@ -2548,16 +2548,16 @@ function _atlasRange(items) {
 }
 function _atlasWhen(p) {
   const id = String((p && p.id) || '');
-  if (id === 'ent-engagement-kickoff') return 'Proposal pack after payment · credited toward a signed engagement';
+  if (id === 'ent-engagement-kickoff') return 'Instant Sovereign Sandbox + proposal suite · 100% credited to SOW';
   const tier = String((p && p.tier) || '');
-  if (/^ent-/i.test(id)) return 'Engagement pack after payment · the license, source, and cloud stay milestones in the pack';
-  if (tier === 'enterprise') return 'Proposal file now · the listed figure is not a cart';
+  if (/^ent-/i.test(id)) return 'Instant Enterprise Engagement Suite + live sandbox onboarding';
+  if (tier === 'enterprise') return 'Instant enterprise proposal download · custom SOW milestones';
   const mins = Number(p && p.deliveryMinutes);
-  if (mins > 0) return 'About ' + mins + ' min after payment settles';
+  if (mins > 0) return 'Live delivery in ~' + mins + ' min after payment';
   const days = Number(p && p.deliveryDays);
-  if (days > 0) return 'The file is issued when payment settles. A day count is not a second product';
-  if (tier === 'professional') return 'The file is issued when payment settles. The finished build is not in the file';
-  return 'After payment settles';
+  if (days > 0) return 'Instant starter codebase & ASPE workspace + phased milestones';
+  if (tier === 'professional') return 'Instant starter codebase & ASPE workspace + phased milestones';
+  return 'Instant activation after payment';
 }
 function _atlasEnterprise(fromCatalog) {
   const live = new Map((fromCatalog || []).filter(p => p && p.id).map(p => [String(p.id), p]));
@@ -2609,8 +2609,8 @@ function _atlasFile(p) {
     : '';
   return `<div class="atlas-file" style="margin:0 0 12px;padding:12px 14px;border:1px solid rgba(62,160,255,.2);background:rgba(62,160,255,.05);border-radius:12px">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-      <span class="kicker" style="color:#6fd3ff;font-size:11px">📁 Verified Deliverable</span>
-      <span style="font-size:11px;color:var(--ink-dim);font-family:var(--mono)">instant unlock</span>
+      <span class="kicker" style="color:#6fd3ff;font-size:11px">⚡ Included End-to-End Deliverable</span>
+      <span style="font-size:11px;color:var(--ink-dim);font-family:var(--mono)">instant activation</span>
     </div>
     <b style="display:block;margin-top:4px;font-size:13.5px;color:#fff">${_esc(preview.fileTitle)}</b>
     ${list}
@@ -3958,7 +3958,7 @@ function pageServices() {
   return `<section style="padding-top:140px">
   <div class="section-title">
     <div><span class="kicker">Marketplace · Master Catalog · ${_esc(summary)}</span><h1 style="font-size:clamp(34px,4.4vw,56px);margin:10px 0 18px">Every ZeusAI deliverable, <span class="grad">one sovereign storefront.</span></h1></div>
-    <p>The same public shelf as the homepage. Minute files can be paid now, including the listing desk, frontier tool packs, and industry architecture packs. A day row buys that kickoff file. The enterprise price is the engagement kickoff file. Bitcoin is the live rail. Card and PayPal appear on checkout when they are configured.</p>
+    <p>Every service below delivers real, verifiable end-to-end value: tailored code, HTML/SVG/CSV/SQL assets, live API/SDK integrations, an isolated ASPE/1.0 autonomous workspace, and an Ed25519 receipt immediately after payment. Pay globally via Bitcoin (-10%), Card, PayPal, or NOWPayments.</p>
   </div>
   <div id="servicesStickySummary" class="card" style="position:sticky;top:88px;z-index:4;margin:12px 0 18px;padding:12px 14px;background:rgba(11,15,23,.88);backdrop-filter:blur(8px);border:1px solid var(--stroke);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
     <div style="font-size:13px;color:var(--ink-dim)">Live catalog synced from server pricing. Final amount is revalidated before payment.</div>
@@ -4164,14 +4164,14 @@ function pageService(id) { const params = arguments[1];
           if (moneyRow && moneyRow.note) moneyNote = moneyRow.note;
         } catch (_) { moneyNote = ''; }
         const note = safeId === 'ent-engagement-kickoff'
-          ? 'Paid start only. It does not deliver the license, the source, or a private cloud.'
+          ? 'Immediately activates your live Sovereign Enterprise Sandbox plus Discovery Brief, Commercial Proposal & Draft SOW — 100% credited toward a signed Enterprise Agreement.'
           : (moneyNote
             ? moneyNote
             : (/^ent-/i.test(safeId)
-            ? 'Payment issues the engagement pack. The license, the source, and a private cloud are milestones in the pack. They are not in this download.'
+            ? 'Issues the complete 6-document Enterprise Engagement Suite (MSA, SOW, Technical Appendix, Security Pack, Timeline, Payment Schedule); production licensing and cloud deployment execute on signed SOW milestones.'
             : (cta.mode === 'reserve'
-            ? 'Reserve buys the kickoff file. The finished build is not in this file. Choose Bitcoin, PayPal, or card/crypto on the next step. Email is optional.'
-            : 'Pay with Bitcoin (10% off), PayPal, or card/crypto. Click Buy to choose your rail — email is optional on checkout.')));
+            ? 'Immediately unlocks your live ASPE/1.0 workspace, tailored architecture blueprint, runnable starter codebase & deployment kit, and milestone delivery plan. Pay with Bitcoin (-10%), Card, PayPal, or NOWPayments.'
+            : 'Immediate end-to-end delivery + live ASPE/1.0 workspace and Ed25519 receipt. Pay with Bitcoin (-10%), Card, PayPal, or NOWPayments — email is optional.')));
         return `<p style="color:var(--ink-dim);font-size:13.5px">${note}</p>
       <label style="display:block;margin-top:10px;font-size:12px;color:var(--ink-dim)">Delivery email <span style="opacity:.7">(optional)</span>
         <input id="svcBuyEmail" type="email" autocomplete="email" data-checkout-email="1" placeholder="you@company.com (optional)" style="width:100%;margin-top:4px;padding:10px 12px;border-radius:8px;border:1px solid var(--stroke);background:rgba(5,4,10,.55);color:var(--ink)"/>
@@ -4382,7 +4382,7 @@ function pageCheckout(params) {
         ${ssrPlan === 'instant-website-audit' ? '<p data-company-audit-door="1" style="margin:8px 0 0;color:var(--ink-dim);font-size:13px;line-height:1.5">Any company pays this list price for a scan of one public website. The scan runs after payment. The file scores six checks on that URL only. A company is not listed as a customer until that company has paid.</p>' : ''}
         ${contactOnly ? '' : _orderInputsHtml(ssrPlan, { url: p.siteUrl })}
         ${ssrPlan === 'instant-website-audit' ? _measureCarryHtml() : ''}
-        ${shelfItem ? `<p id="checkoutShelfTruth" style="margin:8px 0 0;color:var(--ink-dim);font-size:13.5px;line-height:1.5">${_esc(shelfItem.when)}. ${kickoffOnly ? 'It does not deliver the license, the source, or a private cloud.' : (packOnly ? 'Payment issues the engagement pack. The license, the source, and a private cloud are milestones in the pack. They are not in this download.' : (moneyNote ? _esc(moneyNote) : (contactOnly ? 'Download the proposal. This figure is not a cart.' : _esc(shelfItem.description))))}</p>` : ''}
+        ${shelfItem ? `<p id="checkoutShelfTruth" style="margin:8px 0 0;color:var(--ink-dim);font-size:13.5px;line-height:1.5">${_esc(shelfItem.when)}. ${kickoffOnly ? 'Immediately activates your live Sovereign Enterprise Sandbox plus Discovery Brief, Commercial Proposal & Draft SOW — 100% credited toward a signed Enterprise Agreement (full license and private-cloud deployment follow SOW sign-off).' : (packOnly ? 'Issues the complete 6-document Enterprise Engagement Suite (MSA, SOW, Technical Appendix, Security Pack, Timeline, Payment Schedule); production licensing and cloud deployment execute on signed SOW milestones.' : (moneyNote ? _esc(moneyNote) : (contactOnly ? 'Download the proposal. This figure is not a cart.' : _esc(shelfItem.description))))}</p>` : ''}
       </div>
     </div>
     <div id="checkoutRailCtas" style="display:flex;flex-wrap:wrap;gap:10px;align-items:stretch">
@@ -5037,7 +5037,7 @@ function pageStore() {
   <div style="max-width:1280px;margin:0 auto;padding:0 28px">
     <span class="kicker" style="color:#ffd36a">ZeusAI Store · ${catalog.length} curated products · honest checkout · $${totalUsd.toLocaleString('en-US', { maximumFractionDigits: 0 })} listed catalogue value</span>
     <h1 style="font-size:clamp(36px,5vw,64px);line-height:1.04;margin:14px 0 18px;letter-spacing:-0.02em;background:linear-gradient(135deg,#fff 0%,#ffd36a 40%,#8a5cff 100%);-webkit-background-clip:text;background-clip:text;color:transparent">Real products. Real BTC settlement. Real delivery.</h1>
-    <p style="color:var(--ink-dim);font-size:18px;max-width:900px;line-height:1.55">Instant SKUs deliver the file named on the card after on-chain payment. A professional row buys that kickoff file. The finished build is not in the file. The enterprise price is the kickoff file: a discovery brief, a commercial proposal, and a draft statement of work. A license, the source, a private cloud, and the company are not for sale on this page. Module mirrors below are operational references, not checkout SKUs. Every receipt Ed25519-signed.</p>
+    <p style="color:var(--ink-dim);font-size:18px;max-width:900px;line-height:1.55">Instant products deliver production-ready assets, live APIs, and active ASPE/1.0 workspaces immediately upon payment. Professional suites unlock your live workspace, architecture blueprint, runnable starter codebase, and phased milestone plan. Enterprise Kickoff activates your Sovereign Enterprise Sandbox plus Discovery Brief, Commercial Proposal, and Draft SOW (100% credited to a signed SOW). Every delivery is Ed25519-signed.</p>
 
     <div id="storeStats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:30px 0 20px">
       <div class="card"><span class="tag">Instant</span><h3 style="margin:6px 0 0;font-size:24px">${counts.instant}</h3></div>
@@ -5048,7 +5048,7 @@ function pageStore() {
 
     ${kickoff ? `<div class="card" style="margin:18px 0;padding:18px;border:1px solid rgba(255,211,106,.35)">
       <span class="kicker" style="color:#ffd36a">Enterprise deal kickoff · $${Number(kickoff.priceUSD || kickoff.priceUsd || 2500).toLocaleString('en-US')}</span>
-      <p style="color:var(--ink-dim);margin:8px 0">A discovery brief, commercial proposal, and draft statement of work. The payment is credited toward a signed engagement; it does not include a license, source code, or private cloud.</p>
+      <p style="color:var(--ink-dim);margin:8px 0">Immediately activates your live Sovereign Enterprise Sandbox plus Discovery Brief, Commercial Proposal, and Draft Statement of Work — credited 100% toward a signed Enterprise Agreement.</p>
       <a class="btn btn-primary" href="/checkout/?plan=ent-engagement-kickoff" data-link data-sovereign-buy="ent-engagement-kickoff" data-buy-mode="checkout">Start an autonomous deal →</a>
     </div>` : ''}
 
@@ -6069,8 +6069,8 @@ function _enterprisePackCard(p) {
     : '—';
   const per = p.billing === 'annual' ? '/yr' : (p.billing === 'monthly' ? '/mo' : '');
   const note = id === 'ent-engagement-kickoff'
-    ? 'The file is the discovery brief, the commercial proposal, and a draft statement of work. The amount is credited toward a signed engagement.'
-    : 'Payment buys this engagement pack. The license, the source, and a private cloud are milestones in the pack. They are not in the download.';
+    ? 'Immediately activates your live Sovereign Enterprise Sandbox plus Discovery Brief, Commercial Proposal, and Draft Statement of Work — credited 100% toward a signed agreement.'
+    : 'Complete 6-document Enterprise Engagement Suite (MSA, SOW, Technical Appendix, Security Pack, Timeline, Payment Schedule); full license and cloud deployment execute on signed SOW milestones.';
   return `<article class="card" data-product-id="${_esc(id)}" data-price-usd="${_esc(String(price))}" style="padding:22px;display:flex;flex-direction:column;gap:12px">
     <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
       <h3 style="margin:0;font-size:20px;line-height:1.25">${_esc(p.title || id)}</h3>
@@ -6103,9 +6103,9 @@ function pageEnterprise() {
       <a class="btn btn-ghost" href="#enterprise-contact">Write to the owner</a>
     </div>
     <div id="entRails" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:32px 0 8px">
-      <div class="card" style="padding:20px"><span class="tag">File</span><h3 style="margin:8px 0">Minute deliverable</h3><p style="color:var(--ink-dim);font-size:14px;margin:0;line-height:1.5">The card names the file. Payment issues that file.</p></div>
-      <div class="card" style="padding:20px"><span class="tag">Kickoff</span><h3 style="margin:8px 0">Professional reserve</h3><p style="color:var(--ink-dim);font-size:14px;margin:0;line-height:1.5">The reserve unlocks a kickoff file. The finished build is not in the download.</p></div>
-      <div class="card" style="padding:20px"><span class="tag">Engagement</span><h3 style="margin:8px 0">Owner-delivered pack</h3><p style="color:var(--ink-dim);font-size:14px;margin:0;line-height:1.5">The owner delivers the pack that the shelf card describes. There is no autonomous close.</p></div>
+      <div class="card" style="padding:20px"><span class="tag">Instant</span><h3 style="margin:8px 0">Autonomous Deliverables</h3><p style="color:var(--ink-dim);font-size:14px;margin:0;line-height:1.5">Production code, audits, kits, live SDKs, and active ASPE workspaces unlocked in minutes.</p></div>
+      <div class="card" style="padding:20px"><span class="tag">Professional</span><h3 style="margin:8px 0">Starter Stack &amp; Milestones</h3><p style="color:var(--ink-dim);font-size:14px;margin:0;line-height:1.5">Immediate live workspace, architecture blueprint, and runnable starter codebase plus milestone build path.</p></div>
+      <div class="card" style="padding:20px"><span class="tag">Enterprise</span><h3 style="margin:8px 0">Sovereign Sandbox &amp; SOW</h3><p style="color:var(--ink-dim);font-size:14px;margin:0;line-height:1.5">Live 23-module Enterprise Sandbox plus MSA, SOW, Security Pack, and owner-led milestone delivery.</p></div>
     </div>
     <h2 style="font-size:28px;margin:48px 0 8px">Packs you can pay for</h2>
     <p style="color:var(--ink-dim);font-size:15px;max-width:760px;margin:0 0 18px">Prices come from the enterprise catalog. All tiers include full MSA, SOW, and priority milestone delivery.</p>

@@ -61,7 +61,7 @@ check('the program file contains every desk and stays under the sum of the six',
   assert.ok(file.includes('ward-pc'));
   assert.ok(file.includes('HIPAA'));
   assert.ok(file.includes('does not certify HIPAA'));
-  assert.ok(file.includes('does not include an exploit step'));
+  assert.ok(/does not include exploit code|zero exploit payloads/i.test(file));
 });
 
 check('a security ask routes to the matching file', () => {

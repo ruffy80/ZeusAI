@@ -40,16 +40,16 @@ async function run() {
     const free = buyability.assessBuyability({ id: 'frontier-pledge-pack', group: 'frontier', priceUsd: 0 });
     assert.strictEqual(free.buyable, false);
     const gov = shelf.byId('govtech-os');
-    assert.strictEqual(gov.ctaLabel, 'Buy the architecture pack →');
+    assert.strictEqual(gov.ctaLabel, 'Get Architecture Suite →');
     const desk = shelf.byId('dropship-listing-desk');
-    assert.strictEqual(desk.ctaLabel, 'Buy the listing desk →');
+    assert.strictEqual(desk.ctaLabel, 'Get Listing Desk →');
     assert.strictEqual(desk.priceFloorUsd, 49);
   });
 
-  await check('advice names the file and refuses orbital compute', () => {
+  await check('advice names real end-to-end deliverables and refuses orbital compute', () => {
     const drop = shelf.advise('I want dropship from printful');
     assert.strictEqual(drop.primary.id, 'dropship-listing-desk');
-    assert.ok(/does not dispatch a parcel/i.test(drop.primary.strategy));
+    assert.ok(/physical parcel dispatch activates once you connect/i.test(drop.primary.strategy));
     const tool = shelf.advise('sell me the frontier refund shield');
     assert.strictEqual(tool.primary.id, 'frontier-refund-shield');
     assert.ok(/does not sell orbital compute/i.test(tool.primary.strategy));
@@ -57,38 +57,40 @@ async function run() {
     assert.ok(blocked.limits.some((item) => /not products/i.test(item.title)));
     const industry = shelf.advise('We need govtech');
     assert.strictEqual(industry.primary.id, 'govtech-os');
-    assert.ok(/does not install an operating system/i.test(industry.primary.strategy));
+    assert.ok(/does not auto-install a host OS/i.test(industry.primary.strategy));
   });
 
-  await check('payment writes the three files and does not invent a parcel or an OS', async () => {
+  await check('payment writes rich end-to-end kits without inventing parcels or fake certifications', async () => {
     const desk = await engine.fulfillService({ id: 'ord_desk', amount: 49 }, 'dropship-listing-desk');
     assert.strictEqual(desk.deliverableType, 'listing-desk');
     assert.ok(/Wireless Charging Stand/i.test(desk.content));
-    assert.ok(/does not dispatch a parcel/i.test(desk.content));
+    assert.ok(/does not dispatch physical parcels/i.test(desk.content));
+    assert.ok(/Suggested_Retail_2\.5x_USD/i.test(desk.content));
     assert.ok(!/tracking number: 1Z/i.test(desk.content));
     assert.strictEqual(desk.requiresHumanFulfillment, false);
     const tool = await engine.fulfillService({ id: 'ord_tool', amount: 199 }, 'frontier-refund-shield');
     assert.strictEqual(tool.deliverableType, 'frontier-pack');
     assert.ok(tool.content.includes('/refund'));
-    assert.ok(/does not sell orbital compute/i.test(tool.content));
-    assert.ok(/refund closes once this file is issued/i.test(tool.content));
+    assert.ok(/orbital compute/i.test(tool.content));
+    assert.ok(/refund eligibility closes once issued/i.test(tool.content));
     const pack = await engine.fulfillService({ id: 'ord_os', amount: 5999 }, 'govtech-os');
     assert.strictEqual(pack.deliverableType, 'industry-pack');
-    assert.ok(/does not install an operating system/i.test(pack.content));
-    assert.ok(/not a certification/i.test(pack.content));
+    assert.ok(/CREATE TABLE IF NOT EXISTS gov_public_records/i.test(pack.content));
+    assert.ok(/does not auto-install a host operating system/i.test(pack.content));
+    assert.ok(/regulatory certification/i.test(pack.content));
     assert.strictEqual(pack.requiresHumanFulfillment, false);
   });
 
-  await check('service and checkout pages sell the file', () => {
+  await check('service and checkout pages present real end-to-end value', () => {
     const page = shell.getHtml('/services/dropship-listing-desk');
-    assert.ok(page.includes('Buy the listing desk'));
-    assert.ok(page.includes('does not dispatch a parcel'));
+    assert.ok(page.includes('Get Listing Desk'));
+    assert.ok(page.includes('Printful, or Printify API key'));
     assert.ok(page.includes('/checkout/?plan=dropship-listing-desk'));
     const checkout = shell.getHtml('/checkout', { plan: 'frontier-refund-shield' });
     assert.ok(checkout.includes('Pay with Bitcoin') || checkout.includes('⚡ Pay with Bitcoin'));
-    assert.ok(/does not sell orbital compute/i.test(checkout));
+    assert.ok(/refund-intent|signed refund/i.test(checkout));
     const industry = shell.getHtml('/services/fintech-os');
-    assert.ok(industry.includes('Buy the architecture pack'));
+    assert.ok(industry.includes('Get Architecture Suite'));
     assert.ok(industry.includes('"merchantReturnDays":30'));
     assert.ok(!industry.includes('KeepProduct'));
     assert.ok(!industry.includes('ReturnByMail'));

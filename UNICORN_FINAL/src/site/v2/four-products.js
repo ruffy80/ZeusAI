@@ -245,7 +245,7 @@ function meta(route) {
     };
   }
   const map = {
-    '/products': [offerings.shelfProducts().length + ' AI services', 'Pay in BTC for a named ZeusAI file. Prices come from one quote.'],
+    '/products': [offerings.shelfProducts().length + ' AI services', 'Complete end-to-end AI deliverables, runnable starter kits, live APIs, and ASPE workspaces — payable via Bitcoin (-10%), Card, PayPal, or NOWPayments.'],
     '/api-product': ['Verifiable delivery API', 'Ed25519 signed delivery receipts and a public verification key.'],
     '/api-product/docs': ['Witness API docs', 'POST /api/v1/witness, verification, and the public key.'],
     '/api-product/pricing': ['Witness API pricing', 'Free, Pro, and Enterprise quotas. The paid prices come from the quote engine.'],

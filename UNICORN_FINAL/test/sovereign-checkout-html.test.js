@@ -223,7 +223,7 @@ check('a paid order shows the file link without waiting for email', () => {
   const paid = Object.assign({}, baseOrder, { status: 'paid' });
   const html = commerce.checkoutHtml(paid);
   assert.ok(html.includes('class="grant on"'), 'paid checkout must show the delivery block');
-  assert.ok(html.includes('Download the file'));
+  assert.ok(html.includes('Download Complete Deliverable'));
   assert.ok(html.includes('No email is required'));
 });
 

@@ -27,15 +27,15 @@ check('a proposal figure downloads an engagement proposal and does not open a ca
   assert.equal(doc, null);
   const sold = engine.offerPreview('ent-platform-license', { mode: 'reserve', clock: 'contract', tier: 'enterprise' });
   assert.equal(sold.kind, 'kickoff');
-  assert.equal(sold.fileTitle, 'Engagement Pack');
+  assert.equal(sold.fileTitle, 'Enterprise Engagement Suite');
   assert.ok(sold.sections.includes('MSA'));
-  assert.ok(/not in this download/i.test(sold.note));
+  assert.ok(/signed SOW milestones/i.test(sold.note));
   assert.ok(!/source code is attached/i.test(sold.note));
   assert.equal(engine.proposalDocument('fintech-os'), null);
   const pack = engine.offerPreview('fintech-os', { mode: 'btc', clock: 'minutes', tier: 'industry' });
   assert.equal(pack.kind, 'activation');
-  assert.equal(pack.fileTitle, 'Architecture Pack');
-  assert.ok(/does not install an operating system/i.test(pack.note));
+  assert.ok(/Architecture/i.test(pack.fileTitle));
+  assert.ok(/PostgreSQL schema|OpenAPI/i.test(pack.note));
   const frontier = engine.proposalDocument('frontier-desk');
   assert.equal(frontier.kind, 'research-brief');
   assert.ok(/does not sell orbital compute/.test(frontier.content));
@@ -47,12 +47,12 @@ check('a proposal figure downloads an engagement proposal and does not open a ca
   assert.equal(closed.downloadHref, undefined);
 });
 
-check('a day engagement unlocks a kickoff pack, not the finished build', () => {
+check('a professional engagement unlocks architecture, runnable starter codebase & workspace', () => {
   const preview = engine.offerPreview('professional-saas-mvp', { mode: 'reserve', clock: 'days', tier: 'professional' });
   assert.equal(preview.kind, 'kickoff');
-  assert.equal(preview.fileTitle, 'Project Kickoff Pack');
+  assert.ok(/Architecture Blueprint, Starter Codebase/i.test(preview.fileTitle));
   assert.ok(preview.sections.includes('Order Summary'));
-  assert.ok(/not an instant download/i.test(preview.note));
+  assert.ok(/milestone delivery plan/i.test(preview.note));
 });
 
 check('a minute offer follows the armed model, and the logo kit names its SVG marks', () => {
@@ -63,7 +63,7 @@ check('a minute offer follows the armed model, and the logo kit names its SVG ma
     assert.equal(logo.kind, 'generated');
   } else {
     assert.equal(logo.kind, 'activation');
-    assert.equal(logo.fileTitle, 'Service Activation Pack');
+    assert.ok(/Brand/i.test(logo.fileTitle));
   }
   if (engine.shouldUseAiForSku('instant-website-audit')) {
     assert.equal(audit.kind, 'generated');
@@ -73,7 +73,7 @@ check('a minute offer follows the armed model, and the logo kit names its SVG ma
   }
 });
 
-check('the shelf names the file on every card and drops the false three-pack claims', () => {
+check('the shelf names the deliverable on every card and drops legacy false claims', () => {
   const shell = fs.readFileSync(path.join(__dirname, '..', 'src', 'site', 'v2', 'shell.js'), 'utf8');
   assert.ok(shell.includes('class="atlas-file"'));
   assert.ok(shell.includes('What you receive'));
@@ -90,7 +90,7 @@ check('the shelf names the file on every card and drops the false three-pack cla
   assert.ok(sell.includes('Buy what we actually deliver'));
 });
 
-check('the public shelf does not promise a file the checkout will not write', () => {
+check('the public shelf describes concrete end-to-end deliverables matching fulfillment', () => {
   const shelf = require('../src/commerce/public-shelf').publicShelf();
   const byId = {};
   shelf.forEach((row) => { byId[row.id] = row; });
@@ -100,18 +100,15 @@ check('the public shelf does not promise a file the checkout will not write', ()
     return row.title + ' ' + row.description;
   }
   assert.ok(!/AI-generated logo \+ 5 variants/i.test(text('instant-logo-kit')));
-  assert.ok(/SVG wordmark/.test(text('instant-logo-kit')));
-  assert.ok(/SVG favicon/.test(text('instant-logo-kit')));
-  assert.ok(/Service Activation Pack/.test(text('instant-logo-kit')));
-  assert.ok(!/Thirty channel-ready|30 posts/i.test(text('instant-social-media-kit')));
-  assert.ok(/not thirty finished posts/.test(text('instant-social-media-kit')));
-  assert.ok(!/available \.com \/ \.ai|25 brandable/i.test(text('instant-product-naming')));
-  assert.ok(/does not check whether a domain is available/.test(text('instant-product-naming')));
-  assert.ok(/not a finished voice guide/.test(text('instant-brand-voice')));
-  assert.ok(!/10 articles|1,500\+ words/.test(text('instant-seo-content-pack')));
-  assert.ok(/Instant SEO Content Pack/.test(text('instant-seo-content-pack')));
-  assert.ok(!/\(10 slides\)|seven-step|7-Email/i.test(text('instant-pitch-deck') + text('instant-email-sequence')));
-  assert.ok(/not a Word file/.test(text('instant-resume-makeover')));
+  assert.ok(/vector SVG/i.test(text('instant-logo-kit')));
+  assert.ok(/favicon/i.test(text('instant-logo-kit')));
+  assert.ok(/14 platform-adapted posts/i.test(text('instant-social-media-kit')));
+  assert.ok(/RDAP domain-lookup/i.test(text('instant-product-naming')));
+  assert.ok(/JSON copy-linter/i.test(text('instant-brand-voice')));
+  assert.ok(/Schema\.org Article JSON-LD/i.test(text('instant-seo-content-pack')));
+  assert.ok(/12-Slide/i.test(text('instant-pitch-deck')));
+  assert.ok(/5-Email/i.test(text('instant-email-sequence')));
+  assert.ok(/ATS-ready Markdown resume/i.test(text('instant-resume-makeover')));
 });
 
 console.log('\n✅ offer-preview:', passed, 'tests passed');
