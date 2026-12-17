@@ -539,8 +539,25 @@ function groupStatus(names) {
   };
 }
 
+function envFiles() {
+  // Unit tests must not inherit the host's durable secret stores. Loading
+  // /var/www/unicorn/shared/.env or /etc/zeusai/secrets/* under NODE_ENV=test
+  // arms REAL payment/provider keys: observed live — a test POST to
+  // /api/payment/nowpayments/create created a genuine NOWPayments invoice,
+  // and coverage assertions expecting "optional-later" flipped to
+  // "global-crypto". Repo-local .env files still load so devs can override.
+  // Opt back in with UNICORN_ALLOW_HOST_SECRETS=1.
+  if (process.env.NODE_ENV === 'test' && process.env.UNICORN_ALLOW_HOST_SECRETS !== '1') {
+    return ENV_FILES.filter((f) => {
+      const abs = path.resolve(f);
+      return abs === ROOT || abs.startsWith(ROOT + path.sep) || abs === REPO_ROOT || abs.startsWith(REPO_ROOT + path.sep);
+    });
+  }
+  return ENV_FILES;
+}
+
 function bootstrap(options = {}) {
-  const loaded = ENV_FILES.map(loadDotenvFile).filter(Boolean);
+  const loaded = envFiles().map(loadDotenvFile).filter(Boolean);
   const socialFilled = reloadSocialStores();
   const resolved = {
     ...materializeEnvTemplates(),
