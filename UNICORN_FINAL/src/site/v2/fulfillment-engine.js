@@ -501,7 +501,9 @@ function offerPreview(serviceId, opts) {
         : 'Immediately generates your complete, tailored deliverable from your inputs alongside your live ASPE/1.0 workspace and Ed25519 receipt.',
     };
   }
-  const sections = RECIPE_OUTLINE[recipe.id] || PACK_SECTIONS;
+  const sections = require('../../commerce/shelf-delivery').sectionsFor(serviceId)
+    || RECIPE_OUTLINE[recipe.id]
+    || PACK_SECTIONS;
   return {
     kind: 'generated',
     fileTitle: recipe.title,

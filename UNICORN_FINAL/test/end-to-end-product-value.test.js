@@ -189,6 +189,36 @@ async function check(name, fn) {
     assert.ok(html.includes('Included End-to-End Deliverable'));
   });
 
+  await check('SIO/1.0 and DIP/1.0 pass 55/55 BOTH when AI providers are disarmed AND when armed (live Hetzner parity)', () => {
+    const sio = require('../src/commerce/service-integrity');
+    const dip = require('../src/commerce/delivery-integrity');
+    const prevKey = process.env.OPENAI_API_KEY;
+    const prevFlag = process.env.FULFILLMENT_AI_ENABLED;
+    try {
+      process.env.FULFILLMENT_AI_ENABLED = '0';
+      const disarmedSio = sio.audit();
+      assert.strictEqual(disarmedSio.ok, true, `disarmed SIO failed: ${JSON.stringify(disarmedSio.failing)}`);
+      assert.strictEqual(disarmedSio.delivering, 55);
+
+      process.env.OPENAI_API_KEY = 'sk-test-armed-parity-' + 'a'.repeat(32);
+      process.env.FULFILLMENT_AI_ENABLED = 'auto';
+      const armedSio = sio.audit();
+      assert.strictEqual(armedSio.ok, true, `armed SIO failed: ${JSON.stringify(armedSio.failing)}`);
+      assert.strictEqual(armedSio.delivering, 55);
+      const armedDip = dip.audit(
+        shelf.publicShelf(),
+        (item) => engine.offerPreview(item.id, { mode: item.mode, clock: item.clock, tier: item.tier }),
+      );
+      assert.strictEqual(armedDip.ok, true, `armed DIP failed: ${JSON.stringify(armedDip.failing)}`);
+      assert.strictEqual(armedDip.publishable, 55);
+    } finally {
+      if (prevKey === undefined) delete process.env.OPENAI_API_KEY;
+      else process.env.OPENAI_API_KEY = prevKey;
+      if (prevFlag === undefined) delete process.env.FULFILLMENT_AI_ENABLED;
+      else process.env.FULFILLMENT_AI_ENABLED = prevFlag;
+    }
+  });
+
   console.log(`\n✅ end-to-end-product-value: ${passed} checks passed`);
   process.exit(0);
 })().catch((err) => {
