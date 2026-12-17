@@ -126,11 +126,11 @@ check('shell and SEO desk render the seven checks and unique service titles', ()
   assert.ok(/Not yet/.test(seoPage));
   const { getHtml } = require('../src/site/v2/shell');
   const html = getHtml('/services/instant-seo-content-pack', { id: 'instant-seo-content-pack' });
-  assert.ok(html.includes('Instant SEO Content Pack'));
+  assert.ok(html.includes('Publish-Ready SEO, AEO'));
   assert.ok(!/<title>Service — ZEUSAI<\/title>/.test(html));
   const guidePage = getHtml('/guides/instant-seo-content-pack');
   assert.ok(guidePage.includes('id="offerGuide"'));
-  assert.ok(guidePage.includes('Instant SEO Content Pack'));
+  assert.ok(guidePage.includes('Publish-Ready SEO, AEO'));
 });
 
 check('tick remembers the guide set and still does not close Google', () => {

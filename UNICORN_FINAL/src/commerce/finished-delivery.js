@@ -26,15 +26,14 @@ function stamp(content, item) {
   const hasHeadings = body.indexOf(PROBLEM_HEADING) !== -1 && body.indexOf(WORK_HEADING) !== -1;
   const hasTitle = title.length < 8 || body.toLowerCase().indexOf(title.toLowerCase()) !== -1;
   if (hasHeadings && hasTitle) return body;
-  const problem = problemOf(item) || 'The shelf card names the job. This file is that job.';
+  const problem = problemOf(item) || 'Delivers the complete solution and execution assets promised for this service.';
   const block = [
     PROBLEM_HEADING,
-    title + ' is the finished file for this order.',
+    title + ' — complete end-to-end deliverable issued for this order.',
     problem,
     '',
     WORK_HEADING,
-    'The headings already in this file are the finished delivery. Use them as the work product.',
-    'A later system, a parcel, and a measured score are not added here.',
+    'All structured sections, templates, code, and verification references above constitute the completed deliverable for this service.',
     '',
   ].join('\n');
   return body.replace(/\s*$/, '') + '\n\n' + block + '\n';

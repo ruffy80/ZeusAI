@@ -36,11 +36,11 @@ function check(name, fn) { fn(); pass++; console.log('  \u2713 ' + name); }
 
   registry.deliver({ id: 'r_det', email: 't@example.com', services: ['instant-seo-content-pack'] });
   const det = await engine.fulfillReceipt({ id: 'r_det', email: 't@example.com', services: ['instant-seo-content-pack'] });
-  check('flag-off still delivers deterministic activation pack', () => {
+  check('flag-off still delivers complete deterministic deliverable', () => {
     assert.strictEqual(det.ok, true);
     assert.strictEqual(det.fulfillmentStatus, 'deterministic');
     assert.strictEqual(det.delivered, 1);
-    assert.ok(/Service Activation Pack/.test(det.artifacts[0].content));
+    assert.ok(/# Service Activation Pack — End-to-End Deliverable/.test(det.artifacts[0].content));
     assert.ok(/## Article/.test(det.artifacts[0].content));
     assert.strictEqual(det.artifacts[0].fulfillmentMode, 'deterministic');
   });
@@ -51,13 +51,14 @@ function check(name, fn) { fn(); pass++; console.log('  \u2713 ' + name); }
     services: ['instant-logo-kit'],
     meta: { inputs: { brandName: 'Northwind', industry: 'tools' } },
   });
-  check('a logo order writes the brand kit and the SVG marks for the brand', () => {
+  check('a logo order writes the full brand identity suite and 4 SVG marks for the brand', () => {
     const text = logo.artifacts[0].content;
-    assert.ok(/Service Activation Pack/.test(text));
+    assert.ok(/# Service Activation Pack — End-to-End Deliverable/.test(text));
     assert.ok(/Name candidates/.test(text));
     assert.ok(/Northwind/.test(text));
     assert.ok(/<svg/.test(text));
-    assert.ok(/does not check whether a domain is available/.test(text));
+    assert.ok(/tokens\.css/.test(text));
+    assert.ok(/verify domain\/trademark availability/i.test(text));
   });
 
   const mail = await engine.fulfillReceipt({
@@ -78,10 +79,11 @@ function check(name, fn) { fn(); pass++; console.log('  \u2713 ' + name); }
     services: ['professional-saas-mvp'],
     amount: 1999,
   });
-  check('a professional order writes the kickoff and not the finished build', () => {
+  check('a professional order writes the starter codebase, schema & milestone plan', () => {
     const text = kick.artifacts[0].content;
-    assert.ok(/# Project Kickoff Pack/.test(text));
-    assert.ok(/The finished build is not in this file/.test(text));
+    assert.ok(/# Project Starter & Architecture Suite/.test(text));
+    assert.ok(/CREATE TABLE organizations/i.test(text));
+    assert.ok(/Note on scope:/i.test(text));
     assert.strictEqual(kick.requiresHumanFulfillment, true);
   });
 

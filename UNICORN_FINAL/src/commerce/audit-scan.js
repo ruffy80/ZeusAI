@@ -160,6 +160,8 @@ function measure(html, status, headers, finalUrl) {
     { id: 'html_lang_present', pass: lang.length > 0, evidence: lang || 'missing' },
   ];
   const headerMap = headers || {};
+  const hasJsonLd = /<script[^>]+application\/ld\+json/i.test(body);
+  const hasOgImage = metas.some((tag) => attr(tag, 'property').toLowerCase() === 'og:image' && attr(tag, 'content'));
   return {
     fetched: true,
     ok: status > 0,
@@ -176,6 +178,12 @@ function measure(html, status, headers, finalUrl) {
     bytes: Buffer.byteLength(body, 'utf8'),
     contentType: clip(headerMap['content-type'] || '', 80),
     cacheControl: clip(headerMap['cache-control'] || '', 80),
+    hsts: clip(headerMap['strict-transport-security'] || '', 120),
+    csp: clip(headerMap['content-security-policy'] || '', 120),
+    xContentTypeOptions: clip(headerMap['x-content-type-options'] || '', 40),
+    referrerPolicy: clip(headerMap['referrer-policy'] || '', 60),
+    hasJsonLd,
+    hasOgImage,
     images: images.length,
     imagesMissingAlt: missingAlt,
     reason: null,
@@ -431,6 +439,14 @@ function render(opts) {
     '- Meta description: ' + (scanResult.description || 'missing'),
     '- H1 count: ' + scanResult.h1,
     '- Canonical: ' + (scanResult.canonical || 'missing'),
+    '- Schema.org JSON-LD detected: ' + (scanResult.hasJsonLd ? 'yes' : 'missing'),
+    '- OpenGraph og:image detected: ' + (scanResult.hasOgImage ? 'yes' : 'missing'),
+    '',
+    '## Security headers observed',
+    '- Strict-Transport-Security (HSTS): ' + (scanResult.hsts || 'missing'),
+    '- Content-Security-Policy (CSP): ' + (scanResult.csp ? 'present' : 'missing'),
+    '- X-Content-Type-Options: ' + (scanResult.xContentTypeOptions || 'missing'),
+    '- Referrer-Policy: ' + (scanResult.referrerPolicy || 'missing'),
     '',
     '## Performance',
     '- Response bytes read: ' + scanResult.bytes,

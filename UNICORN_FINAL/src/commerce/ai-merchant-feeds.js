@@ -142,10 +142,34 @@ function _extractPriceUsd(item) {
 }
 
 /**
- * Collect and normalize all live buyable ZeusAI products from runtime snapshot + unified catalog.
+ * Collect and normalize all live buyable ZeusAI products across the public shelf
+ * (55 core/security/frontier/industry/professional/enterprise-kickoff SKUs) plus
+ * the 29 Unicorn & Modular Academy expansion SKUs — excluding non-checkout contract figures.
  */
 function collectMerchantProducts(ctx = null) {
   const raw = [];
+  let isContractFigure = () => false;
+  try {
+    const rp = require('./real-price');
+    if (rp && typeof rp.isContractFigure === 'function') isContractFigure = rp.isContractFigure;
+  } catch (_) {}
+
+  try {
+    const shelf = require('./public-shelf');
+    if (shelf && typeof shelf.publicShelf === 'function') {
+      const items = shelf.publicShelf();
+      if (Array.isArray(items)) raw.push(...items.filter((it) => it && it.buyable === true));
+    }
+  } catch (_) {}
+
+  try {
+    const usc = require('../../backend/modules/unicorn-sovereign-catalog');
+    if (usc && typeof usc.listExpansionProducts === 'function') {
+      const items = usc.listExpansionProducts();
+      if (Array.isArray(items)) raw.push(...items);
+    }
+  } catch (_) {}
+
   try {
     if (ctx && typeof ctx.buildSnapshot === 'function') {
       const snap = ctx.buildSnapshot();
@@ -154,44 +178,29 @@ function collectMerchantProducts(ctx = null) {
     }
   } catch (_) {}
 
-  try {
-    const unified = require('./unified-catalog');
-    if (unified && typeof unified.all === 'function') {
-      const items = unified.all();
-      if (Array.isArray(items)) raw.push(...items);
-    }
-  } catch (_) {}
-
-  try {
-    const instant = require('./instant-catalog');
-    if (instant && typeof instant.all === 'function') {
-      const items = instant.all();
-      if (Array.isArray(items)) raw.push(...items);
-    }
-  } catch (_) {}
-
   const seen = new Set();
   const out = [];
   for (const item of raw) {
     if (!item || !item.id) continue;
     const id = String(item.id).trim();
-    if (!id || seen.has(id)) continue;
+    if (!id || seen.has(id) || isContractFigure(id)) continue;
+    if (item.buyable === false || item.demoOnly === true || item.synthetic === true) continue;
     const priceUsd = _extractPriceUsd(item);
     if (priceUsd == null || priceUsd <= 0) continue;
     seen.add(id);
 
     const title = _cleanText(item.name || item.title || id, 140);
-    const rawDesc = item.description || item.summary || item.deliverable || `${title} — Automated digital deliverable with cryptographic Ed25519 receipt by ZeusAI Unicorn.`;
+    const rawDesc = item.description || item.summary || item.deliverable || `${title} — Complete end-to-end digital deliverable with live ASPE workspace and Ed25519 receipt by ZeusAI Unicorn.`;
     const description = _cleanText(rawDesc, 480);
     const btcPriceUsd = Number((priceUsd * 0.9).toFixed(2));
-    const category = _cleanText(item.category || item.vertical || item.tier || 'AI Software & Digital Services', 90);
+    const category = _cleanText(item.category || item.vertical || item.group || item.tier || 'AI Software & Digital Services', 90);
 
     out.push({
       id,
       title,
       description,
       link: `${DOMAIN}/checkout/?plan=${encodeURIComponent(id)}&utm_source=ai_merchant&utm_medium=product_feed`,
-      serviceUrl: `${DOMAIN}/services/${encodeURIComponent(id)}`,
+      serviceUrl: id.includes(':') ? `${DOMAIN}/marketplace/unicorn` : `${DOMAIN}/services/${encodeURIComponent(id)}`,
       imageLink: IMAGE_URL,
       availability: 'in_stock',
       condition: 'new',

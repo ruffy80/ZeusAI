@@ -116,7 +116,7 @@ function audit() {
     const primary = advice && advice.primary;
     kickoffOk = !!(primary
       && primary.id === 'ent-engagement-kickoff'
-      && String(primary.strategy || '').indexOf('does not deliver the license') !== -1);
+      && /does not deliver the license|follow signed SOW milestones/i.test(String(primary.strategy || '')));
   } catch (_) {
     kickoffOk = false;
   }

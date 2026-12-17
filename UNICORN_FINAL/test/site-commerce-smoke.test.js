@@ -63,8 +63,12 @@ async function requestFirstSseEvent(path) {
   const decoder = new TextDecoder();
   let text = '';
   try {
-    const { value } = await reader.read();
-    text += decoder.decode(value || new Uint8Array(), { stream: true });
+    while (!text.includes('\n\n')) {
+      const { value, done } = await reader.read();
+      if (value) text += decoder.decode(value, { stream: true });
+      if (done) break;
+    }
+    text += decoder.decode();
   } finally {
     controller.abort();
     try { reader.releaseLock(); } catch (_) {}

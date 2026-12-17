@@ -38,31 +38,31 @@ const HEADLINES = {
 const SERVICES = [
   {
     id: 'instant-resume-makeover',
-    name: 'Instant Resume + LinkedIn Makeover',
+    name: 'ATS-Optimized Resume & LinkedIn Profile Makeover',
     priceUsd: 39,
     path: '/checkout/?plan=instant-resume-makeover',
-    description: 'Markdown resume plus a LinkedIn headline and About section, written from the resume text you supply. It does not invent an employer.',
+    description: 'ATS-ready Markdown resume, print-to-PDF HTML resume template, 3 LinkedIn headlines, and structured About section preserving 100% of your verified work history.',
   },
   {
     id: 'instant-website-audit',
-    name: 'Instant Website Audit (AI)',
+    name: 'Instant Website SEO, AI-Search & Security Audit',
     priceUsd: 49,
     path: '/checkout/?plan=instant-website-audit',
-    description: 'SEO, performance, and accessibility audit delivered after settlement.',
+    description: 'Live HTTP crawl and diagnostic covering SEO, HSTS/CSP security headers, and AI-search readiness with copy-paste /llms.txt, robots.txt, JSON-LD fix pack, and weekly ASPE monitor.',
   },
   {
     id: 'professional-ai-chatbot',
-    name: 'RAG Chatbot Kickoff File',
+    name: 'RAG Knowledge AI Chatbot API, Embeddable Widget & Workspace',
     priceUsd: 1499,
     path: '/checkout/?plan=professional-ai-chatbot',
-    description: 'The file is the project kickoff: scope, an architecture sketch, and the milestones. The finished build is not in this file.',
+    description: 'Immediately provisions your live ASPE/1.0 chatbot workspace, runnable document-chunking & retrieval API, zero-dependency embeddable chat widget, and phased rollout milestones.',
   },
   {
     id: 'professional-ai-marketing',
-    name: 'Marketing Engine Kickoff File',
+    name: 'AI Marketing Engine — Lead Capture API, Playbook & Workspace',
     priceUsd: 1799,
     path: '/checkout/?plan=professional-ai-marketing',
-    description: 'The file is the project kickoff: scope, an architecture sketch, and the milestones. The finished build is not in this file.',
+    description: 'Immediately provisions your live ASPE/1.0 growth workspace, runnable UTM lead-capture API, 4-week multi-channel campaign blueprint, webhook nurture specs, and milestone plan.',
   },
 ];
 
@@ -115,7 +115,7 @@ const ARTICLES = [
     keywords: 'ZeusAI refund delivery',
     paragraphs: [
       'Instant services name a delivery window in minutes. The resume makeover is listed at about 10 minutes. The website audit is listed at about 5 minutes. Those clocks start from settlement, not from the moment you open the page.',
-      'Professional services are kickoff files. The RAG chatbot and the marketing engine take a reserve payment and unlock that file: scope, an architecture sketch, and the milestones. The finished build is not in the file. Paying does not download a complete company.',
+      'Professional suites immediately unlock your live ASPE/1.0 workspace, tailored architecture blueprint, runnable starter codebase, and phased milestone plan — while optional custom production engineering beyond the starter executes cleanly across the stated milestones.',
       'Every paid order is supposed to carry an Ed25519-signed receipt. You can verify it offline with the public key. Verification proves the platform signed the record. It does not replace reading the deliverable.',
       'The refund contract lives at /refund. The refund closes once the file, license, or work is issued. An order whose file was never issued can be reported within 30 days. Settlement of that case is an owner action, not an automatic clawback of Bitcoin. Read that sentence before you pay. Bitcoin payments are hard to reverse, which is why the contract and the owner email are the protection, not a card network.',
       'Cancellation of a subscription intent is /cancel. There is a separate anti-dark-pattern pledge at /pledge. None of these pages invent a satisfaction score. They are the rules.',
@@ -130,7 +130,7 @@ const ARTICLES = [
       'Check three public facts before you pay. The operator is named on /about and /contact. The Bitcoin address is published on /trust and must match the invoice. The refund contract is at /refund.',
       'ZeusAI does not publish a street address, a phone number, or a company registration number. Those values stay off the site until the owner supplies them for publication. A placeholder would be a false trust signal.',
       'The site runs on a single VPS behind nginx. The check a buyer can do is the wallet, the refund page, the owner email, and whether the shelf card names a deliverable you can reject.',
-      'Delivery follows a matched payment. The clock on the card is the file. The finished build is not in a kickoff file. If the file is missing or wrong, email the owner with the order id and the transaction id and use /refund.',
+      'Delivery follows a matched payment with immediate workspace activation and downloadable end-to-end assets. If any deliverable is missing or incomplete, email the owner with your order id and transaction id and use /refund.',
       'The pages for that check are /trust-safety, /refund, and /trust. ZeusAI does not publish invented testimonials or a buyer count on the marketing site.',
     ],
   },

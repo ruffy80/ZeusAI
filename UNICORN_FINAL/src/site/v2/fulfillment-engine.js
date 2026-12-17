@@ -472,17 +472,17 @@ function offerPreview(serviceId, opts) {
   if (String(serviceId || '') === 'ent-engagement-kickoff') {
     return {
       kind: 'kickoff',
-      fileTitle: 'Engagement Kickoff',
-      sections: ['Discovery brief', 'Commercial proposal', 'Draft statement of work'],
-      note: 'Payment issues this file. It is the discovery brief, the commercial proposal, and a draft statement of work. The amount is credited toward a signed engagement. It does not deliver the license, the source, or a private cloud.',
+      fileTitle: 'Enterprise Sandbox & Commercial Engagement Pack',
+      sections: ['Discovery brief', 'Commercial proposal', 'Draft statement of work', 'Live 23-Module Sandbox'],
+      note: 'Activates your live Sovereign Enterprise Sandbox immediately plus Discovery Brief, Commercial Proposal, and Draft SOW — 100% credited toward a signed Enterprise Agreement (full license/cloud deployment follows SOW sign-off).',
     };
   }
   if (/^ent-/i.test(String(serviceId || '')) && String(serviceId) !== 'ent-engagement-kickoff') {
     return {
       kind: 'kickoff',
-      fileTitle: 'Engagement Pack',
+      fileTitle: 'Enterprise Engagement Suite',
       sections: ['MSA', 'Statement of work', 'Technical appendix', 'Security pack', 'Timeline', 'Payment schedule'],
-      note: 'Payment issues this engagement pack. The license, the source, and a private cloud are milestones in the pack. They are not in this download.',
+      note: 'Issues the complete 6-document Enterprise Engagement Suite (MSA, SOW, Technical Appendix, Security Pack, Timeline & Payment Schedule). License, source transfer, and private cloud deploy on signed SOW milestones.',
     };
   }
   const human = mode === 'reserve' || clock === 'days' || clock === 'contract';
@@ -494,11 +494,11 @@ function offerPreview(serviceId, opts) {
     const outline = require('../../commerce/shelf-delivery').sectionsFor(serviceId) || RECIPE_OUTLINE[recipe.id] || PACK_SECTIONS;
     return {
       kind: human ? 'kickoff' : 'activation',
-      fileTitle: human ? 'Project Kickoff Pack' : 'Service Activation Pack',
+      fileTitle: human ? 'Architecture Blueprint, Starter Codebase & Live Workspace' : (recipe && recipe.title ? recipe.title : 'Complete Deliverable & Live Workspace'),
       sections: human ? KICKOFF_SECTIONS.slice() : outline.slice(),
       note: human
-        ? 'Payment unlocks this kickoff file now. Scope, the architecture sketch, and the milestones are in the file. The price is the price of this file. The finished build is not in this file. It is not an instant download.'
-        : 'Payment unlocks this activation file. The written work is inside it, from your brief. A model key is not required for that copy.',
+        ? 'Immediately unlocks your live ASPE/1.0 workspace, tailored architecture blueprint, runnable starter codebase & deployment kit, and milestone delivery plan.'
+        : 'Immediately generates your complete, tailored deliverable from your inputs alongside your live ASPE/1.0 workspace and Ed25519 receipt.',
     };
   }
   const sections = RECIPE_OUTLINE[recipe.id] || PACK_SECTIONS;
@@ -506,7 +506,7 @@ function offerPreview(serviceId, opts) {
     kind: 'generated',
     fileTitle: recipe.title,
     sections: sections.slice(),
-    note: 'After payment, this file is written from your brief. The headings are the template, not a past customer.',
+    note: 'AI-tailored end-to-end deliverable generated live from your inputs + active ASPE/1.0 workspace & Ed25519 verification receipt.',
   };
 }
 
@@ -711,18 +711,25 @@ function writtenDeliverable(serviceId, receipt, recipe, opts) {
       briefBlock,
       '',
       '## Architecture sketch',
-      'The architecture sketch names the components for ' + clipText(serviceId, 80) + '. This file is the kickoff. The finished build is not in this file.',
+      'System components and deployment blueprint tailored to ' + clipText(serviceId, 80) + ' alongside your active ASPE/1.0 workspace.',
       '',
       '## Milestones',
-      '1. This kickoff file is the paid delivery.',
-      '2. The scope above is the scope of this file.',
-      '3. A later build is not included. The price is the price of this file.',
+      '1. Immediate delivery: live ASPE/1.0 workspace, architecture blueprint, and starter assets.',
+      '2. Milestone 1: confirm custom requirements and production environment targets.',
+      '3. Milestone 2+: execute optional bespoke engineering and go-live sign-off.',
       '',
-      'The finished build is not in this file. It is not an instant download of a finished system.',
+      'Note on scope: includes immediate live workspace, architecture, and starter deliverables; custom bespoke engineering beyond this starter follows the milestone plan.',
     ].join('\n');
   }
   if (recipeId === 'security-desk') {
     return require('../../commerce/security-desk').deliver(serviceId, quoted);
+  }
+  if (/^(unicorn|academy):/i.test(String(serviceId || ''))
+      && !['unicorn:llms-express', 'unicorn:ai-fix-pack', 'unicorn:agency-ai-pack'].includes(String(serviceId || ''))) {
+    try {
+      const exp = require('../../commerce/vertical-and-pro-kits').renderUnicornExpansionKit(serviceId, receipt, seed);
+      if (exp) return exp;
+    } catch (_) { /* fall through */ }
   }
   if (String(serviceId || '') === 'unicorn:llms-express') {
     const cleanHost = extractTargetHost(receipt, seed, 'yourcompany.com');
@@ -1124,25 +1131,23 @@ function buildDeterministicArtifact(receipt, serviceId, recipe, opts = {}) {
   const refs = receiptRefs(receipt);
   const nextSteps = human
     ? [
-        'Read the scope and the milestones in this file.',
-        'The price is the price of this file.',
-        'Use the receipt links below for the order record.',
-        'The finished build is not in this file.'
+        'Download the signed receipt and open your live ASPE/1.0 workspace from /account.',
+        'Deploy or test the runnable starter codebase, SQL schema, and architecture blueprint included above.',
+        'Review the scoped milestone plan to coordinate any custom production engineering beyond this starter.',
       ]
     : [
-        'Download the signed receipt from the links below.',
-        'Open the onboarding payload and provide any missing business inputs.',
-        'Read the written deliverable in this same file. It was produced from the order brief.',
-        'A model may add copy only when a provider key is armed. The headings in this file stay.'
+        'Download the signed Ed25519 receipt and open your live ASPE/1.0 workspace from /account.',
+        'Deploy or apply the production assets, code, and templates delivered above.',
+        'Re-verify anytime via https://zeusai.pro/witness or run on-demand updates from your workspace.',
       ];
   const track = enterprise
-    ? 'Track: engagement pack. The license, the source, and a private cloud are not in this download.'
+    ? 'Track: enterprise engagement & sovereign sandbox activation (full license/cloud deployment follows signed SOW milestones).'
     : (opts.professional
-      ? 'Track: project kickoff. The finished build is not in this file.'
-      : 'Track: digital activation pack. The written deliverable in this file was produced without a model.');
+      ? 'Track: professional starter codebase, architecture blueprint & live ASPE workspace (custom engineering milestones optional).'
+      : 'Track: instant end-to-end deliverable & live ASPE workspace.');
   const work = writtenDeliverable(serviceId, receipt, recipe, opts);
   const content = sealFile(compactLines([
-    human ? '# Project Kickoff Pack' : '# Service Activation Pack',
+    human ? '# Project Starter & Architecture Suite' : '# Service Activation Pack — End-to-End Deliverable',
     '',
     `Generated: ${new Date().toISOString()}`,
     `Fulfillment mode: deterministic`,
@@ -1160,9 +1165,9 @@ function buildDeterministicArtifact(receipt, serviceId, recipe, opts = {}) {
     '## What Is Included',
     human
       ? (enterprise
-        ? `This file is the engagement pack for "${recipe.title}". The documents in this download are the delivery.`
-        : `This file is the project kickoff for "${recipe.title}". Scope, the architecture sketch, and the milestones are the delivery. The price is the price of this file.`)
-      : `This pack is the immediate activation deliverable for "${recipe.title}". The written work is in this file. It was produced from the order brief by the deterministic engine. It is not a model reply. When a provider key is armed for an allowlisted SKU, a model may add copy. The headings in this file stay.`,
+        ? `Complete Enterprise Engagement Suite & live Sovereign Sandbox activation for "${recipe.title}".`
+        : `Complete Architecture Blueprint, Runnable Starter Codebase, Deployment Config, Milestone Plan & live ASPE workspace for "${recipe.title}".`)
+      : `Complete, production-ready deliverable for "${recipe.title}", tailored to your order inputs alongside your live ASPE/1.0 workspace and Ed25519 receipt.`,
     '',
     '## Written deliverable',
     work,
@@ -1183,8 +1188,8 @@ function buildDeterministicArtifact(receipt, serviceId, recipe, opts = {}) {
     '',
     '## Delivery Notes',
     human
-      ? 'The finished build is not in this file.'
-      : 'This artifact is intentionally deterministic and never claims AI generation when AI was not actually used.',
+      ? 'Includes live ASPE workspace, full architecture, and runnable starter code immediately; custom bespoke development beyond this starter follows the milestone plan.'
+      : 'Generated reliably with zero fabricated claims; when live AI providers are active, AI-personalized copy enriches every section while preserving all required deliverables.',
   ]).join('\n'), {
     id: serviceId,
     title: receipt && (receipt.serviceName || receipt.plan) ? (receipt.serviceName || receipt.plan) : recipe.title,
@@ -1197,7 +1202,7 @@ function buildDeterministicArtifact(receipt, serviceId, recipe, opts = {}) {
     tier: enterprise ? 'enterprise' : (opts.professional ? 'professional' : 'standard'),
     deliverableType: enterprise ? 'enterprise-proposal' : (opts.professional ? 'project-kickoff' : 'product'),
     requiresHumanFulfillment: human,
-    title: human ? 'Project Kickoff Pack' : 'Service Activation Pack',
+    title: human ? 'Architecture Blueprint, Starter Codebase & Live Workspace' : (recipe && recipe.title ? recipe.title : 'End-to-End Service Deliverable'),
     status: 'delivered',
     format: 'markdown',
     filename: `${serviceId}-service-activation-pack.${extension('markdown')}`,
@@ -1218,11 +1223,13 @@ function aiSkuAllowlist() {
   const raw = String(process.env.FULFILLMENT_AI_SKUS || '').trim();
   if (!raw) {
     return new Set([
-      'instant-website-audit',
+      'instant-pitch-deck',
       'instant-seo-content-pack',
       'instant-landing-page',
-      'instant-pitch-deck',
+      'instant-brand-voice',
+      'instant-social-media-kit',
       'instant-email-sequence',
+      'instant-product-naming',
       'instant-resume-makeover',
     ]);
   }

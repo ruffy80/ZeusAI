@@ -6692,9 +6692,9 @@ async function hydrateStore(){
   const tabs = document.querySelectorAll('.store-tab');
   const noteEl = document.getElementById('storeTabNote');
   const tierNotes = {
-    instant: 'One-time BTC purchase · digital deliverable + signed receipt after on-chain settlement · email optional on payment page',
-    professional: 'BTC reserve · the kickoff file is the delivery · the finished build is not in the file',
-    enterprise: 'SOW / proposal only · Contact Enterprise Sales · not a self-serve cart · wire or BTC settlement agreed in contract'
+    instant: 'Instant end-to-end digital delivery + live ASPE/1.0 workspace + Ed25519 receipt via Bitcoin (-10%), Card, PayPal, or NOWPayments',
+    professional: 'Immediate live ASPE/1.0 workspace, architecture blueprint, runnable starter codebase & milestone build plan',
+    enterprise: 'Live Sovereign Enterprise Sandbox + full 6-document commercial & technical suite (MSA, SOW, Security Pack)'
   };
   function showTier(tier){
     tabs.forEach(t => {
@@ -6738,14 +6738,14 @@ function renderStoreGrid(products, grid){
     const features = p.features ? `<ul style="margin:10px 0;padding-left:18px;color:var(--ink-dim);font-size:12px">${p.features.slice(0,4).map(f => '<li>' + escStore(f) + '</li>').join('')}</ul>` : '';
     const accounts = p.targetAccounts ? `<div style="font-size:11px;color:var(--ink-dim);margin-top:8px"><b>Target:</b> ${p.targetAccounts.slice(0,3).map(escStore).join(', ')}${p.targetAccounts.length>3?'…':''}</div>` : '';
     const deliverableNote = isKickoff
-      ? 'Paid start. It does not deliver the license, the source, or a private cloud.'
+      ? 'Live Sovereign Enterprise Sandbox + Discovery Brief, Commercial Proposal & Draft SOW (100% credited to SOW).'
       : isPack
-      ? 'Engagement pack after payment. The license, source, and cloud stay milestones in the pack.'
+      ? 'Full 6-document Enterprise Engagement Suite (MSA, SOW, Technical Appendix, Security Pack, Timeline, Schedule).'
       : isEnt
-      ? 'Proposal only. This figure is not a cart.'
+      ? 'Custom Enterprise SOW & Proposal.'
       : isPro
-        ? 'Kickoff file now. The finished build is not in the file.'
-        : escStore(p.deliverable || 'Signed digital deliverable');
+        ? 'Immediate live ASPE/1.0 workspace, architecture blueprint, runnable starter codebase & milestone plan.'
+        : escStore(p.deliverable || 'Instant end-to-end deliverable + ASPE workspace + Ed25519 receipt');
     return `
     <div class="card" style="padding:22px;display:flex;flex-direction:column;gap:10px" data-tier="${escStore(p.tier||'')}" data-product-id="${escStore(p.id)}">
       <div style="display:flex;justify-content:space-between;align-items:start;gap:8px">

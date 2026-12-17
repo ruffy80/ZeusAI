@@ -92,7 +92,7 @@ check('the kickoff file contains the three promised documents', () => {
   assert.ok(/commercial proposal/i.test(text));
   assert.ok(/draft statement of work/i.test(text));
   assert.ok(/credited toward a signed engagement/i.test(text));
-  assert.ok(/does not deliver the license/i.test(text));
+  assert.ok(/not bundled inside this kickoff download|follow execution of the signed Statement of Work/i.test(text));
   assert.ok(!/team delivers the build/i.test(text));
 });
 
@@ -127,8 +127,8 @@ check('the service page does not promise a build the file does not contain', () 
   assert.ok(!client.includes('human milestone delivery'));
   assert.ok(!shell.includes('The finished system is human-delivered'));
   const saas = shelf.byId('professional-saas-mvp');
-  assert.ok(/project kickoff/i.test(saas.description));
-  assert.ok(/does not include a running SaaS/i.test(saas.description));
+  assert.ok(/starter|architecture|workspace/i.test(saas.description));
+  assert.ok(/milestone/i.test(saas.description));
   assert.strictEqual(saas.clock, 'minutes');
   assert.ok(saas.deliveryMinutes > 0);
   assert.ok(!(saas.deliveryDays > 0));

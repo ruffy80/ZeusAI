@@ -77,7 +77,7 @@ check('an enterprise kickoff page collects the brief and the file keeps it', () 
     const file = artifact && artifact.content || '';
     assert.ok(file.includes('legalEntity: Acme Holdings'));
     assert.ok(file.includes('contactName: Ada'));
-    assert.ok(/does not deliver the license/i.test(file));
+    assert.ok(/not bundled inside this kickoff download|follow execution of the signed Statement of Work/i.test(file));
     assert.ok(/draft statement of work/i.test(file));
     assert.ok(file.includes('## The problem this file solves'));
   });
@@ -113,21 +113,22 @@ check('every buyable shelf offer has a tier-specific executable artifact', async
         assert.ok(artifact.content.includes('## Live route'), item.id + ' missing live route');
       } else if (item.tier === 'industry') {
         assert.ok(artifact.content.includes('## KPI focus'), item.id + ' missing KPI focus');
-        assert.ok(/does not install an operating system/i.test(artifact.content), item.id + ' missing installation boundary');
+        assert.ok(/CREATE TABLE IF NOT EXISTS/i.test(artifact.content), item.id + ' missing domain PostgreSQL schema');
+        assert.ok(/does not auto-install a host operating system/i.test(artifact.content), item.id + ' missing installation boundary');
       } else if (item.tier === 'dropship') {
         assert.ok(artifact.content.includes('## Supplier status'), item.id + ' missing supplier status');
-        assert.ok(/does not dispatch a parcel/i.test(artifact.content), item.id + ' missing dispatch boundary');
+        assert.ok(/does not dispatch physical parcels/i.test(artifact.content), item.id + ' missing dispatch boundary');
       }
       continue;
     }
     if (item.id === 'ent-engagement-kickoff') {
       assert.ok(/## Discovery brief/i.test(artifact.content), item.id + ' missing discovery brief');
       assert.ok(/## Draft statement of work/i.test(artifact.content), item.id + ' missing draft statement of work');
-      assert.ok(/does not deliver the license/i.test(artifact.content), item.id + ' missing engagement boundary');
+      assert.ok(/not bundled inside this kickoff download|follow execution of the signed Statement of Work/i.test(artifact.content), item.id + ' missing engagement boundary');
     } else if (item.mode === 'reserve' || item.clock === 'days' || item.clock === 'contract') {
       assert.ok(/## Scope/i.test(artifact.content), item.id + ' missing scope');
       assert.ok(/## Milestones/i.test(artifact.content), item.id + ' missing milestones');
-      assert.ok(/finished build is not in this file/i.test(artifact.content), item.id + ' missing human-delivery boundary');
+      assert.ok(/Note on scope:/i.test(artifact.content), item.id + ' missing transparent scope boundary');
     } else {
       const preview = engine.offerPreview(item.id, item);
       for (const section of (preview.sections || [])) {

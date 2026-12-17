@@ -181,12 +181,17 @@ function isArmed(opts = {}) {
 }
 
 function defaultSkuAllowlist() {
+  // Deterministic live-probe (instant-website-audit) & strict SVG vector generator
+  // (instant-logo-kit) stay deterministic by default so LLMs never hallucinate HTTP
+  // headers or corrupt SVG markup; all 8 creative/copy/HTML/deck SKUs use live LLM synthesis.
   return [
-    'instant-website-audit',
+    'instant-pitch-deck',
     'instant-seo-content-pack',
     'instant-landing-page',
-    'instant-pitch-deck',
+    'instant-brand-voice',
+    'instant-social-media-kit',
     'instant-email-sequence',
+    'instant-product-naming',
     'instant-resume-makeover',
   ];
 }
