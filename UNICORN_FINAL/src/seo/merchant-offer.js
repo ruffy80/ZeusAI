@@ -31,9 +31,15 @@ const RETURN_DAYS = 30;
 const RETURN_PATH = '/refund';
 
 const DELIVERY_COUNTRIES = Object.freeze([
-  'US', 'CA', 'MX', 'BR', 'GB', 'IE', 'FR', 'DE', 'NL', 'BE',
-  'AT', 'CH', 'IT', 'ES', 'PT', 'SE', 'NO', 'DK', 'FI', 'PL',
-  'CZ', 'RO', 'HU', 'GR', 'AU', 'NZ', 'JP', 'SG', 'AE', 'KR',
+  // Americas (9)
+  'US', 'CA', 'MX', 'BR', 'AR', 'CL', 'CO', 'PE', 'UY',
+  // Europe (24)
+  'GB', 'IE', 'FR', 'DE', 'NL', 'BE', 'AT', 'CH', 'IT', 'ES', 'PT',
+  'SE', 'NO', 'DK', 'FI', 'PL', 'CZ', 'RO', 'HU', 'GR', 'SK', 'BG', 'HR', 'UA',
+  // Asia-Pacific (11)
+  'AU', 'NZ', 'JP', 'KR', 'SG', 'IN', 'HK', 'TW', 'MY', 'PH', 'TH',
+  // Middle East & Africa (4) — Total: 48 (within Google's 50-country Schema.org cap)
+  'AE', 'SA', 'IL', 'ZA',
 ]);
 
 function originOf(origin) {
