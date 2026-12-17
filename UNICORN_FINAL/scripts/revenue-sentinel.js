@@ -20,7 +20,7 @@ const http = require('http');
 const zlib = require('zlib');
 const { execFileSync } = require('child_process');
 
-const PROTOCOL = 'RVS/1.0';
+const PROTOCOL = 'RVS/1.1';
 const APP_ROOT = path.resolve(__dirname, '..');
 const STATE_DIR = process.env.ZEUS_STATE_DIR
   || (fs.existsSync('/opt/zeusai/state') ? '/opt/zeusai/state' : path.join(APP_ROOT, 'data', 'sentinel'));
@@ -54,15 +54,24 @@ function _probeHttp(urlStr, timeoutMs = 4500) {
   return new Promise((resolve) => {
     const start = Date.now();
     const req = http.get(urlStr, { timeout: timeoutMs }, (res) => {
-      res.resume();
-      resolve({ ok: res.statusCode >= 200 && res.statusCode < 400, status: res.statusCode, ms: Date.now() - start });
+      let body = '';
+      res.on('data', (c) => { if (body.length < 16384) body += c; });
+      res.on('end', () => {
+        resolve({
+          ok: res.statusCode >= 200 && res.statusCode < 400,
+          status: res.statusCode,
+          ms: Date.now() - start,
+          headers: res.headers || {},
+          body,
+        });
+      });
     });
     req.on('timeout', () => {
       req.destroy();
-      resolve({ ok: false, status: 0, error: 'timeout', ms: Date.now() - start });
+      resolve({ ok: false, status: 0, error: 'timeout', ms: Date.now() - start, headers: {}, body: '' });
     });
     req.on('error', (err) => {
-      resolve({ ok: false, status: 0, error: String((err && err.message) || err).slice(0, 80), ms: Date.now() - start });
+      resolve({ ok: false, status: 0, error: String((err && err.message) || err).slice(0, 80), ms: Date.now() - start, headers: {}, body: '' });
     });
   });
 }
@@ -159,13 +168,17 @@ async function runSentinel(opts = {}) {
 
   const targets = [
     ['site_home', `${siteBase}/`],
+    ['services', `${siteBase}/services`],
     ['academy', `${siteBase}/academy`],
     ['marketplace', `${siteBase}/marketplace/unicorn`],
     ['flagship', `${siteBase}/flagship`],
     ['research', `${siteBase}/research/state-of-ai-search`],
     ['mcp_install', `${siteBase}/install/mcp`],
+    ['witness', `${siteBase}/witness`],
     ['social_status', `${siteBase}/social/status.json`],
     ['social_rss', `${siteBase}/social/autoviral-feed.xml`],
+    ['google_merchant_xml', `${siteBase}/feeds/google-merchant.xml`],
+    ['chatgpt_feed_gz', `${siteBase}/feeds/chatgpt-products.jsonl.gz`],
     ['commerce_health', `${siteBase}/api/commerce/health`],
     ['backend_health', `${backendBase}/api/health`],
   ];
@@ -177,6 +190,27 @@ async function runSentinel(opts = {}) {
     probes[name] = r;
     if (!r.ok) failedProbes += 1;
   }
+
+  // Autonomous SEO Canonical & Merchant Feed Guard (zero silent GSC regressions)
+  const htmlKeys = ['site_home', 'services', 'academy', 'marketplace', 'flagship', 'research', 'mcp_install', 'witness'];
+  const missingCanonical = [];
+  for (const k of htmlKeys) {
+    const p = probes[k];
+    if (p && p.ok && typeof p.body === 'string' && p.body.length > 0) {
+      const hasHtmlCan = /<link[^>]+rel=["']canonical["'][^>]*href=["']https?:\/\//i.test(p.body);
+      const hasHdrCan = /rel=["']?canonical["']?/i.test(String((p.headers && p.headers.link) || ''));
+      if (!hasHtmlCan && !hasHdrCan) missingCanonical.push(k);
+    }
+  }
+  const xmlBody = (probes.google_merchant_xml && probes.google_merchant_xml.body) || '';
+  const merchantShippingOk = !xmlBody || (xmlBody.includes('<g:country>US</g:country>') && xmlBody.includes('<g:country>RO</g:country>'));
+  const seoGuard = {
+    ok: missingCanonical.length === 0 && merchantShippingOk && !!(probes.witness && probes.witness.ok),
+    checkedHtmlRoutes: htmlKeys.length,
+    missingCanonical,
+    witnessOk: !!(probes.witness && probes.witness.ok),
+    merchantShippingOk,
+  };
 
   // Auto-reload PM2 if site or backend probes fail
   if (!opts.noSideEffects && failedProbes > 0) {
@@ -226,6 +260,7 @@ async function runSentinel(opts = {}) {
     commerceBlocked,
     outboxBytes: outbox.bytes != null ? outbox.bytes : null,
     indexNowOk: !!indexNow.ok,
+    seoGuard,
     saoe: saoeSummary,
     lastSaoeTickMs,
     lastDbPruneMs: dbPrune.lastDbPruneMs || 0,

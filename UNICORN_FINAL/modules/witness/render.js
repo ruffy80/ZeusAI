@@ -21,8 +21,12 @@ function safeUrl(raw) {
   return /^https?:\/\//i.test(s) ? s : '';
 }
 
-function page(title, body) {
-  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'
+function page(title, body, canonicalPath = '/witness', robots = 'index, follow') {
+  const appBase = String(process.env.PUBLIC_APP_URL || 'https://zeusai.pro').replace(/\/+$/, '');
+  const cleanCan = canonicalPath && canonicalPath.startsWith('/') ? canonicalPath : '/witness';
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    + '<meta name="robots" content="' + esc(robots) + '">'
+    + '<link rel="canonical" href="' + esc(appBase + cleanCan) + '"><title>'
     + esc(title)
     + '</title><style>'
     + ':root{--bg:#070a14;--card:#0f1426;--line:rgba(138,92,255,.28);--ink:#eaf0ff;--mut:#9cb0d4;--acc:#00ffa3;--blue:#7dd3fc}'
@@ -258,14 +262,14 @@ function renderOne(contract) {
       '<h1>Witness Proof Not Found</h1>',
       '<p class="sub">No Ed25519-signed proof exists for that ID. ZeusAI never fabricates missing certificates or receipts.</p>',
       '<p style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="/witness">Browse All Verified Proofs →</a><a class="btn btn-ghost" href="/academy">Back to ZeusAI Academy</a></p>',
-    ].join(''));
+    ].join(''), '/witness', 'noindex, follow');
   }
   const title = contractTitle(contract) + ' — ZeusAI Witness';
   return page(title, [
     '<h1>Verified Ed25519 Witness Proof</h1>',
     '<p class="sub">Public cryptographic record <code>' + esc(contract.id) + '</code> — independently verifiable with ZeusAI&apos;s Ed25519 public key.</p>',
     contractArticle(contract, { single: true }),
-  ].join(''));
+  ].join(''), '/witness/' + encodeURIComponent(String(contract.id || '')), 'index, follow');
 }
 
 module.exports = { renderHTML, renderOne };

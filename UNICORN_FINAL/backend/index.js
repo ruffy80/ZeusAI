@@ -432,7 +432,11 @@ try {
 
 const requestEdge = require('../src/security/request-edge');
 app.use((req, res, next) => {
-  if (requestEdge.refused(req.path || req.url || '/')) {
+  const p = String(req.path || req.url || '/');
+  if (p.startsWith('/api/') || p === '/admin' || p.startsWith('/admin/')) {
+    res.set('X-Robots-Tag', 'noindex, nofollow');
+  }
+  if (requestEdge.refused(p)) {
     res.set('Cache-Control', 'no-store');
     return res.status(404).json({ error: 'not_found' });
   }

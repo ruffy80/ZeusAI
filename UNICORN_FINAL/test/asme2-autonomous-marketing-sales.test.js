@@ -399,4 +399,68 @@ test('AMF/1.0: ChatGPT Product Feeds (JSONL/CSV), Google Merchant XML, Brand Age
   assert.equal(sd.status, 200);
   const sdJson = JSON.parse(sd.body);
   assert.ok(Array.isArray(sdJson[0].sameAs) && sdJson[0].sameAs.length >= 18);
+
+  // Google Merchant XML includes multi-country <g:shipping> blocks (US, RO, GB, DE, CA)
+  for (const cc of ['US', 'RO', 'GB', 'DE', 'CA']) {
+    assert.ok(gxml.body.includes(`<g:country>${cc}</g:country>`), `missing <g:shipping> country ${cc}`);
+  }
+});
+
+test('GSC & Merchant Center Autonomy Guard: honest digital returnPolicy, /witness canonical, global noindex/canonical hooks & RVS/1.1 seoGuard', async () => {
+  // 1. Digital returnPolicy honors FreeReturn + FullRefund without fabricating physical ReturnByMail
+  const merchantOffer = require('../src/seo/merchant-offer');
+  const rp = merchantOffer.returnPolicy('https://zeusai.pro');
+  assert.equal(rp.returnFees, 'https://schema.org/FreeReturn');
+  assert.equal(rp.refundType, 'https://schema.org/FullRefund');
+  assert.equal(rp.returnMethod, undefined);
+
+  // 2. /witness & /witness/:id emit explicit canonical + robots tags
+  const dir = tmpDir('rvs11-seo-');
+  const prevSnm = process.env.SNM_STATE_DIR;
+  process.env.SNM_STATE_DIR = dir;
+  delete require.cache[require.resolve('../modules/witness/signer')];
+  delete require.cache[require.resolve('../modules/witness/render')];
+  try {
+    const witnessRender = require('../modules/witness/render');
+    const listHtml = witnessRender.renderHTML([]);
+    assert.ok(listHtml.includes('<link rel="canonical" href="https://zeusai.pro/witness">'));
+    const missingHtml = witnessRender.renderOne(null);
+    assert.ok(missingHtml.includes('noindex, follow'));
+  } finally {
+    if (prevSnm == null) delete process.env.SNM_STATE_DIR;
+    else process.env.SNM_STATE_DIR = prevSnm;
+  }
+
+  // 3. Global X-Robots-Tag + canonical safety net in site & backend
+  const siteSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'index.js'), 'utf8');
+  assert.ok(siteSrc.includes("res.setHeader('X-Robots-Tag', 'noindex, nofollow')"));
+  assert.ok(siteSrc.includes('!res.headersSent && method !== \'HEAD\''));
+  const backendSrc = fs.readFileSync(path.join(__dirname, '..', 'backend', 'index.js'), 'utf8');
+  assert.ok(backendSrc.includes("res.set('X-Robots-Tag', 'noindex, nofollow')"));
+
+  // 4. RVS/1.1 Revenue Sentinel detects SEO canonical health cleanly
+  const sentinel = require('../scripts/revenue-sentinel');
+  const r = await sentinel.runSentinel({
+    statusFile: path.join(dir, 'status.json'),
+    outboxFile: path.join(dir, 'none.jsonl'),
+    pressureFile: path.join(dir, 'none.json'),
+    dbFile: path.join(dir, 'none.db'),
+    noSideEffects: true,
+    dryRun: true,
+    indexNowKey: 'k',
+    probeFn: async (u) => ({
+      ok: true,
+      status: 200,
+      ms: 3,
+      headers: { link: '<https://zeusai.pro/>; rel="canonical"' },
+      body: u.includes('google-merchant.xml')
+        ? '<g:country>US</g:country><g:country>RO</g:country>'
+        : '<html><head><link rel="canonical" href="https://zeusai.pro/"></head></html>',
+    }),
+    saoe: { tick: async () => ({ ok: true, queuedProspects: 10, enrichedPublicContactsCount: 4, platinumQueuedCount: 6, dispatchedCount: 0 }) },
+  });
+  assert.equal(r.protocol, 'RVS/1.1');
+  assert.equal(r.seoGuard.ok, true);
+  assert.deepEqual(r.seoGuard.missingCanonical, []);
+  assert.equal(r.seoGuard.merchantShippingOk, true);
 });
