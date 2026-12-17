@@ -89,7 +89,19 @@ function sanctumFiles() {
       }
     }
   } catch (_) { /* non-fatal */ }
-  return [...new Set(files)];
+  let out = [...new Set(files)];
+  // Unit tests must not inherit the host's durable sanctum planes — same
+  // isolation rule as src/config/secrets.js envFiles(). Without this, short
+  // test fixture ids (e.g. chat id '222', length < 5) fail isRealSecret() and
+  // get clobbered by real host values, and tests can leak into live rails.
+  // Opt back in with UNICORN_ALLOW_HOST_SECRETS=1.
+  if (process.env.NODE_ENV === 'test' && process.env.UNICORN_ALLOW_HOST_SECRETS !== '1') {
+    out = out.filter((f) => {
+      const abs = path.resolve(f);
+      return abs.startsWith(root + path.sep) || abs.startsWith(repoRoot + path.sep);
+    });
+  }
+  return out;
 }
 
 function _firstArmed(keys) {
