@@ -2295,12 +2295,34 @@ function __continueDispatch(req, res, method, earlyPath) {
     // bypass (which carries hundreds of /api/* mutation routes).
     applySiteTopologyHeaders(req, res);
     if (applySiteWriteGuard(req, res, earlyPath, method)) return; // 503 enforced
-    // ── HTML build-attestation universal hook ─────────────────────────────
-    // Wrap res.end ONCE per request so any response that ends up being HTML
-    // (text/html Content-Type) gets the Ed25519 attestation meta injected
-    // automatically — works across every render path (v2 shell, legacy
-    // renderPage, sovereign portal, etc.) without per-handler wiring.
-    // Skipped for HEAD, non-2xx, and non-HTML responses. Non-fatal.
+    // ── Global SEO Anti-Duplicate & X-Robots-Tag Guard ───────────────────
+    // Prevent Google Search Console "Duplicate without user-selected canonical"
+    // on utility/API/admin/checkout/tracking routes and guarantee every 2xx HTML
+    // page has a clean self-referencing <link rel="canonical"> + HTTP Link header.
+    try {
+      const rawReqUrl = String(req.url || '/');
+      const isNoindexUtility = earlyPath.startsWith('/api/')
+        || earlyPath === '/admin' || earlyPath.startsWith('/admin/')
+        || earlyPath === '/checkout' || earlyPath.startsWith('/checkout/')
+        || earlyPath === '/login' || earlyPath === '/signup' || earlyPath === '/account'
+        || earlyPath === '/dashboard' || earlyPath.startsWith('/dashboard/');
+      const isTrackingRedirect = earlyPath.startsWith('/from/') || (earlyPath === '/services' && /[?&]buy=/.test(rawReqUrl));
+      if (!res.headersSent) {
+        if (isNoindexUtility) {
+          res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        } else if (isTrackingRedirect) {
+          res.setHeader('X-Robots-Tag', 'noindex, follow');
+        }
+      }
+    } catch (_) {}
+
+    // ── HTML build-attestation + global canonical safety-net hook ────────
+    // Wrap res.end ONCE per request so any 2xx text/html response gets:
+    //  1) Guaranteed <link rel="canonical"> in <head> (if not already present)
+    //     plus matching HTTP Link: <canonical>; rel="canonical" header;
+    //  2) Ed25519 build-attestation meta tag;
+    //  3) Strictly skipped when res.headersSent is already true so HTTP/2
+    //     Content-Length framing can never be corrupted.
     try {
       if (!res.__zeusAttestPatched) {
         res.__zeusAttestPatched = true;
@@ -2309,23 +2331,43 @@ function __continueDispatch(req, res, method, earlyPath) {
           try {
             const ct = String(res.getHeader('Content-Type') || '').toLowerCase();
             const sc = res.statusCode || 200;
-            if (method !== 'HEAD' && sc >= 200 && sc < 300 && ct.includes('text/html') && chunk && !res.__zeusAttested) {
+            if (!res.headersSent && method !== 'HEAD' && sc >= 200 && sc < 300 && ct.includes('text/html') && chunk && !res.__zeusAttested) {
               const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk), encoding || 'utf8');
-              const html = buf.toString('utf8');
+              let html = buf.toString('utf8');
+              let mutated = false;
+              if (html.length > 64 && /<\/head>/i.test(html)) {
+                const publicOrigin = String(process.env.PUBLIC_APP_URL || 'https://zeusai.pro').replace(/\/+$/, '');
+                const cleanPath = earlyPath === '/' ? '/' : earlyPath.replace(/\/+$/, '');
+                const canonicalHref = publicOrigin + cleanPath;
+                const hasCanonical = /<link[^>]+rel=["']canonical["']/i.test(html.slice(0, 8192));
+                if (!hasCanonical) {
+                  html = html.replace(/<\/head>/i, `<link rel="canonical" href="${canonicalHref}"></head>`);
+                  mutated = true;
+                }
+                const existingLink = String(res.getHeader('Link') || '');
+                if (!/rel=["']?canonical["']?/i.test(existingLink)) {
+                  const canLink = `<${canonicalHref}>; rel="canonical"`;
+                  res.setHeader('Link', existingLink ? `${existingLink}, ${canLink}` : canLink);
+                }
+              }
               if (html.length > 64 && /<head[^>]*>/i.test(html) && !/x-zeus-attestation/i.test(html.slice(0, 4096))) {
                 const fe = require('./frontier-engine');
                 if (fe && typeof fe.attestHtml === 'function') {
                   const signed = fe.attestHtml(html, { build: (typeof ZEUS_BUILD !== 'undefined' && ZEUS_BUILD && ZEUS_BUILD.sha) || process.env.ZEUS_BUILD_SHA || '' });
                   if (signed && signed !== html) {
-                    res.__zeusAttested = true;
-                    const out = Buffer.from(signed, 'utf8');
-                    if (res.getHeader('Content-Length')) res.setHeader('Content-Length', out.length);
-                    return __origEnd(out, cb);
+                    html = signed;
+                    mutated = true;
                   }
                 }
               }
+              if (mutated) {
+                res.__zeusAttested = true;
+                const out = Buffer.from(html, 'utf8');
+                if (res.getHeader('Content-Length')) res.setHeader('Content-Length', out.length);
+                return __origEnd(out, cb);
+              }
             }
-          } catch (_) { /* attestation must never break a response */ }
+          } catch (_) { /* attestation/canonical hook must never break a response */ }
           return __origEnd(chunk, encoding, cb);
         };
       }

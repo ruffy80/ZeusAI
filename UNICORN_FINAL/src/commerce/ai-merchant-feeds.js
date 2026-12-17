@@ -266,9 +266,26 @@ function buildChatGptProductsCsv(ctx = null) {
 
 /**
  * Google Merchant Center / Google Business Shopping RSS 2.0 XML (xmlns:g).
+ * Includes explicit <g:shipping> blocks across all 5 target countries (US, RO, GB, DE, CA)
+ * so Google Merchant Center never flags missing non-US shipping diagnostics.
  */
+const GOOGLE_SHIPPING_REGIONS = Object.freeze([
+  { country: 'US', price: '0.00 USD' },
+  { country: 'RO', price: '0.00 RON' },
+  { country: 'GB', price: '0.00 GBP' },
+  { country: 'DE', price: '0.00 EUR' },
+  { country: 'CA', price: '0.00 CAD' },
+]);
+
 function buildGoogleMerchantXml(ctx = null) {
   const products = collectMerchantProducts(ctx);
+  const shippingXml = GOOGLE_SHIPPING_REGIONS.map((s) => [
+    '      <g:shipping>',
+    `        <g:country>${s.country}</g:country>`,
+    '        <g:service>Instant Digital Delivery</g:service>',
+    `        <g:price>${s.price}</g:price>`,
+    '      </g:shipping>',
+  ].join('\n')).join('\n');
   const itemsXml = products.map((p) => [
     '    <item>',
     `      <g:id>${_xmlEsc(p.id)}</g:id>`,
@@ -283,6 +300,7 @@ function buildGoogleMerchantXml(ctx = null) {
     `      <g:brand>${_xmlEsc(p.brand)}</g:brand>`,
     `      <g:product_type>${_xmlEsc(p.category)}</g:product_type>`,
     `      <g:google_product_category>${_xmlEsc(p.googleProductCategory)}</g:google_product_category>`,
+    shippingXml,
     '    </item>',
   ].join('\n')).join('\n');
 

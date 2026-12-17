@@ -117,6 +117,7 @@ function returnPolicy(origin) {
     applicableCountry: DELIVERY_COUNTRIES.slice(),
     returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
     merchantReturnDays: RETURN_DAYS,
+    returnMethod: 'https://schema.org/ReturnByMail',
     returnFees: 'https://schema.org/FreeReturn',
     refundType: 'https://schema.org/FullRefund',
     merchantReturnLink: base + RETURN_PATH,
