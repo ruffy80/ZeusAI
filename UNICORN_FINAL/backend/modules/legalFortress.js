@@ -146,6 +146,7 @@ class LegalFortress {
 
   async addOwnershipWatermark(filePath) {
     const content = fs.readFileSync(filePath, 'utf8');
+    if (content.includes('proprietatea exclusivă a lui Vladoi Ionut')) return;
     const watermark = `// =====================================================================
 // OWNERSHIP: Acest fișier este proprietatea exclusivă a lui Vladoi Ionut
 // Email: vladoi_ionut@yahoo.com
@@ -154,7 +155,14 @@ class LegalFortress {
 // Orice copiere, modificare sau distribuție neautorizată este interzisă.
 // =====================================================================\n\n`;
 
-    try { fs.writeFileSync(filePath, watermark + content); } catch (e) { console.error('[legalFortress] watermark write error:', e.message); return; }
+    // A leading `#!` shebang must stay on line 1 — Node only strips it there.
+    // Prepending the banner ahead of it produces a SyntaxError that breaks
+    // every executable script (observed: phoenix-edge.js failed to boot).
+    const hasShebang = content.startsWith('#!');
+    const stamped = hasShebang
+      ? content.replace(/^(#![^\n]*\n)/, `$1\n${watermark}`)
+      : watermark + content;
+    try { fs.writeFileSync(filePath, stamped); } catch (e) { console.error('[legalFortress] watermark write error:', e.message); return; }
     console.log(`📜 Watermark adăugat la ${path.basename(filePath)}`);
   }
 
