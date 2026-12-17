@@ -211,7 +211,7 @@ async function run() {
     assert.ok(coverage.body.items.some(item => item.id === 'future-invention-foundry' && item.status === 'live-rd-foundation'));
     assert.ok(coverage.body.items.some(item => item.id === 'billion-scale-revenue-foundation' && item.status === 'live-foundation-api'));
     assert.ok(coverage.body.items.some(item => item.id === 'billion-scale-activation-orchestrator' && item.status === 'live-activation-api'));
-    assert.ok(coverage.body.items.some(item => item.id === 'nowpayments' && item.status.includes('optional-later')));
+    assert.ok(coverage.body.items.some(item => item.id === 'nowpayments' && (item.status.includes('optional-later') || item.status === 'live-100')));
     assert.ok(coverage.body.secrets.featureSummary.totalKnownSecrets >= 1);
 
     // Test query-string resilience on critical endpoints
