@@ -832,7 +832,7 @@ class AutonomousOrganismOrchestrator {
             trailing30dContributionAfterPaymentAndAffiliateCostsUsd: measuredTreasuryLoop.trailing30dContributionAfterPaymentAndAffiliateCostsUsd,
             allTimeTrueNetProfitUsd: measuredTreasuryLoop.allTimeTrueNetProfitUsd,
             recordedAllTimeAiFulfillmentCostUsd: measuredTreasuryLoop.recordedAllTimeAiFulfillmentCostUsd,
-            netProfitCoverage: 'all_time_true_net_profit_includes_recorded_ai_cost; trailing_30d_contribution_excludes_ai_cost',
+            netProfitCoverage: 'all_time_true_net_profit_subtracts_any_recorded_ai_cost_but_is_not_verified_owner_available_income; trailing_30d_contribution_excludes_ai_cost',
           },
         }
       : null;
@@ -871,7 +871,7 @@ class AutonomousOrganismOrchestrator {
       : null;
     const target = commercialTarget || weakest;
     const targetSelection = commercialTarget
-      ? 'lowest_observed_conversion_with_at_least_10_stage_observations'
+      ? 'lowest_observed_conversion_with_10_observation_screening_minimum'
       : (commercialBottleneck
         ? 'bottleneck_measured_but_matching_agent_unavailable'
         : 'capability_readiness_fallback_until_sample_reaches_10');
@@ -903,13 +903,13 @@ class AutonomousOrganismOrchestrator {
           commercialBottleneckAvailable: Boolean(commercialTarget),
           measuredRevenueLoopAvailable: Boolean(measuredRevenueLoop && measuredRevenueLoop.available),
           measuredTreasuryLoopAvailable: Boolean(measuredTreasuryLoop && measuredTreasuryLoop.available),
-          netProfitMeasurementCoverage: 'ATRO all-time true net profit subtracts recorded AI cost; trailing-30-day contribution excludes AI cost.',
+          netProfitMeasurementCoverage: 'ATRO all-time true net profit subtracts any recorded AI cost but is not verified owner-available income until all operating costs are captured; trailing-30-day contribution excludes AI cost.',
         },
         acceptanceCriteria: [
           'Use KPIOS seven-day paid-order and settled-revenue data plus verified ATRO treasury data for commercial evidence.',
-          'When a funnel stage has at least ten observations, prioritize the lowest measured conversion stage; otherwise collect a sufficient sample before choosing a commercial bottleneck.',
+          'Use ten observations only as a screening minimum for choosing a funnel stage; validate any improvement with a controlled canary and a longer comparable measurement window.',
           'Compare KPIOS with the same seven-day window and ATRO contribution after payment and affiliate costs with the same trailing-30-day window.',
-          'Do not describe trailing-30-day contribution as owner net profit; reconcile all-time true net profit and its recorded AI-cost coverage separately.',
+          'Do not label ATRO trailing-30-day contribution or cumulative trueNetProfitUsd as owner-available income until complete operating-cost coverage, including AI costs, is verified.',
           'Pass the relevant repository CI, security, and integration checks.',
           'Promote only through an isolated branch, staging canary, and rollback-capable release path.',
         ],
@@ -924,7 +924,7 @@ class AutonomousOrganismOrchestrator {
         proposal: commercialTarget
           ? 'Design an isolated experiment for the lowest observed funnel-conversion stage and measure verified paid orders plus trailing-30-day contribution against the attached KPIOS and ATRO baselines; keep capability scores separate and respect the stated cost coverage.'
           : (baseline
-            ? 'Collect a statistically safer funnel sample before selecting a commercial bottleneck; measure verified paid orders and trailing-30-day contribution against the attached KPIOS and ATRO baselines.'
+            ? 'Collect a broader funnel sample before selecting a commercial bottleneck; validate the candidate with a controlled experiment and measure paid orders and contribution against the attached KPIOS and ATRO baselines.'
             : 'Restore reliable KPIOS funnel and ATRO treasury measurements before claiming commercial improvement or scaling growth experiments.'),
       };
       this.evolutionBlueprints.unshift(blueprint);
