@@ -133,27 +133,57 @@ function capacityModel() {
   const viralLift = modules.viral && modules.viral.active ? 0.12 : 0;
   const capacityWithViral = capacity * (1 + viralLift);
 
-  // Near-term realistic band (not "fake billions tomorrow"):
-  // Catalog MRR floor × conservative seats + enterprise kickoff pipeline.
+  const subscriptionEngine = safeRequire('./subscription-engine');
+  const subscriptionStatus = typeof subscriptionEngine.getStatus === 'function'
+    ? _statusOf(subscriptionEngine)
+    : null;
+  const subscriptionMrrUsd = Number(subscriptionStatus && subscriptionStatus.mrr);
+  const subscriptionArrUsd = Number(subscriptionStatus && subscriptionStatus.arr);
+  const activeSubscriptions = Number(subscriptionStatus && subscriptionStatus.active);
+  const recurringRevenueAvailable = Boolean(
+    subscriptionStatus
+    && subscriptionStatus.ok
+    && Number.isFinite(subscriptionMrrUsd)
+    && subscriptionMrrUsd >= 0
+    && Number.isFinite(subscriptionArrUsd)
+    && subscriptionArrUsd >= 0
+    && Number.isFinite(activeSubscriptions)
+    && activeSubscriptions >= 0
+  );
+
+  // Optional scenario math is kept separate from observed subscription revenue.
   const mrrFloor = Number(cat.monthlySkuFloorUsd || 0);
-  const conservativeSeats = Number(process.env.BRAOS_CONSERVATIVE_SEATS || 50);
-  const realisticMonthly = mrrFloor * conservativeSeats;
-  const realisticAnnual = realisticMonthly * 12;
+  const configuredSeatCount = Number(process.env.BRAOS_CONSERVATIVE_SEATS);
+  const scenarioSeatCount = Number.isFinite(configuredSeatCount) && configuredSeatCount > 0
+    ? Math.floor(configuredSeatCount)
+    : null;
+  const scenarioMonthlyUsd = scenarioSeatCount != null ? mrrFloor * scenarioSeatCount : null;
+  const scenarioAnnualUsd = scenarioMonthlyUsd != null ? scenarioMonthlyUsd * 12 : null;
 
   return {
     protocol: 'BRAOS/1.0',
     honesty: {
       capacityUsdYear: 'theoretical ceiling if payment/market volume materializes',
-      realisticUsdYear: 'near-term armed catalog×seats — not promised GMV',
-      realizedGmvUsd: 'ledger only',
+      realisticUsdYear: 'observed active-subscription ARR from billing records',
+      configuredSeatScenario: 'hypothetical catalog-floor scenario; excluded from observed revenue',
+      realizedGmvUsd: 'order ledger only',
     },
     btcAddress: BTC_ADDRESS,
     modulesArmed: armed,
     modulesTotal: Object.keys(MODULES).length,
     capacityUsdYear: capacityWithViral,
     capacityUsdDay: capacityWithViral / 365,
-    realisticUsdYear: realisticAnnual,
-    realisticUsdMonth: realisticMonthly,
+    realisticUsdYear: recurringRevenueAvailable ? subscriptionArrUsd : 0,
+    realisticUsdMonth: recurringRevenueAvailable ? subscriptionMrrUsd : 0,
+    activeSubscriptions: recurringRevenueAvailable ? activeSubscriptions : 0,
+    actualRecurringRevenueAvailable: recurringRevenueAvailable,
+    configuredSeatScenario: scenarioSeatCount == null ? null : {
+      seatCount: scenarioSeatCount,
+      monthlyCatalogFloorUsd: mrrFloor,
+      monthlyUsd: scenarioMonthlyUsd,
+      annualUsd: scenarioAnnualUsd,
+      measuredRevenue: false,
+    },
     realizedGmvUsd: Number(om.realizedGmvUsd || 0),
     skuCount: Number(cat.skuCount || 0),
     viralLiftPct: viralLift * 100,

@@ -69,6 +69,7 @@ const deps = {
   referral: null,        // () => affiliate/referral summary
   retention: null,       // () => retention summary
   offer: null,           // { rotate?() } optional
+  adminGuard: null,      // owner middleware required for manual execution
 };
 function configure(injected) {
   if (injected && typeof injected === 'object') {
@@ -386,7 +387,12 @@ function registerRoutes(app) {
     try { res.json(getFull()); }
     catch (e) { res.status(500).json({ ok: false, error: e.message }); }
   });
-  app.post('/api/growth/brain/run', (req, res) => {
+  // Manual execution can trigger outbound indexing and writes a growth draft.
+  // Fail closed unless the backend wires its owner authorization middleware.
+  const requireAdmin = typeof deps.adminGuard === 'function'
+    ? deps.adminGuard
+    : (_req, res) => res.status(503).json({ ok: false, error: 'growth_brain_admin_guard_not_configured' });
+  app.post('/api/growth/brain/run', requireAdmin, (req, res) => {
     runCycle().then((r) => res.json({ ok: true, cycle: r })).catch((e) => res.status(500).json({ ok: false, error: e.message }));
   });
 }
