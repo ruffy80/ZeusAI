@@ -5,6 +5,12 @@ process.env.DISABLE_SELF_MUTATION = '1';
 delete process.env.BING_SITE_VERIFICATION;
 
 const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+if (!process.env.ZEUS_STATE_DIR) {
+  process.env.ZEUS_STATE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'seo-ai-collect-state-'));
+}
 const shell = require('../src/site/v2/shell');
 
 let passed = 0;
