@@ -8613,6 +8613,7 @@ try {
 try {
   _growthBrain = require('./modules/growth-brain');
   _growthBrain.configure({
+    adminGuard: (typeof adminTokenMiddleware === 'function') ? adminTokenMiddleware : null,
     trafficEngine: (typeof trafficEngine !== 'undefined') ? trafficEngine : null,
     leadIntel: _leadIntel,
     upsell: _upsellEngine,
