@@ -323,7 +323,8 @@ function _computePrice(serviceId, options = {}) {
       // Rate-limit warnings: only warn once per 60s per service
       if (!_warnedFallbackIds.has(serviceId)) {
         _warnedFallbackIds.add(serviceId);
-        setTimeout(() => _warnedFallbackIds.delete(serviceId), 60000);
+        const warningExpiry = setTimeout(() => _warnedFallbackIds.delete(serviceId), 60000);
+        if (warningExpiry && typeof warningExpiry.unref === 'function') warningExpiry.unref();
       }
     }
   }
