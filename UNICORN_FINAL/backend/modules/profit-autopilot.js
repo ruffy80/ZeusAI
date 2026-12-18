@@ -280,14 +280,16 @@ function _normalizeBudgetModel(modeled, budgetCapUsd) {
   const allocation = [];
   let allocatedUsd = 0;
   for (const row of modeled.allocation) {
-    const channel = String(row && row.channel || '').trim().slice(0, 80);
-    const amountUsd = Number(row && row.allocation);
-    const roas = Number(row && row.roas);
+    if (!row || row.allocation == null || row.roas == null) return null;
+    const channel = String(row.channel || '').trim().slice(0, 80);
+    const amountUsd = Number(row.allocation);
+    const roas = Number(row.roas);
     if (!channel || !Number.isFinite(amountUsd) || amountUsd < 0
         || !Number.isFinite(roas) || roas < 0) return null;
     allocatedUsd += amountUsd;
     allocation.push({ channel, allocation: amountUsd, roas });
   }
+  if (modeled.projectedRevenue == null || modeled.projectedRoas == null) return null;
   const projectedRevenue = Number(modeled.projectedRevenue);
   const projectedRoas = Number(modeled.projectedRoas);
   if (!Number.isFinite(allocatedUsd) || allocatedUsd <= 0 || allocatedUsd > budgetCapUsd + 0.02
