@@ -84,8 +84,8 @@ function _moduleInventory() {
   const viralProviders = deps.socialViralizer && typeof deps.socialViralizer.getProviderStatus === 'function'
     ? _safe(() => deps.socialViralizer.getProviderStatus(), null)
     : null;
-  const activeSocialProviders = viralProviders && typeof viralProviders === 'object'
-    ? Object.values(viralProviders).filter(Boolean).length
+  const activeSocialProviders = viralProviders && Array.isArray(viralProviders.liveReady)
+    ? viralProviders.liveReady.length
     : 0;
   const enterpriseStatus = deps.enterpriseDealDesk && typeof deps.enterpriseDealDesk.getStatus === 'function'
     ? _safe(() => deps.enterpriseDealDesk.getStatus(), null)
