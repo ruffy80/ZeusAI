@@ -66,12 +66,22 @@ function _realityMetrics() {
   const snapshot = _safe(() => provider.snapshot(), null);
   const paidUsd = Number(snapshot && snapshot.revenue && snapshot.revenue.paidUsd);
   const paidOrders = Number(snapshot && snapshot.orders && snapshot.orders.paid);
+  const paid30dUsd = snapshot && snapshot.revenue && snapshot.revenue.paid30dUsd == null
+    ? NaN
+    : Number(snapshot && snapshot.revenue && snapshot.revenue.paid30dUsd);
+  const paid30dOrders = snapshot && snapshot.orders && snapshot.orders.paid30d == null
+    ? NaN
+    : Number(snapshot && snapshot.orders && snapshot.orders.paid30d);
   if (!snapshot || snapshot.ok !== true
       || !Number.isFinite(paidUsd) || paidUsd < 0
-      || !Number.isFinite(paidOrders) || paidOrders < 0) return null;
+      || !Number.isFinite(paidOrders) || paidOrders < 0
+      || !Number.isFinite(paid30dUsd) || paid30dUsd < 0
+      || !Number.isFinite(paid30dOrders) || paid30dOrders < 0) return null;
   return {
     paidUsd,
     paidOrders,
+    paid30dUsd,
+    paid30dOrders,
     source: String(snapshot.source || 'reality-metrics').slice(0, 160),
   };
 }
@@ -84,6 +94,8 @@ function _collectRevenueSnapshot() {
     generatedAt: new Date().toISOString(),
     verifiedPaidUsdAllTime: evidence.paidUsd,
     verifiedPaidOrdersAllTime: evidence.paidOrders,
+    verifiedPaidUsdTrailing30d: evidence.paid30dUsd,
+    verifiedPaidOrdersTrailing30d: evidence.paid30dOrders,
     evidenceSource: evidence.source,
   };
 }
@@ -93,13 +105,10 @@ function _buildProof(input = {}) {
   if (!snapshot.available) return { ok: false, error: 'verified_revenue_source_unavailable' };
   const secret = _secret();
   if (!secret) return { ok: false, error: 'zk_revenue_proof_secret_missing_or_too_short' };
-  if (input.minimumMonthlyRevenueUsd !== undefined) {
-    return { ok: false, error: 'monthly_revenue_window_unavailable_use_minimum_verified_revenue_usd' };
-  }
-
-  const requestedMinimum = input.minimumVerifiedRevenueUsd === undefined
-    ? 0
-    : Number(input.minimumVerifiedRevenueUsd);
+  const minimumInput = input.minimumMonthlyRevenueUsd === undefined
+    ? input.minimumTrailing30dRevenueUsd
+    : input.minimumMonthlyRevenueUsd;
+  const requestedMinimum = minimumInput === undefined ? 0 : Number(minimumInput);
   if (!Number.isFinite(requestedMinimum) || requestedMinimum < 0) {
     return { ok: false, error: 'minimum_verified_revenue_usd_invalid' };
   }
@@ -113,9 +122,12 @@ function _buildProof(input = {}) {
   const claims = {
     verifiedPaidUsdAllTime: snapshot.verifiedPaidUsdAllTime,
     verifiedPaidOrdersAllTime: snapshot.verifiedPaidOrdersAllTime,
-    satisfiesMinimumRevenue: snapshot.verifiedPaidUsdAllTime >= minRevenue,
-    minimumVerifiedRevenueUsd: minRevenue,
-    revenuePeriod: 'all-time verified paid orders',
+    verifiedPaidUsdTrailing30d: snapshot.verifiedPaidUsdTrailing30d,
+    verifiedPaidOrdersTrailing30d: snapshot.verifiedPaidOrdersTrailing30d,
+    satisfiesMinimumRevenue: snapshot.verifiedPaidUsdTrailing30d >= minRevenue,
+    minimumMonthlyRevenueUsd: minRevenue,
+    revenuePeriod: 'trailing 30 days',
+    measurementWindowDays: 30,
     currency: 'USD',
     disclosure,
   };
@@ -156,10 +168,6 @@ function _verifyProof(input = {}) {
   if (!proof || typeof proof !== 'object') return { ok: false, verified: false, error: 'missing_proof' };
   const secret = _secret();
   if (!secret) return { ok: false, verified: false, error: 'zk_revenue_proof_secret_missing_or_too_short' };
-  if (input.minimumMonthlyRevenueUsd !== undefined) {
-    return { ok: false, verified: false, error: 'monthly_revenue_window_unavailable_use_minimum_verified_revenue_usd' };
-  }
-
   const generatedAt = Date.parse(proof.generatedAt || '');
   const expiresAt = Date.parse(proof.expiresAt || '');
   if (!Number.isFinite(generatedAt) || !Number.isFinite(expiresAt)) {
@@ -173,15 +181,22 @@ function _verifyProof(input = {}) {
 
   const claims = proof.claims || {};
   const paidUsd = Number(claims.verifiedPaidUsdAllTime);
-  const requestedMinimum = input.minimumVerifiedRevenueUsd === undefined
-    ? Number(claims.minimumVerifiedRevenueUsd || 0)
-    : Number(input.minimumVerifiedRevenueUsd);
-  const min = requestedMinimum;
   const paidOrders = Number(claims.verifiedPaidOrdersAllTime);
+  const paid30dUsd = Number(claims.verifiedPaidUsdTrailing30d);
+  const paid30dOrders = Number(claims.verifiedPaidOrdersTrailing30d);
+  const minimumInput = input.minimumMonthlyRevenueUsd === undefined
+    ? input.minimumTrailing30dRevenueUsd
+    : input.minimumMonthlyRevenueUsd;
+  const min = minimumInput === undefined
+    ? Number(claims.minimumMonthlyRevenueUsd || 0)
+    : Number(minimumInput);
   if (!Number.isFinite(min) || min < 0
       || !Number.isFinite(paidUsd) || paidUsd < 0
       || !Number.isFinite(paidOrders) || paidOrders < 0
-      || claims.revenuePeriod !== 'all-time verified paid orders'
+      || !Number.isFinite(paid30dUsd) || paid30dUsd < 0
+      || !Number.isFinite(paid30dOrders) || paid30dOrders < 0
+      || claims.revenuePeriod !== 'trailing 30 days'
+      || Number(claims.measurementWindowDays) !== 30
       || claims.currency !== 'USD') {
     state.proofsFailed += 1;
     return { ok: false, verified: false, error: 'invalid_revenue_claims_or_threshold' };
@@ -214,10 +229,11 @@ function _verifyProof(input = {}) {
   return {
     ok: true,
     verified: true,
-    satisfiesMinimumRevenue: paidUsd >= min,
+    satisfiesMinimumRevenue: paid30dUsd >= min,
     verifiedPaidUsdAllTime: paidUsd,
-    minimumVerifiedRevenueUsd: min,
-    revenuePeriod: 'all-time verified paid orders',
+    verifiedPaidUsdTrailing30d: paid30dUsd,
+    minimumMonthlyRevenueUsd: min,
+    revenuePeriod: 'trailing 30 days',
     expiresAt: new Date(expiresAt).toISOString(),
   };
 }
@@ -232,6 +248,9 @@ function getStatus() {
     evidenceAvailable: Boolean(snapshot.available),
     verifiedPaidUsdAllTime: snapshot.available ? snapshot.verifiedPaidUsdAllTime : null,
     verifiedPaidOrdersAllTime: snapshot.available ? snapshot.verifiedPaidOrdersAllTime : null,
+    verifiedPaidUsdTrailing30d: snapshot.available ? snapshot.verifiedPaidUsdTrailing30d : null,
+    verifiedPaidOrdersTrailing30d: snapshot.available ? snapshot.verifiedPaidOrdersTrailing30d : null,
+    measurementWindowDays: snapshot.available ? 30 : null,
     evidenceSource: snapshot.available ? snapshot.evidenceSource : null,
     proofSemantics: 'HMAC-signed aggregate attestation; not zero-knowledge',
     proofsIssued: state.proofsIssued,
