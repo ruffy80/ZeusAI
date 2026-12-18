@@ -81,7 +81,14 @@ function _customerCount() {
 function _orderStats() {
   const portal = getPortal();
   let total = 0; let paid = 0; let revenueUsd = 0;
+  let paid30d = 0; let revenue30dUsd = 0;
   let testPaid = 0; let testRevenueUsd = 0;
+  const nowMs = Date.now();
+  const thirtyDaysAgoMs = nowMs - 30 * 24 * 60 * 60 * 1000;
+  const isWithinTrailing30Days = (value) => {
+    const paidMs = Date.parse(value || '');
+    return Number.isFinite(paidMs) && paidMs >= thirtyDaysAgoMs && paidMs <= nowMs + 5 * 60 * 1000;
+  };
   try {
     if (portal && typeof portal._stats === 'function') {
       const s = portal._stats();
@@ -109,12 +116,19 @@ function _orderStats() {
     const isTestEmail = TEST_EMAIL.test(String(r.email || ''));
     const hasOnchainTx = ONCHAIN_TXID.test(String(conf.txid || ''));
     const hasVerifiedProvider = ['paypal', 'nowpayments', 'stripe'].includes(String(r.paid_via || r.provider || '').toLowerCase()) && Boolean(r.providerRef || (r.provider_settle && r.provider_settle.providerRef));
-    if (!isLoopback && !isTestEmail && (hasOnchainTx || hasVerifiedProvider)) {
+    const amountUsd = Number(r.amount || 0);
+    if (!isLoopback && !isTestEmail && (hasOnchainTx || hasVerifiedProvider)
+        && Number.isFinite(amountUsd) && amountUsd > 0) {
       paid += 1;
-      revenueUsd += Number(r.amount || 0);
+      revenueUsd += amountUsd;
+      const paidAt = r.paidAt || r.paid_at || conf.at || conf.confirmedAt;
+      if (isWithinTrailing30Days(paidAt)) {
+        paid30d += 1;
+        revenue30dUsd += amountUsd;
+      }
     } else {
       testPaid += 1;
-      testRevenueUsd += Number(r.amount || 0);
+      if (Number.isFinite(amountUsd) && amountUsd > 0) testRevenueUsd += amountUsd;
     }
   }
   // Also include verified paid sovereign orders (orders.jsonl — BTC, PayPal, NOWPayments, Stripe)
@@ -132,19 +146,26 @@ function _orderStats() {
     const hasAltProof = ['paypal', 'nowpayments', 'stripe'].includes(String(o.paid_via || '').toLowerCase())
       && Boolean((o.provider_settle && o.provider_settle.providerRef) || (Array.isArray(o.provider_refs) && o.provider_refs.length > 0));
     const amt = Number(o.subtotal_fiat || 0);
-    if (!isTest && (hasBtcTx || hasAltProof) && amt > 0) {
+    if (!isTest && (hasBtcTx || hasAltProof) && Number.isFinite(amt) && amt > 0) {
       paid += 1;
       revenueUsd += amt;
+      const paidAt = o.paid_at || o.paidAt || (o.provider_settle && o.provider_settle.at);
+      if (isWithinTrailing30Days(paidAt)) {
+        paid30d += 1;
+        revenue30dUsd += amt;
+      }
     } else {
       testPaid += 1;
-      testRevenueUsd += amt;
+      if (Number.isFinite(amt) && amt > 0) testRevenueUsd += amt;
     }
   }
   if (paid > total) total = paid; // receipts can outlive portal cache
   return {
     total,
     paid,
+    paid30d,
     revenueUsd: Math.round(revenueUsd * 100) / 100,
+    revenue30dUsd: Math.round(revenue30dUsd * 100) / 100,
     testPaid,
     testRevenueUsd: Math.round(testRevenueUsd * 100) / 100,
   };
@@ -175,8 +196,14 @@ function snapshot() {
     generatedAt: new Date().toISOString(),
     source: 'reality-metrics (SQLite + JSONL ledgers, no Math.random, smoke-test receipts excluded)',
     customers: _customerCount(),
-    orders: { total: orders.total, paid: orders.paid },
-    revenue: { paidUsd: orders.revenueUsd, currency: 'USD', method: 'on-chain BTC settled to owner wallet (verified txid only)' },
+    orders: { total: orders.total, paid: orders.paid, paid30d: orders.paid30d },
+    revenue: {
+      paidUsd: orders.revenueUsd,
+      paid30dUsd: orders.revenue30dUsd,
+      windowDays: 30,
+      currency: 'USD',
+      method: 'verified provider settlement or on-chain BTC txid',
+    },
     testOrders: {
       paid: orders.testPaid,
       revenueUsd: orders.testRevenueUsd,
