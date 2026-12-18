@@ -207,43 +207,107 @@ function _collectTopOffers() {
   return offers.slice(0, 25);
 }
 
+function _readMeasuredChannelInputs() {
+  const provider = deps.autoMarketing;
+  if (!provider || typeof provider.getMeasuredChannelInputs !== 'function') {
+    return { available: false, reason: 'measured_channel_provider_unconfigured' };
+  }
+
+  const raw = _safe(() => provider.getMeasuredChannelInputs(), []);
+  if (!Array.isArray(raw)) {
+    return { available: false, reason: 'measured_channel_snapshot_invalid' };
+  }
+
+  const fields = ['impressions', 'clicks', 'spend', 'conversions', 'revenue'];
+  const channels = raw
+    .filter((channel) => channel && typeof channel === 'object')
+    .map((channel) => {
+      const row = { name: String(channel.name || 'channel').slice(0, 80) };
+      for (const field of fields) row[field] = Number(channel[field]);
+      return row;
+    })
+    .filter((channel) => fields.every((field) => Number.isFinite(channel[field]) && channel[field] >= 0));
+
+  return channels.length
+    ? { available: true, channels }
+    : { available: false, reason: 'no_valid_measured_channel_rows' };
+}
+
 function _buildCampaigns(topOffers) {
   const top = topOffers.slice(0, 10);
-  const channelInputs = [
-    { name: 'owned-email', impressions: 12000, clicks: 620, spend: 180, conversions: 47, revenue: 9200 },
-    { name: 'telegram', impressions: 9000, clicks: 510, spend: 80, conversions: 29, revenue: 5400 },
-    { name: 'x-twitter', impressions: 18000, clicks: 710, spend: 140, conversions: 22, revenue: 4100 },
-  ];
-  const allocation = deps.autoMarketing && typeof deps.autoMarketing.allocateBudget === 'function'
-    ? deps.autoMarketing.allocateBudget(channelInputs, 1000)
-    : { totalBudget: 1000, allocation: [], projectedRevenue: 0, projectedRoas: 0 };
+  const measured = _readMeasuredChannelInputs();
+  const budgetUsd = Number(process.env.PROFIT_AUTOPILOT_MARKETING_BUDGET_USD);
+  let allocation = {
+    status: 'unavailable',
+    reason: measured.reason || 'marketing_budget_cap_not_configured',
+    source: null,
+    totalBudget: 0,
+    allocation: [],
+    projectedRevenue: null,
+    projectedRoas: null,
+    realizedRevenue: null,
+  };
+
+  if (measured.available && Number.isFinite(budgetUsd) && budgetUsd > 0) {
+    if (deps.autoMarketing && typeof deps.autoMarketing.allocateBudget === 'function') {
+      const modeled = _safe(() => deps.autoMarketing.allocateBudget(measured.channels, budgetUsd), null);
+      if (modeled && typeof modeled === 'object') {
+        allocation = {
+          status: 'modeled_only',
+          reason: null,
+          source: 'measured_channel_inputs',
+          totalBudget: budgetUsd,
+          allocation: Array.isArray(modeled.allocation) ? modeled.allocation : [],
+          projectedRevenue: modeled.projectedRevenue != null && Number.isFinite(Number(modeled.projectedRevenue)) ? Number(modeled.projectedRevenue) : null,
+          projectedRoas: modeled.projectedRoas != null && Number.isFinite(Number(modeled.projectedRoas)) ? Number(modeled.projectedRoas) : null,
+          realizedRevenue: null,
+        };
+      } else {
+        allocation.reason = 'budget_model_unavailable';
+      }
+    } else {
+      allocation.reason = 'budget_allocator_unconfigured';
+    }
+  } else if (measured.available) {
+    allocation.reason = 'marketing_budget_cap_not_configured';
+  }
+
+  const serviceProducts = top.filter((x) => x.kind === 'service').slice(0, 10).map((x) => x.id);
+  const dropshipProducts = top.filter((x) => x.kind === 'dropship').slice(0, 6).map((x) => x.id);
+  const enterpriseProducts = top.filter((x) => x.priceUsd >= 499).slice(0, 8).map((x) => x.id);
   const campaigns = [
     {
       id: 'cmp-pricing-rotation',
-      status: 'active',
+      status: serviceProducts.length ? 'proposed' : 'blocked',
+      executionStatus: 'not_started',
       objective: 'maximize_checkout_yield',
-      trafficSharePct: 5,
-      cadence: 'daily',
-      products: top.filter((x) => x.kind === 'service').slice(0, 10).map((x) => x.id),
-      action: 'Rotate price/description probes for top services and promote winners after 24h.',
+      trafficSharePct: null,
+      cadence: 'proposed_daily',
+      products: serviceProducts,
+      activationGate: 'requires_measured_experiment_and_release_path',
+      action: 'Propose controlled price/description experiments for top services; record baseline and outcome before promoting any winner.',
     },
     {
       id: 'cmp-dropship-btc-push',
-      status: top.some((x) => x.kind === 'dropship') ? 'active' : 'queued',
-      objective: 'clear_high_margin_inventory',
-      trafficSharePct: 7,
-      cadence: '15m',
-      products: top.filter((x) => x.kind === 'dropship').slice(0, 6).map((x) => x.id),
-      action: 'Promote high-margin dropship products with BTC-native urgency copy and tracking transparency.',
+      status: dropshipProducts.length ? 'proposed' : 'blocked',
+      executionStatus: 'not_started',
+      objective: 'clear_verified_buyable_inventory',
+      trafficSharePct: null,
+      cadence: 'proposed_after_inventory_and_fulfillment_check',
+      products: dropshipProducts,
+      activationGate: 'requires_buyability_and_fulfillment_verification',
+      action: 'Propose BTC checkout promotion only for verified buyable products with truthful fulfillment and tracking.',
     },
     {
       id: 'cmp-enterprise-upsell',
-      status: 'active',
+      status: enterpriseProducts.length ? 'proposed' : 'blocked',
+      executionStatus: 'not_started',
       objective: 'raise_aov_and_close_enterprise',
-      trafficSharePct: 100,
-      cadence: 'continuous',
-      products: top.filter((x) => x.priceUsd >= 499).slice(0, 8).map((x) => x.id),
-      action: 'Route high-ticket visitors into enterprise quote + upsell bundle motion.',
+      trafficSharePct: null,
+      cadence: 'proposed_continuous',
+      products: enterpriseProducts,
+      activationGate: 'requires_measured_lead_and_quote_outcomes',
+      action: 'Propose high-ticket routing after measuring qualified-lead and quote-to-paid outcomes.',
     },
   ];
   return { campaigns, allocation };
@@ -275,6 +339,7 @@ function getStatus() {
     degraded,
     inactive: state.inventory.filter((x) => x.status === 'inactive').length,
     profitPotentialUsd: { low: totalLow, high: totalHigh },
+    profitPotentialBasis: 'unvalidated heuristic estimate; not realized revenue or a forecast',
     topOffers: state.topOffers.slice(0, 10),
     marketingAllocation: state.marketingAllocation || null,
     campaignCount: state.campaigns.length,
