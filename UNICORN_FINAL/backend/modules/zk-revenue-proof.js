@@ -169,13 +169,20 @@ function _verifyProof(input = {}) {
   if (!proof || typeof proof !== 'object') return { ok: false, verified: false, error: 'missing_proof' };
   const secret = _secret();
   if (!secret) return { ok: false, verified: false, error: 'zk_revenue_proof_secret_missing_or_too_short' };
+  if (Number(proof.version) !== VERSION || proof.kind !== `zk-revenue-proof-v${VERSION}`) {
+    state.proofsFailed += 1;
+    return { ok: false, verified: false, error: 'unsupported_proof_version' };
+  }
   const generatedAt = Date.parse(proof.generatedAt || '');
   const expiresAt = Date.parse(proof.expiresAt || '');
   if (!Number.isFinite(generatedAt) || !Number.isFinite(expiresAt)) {
     state.proofsFailed += 1;
     return { ok: false, verified: false, error: 'invalid_timestamps' };
   }
-  if (Date.now() > expiresAt || expiresAt <= generatedAt) {
+  const now = Date.now();
+  const lifetimeMs = expiresAt - generatedAt;
+  if (now > expiresAt || generatedAt > now + 5 * 60 * 1000
+      || lifetimeMs < MIN_TTL_MS || lifetimeMs > MAX_TTL_MS) {
     state.proofsFailed += 1;
     return { ok: false, verified: false, error: 'proof_expired_or_invalid' };
   }
