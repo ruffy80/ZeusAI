@@ -130,8 +130,9 @@ function capacityModel() {
   const om = _statusOf(orders);
   const catalog = safeRequire('./productCatalog');
   const cat = _statusOf(catalog);
-  const viralLift = modules.viral && modules.viral.active ? 0.12 : 0;
-  const capacityWithViral = capacity * (1 + viralLift);
+  // No unmeasured viral multiplier is added to theoretical capacity.
+  const viralLift = 0;
+  const capacityWithViral = capacity;
 
   const subscriptionEngine = safeRequire('./subscription-engine');
   const subscriptionStatus = typeof subscriptionEngine.getStatus === 'function'
@@ -140,7 +141,7 @@ function capacityModel() {
   const subscriptionMrrUsd = Number(subscriptionStatus && subscriptionStatus.mrr);
   const subscriptionArrUsd = Number(subscriptionStatus && subscriptionStatus.arr);
   const activeSubscriptions = Number(subscriptionStatus && subscriptionStatus.active);
-  const recurringRevenueAvailable = Boolean(
+  const subscriptionRunRateAvailable = Boolean(
     subscriptionStatus
     && subscriptionStatus.ok
     && Number.isFinite(subscriptionMrrUsd)
@@ -151,7 +152,22 @@ function capacityModel() {
     && activeSubscriptions >= 0
   );
 
-  // Optional scenario math is kept separate from observed subscription revenue.
+  const realityMetrics = safeRequire('./reality-metrics');
+  const paymentSnapshot = realityMetrics && typeof realityMetrics.snapshot === 'function'
+    ? realityMetrics.snapshot()
+    : null;
+  const verifiedPaidUsdAllTime = Number(paymentSnapshot && paymentSnapshot.revenue && paymentSnapshot.revenue.paidUsd);
+  const verifiedPaidOrdersAllTime = Number(paymentSnapshot && paymentSnapshot.orders && paymentSnapshot.orders.paid);
+  const verifiedPaymentEvidenceAvailable = Boolean(
+    paymentSnapshot
+    && paymentSnapshot.ok === true
+    && Number.isFinite(verifiedPaidUsdAllTime)
+    && verifiedPaidUsdAllTime >= 0
+    && Number.isFinite(verifiedPaidOrdersAllTime)
+    && verifiedPaidOrdersAllTime >= 0
+  );
+
+  // Optional scenario math is kept separate from subscription run-rate.
   const mrrFloor = Number(cat.monthlySkuFloorUsd || 0);
   const configuredSeatCount = Number(process.env.BRAOS_CONSERVATIVE_SEATS);
   const scenarioSeatCount = Number.isFinite(configuredSeatCount) && configuredSeatCount > 0
@@ -164,19 +180,24 @@ function capacityModel() {
     protocol: 'BRAOS/1.0',
     honesty: {
       capacityUsdYear: 'theoretical ceiling if payment/market volume materializes',
-      realisticUsdYear: 'observed active-subscription ARR from billing records',
-      configuredSeatScenario: 'hypothetical catalog-floor scenario; excluded from observed revenue',
-      realizedGmvUsd: 'order ledger only',
+      realisticUsdYear: 'nominal annualized run-rate from active-subscription records; not verified collected cash',
+      verifiedPaidUsdAllTime: 'all-time confirmed payment total from reality-metrics; not a monthly figure',
+      configuredSeatScenario: 'hypothetical catalog-floor scenario; excluded from both run-rate and collected cash',
+      realizedGmvUsd: 'order-manager gross merchandise value; not profit',
     },
     btcAddress: BTC_ADDRESS,
     modulesArmed: armed,
     modulesTotal: Object.keys(MODULES).length,
     capacityUsdYear: capacityWithViral,
     capacityUsdDay: capacityWithViral / 365,
-    realisticUsdYear: recurringRevenueAvailable ? subscriptionArrUsd : 0,
-    realisticUsdMonth: recurringRevenueAvailable ? subscriptionMrrUsd : 0,
-    activeSubscriptions: recurringRevenueAvailable ? activeSubscriptions : 0,
-    actualRecurringRevenueAvailable: recurringRevenueAvailable,
+    realisticUsdYear: subscriptionRunRateAvailable ? subscriptionArrUsd : 0,
+    realisticUsdMonth: subscriptionRunRateAvailable ? subscriptionMrrUsd : 0,
+    activeSubscriptions: subscriptionRunRateAvailable ? activeSubscriptions : 0,
+    subscriptionRunRateAvailable,
+    verifiedPaidUsdAllTime: verifiedPaymentEvidenceAvailable ? verifiedPaidUsdAllTime : null,
+    verifiedPaidOrdersAllTime: verifiedPaymentEvidenceAvailable ? verifiedPaidOrdersAllTime : null,
+    verifiedPaymentSource: verifiedPaymentEvidenceAvailable ? paymentSnapshot.source : null,
+    verifiedPaymentEvidenceAvailable,
     configuredSeatScenario: scenarioSeatCount == null ? null : {
       seatCount: scenarioSeatCount,
       monthlyCatalogFloorUsd: mrrFloor,

@@ -21,6 +21,8 @@ const deps = {
   socialViralizer: null,
   upsellEngine: null,
   subscriptionEngine: null,
+  enterpriseDealDesk: null,
+  cryptoBridge: null,
 };
 
 const state = {
@@ -85,6 +87,12 @@ function _moduleInventory() {
   const activeSocialProviders = viralProviders && typeof viralProviders === 'object'
     ? Object.values(viralProviders).filter(Boolean).length
     : 0;
+  const enterpriseStatus = deps.enterpriseDealDesk && typeof deps.enterpriseDealDesk.getStatus === 'function'
+    ? _safe(() => deps.enterpriseDealDesk.getStatus(), null)
+    : null;
+  const cryptoStatus = deps.cryptoBridge && typeof deps.cryptoBridge.health === 'function'
+    ? _safe(() => deps.cryptoBridge.health(), null)
+    : null;
 
   return [
     {
@@ -137,7 +145,7 @@ function _moduleInventory() {
       status: _statusFrom(deps.autoMarketing),
       profitPotentialUsd: _profitRangeUsd(9000),
       dependencies: ['socialMediaViralizer', 'campaign feeds'],
-      note: 'Budget allocator active; promoted via profit-autopilot campaign synthesis.',
+      note: 'Campaigns are proposals only. Budget allocation is modeled only with a measured snapshot and an explicit budget cap; this module does not execute spend.',
     },
     {
       name: 'socialMediaViralizer',
@@ -155,17 +163,24 @@ function _moduleInventory() {
     },
     {
       name: 'crypto-bridge',
-      status: 'active',
+      status: _statusFrom(deps.cryptoBridge, () => {
+        if (!cryptoStatus || cryptoStatus.ok !== true) return 'degraded';
+        return Array.isArray(cryptoStatus.blockedServices) && cryptoStatus.blockedServices.length > 0 ? 'degraded' : 'active';
+      }),
       profitPotentialUsd: _profitRangeUsd(6000),
-      dependencies: ['public exchange feeds', 'OWNER_BTC_ADDRESS'],
-      note: 'Non-custodial optimization suite; fee invoice destination is owner BTC.',
+      dependencies: ['mounted cryptoBridge health adapter', 'public exchange feeds', 'OWNER_BTC_ADDRESS'],
+      note: cryptoStatus
+        ? 'Mounted non-custodial services; provider blocks are reflected as degraded. No transaction volume or fee revenue is inferred.'
+        : 'No cryptoBridge adapter is wired into Profit Autopilot.',
     },
     {
       name: 'enterprise-deal-desk',
-      status: 'active',
+      status: _statusFrom(deps.enterpriseDealDesk, () => enterpriseStatus && enterpriseStatus.active === true ? 'active' : 'degraded'),
       profitPotentialUsd: _profitRangeUsd(30000),
-      dependencies: ['enterprise-router', 'tenant provisioning'],
-      note: 'High-ticket quote generation + enterprise bundling lane.',
+      dependencies: ['enterpriseSales', 'enterprise-router', 'tenant provisioning'],
+      note: enterpriseStatus
+        ? 'Enterprise Sales module is wired. Pipeline ACV and generated offers are not paid revenue.'
+        : 'No enterprise deal desk adapter is wired into Profit Autopilot.',
     },
   ];
 }

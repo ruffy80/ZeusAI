@@ -15537,7 +15537,7 @@ try {
     });
   });
   try {
-    profitAutopilot.configure({ marketplace, dynamicPricing, livePricingBroker, autoMarketing, tenantBilling, zacc, socialViralizer, upsellEngine: _upsellEngine, subscriptionEngine: null });
+    profitAutopilot.configure({ marketplace, dynamicPricing, livePricingBroker, autoMarketing, tenantBilling, zacc, socialViralizer, upsellEngine: _upsellEngine, subscriptionEngine: null, enterpriseDealDesk: enterpriseSales });
   } catch (_) {}
   try {
     zkRevenueProof.configure({ subscriptionEngine: null, zacc, profitAutopilot, tenantBilling });
@@ -19361,6 +19361,7 @@ if (fs.existsSync(clientBuildPath)) {
 try {
   const cryptoBridge = require('./modules/cryptoBridge');
   cryptoBridge.mount(app);
+  profitAutopilot.configure({ cryptoBridge });
   console.log('🪙 Crypto Bridge Suite: ACTIVE (8 servicii non-custodial · fee invoice → ' + cryptoBridge.OWNER_BTC + ')');
 } catch (e) {
   console.warn('[crypto-bridge] failed to mount:', e && e.message);
@@ -20443,7 +20444,7 @@ try {
   _subEngine = require('./modules/subscription-engine');
   console.log('[pro-plus] subscription-engine ACTIVE — plans:', _subEngine.getPlans().map(p => p.id).join(', '));
   try {
-    profitAutopilot.configure({ marketplace, dynamicPricing, livePricingBroker, autoMarketing, tenantBilling, zacc, socialViralizer, upsellEngine: _upsellEngine, subscriptionEngine: _subEngine });
+    profitAutopilot.configure({ marketplace, dynamicPricing, livePricingBroker, autoMarketing, tenantBilling, zacc, socialViralizer, upsellEngine: _upsellEngine, subscriptionEngine: _subEngine, enterpriseDealDesk: enterpriseSales });
   } catch (_) {}
   try {
     zkRevenueProof.configure({ subscriptionEngine: _subEngine, zacc, profitAutopilot, tenantBilling });

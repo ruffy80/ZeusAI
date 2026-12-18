@@ -12,15 +12,14 @@ const crypto = require('crypto');
 
 const NAME = 'zk-revenue-proof';
 const VERSION = 1;
-const DEFAULT_TTL_MS = Math.max(5 * 60 * 1000, Number(process.env.ZK_REVENUE_PROOF_TTL_MS || 24 * 60 * 60 * 1000));
+const MIN_TTL_MS = 5 * 60 * 1000;
+const MAX_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const configuredTtlMs = Number(process.env.ZK_REVENUE_PROOF_TTL_MS || 24 * 60 * 60 * 1000);
+const DEFAULT_TTL_MS = Number.isFinite(configuredTtlMs)
+  ? Math.min(MAX_TTL_MS, Math.max(MIN_TTL_MS, configuredTtlMs))
+  : 24 * 60 * 60 * 1000;
 
-const deps = {
-  subscriptionEngine: null,
-  zacc: null,
-  profitAutopilot: null,
-  tenantBilling: null,
-};
-
+const deps = { realityMetrics: null };
 const state = {
   proofsIssued: 0,
   proofsVerified: 0,
@@ -39,12 +38,8 @@ function _safe(fn, fallback = null) {
 }
 
 function _secret() {
-  return String(
-    process.env.ZK_REVENUE_PROOF_SECRET ||
-    process.env.ADMIN_TOKEN ||
-    process.env.JWT_SECRET ||
-    'zeusai-zk-proof-default-secret'
-  );
+  const secret = String(process.env.ZK_REVENUE_PROOF_SECRET || '');
+  return secret.length >= 32 ? secret : null;
 }
 
 function _canonical(value) {
@@ -61,78 +56,83 @@ function _sha256(input) {
   return crypto.createHash('sha256').update(String(input)).digest('hex');
 }
 
-function _hmac(input) {
-  return crypto.createHmac('sha256', _secret()).update(String(input)).digest('hex');
+function _hmac(input, secret) {
+  return crypto.createHmac('sha256', secret).update(String(input)).digest('hex');
+}
+
+function _realityMetrics() {
+  const provider = deps.realityMetrics || _safe(() => require('./reality-metrics'), null);
+  if (!provider || typeof provider.snapshot !== 'function') return null;
+  const snapshot = _safe(() => provider.snapshot(), null);
+  const paidUsd = Number(snapshot && snapshot.revenue && snapshot.revenue.paidUsd);
+  const paidOrders = Number(snapshot && snapshot.orders && snapshot.orders.paid);
+  if (!snapshot || snapshot.ok !== true
+      || !Number.isFinite(paidUsd) || paidUsd < 0
+      || !Number.isFinite(paidOrders) || paidOrders < 0) return null;
+  return {
+    paidUsd,
+    paidOrders,
+    source: String(snapshot.source || 'reality-metrics').slice(0, 160),
+  };
 }
 
 function _collectRevenueSnapshot() {
-  const sub = deps.subscriptionEngine && typeof deps.subscriptionEngine.getStatus === 'function'
-    ? _safe(() => deps.subscriptionEngine.getStatus(), null)
-    : null;
-  const zaccStatus = deps.zacc && typeof deps.zacc.status === 'function'
-    ? _safe(() => deps.zacc.status(), null)
-    : null;
-  const autopilot = deps.profitAutopilot && typeof deps.profitAutopilot.getStatus === 'function'
-    ? _safe(() => deps.profitAutopilot.getStatus(), null)
-    : null;
-
-  const mrr = Math.max(0, Number(sub && sub.mrr ? sub.mrr : 0));
-  const autopilotLow = Math.max(0, Number(autopilot && autopilot.profitPotentialUsd && autopilot.profitPotentialUsd.low ? autopilot.profitPotentialUsd.low : 0));
-  const autopilotHigh = Math.max(0, Number(autopilot && autopilot.profitPotentialUsd && autopilot.profitPotentialUsd.high ? autopilot.profitPotentialUsd.high : 0));
-  const zaccPublished = Math.max(0, Number(zaccStatus && zaccStatus.publisher && zaccStatus.publisher.published ? zaccStatus.publisher.published : 0));
-
-  const floor = Math.max(mrr, autopilotLow, zaccPublished * 450);
-  const ceiling = Math.max(floor, autopilotHigh, floor * 2.2);
-
+  const evidence = _realityMetrics();
+  if (!evidence) return { available: false };
   return {
-    ts: new Date().toISOString(),
-    mrr,
-    autopilotLow,
-    autopilotHigh,
-    zaccPublished,
-    monthlyRevenueFloorUsd: Math.round(floor),
-    monthlyRevenueCeilUsd: Math.round(ceiling),
-    sources: {
-      subscriptions: !!sub,
-      zacc: !!zaccStatus,
-      profitAutopilot: !!autopilot,
-    },
+    available: true,
+    generatedAt: new Date().toISOString(),
+    verifiedPaidUsdAllTime: evidence.paidUsd,
+    verifiedPaidOrdersAllTime: evidence.paidOrders,
+    evidenceSource: evidence.source,
   };
 }
 
 function _buildProof(input = {}) {
   const snapshot = _collectRevenueSnapshot();
-  const minRevenue = Math.max(0, Number(input.minimumMonthlyRevenueUsd || 0));
-  const disclosure = String(input.disclosure || 'minimum-only');
-  const ttlMs = Math.min(7 * 24 * 60 * 60 * 1000, Math.max(5 * 60 * 1000, Number(input.ttlMs || DEFAULT_TTL_MS)));
+  if (!snapshot.available) return { ok: false, error: 'verified_revenue_source_unavailable' };
+  const secret = _secret();
+  if (!secret) return { ok: false, error: 'zk_revenue_proof_secret_missing_or_too_short' };
+  if (input.minimumMonthlyRevenueUsd !== undefined) {
+    return { ok: false, error: 'monthly_revenue_window_unavailable_use_minimum_verified_revenue_usd' };
+  }
+
+  const requestedMinimum = input.minimumVerifiedRevenueUsd === undefined
+    ? 0
+    : Number(input.minimumVerifiedRevenueUsd);
+  if (!Number.isFinite(requestedMinimum) || requestedMinimum < 0) {
+    return { ok: false, error: 'minimum_verified_revenue_usd_invalid' };
+  }
+  const requestedTtlMs = input.ttlMs === undefined ? DEFAULT_TTL_MS : Number(input.ttlMs);
+  if (!Number.isFinite(requestedTtlMs)) return { ok: false, error: 'ttl_ms_invalid' };
+  const minRevenue = requestedMinimum;
+  const disclosure = String(input.disclosure || 'minimum-only').slice(0, 120);
+  const ttlMs = Math.min(MAX_TTL_MS, Math.max(MIN_TTL_MS, requestedTtlMs));
   const generatedAt = Date.now();
   const expiresAt = generatedAt + ttlMs;
-
   const claims = {
-    monthlyRevenueFloorUsd: snapshot.monthlyRevenueFloorUsd,
-    monthlyRevenueCeilUsd: snapshot.monthlyRevenueCeilUsd,
-    satisfiesMinimumRevenue: snapshot.monthlyRevenueFloorUsd >= minRevenue,
-    minimumMonthlyRevenueUsd: minRevenue,
+    verifiedPaidUsdAllTime: snapshot.verifiedPaidUsdAllTime,
+    verifiedPaidOrdersAllTime: snapshot.verifiedPaidOrdersAllTime,
+    satisfiesMinimumRevenue: snapshot.verifiedPaidUsdAllTime >= minRevenue,
+    minimumVerifiedRevenueUsd: minRevenue,
+    revenuePeriod: 'all-time verified paid orders',
     currency: 'USD',
     disclosure,
   };
-
   const witness = {
     version: VERSION,
-    type: 'privacy-preserving-revenue-proof',
+    type: 'signed-revenue-attestation',
     generatedAt,
     expiresAt,
     claims,
-    src: snapshot.sources,
+    evidenceSource: snapshot.evidenceSource,
   };
-
   const commitment = _sha256(_canonical(witness));
   const proofId = _sha256(commitment + ':' + String(generatedAt)).slice(0, 24);
-  const signature = _hmac(commitment + ':' + proofId + ':' + String(expiresAt));
+  const signature = _hmac(commitment + ':' + proofId + ':' + String(expiresAt), secret);
 
   state.proofsIssued += 1;
   state.lastProofAt = generatedAt;
-
   return {
     ok: true,
     proof: {
@@ -144,9 +144,9 @@ function _buildProof(input = {}) {
       commitment,
       signature,
       claims,
-      src: snapshot.sources,
+      evidenceSource: snapshot.evidenceSource,
       verifier: '/api/zk-revenue-proof/process',
-      note: 'No client-level data disclosed. Verification checks commitment + signature integrity and minimum threshold claim.',
+      note: 'HMAC-signed aggregate attestation; verification requires the configured server secret. This is not a zero-knowledge proof.',
     },
   };
 }
@@ -154,6 +154,11 @@ function _buildProof(input = {}) {
 function _verifyProof(input = {}) {
   const proof = input.proof || input;
   if (!proof || typeof proof !== 'object') return { ok: false, verified: false, error: 'missing_proof' };
+  const secret = _secret();
+  if (!secret) return { ok: false, verified: false, error: 'zk_revenue_proof_secret_missing_or_too_short' };
+  if (input.minimumMonthlyRevenueUsd !== undefined) {
+    return { ok: false, verified: false, error: 'monthly_revenue_window_unavailable_use_minimum_verified_revenue_usd' };
+  }
 
   const generatedAt = Date.parse(proof.generatedAt || '');
   const expiresAt = Date.parse(proof.expiresAt || '');
@@ -161,49 +166,58 @@ function _verifyProof(input = {}) {
     state.proofsFailed += 1;
     return { ok: false, verified: false, error: 'invalid_timestamps' };
   }
-  if (Date.now() > expiresAt) {
+  if (Date.now() > expiresAt || expiresAt <= generatedAt) {
     state.proofsFailed += 1;
-    return { ok: false, verified: false, error: 'proof_expired' };
+    return { ok: false, verified: false, error: 'proof_expired_or_invalid' };
+  }
+
+  const claims = proof.claims || {};
+  const paidUsd = Number(claims.verifiedPaidUsdAllTime);
+  const requestedMinimum = input.minimumVerifiedRevenueUsd === undefined
+    ? Number(claims.minimumVerifiedRevenueUsd || 0)
+    : Number(input.minimumVerifiedRevenueUsd);
+  const min = requestedMinimum;
+  const paidOrders = Number(claims.verifiedPaidOrdersAllTime);
+  if (!Number.isFinite(min) || min < 0
+      || !Number.isFinite(paidUsd) || paidUsd < 0
+      || !Number.isFinite(paidOrders) || paidOrders < 0
+      || claims.revenuePeriod !== 'all-time verified paid orders'
+      || claims.currency !== 'USD') {
+    state.proofsFailed += 1;
+    return { ok: false, verified: false, error: 'invalid_revenue_claims_or_threshold' };
   }
 
   const witness = {
     version: Number(proof.version || VERSION),
-    type: 'privacy-preserving-revenue-proof',
+    type: 'signed-revenue-attestation',
     generatedAt,
     expiresAt,
-    claims: proof.claims || {},
-    src: {
-      subscriptions: !!(proof.src && proof.src.subscriptions),
-      zacc: !!(proof.src && proof.src.zacc),
-      profitAutopilot: !!(proof.src && proof.src.profitAutopilot),
-    },
+    claims,
+    evidenceSource: String(proof.evidenceSource || ''),
   };
-
   const recomputedCommitment = _sha256(_canonical(witness));
   if (recomputedCommitment !== String(proof.commitment || '')) {
     state.proofsFailed += 1;
     return { ok: false, verified: false, error: 'commitment_mismatch' };
   }
 
-  const expectedSig = _hmac(recomputedCommitment + ':' + String(proof.id || '') + ':' + String(expiresAt));
+  const expectedSig = _hmac(recomputedCommitment + ':' + String(proof.id || '') + ':' + String(expiresAt), secret);
   const providedSig = String(proof.signature || '');
-  const verifiedSig = providedSig.length === expectedSig.length && crypto.timingSafeEqual(Buffer.from(providedSig), Buffer.from(expectedSig));
+  const verifiedSig = providedSig.length === expectedSig.length
+    && crypto.timingSafeEqual(Buffer.from(providedSig), Buffer.from(expectedSig));
   if (!verifiedSig) {
     state.proofsFailed += 1;
     return { ok: false, verified: false, error: 'signature_invalid' };
   }
 
-  const min = Number(input.minimumMonthlyRevenueUsd || proof.claims?.minimumMonthlyRevenueUsd || 0);
-  const floor = Number(proof.claims && proof.claims.monthlyRevenueFloorUsd ? proof.claims.monthlyRevenueFloorUsd : 0);
-  const satisfiesMinimumRevenue = floor >= Math.max(0, min);
-
   state.proofsVerified += 1;
   return {
     ok: true,
     verified: true,
-    satisfiesMinimumRevenue,
-    monthlyRevenueFloorUsd: floor,
-    minimumMonthlyRevenueUsd: Math.max(0, min),
+    satisfiesMinimumRevenue: paidUsd >= min,
+    verifiedPaidUsdAllTime: paidUsd,
+    minimumVerifiedRevenueUsd: min,
+    revenuePeriod: 'all-time verified paid orders',
     expiresAt: new Date(expiresAt).toISOString(),
   };
 }
@@ -214,13 +228,16 @@ function getStatus() {
     ok: true,
     name: NAME,
     version: VERSION,
+    proofReady: Boolean(snapshot.available && _secret()),
+    evidenceAvailable: Boolean(snapshot.available),
+    verifiedPaidUsdAllTime: snapshot.available ? snapshot.verifiedPaidUsdAllTime : null,
+    verifiedPaidOrdersAllTime: snapshot.available ? snapshot.verifiedPaidOrdersAllTime : null,
+    evidenceSource: snapshot.available ? snapshot.evidenceSource : null,
+    proofSemantics: 'HMAC-signed aggregate attestation; not zero-knowledge',
     proofsIssued: state.proofsIssued,
     proofsVerified: state.proofsVerified,
     proofsFailed: state.proofsFailed,
     lastProofAt: state.lastProofAt ? new Date(state.lastProofAt).toISOString() : null,
-    monthlyRevenueFloorUsd: snapshot.monthlyRevenueFloorUsd,
-    monthlyRevenueCeilUsd: snapshot.monthlyRevenueCeilUsd,
-    sources: snapshot.sources,
     lastError: state.lastError,
   };
 }
