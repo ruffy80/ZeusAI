@@ -379,19 +379,20 @@ function getFull() {
 
 function registerRoutes(app) {
   if (!app || typeof app.get !== 'function') return;
+  // Full diagnostics expose internal log paths and detailed signals; keep them owner-only.
+  const requireAdmin = typeof deps.adminGuard === 'function'
+    ? deps.adminGuard
+    : (_req, res) => res.status(503).json({ ok: false, error: 'growth_brain_admin_guard_not_configured' });
   app.get('/api/growth/brain', (req, res) => {
     try { res.set('Cache-Control', 'public, max-age=30'); res.json(getState()); }
     catch (e) { res.status(500).json({ ok: false, error: e.message }); }
   });
-  app.get('/api/growth/brain/full', (req, res) => {
+  app.get('/api/growth/brain/full', requireAdmin, (req, res) => {
     try { res.json(getFull()); }
     catch (e) { res.status(500).json({ ok: false, error: e.message }); }
   });
   // Manual execution can trigger outbound indexing and writes a growth draft.
   // Fail closed unless the backend wires its owner authorization middleware.
-  const requireAdmin = typeof deps.adminGuard === 'function'
-    ? deps.adminGuard
-    : (_req, res) => res.status(503).json({ ok: false, error: 'growth_brain_admin_guard_not_configured' });
   app.post('/api/growth/brain/run', requireAdmin, (req, res) => {
     runCycle().then((r) => res.json({ ok: true, cycle: r })).catch((e) => res.status(500).json({ ok: false, error: e.message }));
   });

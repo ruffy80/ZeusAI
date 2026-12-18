@@ -97,27 +97,22 @@ function _maybeAutoSwitchRealMode() {
 }
 
 function _deriveMetrics() {
-  const p = deps.profitAutopilot && typeof deps.profitAutopilot.getStatus === 'function'
-    ? deps.profitAutopilot.getStatus()
-    : null;
-
   let registeredUsers = 0;
   try {
     const snap = socialSurface.snapshot();
     registeredUsers = Number(snap && snap.users) || 0;
   } catch (_) { registeredUsers = 0; }
-  const potentialUsdDay = Math.round(((p && p.profitPotentialUsd && p.profitPotentialUsd.low) || 0) / 30);
 
   const out = {
-    profitUsdDay: 0,
-    profitBtcDay: 0,
-    profitPotentialUsdDay: potentialUsdDay,
-    confirmedCashUsdDay: 0,
+    profitUsdDay: null,
+    profitBtcDay: null,
+    profitPotentialUsdDay: null,
+    confirmedCashUsdDay: null,
     activeUsers: registeredUsers,
     userGrowthPct24h: 0,
     engagementPct: 0,
     conversionPct: 0,
-    honesty: 'activeUsers counts registered ZeusAI Social profiles. profitUsdDay is confirmed cash and stays 0 until a paid order is observed. profitPotentialUsdDay is a forecast, not cash.',
+    honesty: 'Registered profiles are counted from the social registry. Daily profit, confirmed cash and a validated forecast are unavailable until time-windowed reconciled payment and cost data are connected.',
   };
   state.lastMetrics = out;
   return out;
@@ -395,9 +390,9 @@ function getPulse(limit) {
     commerceMirror: {
       usdDay: metrics.profitUsdDay,
       btcDay: metrics.profitBtcDay,
-      potentialUsdDay: metrics.profitPotentialUsdDay || 0,
-      confirmedCashUsdDay: 0,
-      note: 'Confirmed cash stays 0 until a paid order is observed. potentialUsdDay is a forecast, not cash.',
+      potentialUsdDay: metrics.profitPotentialUsdDay,
+      confirmedCashUsdDay: metrics.confirmedCashUsdDay,
+      note: 'Confirmed cash and a validated profit forecast are unavailable until time-windowed reconciled payment and cost data are connected.',
     },
     loops: {
       health: true,
@@ -482,8 +477,8 @@ function _adminPayload() {
     userGrowthPct24h: s.metrics.userGrowthPct24h,
     profitUsdDay: s.metrics.profitUsdDay,
     profitBtcDay: s.metrics.profitBtcDay,
-    profitPotentialUsdDay: s.metrics.profitPotentialUsdDay || 0,
-    confirmedCashUsdDay: 0,
+    profitPotentialUsdDay: s.metrics.profitPotentialUsdDay,
+    confirmedCashUsdDay: s.metrics.confirmedCashUsdDay,
     globalPresence: s.globalPresence,
     featureParity: s.featureParity,
     federation: s.federation,

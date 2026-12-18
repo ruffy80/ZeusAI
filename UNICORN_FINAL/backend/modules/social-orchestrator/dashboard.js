@@ -33,7 +33,7 @@ function renderAdminSocialNetwork(data = {}) {
     '<div class="muted">Passive view only · orchestrator decisions, module states, growth and profit streams.</div>',
     '<div class="grid" style="margin-top:14px">',
     `<div class="card"><div class="muted">Mode</div><div style="font-size:22px">${esc(data.mode || 'dry-run')}</div><div class="mono">dry-run until: ${esc(data.dryRunUntil || 'n/a')}</div></div>`,
-    `<div class="card"><div class="muted">Confirmed cash / day</div><div style="font-size:22px">$${esc(data.profitUsdDay == null ? '0' : data.profitUsdDay)}</div><div class="mono">Forecast, not cash: $${esc(data.profitPotentialUsdDay == null ? '0' : data.profitPotentialUsdDay)}/day</div></div>`,
+    `<div class="card"><div class="muted">Confirmed cash / day</div><div style="font-size:22px">${esc(data.confirmedCashUsdDay == null ? 'not measured' : data.confirmedCashUsdDay + ' USD')}</div><div class="mono">Validated forecast: ${esc(data.profitPotentialUsdDay == null ? 'not measured' : data.profitPotentialUsdDay + ' USD/day')}</div></div>`,
     `<div class="card"><div class="muted">Registered profiles</div><div style="font-size:22px">${esc(data.activeUsers == null ? '0' : data.activeUsers)}</div><div class="mono">Growth is not measured until real signups move.</div></div>`,
     `<div class="card"><div class="muted">Health checks</div><div style="font-size:22px">${esc(data.healthRuns || 0)}</div><div class="mono">last: ${esc(data.lastHealthAt || 'n/a')}</div></div>`,
     '</div>',

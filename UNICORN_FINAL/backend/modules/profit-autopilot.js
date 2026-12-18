@@ -21,6 +21,8 @@ const deps = {
   socialViralizer: null,
   upsellEngine: null,
   subscriptionEngine: null,
+  enterpriseDealDesk: null,
+  cryptoBridge: null,
 };
 
 const state = {
@@ -82,9 +84,15 @@ function _moduleInventory() {
   const viralProviders = deps.socialViralizer && typeof deps.socialViralizer.getProviderStatus === 'function'
     ? _safe(() => deps.socialViralizer.getProviderStatus(), null)
     : null;
-  const activeSocialProviders = viralProviders && typeof viralProviders === 'object'
-    ? Object.values(viralProviders).filter(Boolean).length
+  const activeSocialProviders = viralProviders && Array.isArray(viralProviders.liveReady)
+    ? viralProviders.liveReady.length
     : 0;
+  const enterpriseStatus = deps.enterpriseDealDesk && typeof deps.enterpriseDealDesk.getStatus === 'function'
+    ? _safe(() => deps.enterpriseDealDesk.getStatus(), null)
+    : null;
+  const cryptoStatus = deps.cryptoBridge && typeof deps.cryptoBridge.health === 'function'
+    ? _safe(() => deps.cryptoBridge.health(), null)
+    : null;
 
   return [
     {
@@ -137,7 +145,7 @@ function _moduleInventory() {
       status: _statusFrom(deps.autoMarketing),
       profitPotentialUsd: _profitRangeUsd(9000),
       dependencies: ['socialMediaViralizer', 'campaign feeds'],
-      note: 'Budget allocator active; promoted via profit-autopilot campaign synthesis.',
+      note: 'Campaigns are proposals only. Budget allocation is modeled only with a measured snapshot and an explicit budget cap; this module does not execute spend.',
     },
     {
       name: 'socialMediaViralizer',
@@ -155,17 +163,24 @@ function _moduleInventory() {
     },
     {
       name: 'crypto-bridge',
-      status: 'active',
+      status: _statusFrom(deps.cryptoBridge, () => {
+        if (!cryptoStatus || cryptoStatus.ok !== true) return 'degraded';
+        return Array.isArray(cryptoStatus.blockedServices) && cryptoStatus.blockedServices.length > 0 ? 'degraded' : 'active';
+      }),
       profitPotentialUsd: _profitRangeUsd(6000),
-      dependencies: ['public exchange feeds', 'OWNER_BTC_ADDRESS'],
-      note: 'Non-custodial optimization suite; fee invoice destination is owner BTC.',
+      dependencies: ['mounted cryptoBridge health adapter', 'public exchange feeds', 'OWNER_BTC_ADDRESS'],
+      note: cryptoStatus
+        ? 'Mounted non-custodial services; provider blocks are reflected as degraded. No transaction volume or fee revenue is inferred.'
+        : 'No cryptoBridge adapter is wired into Profit Autopilot.',
     },
     {
       name: 'enterprise-deal-desk',
-      status: 'active',
+      status: _statusFrom(deps.enterpriseDealDesk, () => enterpriseStatus && enterpriseStatus.active === true ? 'active' : 'degraded'),
       profitPotentialUsd: _profitRangeUsd(30000),
-      dependencies: ['enterprise-router', 'tenant provisioning'],
-      note: 'High-ticket quote generation + enterprise bundling lane.',
+      dependencies: ['enterpriseSales', 'enterprise-router', 'tenant provisioning'],
+      note: enterpriseStatus
+        ? 'Enterprise Sales module is wired. Pipeline ACV and generated offers are not paid revenue.'
+        : 'No enterprise deal desk adapter is wired into Profit Autopilot.',
     },
   ];
 }
@@ -243,7 +258,11 @@ function _readMeasuredChannelInputs() {
       return row;
     })
     .filter((channel) => channel.currency === 'USD'
-      && fields.every((field) => Number.isFinite(channel[field]) && channel[field] >= 0));
+      && fields.every((field) => Number.isFinite(channel[field]) && channel[field] >= 0)
+      && channel.clicks > 0
+      && channel.spend > 0
+      && channel.conversions > 0
+      && channel.revenue > 0);
 
   return channels.length
     ? {
@@ -253,7 +272,30 @@ function _readMeasuredChannelInputs() {
         windowDays,
         channels,
       }
-    : { available: false, reason: 'no_valid_measured_usd_channel_rows' };
+    : { available: false, reason: 'no_positive_roas_paid_channel_evidence' };
+}
+
+function _normalizeBudgetModel(modeled, budgetCapUsd) {
+  if (!modeled || !Array.isArray(modeled.allocation) || !modeled.allocation.length) return null;
+  const allocation = [];
+  let allocatedUsd = 0;
+  for (const row of modeled.allocation) {
+    if (!row || row.allocation == null || row.roas == null) return null;
+    const channel = String(row.channel || '').trim().slice(0, 80);
+    const amountUsd = Number(row.allocation);
+    const roas = Number(row.roas);
+    if (!channel || !Number.isFinite(amountUsd) || amountUsd < 0
+        || !Number.isFinite(roas) || roas < 0) return null;
+    allocatedUsd += amountUsd;
+    allocation.push({ channel, allocation: amountUsd, roas });
+  }
+  if (modeled.projectedRevenue == null || modeled.projectedRoas == null) return null;
+  const projectedRevenue = Number(modeled.projectedRevenue);
+  const projectedRoas = Number(modeled.projectedRoas);
+  if (!Number.isFinite(allocatedUsd) || allocatedUsd <= 0 || allocatedUsd > budgetCapUsd + 0.02
+      || !Number.isFinite(projectedRevenue) || projectedRevenue < 0
+      || !Number.isFinite(projectedRoas) || projectedRoas < 0) return null;
+  return { allocation, projectedRevenue, projectedRoas };
 }
 
 function _buildCampaigns(topOffers) {
@@ -274,7 +316,8 @@ function _buildCampaigns(topOffers) {
   if (measured.available && Number.isFinite(budgetUsd) && budgetUsd > 0) {
     if (deps.autoMarketing && typeof deps.autoMarketing.allocateBudget === 'function') {
       const modeled = _safe(() => deps.autoMarketing.allocateBudget(measured.channels, budgetUsd), null);
-      if (modeled && typeof modeled === 'object') {
+      const normalized = _normalizeBudgetModel(modeled, budgetUsd);
+      if (normalized) {
         allocation = {
           status: 'modeled_only',
           reason: null,
@@ -282,13 +325,13 @@ function _buildCampaigns(topOffers) {
           measuredAt: measured.generatedAt,
           measurementWindowDays: measured.windowDays,
           totalBudget: budgetUsd,
-          allocation: Array.isArray(modeled.allocation) ? modeled.allocation : [],
-          projectedRevenue: modeled.projectedRevenue != null && Number.isFinite(Number(modeled.projectedRevenue)) ? Number(modeled.projectedRevenue) : null,
-          projectedRoas: modeled.projectedRoas != null && Number.isFinite(Number(modeled.projectedRoas)) ? Number(modeled.projectedRoas) : null,
+          allocation: normalized.allocation,
+          projectedRevenue: normalized.projectedRevenue,
+          projectedRoas: normalized.projectedRoas,
           realizedRevenue: null,
         };
       } else {
-        allocation.reason = 'budget_model_unavailable';
+        allocation.reason = 'budget_model_output_invalid_or_over_cap';
       }
     } else {
       allocation.reason = 'budget_allocator_unconfigured';

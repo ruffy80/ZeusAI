@@ -1,24 +1,23 @@
 'use strict';
 
 const assert = require('assert');
+process.env.ZK_REVENUE_PROOF_SECRET = process.env.ZK_REVENUE_PROOF_SECRET || 'test-secret-with-at-least-thirty-two-characters';
 const zk = require('../backend/modules/zk-revenue-proof');
 
 zk.configure({
-  subscriptionEngine: {
-    getStatus: () => ({ ok: true, mrr: 2400, arr: 28800 }),
+  realityMetrics: {
+    snapshot: () => ({
+      ok: true,
+      source: 'test verified receipt ledger',
+      revenue: { paidUsd: 60000, paid30dUsd: 60000, windowDays: 30, currency: 'USD' },
+      orders: { paid: 3, paid30d: 3 },
+    }),
   },
-  zacc: {
-    status: () => ({ publisher: { published: 12 }, fulfillment: { pending: 0 } }),
-  },
-  profitAutopilot: {
-    getStatus: () => ({ ok: true, profitPotentialUsd: { low: 148000, high: 355200 } }),
-  },
-  tenantBilling: {},
 });
 
 const status = zk.getStatus();
 assert.equal(status.ok, true);
-assert.ok(status.monthlyRevenueFloorUsd > 0);
+assert.equal(status.verifiedPaidUsdAllTime, 60000);
 
 Promise.resolve(zk.process({ action: 'generate', minimumMonthlyRevenueUsd: 50000 })).then((issued) => {
   assert.equal(issued.ok, true);
