@@ -119,6 +119,11 @@ class AutonomousOrganismOrchestrator {
       writable: true,
       enumerable: false,
     });
+    Object.defineProperty(this, 'lastMeasuredTreasuryLoop', {
+      value: null,
+      writable: true,
+      enumerable: false,
+    });
     this.lastRedTeam = null;
     this.reflexEvents = [];
     this.evolutionBlueprints = [];
@@ -507,6 +512,33 @@ class AutonomousOrganismOrchestrator {
     const cege = safeReq('../cognitive-evolution-genome');
 
     const ledger = atro && typeof atro.reconcileLedger === 'function' ? atro.reconcileLedger() : null;
+    const ledgerTotals = ledger && ledger.totals;
+    const ledgerBaselineAvailable = Boolean(
+      ledger
+      && ledger.ok
+      && ledgerTotals
+      && Number.isFinite(ledgerTotals.realPaidOrders)
+      && ledgerTotals.realPaidOrders >= 0
+      && Number.isFinite(ledgerTotals.trailing30dGrossUsd)
+      && ledgerTotals.trailing30dGrossUsd >= 0
+      && Number.isFinite(ledgerTotals.trailing30dNetUsd)
+      && Number.isFinite(ledgerTotals.trueNetProfitUsd)
+      && Number.isFinite(ledgerTotals.aiFulfillmentCostUsd)
+      && ledgerTotals.aiFulfillmentCostUsd >= 0
+    );
+    this.lastMeasuredTreasuryLoop = ledgerBaselineAvailable
+      ? {
+          available: true,
+          source: 'ATRO/1.0',
+          generatedAt: ledger.reconciledAt || null,
+          windowDays: 30,
+          realPaidOrders: ledgerTotals.realPaidOrders,
+          trailing30dGrossRevenueUsd: ledgerTotals.trailing30dGrossUsd,
+          trailing30dContributionAfterPaymentAndAffiliateCostsUsd: ledgerTotals.trailing30dNetUsd,
+          allTimeTrueNetProfitUsd: ledgerTotals.trueNetProfitUsd,
+          recordedAllTimeAiFulfillmentCostUsd: ledgerTotals.aiFulfillmentCostUsd,
+        }
+      : { available: false, reason: 'verified_treasury_snapshot_unavailable' };
     const sweep = atro && typeof atro.runRecoverySweep === 'function' ? atro.runRecoverySweep() : null;
 
     if (sweep && sweep.candidatesFound > 0) {
@@ -777,19 +809,36 @@ class AutonomousOrganismOrchestrator {
       .slice()
       .sort((a, b) => (a.score || 0) - (b.score || 0))[0];
     const measuredRevenueLoop = this.lastMeasuredRevenueLoop;
-    const baseline = measuredRevenueLoop && measuredRevenueLoop.available
+    const measuredTreasuryLoop = this.lastMeasuredTreasuryLoop;
+    const baseline = measuredRevenueLoop
+      && measuredRevenueLoop.available
+      && measuredTreasuryLoop
+      && measuredTreasuryLoop.available
       ? {
-          source: measuredRevenueLoop.source,
-          generatedAt: measuredRevenueLoop.generatedAt,
-          windowDays: measuredRevenueLoop.windowDays,
-          kpis: measuredRevenueLoop.kpis,
-          conversion: measuredRevenueLoop.conversion,
-          deltaVsPreviousWeek: measuredRevenueLoop.deltaVsPreviousWeek,
+          funnel: {
+            source: measuredRevenueLoop.source,
+            generatedAt: measuredRevenueLoop.generatedAt,
+            windowDays: measuredRevenueLoop.windowDays,
+            kpis: measuredRevenueLoop.kpis,
+            conversion: measuredRevenueLoop.conversion,
+            deltaVsPreviousWeek: measuredRevenueLoop.deltaVsPreviousWeek,
+          },
+          treasury: {
+            source: measuredTreasuryLoop.source,
+            generatedAt: measuredTreasuryLoop.generatedAt,
+            windowDays: measuredTreasuryLoop.windowDays,
+            realPaidOrders: measuredTreasuryLoop.realPaidOrders,
+            trailing30dGrossRevenueUsd: measuredTreasuryLoop.trailing30dGrossRevenueUsd,
+            trailing30dContributionAfterPaymentAndAffiliateCostsUsd: measuredTreasuryLoop.trailing30dContributionAfterPaymentAndAffiliateCostsUsd,
+            allTimeTrueNetProfitUsd: measuredTreasuryLoop.allTimeTrueNetProfitUsd,
+            recordedAllTimeAiFulfillmentCostUsd: measuredTreasuryLoop.recordedAllTimeAiFulfillmentCostUsd,
+            netProfitCoverage: 'all_time_true_net_profit_includes_recorded_ai_cost; trailing_30d_contribution_excludes_ai_cost',
+          },
         }
       : null;
     const objective = baseline
-      ? 'increase_measured_paid_orders_and_settled_revenue'
-      : 'restore_reliable_revenue_measurement';
+      ? 'increase_verified_paid_orders_and_30d_contribution'
+      : 'restore_reliable_revenue_and_treasury_measurement';
 
     let blueprint = null;
     if (weakest) {
@@ -802,17 +851,20 @@ class AutonomousOrganismOrchestrator {
         currentScore: weakest.score,
         objective: {
           id: objective,
-          measurementWindowDays: 7,
+          measurementWindowsDays: baseline ? { funnel: 7, treasury: 30 } : null,
           baseline,
         },
         evidence: {
           scoreMeaning: 'capability_readiness_not_revenue',
           weakestOrganScore: weakest.score,
-          measuredRevenueLoopAvailable: Boolean(baseline),
+          measuredRevenueLoopAvailable: Boolean(measuredRevenueLoop && measuredRevenueLoop.available),
+          measuredTreasuryLoopAvailable: Boolean(measuredTreasuryLoop && measuredTreasuryLoop.available),
+          netProfitMeasurementCoverage: 'ATRO all-time true net profit subtracts recorded AI cost; trailing-30-day contribution excludes AI cost.',
         },
         acceptanceCriteria: [
-          'Use only measured KPIOS paid-order and settled-revenue values as commercial evidence.',
-          'Preserve the recorded seven-day baseline and compare it with the same window after the change.',
+          'Use KPIOS seven-day paid-order and settled-revenue data plus verified ATRO treasury data for commercial evidence.',
+          'Compare KPIOS with the same seven-day window and ATRO contribution after payment and affiliate costs with the same trailing-30-day window.',
+          'Do not describe trailing-30-day contribution as owner net profit; reconcile all-time true net profit and its recorded AI-cost coverage separately.',
           'Pass the relevant repository CI, security, and integration checks.',
           'Promote only through an isolated branch, staging canary, and rollback-capable release path.',
         ],
@@ -825,8 +877,8 @@ class AutonomousOrganismOrchestrator {
         mutatesProductionDirectly: false,
         deliveryMode: 'git_branch_pr_ci_canary_deploy',
         proposal: baseline
-          ? 'Design an isolated experiment to improve measured paid orders and settled revenue against the attached KPIOS baseline; keep feature-readiness scores separate from commercial results.'
-          : 'Restore a reliable KPIOS funnel baseline before claiming commercial improvement or scaling growth experiments.',
+          ? 'Design an isolated experiment to improve verified paid orders and trailing-30-day contribution against the attached KPIOS and ATRO baselines; keep capability scores separate from commercial results and account for the stated cost coverage.'
+          : 'Restore reliable KPIOS funnel and ATRO treasury measurements before claiming commercial improvement or scaling growth experiments.',
       };
       this.evolutionBlueprints.unshift(blueprint);
       if (this.evolutionBlueprints.length > 20) this.evolutionBlueprints.length = 20;
