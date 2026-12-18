@@ -258,7 +258,11 @@ function _readMeasuredChannelInputs() {
       return row;
     })
     .filter((channel) => channel.currency === 'USD'
-      && fields.every((field) => Number.isFinite(channel[field]) && channel[field] >= 0));
+      && fields.every((field) => Number.isFinite(channel[field]) && channel[field] >= 0)
+      && channel.clicks > 0
+      && channel.spend > 0
+      && channel.conversions > 0
+      && channel.revenue > 0);
 
   return channels.length
     ? {
@@ -268,7 +272,28 @@ function _readMeasuredChannelInputs() {
         windowDays,
         channels,
       }
-    : { available: false, reason: 'no_valid_measured_usd_channel_rows' };
+    : { available: false, reason: 'no_positive_roas_paid_channel_evidence' };
+}
+
+function _normalizeBudgetModel(modeled, budgetCapUsd) {
+  if (!modeled || !Array.isArray(modeled.allocation) || !modeled.allocation.length) return null;
+  const allocation = [];
+  let allocatedUsd = 0;
+  for (const row of modeled.allocation) {
+    const channel = String(row && row.channel || '').trim().slice(0, 80);
+    const amountUsd = Number(row && row.allocation);
+    const roas = Number(row && row.roas);
+    if (!channel || !Number.isFinite(amountUsd) || amountUsd < 0
+        || !Number.isFinite(roas) || roas < 0) return null;
+    allocatedUsd += amountUsd;
+    allocation.push({ channel, allocation: amountUsd, roas });
+  }
+  const projectedRevenue = Number(modeled.projectedRevenue);
+  const projectedRoas = Number(modeled.projectedRoas);
+  if (!Number.isFinite(allocatedUsd) || allocatedUsd <= 0 || allocatedUsd > budgetCapUsd + 0.02
+      || !Number.isFinite(projectedRevenue) || projectedRevenue < 0
+      || !Number.isFinite(projectedRoas) || projectedRoas < 0) return null;
+  return { allocation, projectedRevenue, projectedRoas };
 }
 
 function _buildCampaigns(topOffers) {
@@ -289,7 +314,8 @@ function _buildCampaigns(topOffers) {
   if (measured.available && Number.isFinite(budgetUsd) && budgetUsd > 0) {
     if (deps.autoMarketing && typeof deps.autoMarketing.allocateBudget === 'function') {
       const modeled = _safe(() => deps.autoMarketing.allocateBudget(measured.channels, budgetUsd), null);
-      if (modeled && typeof modeled === 'object') {
+      const normalized = _normalizeBudgetModel(modeled, budgetUsd);
+      if (normalized) {
         allocation = {
           status: 'modeled_only',
           reason: null,
@@ -297,13 +323,13 @@ function _buildCampaigns(topOffers) {
           measuredAt: measured.generatedAt,
           measurementWindowDays: measured.windowDays,
           totalBudget: budgetUsd,
-          allocation: Array.isArray(modeled.allocation) ? modeled.allocation : [],
-          projectedRevenue: modeled.projectedRevenue != null && Number.isFinite(Number(modeled.projectedRevenue)) ? Number(modeled.projectedRevenue) : null,
-          projectedRoas: modeled.projectedRoas != null && Number.isFinite(Number(modeled.projectedRoas)) ? Number(modeled.projectedRoas) : null,
+          allocation: normalized.allocation,
+          projectedRevenue: normalized.projectedRevenue,
+          projectedRoas: normalized.projectedRoas,
           realizedRevenue: null,
         };
       } else {
-        allocation.reason = 'budget_model_unavailable';
+        allocation.reason = 'budget_model_output_invalid_or_over_cap';
       }
     } else {
       allocation.reason = 'budget_allocator_unconfigured';
