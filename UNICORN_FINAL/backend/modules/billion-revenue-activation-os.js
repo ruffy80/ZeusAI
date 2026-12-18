@@ -153,9 +153,10 @@ function capacityModel() {
   );
 
   const realityMetrics = safeRequire('./reality-metrics');
-  const paymentSnapshot = realityMetrics && typeof realityMetrics.snapshot === 'function'
-    ? realityMetrics.snapshot()
-    : null;
+  let paymentSnapshot = null;
+  try {
+    if (realityMetrics && typeof realityMetrics.snapshot === 'function') paymentSnapshot = realityMetrics.snapshot();
+  } catch (_) { paymentSnapshot = null; }
   const verifiedPaidUsdAllTime = Number(paymentSnapshot && paymentSnapshot.revenue && paymentSnapshot.revenue.paidUsd);
   const verifiedPaidOrdersAllTime = Number(paymentSnapshot && paymentSnapshot.orders && paymentSnapshot.orders.paid);
   const verifiedPaymentEvidenceAvailable = Boolean(
