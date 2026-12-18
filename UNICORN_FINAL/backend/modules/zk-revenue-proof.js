@@ -105,11 +105,12 @@ function _buildProof(input = {}) {
   if (!snapshot.available) return { ok: false, error: 'verified_revenue_source_unavailable' };
   const secret = _secret();
   if (!secret) return { ok: false, error: 'zk_revenue_proof_secret_missing_or_too_short' };
-  const minimumInput = input.minimumMonthlyRevenueUsd === undefined
-    ? input.minimumTrailing30dRevenueUsd
-    : input.minimumMonthlyRevenueUsd;
-  const requestedMinimum = minimumInput === undefined ? 0 : Number(minimumInput);
-  if (!Number.isFinite(requestedMinimum) || requestedMinimum < 0) {
+  const providedThresholds = [input.minimumMonthlyRevenueUsd, input.minimumTrailing30dRevenueUsd]
+    .filter((value) => value !== undefined)
+    .map(Number);
+  const requestedMinimum = providedThresholds.length ? providedThresholds[0] : 0;
+  if (providedThresholds.some((value) => !Number.isFinite(value) || value < 0)
+      || providedThresholds.some((value) => Math.abs(value - requestedMinimum) > 0.000001)) {
     return { ok: false, error: 'minimum_verified_revenue_usd_invalid' };
   }
   const requestedTtlMs = input.ttlMs === undefined ? DEFAULT_TTL_MS : Number(input.ttlMs);
@@ -184,13 +185,15 @@ function _verifyProof(input = {}) {
   const paidOrders = Number(claims.verifiedPaidOrdersAllTime);
   const paid30dUsd = Number(claims.verifiedPaidUsdTrailing30d);
   const paid30dOrders = Number(claims.verifiedPaidOrdersTrailing30d);
-  const minimumInput = input.minimumMonthlyRevenueUsd === undefined
-    ? input.minimumTrailing30dRevenueUsd
-    : input.minimumMonthlyRevenueUsd;
-  const min = minimumInput === undefined
-    ? Number(claims.minimumMonthlyRevenueUsd || 0)
-    : Number(minimumInput);
+  const providedThresholds = [input.minimumMonthlyRevenueUsd, input.minimumTrailing30dRevenueUsd]
+    .filter((value) => value !== undefined)
+    .map(Number);
+  const min = providedThresholds.length
+    ? providedThresholds[0]
+    : Number(claims.minimumMonthlyRevenueUsd || 0);
   if (!Number.isFinite(min) || min < 0
+      || providedThresholds.some((value) => !Number.isFinite(value) || value < 0)
+      || providedThresholds.some((value) => Math.abs(value - min) > 0.000001)
       || !Number.isFinite(paidUsd) || paidUsd < 0
       || !Number.isFinite(paidOrders) || paidOrders < 0
       || !Number.isFinite(paid30dUsd) || paid30dUsd < 0
