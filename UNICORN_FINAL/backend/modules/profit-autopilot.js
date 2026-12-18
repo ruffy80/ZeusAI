@@ -213,24 +213,47 @@ function _readMeasuredChannelInputs() {
     return { available: false, reason: 'measured_channel_provider_unconfigured' };
   }
 
-  const raw = _safe(() => provider.getMeasuredChannelInputs(), []);
-  if (!Array.isArray(raw)) {
+  const snapshot = _safe(() => provider.getMeasuredChannelInputs(), null);
+  if (!snapshot || typeof snapshot !== 'object' || !Array.isArray(snapshot.channels)) {
     return { available: false, reason: 'measured_channel_snapshot_invalid' };
   }
 
+  const measuredAtMs = Date.parse(snapshot.generatedAt || '');
+  const windowDays = Number(snapshot.windowDays);
+  const ageMs = Date.now() - measuredAtMs;
+  if (!Number.isFinite(measuredAtMs) || ageMs < -5 * 60 * 1000 || ageMs > 24 * 60 * 60 * 1000) {
+    return { available: false, reason: 'measured_channel_snapshot_stale_or_undated' };
+  }
+  if (snapshot.measured !== true || typeof snapshot.source !== 'string' || !snapshot.source.trim()) {
+    return { available: false, reason: 'channel_snapshot_not_verified_as_measured' };
+  }
+  if (!Number.isFinite(windowDays) || windowDays < 7 || windowDays > 30) {
+    return { available: false, reason: 'channel_measurement_window_invalid' };
+  }
+
   const fields = ['impressions', 'clicks', 'spend', 'conversions', 'revenue'];
-  const channels = raw
+  const channels = snapshot.channels
     .filter((channel) => channel && typeof channel === 'object')
     .map((channel) => {
-      const row = { name: String(channel.name || 'channel').slice(0, 80) };
+      const row = {
+        name: String(channel.name || 'channel').slice(0, 80),
+        currency: String(channel.currency || '').toUpperCase(),
+      };
       for (const field of fields) row[field] = Number(channel[field]);
       return row;
     })
-    .filter((channel) => fields.every((field) => Number.isFinite(channel[field]) && channel[field] >= 0));
+    .filter((channel) => channel.currency === 'USD'
+      && fields.every((field) => Number.isFinite(channel[field]) && channel[field] >= 0));
 
   return channels.length
-    ? { available: true, channels }
-    : { available: false, reason: 'no_valid_measured_channel_rows' };
+    ? {
+        available: true,
+        source: snapshot.source.trim().slice(0, 120),
+        generatedAt: new Date(measuredAtMs).toISOString(),
+        windowDays,
+        channels,
+      }
+    : { available: false, reason: 'no_valid_measured_usd_channel_rows' };
 }
 
 function _buildCampaigns(topOffers) {
@@ -255,7 +278,9 @@ function _buildCampaigns(topOffers) {
         allocation = {
           status: 'modeled_only',
           reason: null,
-          source: 'measured_channel_inputs',
+          source: measured.source,
+          measuredAt: measured.generatedAt,
+          measurementWindowDays: measured.windowDays,
           totalBudget: budgetUsd,
           allocation: Array.isArray(modeled.allocation) ? modeled.allocation : [],
           projectedRevenue: modeled.projectedRevenue != null && Number.isFinite(Number(modeled.projectedRevenue)) ? Number(modeled.projectedRevenue) : null,
