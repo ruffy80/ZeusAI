@@ -9,8 +9,8 @@ zk.configure({
     snapshot: () => ({
       ok: true,
       source: 'test verified receipt ledger',
-      revenue: { paidUsd: 60000, currency: 'USD' },
-      orders: { paid: 3 },
+      revenue: { paidUsd: 60000, paid30dUsd: 60000, windowDays: 30, currency: 'USD' },
+      orders: { paid: 3, paid30d: 3 },
     }),
   },
 });
@@ -19,10 +19,10 @@ const status = zk.getStatus();
 assert.equal(status.ok, true);
 assert.equal(status.verifiedPaidUsdAllTime, 60000);
 
-Promise.resolve(zk.process({ action: 'generate', minimumVerifiedRevenueUsd: 50000 })).then((issued) => {
+Promise.resolve(zk.process({ action: 'generate', minimumMonthlyRevenueUsd: 50000 })).then((issued) => {
   assert.equal(issued.ok, true);
   assert.ok(issued.proof && issued.proof.signature);
-  return zk.process({ action: 'verify', proof: issued.proof, minimumVerifiedRevenueUsd: 50000 });
+  return zk.process({ action: 'verify', proof: issued.proof, minimumMonthlyRevenueUsd: 50000 });
 }).then((verified) => {
   assert.equal(verified.ok, true);
   assert.equal(verified.verified, true);
