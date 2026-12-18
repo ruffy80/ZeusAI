@@ -836,33 +836,78 @@ class AutonomousOrganismOrchestrator {
           },
         }
       : null;
-    const objective = baseline
-      ? 'increase_verified_paid_orders_and_30d_contribution'
-      : 'restore_reliable_revenue_and_treasury_measurement';
+    const funnel = baseline && baseline.funnel;
+    const conversionStages = funnel ? [
+      {
+        id: 'visitor_to_audit',
+        rate: funnel.conversion.visitorToAuditPct,
+        observations: funnel.kpis.humanUniqueVisitors,
+        targetOrgan: 'growth_acquisition',
+      },
+      {
+        id: 'audit_to_lead',
+        rate: funnel.conversion.auditToLeadPct,
+        observations: funnel.kpis.freeAuditsRun,
+        targetOrgan: 'cro_conversion',
+      },
+      {
+        id: 'lead_to_checkout',
+        rate: funnel.conversion.leadToCheckoutPct,
+        observations: funnel.kpis.leadsCaptured,
+        targetOrgan: 'cro_conversion',
+      },
+      {
+        id: 'checkout_to_paid',
+        rate: funnel.conversion.checkoutToPaidPct,
+        observations: funnel.kpis.checkoutOpens,
+        targetOrgan: 'cro_conversion',
+      },
+    ] : [];
+    const commercialBottleneck = conversionStages
+      .filter((stage) => Number.isFinite(stage.rate) && stage.observations >= 10)
+      .sort((a, b) => a.rate - b.rate)[0] || null;
+    const commercialTarget = commercialBottleneck
+      ? reports.find((report) => report && report.organ === commercialBottleneck.targetOrgan)
+      : null;
+    const target = commercialTarget || weakest;
+    const targetSelection = commercialTarget
+      ? 'lowest_observed_conversion_with_at_least_10_stage_observations'
+      : (commercialBottleneck
+        ? 'bottleneck_measured_but_matching_agent_unavailable'
+        : 'capability_readiness_fallback_until_sample_reaches_10');
+    const objective = !baseline
+      ? 'restore_reliable_revenue_and_treasury_measurement'
+      : (commercialTarget
+        ? 'improve_lowest_observed_funnel_stage_and_30d_contribution'
+        : 'build_sufficient_funnel_evidence_and_30d_contribution');
 
     let blueprint = null;
-    if (weakest) {
+    if (target) {
       blueprint = {
         schemaVersion: 2,
         id: 'pr_bp_' + crypto.randomBytes(4).toString('hex'),
         at: new Date().toISOString(),
-        targetOrgan: weakest.organ,
-        targetAgent: weakest.agent,
-        currentScore: weakest.score,
+        targetOrgan: target.organ,
+        targetAgent: target.agent,
+        currentScore: target.score,
         objective: {
           id: objective,
           measurementWindowsDays: baseline ? { funnel: 7, treasury: 30 } : null,
+          sampleMinimumPerFunnelStage: 10,
+          targetSelection,
           baseline,
         },
         evidence: {
           scoreMeaning: 'capability_readiness_not_revenue',
-          weakestOrganScore: weakest.score,
+          weakestOrganScore: weakest ? weakest.score : null,
+          commercialBottleneckAvailable: Boolean(commercialTarget),
           measuredRevenueLoopAvailable: Boolean(measuredRevenueLoop && measuredRevenueLoop.available),
           measuredTreasuryLoopAvailable: Boolean(measuredTreasuryLoop && measuredTreasuryLoop.available),
           netProfitMeasurementCoverage: 'ATRO all-time true net profit subtracts recorded AI cost; trailing-30-day contribution excludes AI cost.',
         },
         acceptanceCriteria: [
           'Use KPIOS seven-day paid-order and settled-revenue data plus verified ATRO treasury data for commercial evidence.',
+          'When a funnel stage has at least ten observations, prioritize the lowest measured conversion stage; otherwise collect a sufficient sample before choosing a commercial bottleneck.',
           'Compare KPIOS with the same seven-day window and ATRO contribution after payment and affiliate costs with the same trailing-30-day window.',
           'Do not describe trailing-30-day contribution as owner net profit; reconcile all-time true net profit and its recorded AI-cost coverage separately.',
           'Pass the relevant repository CI, security, and integration checks.',
@@ -876,9 +921,11 @@ class AutonomousOrganismOrchestrator {
         },
         mutatesProductionDirectly: false,
         deliveryMode: 'git_branch_pr_ci_canary_deploy',
-        proposal: baseline
-          ? 'Design an isolated experiment to improve verified paid orders and trailing-30-day contribution against the attached KPIOS and ATRO baselines; keep capability scores separate from commercial results and account for the stated cost coverage.'
-          : 'Restore reliable KPIOS funnel and ATRO treasury measurements before claiming commercial improvement or scaling growth experiments.',
+        proposal: commercialTarget
+          ? 'Design an isolated experiment for the lowest observed funnel-conversion stage and measure verified paid orders plus trailing-30-day contribution against the attached KPIOS and ATRO baselines; keep capability scores separate and respect the stated cost coverage.'
+          : (baseline
+            ? 'Collect a statistically safer funnel sample before selecting a commercial bottleneck; measure verified paid orders and trailing-30-day contribution against the attached KPIOS and ATRO baselines.'
+            : 'Restore reliable KPIOS funnel and ATRO treasury measurements before claiming commercial improvement or scaling growth experiments.'),
       };
       this.evolutionBlueprints.unshift(blueprint);
       if (this.evolutionBlueprints.length > 20) this.evolutionBlueprints.length = 20;
