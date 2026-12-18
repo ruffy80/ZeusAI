@@ -23,6 +23,19 @@ function safeReq(relPath) {
   try { return require(relPath); } catch (_) { return null; }
 }
 
+function publicBlueprintSummary(blueprint) {
+  if (!blueprint || typeof blueprint !== 'object') return null;
+  const summary = { ...blueprint };
+  if (summary.objective && typeof summary.objective === 'object') {
+    summary.objective = {
+      ...summary.objective,
+      baselineAvailable: Boolean(summary.objective.baseline),
+    };
+    delete summary.objective.baseline;
+  }
+  return summary;
+}
+
 function resolveDataDir() {
   const dir = process.env.AOSO_DATA_DIR
     || (process.env.ZEUS_STATE_DIR ? path.join(process.env.ZEUS_STATE_DIR, 'organism') : null)
@@ -101,6 +114,11 @@ class AutonomousOrganismOrchestrator {
     this.keys = loadEd25519Keypair();
     this.heartbeats = 0;
     this.lastHeartbeat = null;
+    Object.defineProperty(this, 'lastMeasuredRevenueLoop', {
+      value: null,
+      writable: true,
+      enumerable: false,
+    });
     this.lastRedTeam = null;
     this.reflexEvents = [];
     this.evolutionBlueprints = [];
@@ -236,10 +254,100 @@ class AutonomousOrganismOrchestrator {
     };
   }
 
+  readMeasuredRevenueLoop() {
+    const kpi = safeReq('../autonomous-kpi-os');
+    if (!kpi || typeof kpi.getWeeklySnapshot !== 'function') {
+      return { available: false, reason: 'kpios_unavailable' };
+    }
+
+    try {
+      const snapshot = kpi.getWeeklySnapshot();
+      const last7d = snapshot && snapshot.last7d;
+      const rawKpis = last7d && last7d.kpis;
+      const rawConversion = last7d && last7d.conversion;
+      if (!rawKpis || !rawConversion) {
+        return { available: false, reason: 'kpios_snapshot_unavailable' };
+      }
+
+      const kpiKeys = [
+        'humanUniqueVisitors',
+        'freeAuditsRun',
+        'leadsCaptured',
+        'checkoutOpens',
+        'paidOrders',
+        'settledRevenueUsd',
+      ];
+      const kpis = {};
+      for (const key of kpiKeys) {
+        if (rawKpis[key] === undefined || rawKpis[key] === null) {
+          return { available: false, reason: 'incomplete_kpios_snapshot' };
+        }
+        const value = Number(rawKpis[key]);
+        if (!Number.isFinite(value) || (key !== 'settledRevenueUsd' && value < 0)) {
+          return { available: false, reason: 'invalid_kpios_snapshot' };
+        }
+        kpis[key] = value;
+      }
+
+      const conversionKeys = [
+        'visitorToAuditPct',
+        'auditToLeadPct',
+        'leadToCheckoutPct',
+        'checkoutToPaidPct',
+        'visitorToPaidPct',
+      ];
+      const conversion = {};
+      for (const key of conversionKeys) {
+        const value = Number(rawConversion[key]);
+        if (!Number.isFinite(value) || value < 0 || value > 100) {
+          return { available: false, reason: 'invalid_kpios_snapshot' };
+        }
+        conversion[key] = value;
+      }
+
+      const observedActivity = kpis.humanUniqueVisitors > 0
+        || kpis.freeAuditsRun > 0
+        || kpis.leadsCaptured > 0
+        || kpis.checkoutOpens > 0
+        || kpis.paidOrders > 0
+        || kpis.settledRevenueUsd !== 0;
+      if (!observedActivity) {
+        return { available: false, reason: 'no_observed_activity' };
+      }
+
+      const rawDelta = snapshot.deltaVsPrevWeek || {};
+      const deltaKeys = [
+        'humanUniqueVisitors',
+        'freeAuditsRun',
+        'leadsCaptured',
+        'checkoutOpens',
+        'settledRevenueUsd',
+      ];
+      const deltaVsPreviousWeek = {};
+      for (const key of deltaKeys) {
+        const value = Number(rawDelta[key]);
+        deltaVsPreviousWeek[key] = Number.isFinite(value) ? value : null;
+      }
+
+      return {
+        available: true,
+        source: 'KPIOS/1.0',
+        generatedAt: snapshot.generatedAt || null,
+        windowDays: 7,
+        kpis,
+        conversion,
+        deltaVsPreviousWeek,
+      };
+    } catch (_) {
+      return { available: false, reason: 'kpios_snapshot_error' };
+    }
+  }
+
   runGrowthAgent() {
     const sags = safeReq('../seo-aeo-geo-singularity');
     const acme = safeReq('../autonomous-client-magnet');
     const umap = safeReq('../universal-mcp-a2a-mesh');
+    this.lastMeasuredRevenueLoop = this.readMeasuredRevenueLoop();
 
     const sagsAudit = sags && typeof sags.auditTriLayerMatrix === 'function' ? sags.auditTriLayerMatrix() : null;
     const acmeHealth = acme && typeof acme.health === 'function' ? acme.health() : null;
@@ -267,6 +375,7 @@ class AutonomousOrganismOrchestrator {
       organ: 'growth_acquisition',
       ok: score >= 75,
       score,
+      scoreMeaning: 'capability_readiness_not_revenue',
       metrics: {
         seoAeoGeoCapsules: capsules,
         proofBeforePayTeasersRun: acmeHealth ? acmeHealth.teasersRun : 0,
@@ -663,24 +772,61 @@ class AutonomousOrganismOrchestrator {
       } catch (_) {}
     }
 
-    // Synthesize concrete Git-Native PR Blueprints from weakest real organ signal
-    const weakest = (organReports || [])
+    const reports = Array.isArray(organReports) ? organReports : [];
+    const weakest = reports
       .slice()
       .sort((a, b) => (a.score || 0) - (b.score || 0))[0];
+    const measuredRevenueLoop = this.lastMeasuredRevenueLoop;
+    const baseline = measuredRevenueLoop && measuredRevenueLoop.available
+      ? {
+          source: measuredRevenueLoop.source,
+          generatedAt: measuredRevenueLoop.generatedAt,
+          windowDays: measuredRevenueLoop.windowDays,
+          kpis: measuredRevenueLoop.kpis,
+          conversion: measuredRevenueLoop.conversion,
+          deltaVsPreviousWeek: measuredRevenueLoop.deltaVsPreviousWeek,
+        }
+      : null;
+    const objective = baseline
+      ? 'increase_measured_paid_orders_and_settled_revenue'
+      : 'restore_reliable_revenue_measurement';
 
     let blueprint = null;
     if (weakest) {
       blueprint = {
+        schemaVersion: 2,
         id: 'pr_bp_' + crypto.randomBytes(4).toString('hex'),
         at: new Date().toISOString(),
         targetOrgan: weakest.organ,
         targetAgent: weakest.agent,
         currentScore: weakest.score,
+        objective: {
+          id: objective,
+          measurementWindowDays: 7,
+          baseline,
+        },
+        evidence: {
+          scoreMeaning: 'capability_readiness_not_revenue',
+          weakestOrganScore: weakest.score,
+          measuredRevenueLoopAvailable: Boolean(baseline),
+        },
+        acceptanceCriteria: [
+          'Use only measured KPIOS paid-order and settled-revenue values as commercial evidence.',
+          'Preserve the recorded seven-day baseline and compare it with the same window after the change.',
+          'Pass the relevant repository CI, security, and integration checks.',
+          'Promote only through an isolated branch, staging canary, and rollback-capable release path.',
+        ],
+        authority: {
+          status: 'proposal_only',
+          productionSelfMutation: false,
+          financialExecution: 'must remain within separately configured limits',
+          highRiskChanges: 'require a separate release gate',
+        },
         mutatesProductionDirectly: false,
         deliveryMode: 'git_branch_pr_ci_canary_deploy',
-        proposal: weakest.score < 100
-          ? `Elevate ${weakest.organ} from ${weakest.score}/100 to 100/100 via isolated PR with regression tests and CI validation.`
-          : `All 5 operational organs at 100/100 homeostasis; focus next Git PR on expanding MCP/A2A external directory conversion and real paid-order acquisition.`,
+        proposal: baseline
+          ? 'Design an isolated experiment to improve measured paid orders and settled revenue against the attached KPIOS baseline; keep feature-readiness scores separate from commercial results.'
+          : 'Restore a reliable KPIOS funnel baseline before claiming commercial improvement or scaling growth experiments.',
       };
       this.evolutionBlueprints.unshift(blueprint);
       if (this.evolutionBlueprints.length > 20) this.evolutionBlueprints.length = 20;
@@ -701,10 +847,11 @@ class AutonomousOrganismOrchestrator {
         pausedByLoadShedding: this.adaptiveLoadShedding,
         latestEvolutionDelta: evolutionOut ? evolutionOut.delta : null,
         latestBlueprintId: blueprint ? blueprint.id : null,
+        latestObjective: blueprint ? blueprint.objective.id : null,
+        measuredRevenueBaselineAvailable: Boolean(baseline),
       },
     };
   }
-
   // =========================================================================
   // FULL LIVING ORGANISM HEARTBEAT (SYNCHRONIZES ALL 6 AGENTS + 29 MODULES)
   // =========================================================================
@@ -763,7 +910,7 @@ class AutonomousOrganismOrchestrator {
         universalModuleFleet: fleetAtlas,
         organs,
         recentReflexes: this.reflexEvents.slice(0, 8),
-        latestBlueprint: this.evolutionBlueprints[0] || null,
+        latestBlueprint: publicBlueprintSummary(this.evolutionBlueprints[0]),
       };
       this.lastHeartbeat = beat;
       this._appendJsonlBounded('heartbeats.jsonl', {
@@ -773,7 +920,10 @@ class AutonomousOrganismOrchestrator {
         grade: beat.grade,
         durationMs: beat.durationMs,
       });
-      return beat;
+      return {
+        ...beat,
+        latestBlueprint: publicBlueprintSummary(beat.latestBlueprint),
+      };
     } finally {
       this._inFlight = false;
     }
@@ -835,7 +985,7 @@ class AutonomousOrganismOrchestrator {
           ok: true,
           score: 100,
           fleetModulesCovered: fleetSummary && fleetSummary.byOrganCounts ? (fleetSummary.byOrganCounts.git_native_evolution || 0) : 0,
-          latestBlueprint: this.evolutionBlueprints[0] || null,
+          latestBlueprint: publicBlueprintSummary(this.evolutionBlueprints[0]),
         },
       ],
       reflexArcsArmed: [
@@ -846,7 +996,7 @@ class AutonomousOrganismOrchestrator {
         'REFLEX_5_AUTONOMOUS_DEAL_TO_FULFILLMENT',
       ],
       recentReflexes: this.reflexEvents.slice(0, 8),
-      recentBlueprints: this.evolutionBlueprints.slice(0, 5),
+      recentBlueprints: this.evolutionBlueprints.slice(0, 5).map(publicBlueprintSummary),
     };
 
     const payloadHash = crypto.createHash('sha256').update(canonicalJson(payload)).digest('hex');
@@ -880,7 +1030,7 @@ class AutonomousOrganismOrchestrator {
       reflexArcsCount: 5,
       specialistAgents: manifest.payload.specialistAgents,
       recentReflexes: this.reflexEvents.slice(0, 8),
-      recentBlueprints: this.evolutionBlueprints.slice(0, 5),
+      recentBlueprints: this.evolutionBlueprints.slice(0, 5).map(publicBlueprintSummary),
     };
   }
 
