@@ -59,7 +59,7 @@ async function main() {
 
   await check('registry covers the guide library', () => {
     const paths = authority.paths();
-    assert.strictEqual(paths.length, 184);
+    assert.strictEqual(paths.length, 194);
     assert.ok(paths.includes('/learn'));
     assert.ok(paths.includes('/testimonials'));
     assert.ok(paths.includes('/use-cases'));
@@ -243,6 +243,26 @@ async function main() {
     assert.ok(indexJs.includes("require('./site/v2/authority-desk').has(v2Path)"));
     const nginx = fs.readFileSync(path.join(ROOT, 'scripts', 'nginx-unicorn.conf'), 'utf8');
     assert.ok(nginx.includes('location = /sitemap-authority.xml'));
+  });
+
+  await check('GEO hubs are answer-first, dated, and listed in /llms.txt', async () => {
+    const kit = authority.hubKit();
+    assert.strictEqual(kit.length, 10);
+    kit.forEach((hub) => {
+      const words = hub.answer.trim().split(/\s+/).length;
+      assert.ok(words >= 30 && words <= 60, hub.path + ' answer is ' + words + ' words');
+      assert.strictEqual(hub.followUps.length, 2, hub.path);
+      assert.ok(hub.derivatives.video && hub.derivatives.linkedin && hub.derivatives.reddit, hub.path);
+      const html = authority.render(hub.path);
+      assert.ok(html.includes('class="answer-first"'), hub.path);
+      assert.ok(html.includes('"datePublished"') && html.includes('"dateModified"'), hub.path);
+      assert.ok(html.includes('"@type":"SpeakableSpecification"'), hub.path);
+    });
+    const sov = require('../src/site/sovereign-extensions');
+    let body = '';
+    const res = { writeHead: () => {}, end: (b) => { body = String(b); }, setHeader: () => {} };
+    assert.strictEqual(await sov.handle({ url: '/llms.txt', method: 'GET', headers: {} }, res, {}), true);
+    kit.forEach((hub) => assert.ok(body.includes('https://zeusai.pro' + hub.path), hub.path));
   });
 
   console.log(`✅ authority-desk: ${passed} tests passed`);

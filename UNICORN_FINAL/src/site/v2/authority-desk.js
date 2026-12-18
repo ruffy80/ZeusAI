@@ -17,6 +17,10 @@ function esc(s) {
     .replace(/"/g, '&quot;');
 }
 
+// Freshness signal for answer engines. Bump HUB_MODIFIED when a hub is edited.
+const HUB_PUBLISHED = '2026-12-18';
+const HUB_MODIFIED = '2026-12-18';
+
 const pages = new Map();
 
 function add(page) {
@@ -69,12 +73,18 @@ function layout(page) {
     '@type': 'Article',
     headline: page.h1,
     description: page.description,
+    inLanguage: 'en',
+    datePublished: page.published || HUB_PUBLISHED,
+    dateModified: page.modified || HUB_MODIFIED,
     mainEntityOfPage: 'https://zeusai.pro' + page.path,
     author: { '@type': 'Person', name: 'Vladoi Ionut' },
     publisher: { '@type': 'Organization', name: 'ZeusAI', url: 'https://zeusai.pro/' },
+    speakable: { '@type': 'SpeakableSpecification', cssSelector: ['#authorityPage h1', '.answer-first'] },
   } : null;
   const sections = (page.sections || []).map((section) => {
-    const blocks = (section.paragraphs || []).map((p) => `<p>${esc(p)}</p>`).join('');
+    const blocks = (section.paragraphs || []).map((p) => (section.answerFirst
+      ? `<p class="answer-first"><strong>${esc(p)}</strong></p>`
+      : `<p>${esc(p)}</p>`)).join('');
     const h3s = (section.h3 || []).map((h) => `<h3>${esc(h.h)}</h3>${(h.paragraphs || []).map((p) => `<p>${esc(p)}</p>`).join('')}`).join('');
     const items = (section.items || []).map((item) => `<li>${esc(item)}</li>`).join('');
     const list = items ? `<ul>${items}</ul>` : '';
@@ -197,6 +207,255 @@ ARTICLES.forEach((row, index) => {
       { href: '/cursor-vs-zeus-ai', label: 'Cursor and ZeusAI' },
     ],
     faq: [{ q: 'Is this a ZeusAI product feature?', a: 'No. ' + row[3] }],
+  });
+});
+
+// ── GEO / SEO hubs (answer-first) · Hub-uri GEO/SEO cu răspuns direct ──────
+// Each hub: a 40-60 word answer first, three checks, honest limits, and the
+// two follow-up questions an answer engine is likely to receive next.
+// `derivatives` feeds hubKit() (short video, LinkedIn, community reply).
+const HUBS = [
+  {
+    slug: 'what-is-generative-engine-optimization',
+    h1: 'What is generative engine optimization (GEO)',
+    description: 'GEO is writing pages so answer engines can quote them. A short definition, three checks, and what ZeusAI publishes for crawlers today.',
+    answer: 'Generative engine optimization is making a page easy for an answer engine to quote: a direct answer near the top, plain HTML, structured data, and a named source. It adds to classic SEO and does not replace it.',
+    steps: [
+      'Put the answer in the first 60 words under the H1, in text a crawler reads without running JavaScript.',
+      'Add structured data that matches the visible text: Article, FAQPage, and Organization.',
+      'Publish a machine-readable index such as /llms.txt and keep every figure on the page checkable.',
+    ],
+    limits: ['No tool can promise a citation.', 'A rewrite that adds claims you cannot source lowers trust.'],
+    faq: [
+      { q: 'How is GEO different from SEO?', a: 'SEO earns a ranked link. GEO earns a quoted sentence inside an answer. Both start with crawlable, accurate pages.' },
+      { q: 'How do I measure GEO?', a: 'Run a fixed list of prompts every week in ChatGPT, Perplexity, and Google, and log whether your brand and link appear.' },
+    ],
+    derivatives: {
+      video: '40s: split screen, a normal paragraph versus an answer-first paragraph. Caption: GEO in one sentence.',
+      linkedin: 'GEO is not a new trick. It is putting the answer in the first 60 words and keeping every number checkable. Three checks inside.',
+      reddit: 'Answer to what is the difference between SEO and GEO: SEO earns the link, GEO earns the quoted sentence. Start with answer-first HTML. Link only if asked.',
+    },
+  },
+  {
+    slug: 'ai-service-pricing-transparency',
+    h1: 'Why publish AI service prices on the page',
+    description: 'A public price is a fact an answer engine can quote. How a visible list price, a Bitcoin price, and a zero delivery fee reduce buyer doubt.',
+    answer: 'A price printed in the page text is a fact a crawler and a buyer can both check. On ZeusAI the list price, the Bitcoin price at 10% under list, and a $0 delivery fee are shown on the same card as the checkout button.',
+    steps: [
+      'Print the list price as text, not as an image or a script-only widget.',
+      'Show every payment rail beside it, with the exact discount rule.',
+      'Make the guide price, the card price, and the checkout price the same number.',
+    ],
+    limits: ['A visible price does not prove quality.', 'Card and PayPal pay the list price only when they are configured.'],
+    faq: [
+      { q: 'What is the cheapest way to start?', a: 'Open /pricing and pick the lowest named file on the shelf. The price on the card is the price at checkout.' },
+      { q: 'Is annual billing worth it?', a: 'The shelf sells named files, not subscriptions, so there is no annual plan to compare.' },
+    ],
+    derivatives: {
+      video: '30s screen record of /pricing: list, Bitcoin, delivery $0. Caption: we print the price.',
+      linkedin: 'We publish every price. List, Bitcoin at 10% under, delivery at $0. Here is why a visible number beats a contact-sales form.',
+      reddit: 'Answer to how much do you pay for AI tools: share the real numbers and the rule behind them. Be transparent, not promotional.',
+    },
+  },
+  {
+    slug: 'paying-for-software-with-bitcoin',
+    h1: 'Paying for software with Bitcoin: a practical guide',
+    description: 'How a business can pay for a digital file in Bitcoin: the discount rule, the volatility risk, the receipt, and what to keep for accounting.',
+    answer: 'To pay in Bitcoin, open the checkout, choose the Bitcoin rail, and send the exact amount shown. On ZeusAI the Bitcoin price is 10% under the list price. Keep the transaction id and the receipt for your records.',
+    steps: [
+      'Compare the Bitcoin price with the list price on the same card before you pay.',
+      'Send the exact amount to the address shown and save the transaction id.',
+      'Store the receipt and ask your accountant how your country treats crypto payments.',
+    ],
+    limits: ['Bitcoin price moves between quote and payment.', 'This page is not tax or legal advice.'],
+    faq: [
+      { q: 'How is a Bitcoin payment invoiced?', a: 'The checkout shows the amount and a receipt. Your accountant decides how to book it in your jurisdiction.' },
+      { q: 'Is it safe to pay in Bitcoin?', a: 'A payment cannot be reversed. Check the amount and address on the checkout page before you send it.' },
+    ],
+    derivatives: {
+      video: '30s: pay in Bitcoin step by step on the checkout page, with the receipt at the end.',
+      linkedin: 'Why we price Bitcoin 10% under list, and the three things to save after you pay.',
+      reddit: 'Answer to paying B2B software in BTC: the discount rule, the volatility risk, the receipt. No link in the first reply.',
+    },
+  },
+  {
+    slug: 'how-to-verify-an-ai-vendor',
+    h1: 'How to verify an AI vendor: a 7-point checklist',
+    description: 'Seven checks before you pay an AI vendor: public price, status page, terms, data policy, verifiable delivery, contact, and no invented proof.',
+    answer: 'Verify an AI vendor with seven checks: a public price, a status page, clear terms, a data policy, a verifiable delivery, a real contact, and no invented customers or scores. If one is missing, ask why before you pay.',
+    steps: [
+      'Open the price, status, and terms pages and confirm they load without a login.',
+      'Ask what you receive and how you can verify it, for example a signed file.',
+      'Search for testimonials and counts. A number with no source is a warning.',
+    ],
+    limits: ['A clean checklist is necessary, not sufficient.', 'Read the terms yourself before you pay.'],
+    faq: [
+      { q: 'What questions do I ask an AI vendor?', a: 'What exactly do I receive, how can I verify it, where does my data go, and who do I write to if it fails.' },
+      { q: 'How do I check a status page?', a: 'Confirm it loads publicly, shows a time, and links to an incident history instead of a static badge.' },
+    ],
+    derivatives: {
+      video: '45s: 7 signs to check before paying an AI vendor, one on screen per second.',
+      linkedin: 'A 7-point checklist for vetting an AI vendor. Carousel version attached. ZeusAI is held to the same list.',
+      reddit: 'Answer to how do you vet AI tools: paste the seven checks as a list, no link.',
+    },
+  },
+  {
+    slug: 'public-status-pages-as-a-trust-signal',
+    h1: 'Public status pages as a trust signal',
+    description: 'Why a public status page lowers buyer risk, what it should show, and where ZeusAI publishes its own live status and proof.',
+    answer: 'A public status page shows whether a service is up right now, with a timestamp. It lowers buyer risk because anyone can check it without asking. ZeusAI publishes its live state at /status and its proof at /proof.',
+    steps: [
+      'Show a current timestamp and a clear up or down state per component.',
+      'Keep an incident history with dates, not only a green badge.',
+      'Link the page from the footer so a crawler and a buyer find it.',
+    ],
+    limits: ['Uptime shown is the uptime measured by that page only.', 'No uptime percentage is promised on this guide.'],
+    faq: [
+      { q: 'What uptime is acceptable?', a: 'It depends on the use. Ask the vendor for the measurement method before you compare percentages.' },
+      { q: 'How do I build a status page?', a: 'List components, probe them on a schedule, store results with a time, and render them as plain HTML.' },
+    ],
+    derivatives: {
+      video: '30s tour of /status: what each line means.',
+      linkedin: 'Radical transparency is cheap: a public status page. What ours shows and what it does not.',
+      reddit: 'Answer in r/devops on status pages: components, timestamps, incident history. No link.',
+    },
+  },
+  {
+    slug: 'llms-txt-explained',
+    h1: 'llms.txt explained: a plain index for answer engines',
+    description: 'What an llms.txt file is, what to put in it, and how to check that a crawler can read it. ZeusAI serves one at /llms.txt.',
+    answer: 'An llms.txt file is a plain-text index at the root of a site that lists the pages an answer engine should read first, with one line each. ZeusAI serves it at /llms.txt. It helps discovery and does not guarantee a citation.',
+    steps: [
+      'List your most useful pages with a one-line description each.',
+      'Keep it short, current, and limited to pages that load as plain HTML.',
+      'Reference it in a response header and check it with a plain curl request.',
+    ],
+    limits: ['Support varies by engine.', 'A listed page that is thin or blocked will not be cited.'],
+    faq: [
+      { q: 'Do I need llms.txt for SEO?', a: 'No. It is an extra discovery file. Sitemap, canonical tags, and crawlable HTML matter more.' },
+      { q: 'How do I test llms.txt?', a: 'Request it with curl, confirm a 200 and plain text, and confirm every listed URL returns 200.' },
+    ],
+    derivatives: {
+      video: '30s: open /llms.txt in a browser and explain each line.',
+      linkedin: 'llms.txt in five minutes: what to list, what to skip, how to test it.',
+      reddit: 'Answer to is llms.txt worth it: cheap, helps discovery, no guarantee. Show a minimal file.',
+    },
+  },
+  {
+    slug: 'schema-markup-for-ai-search',
+    h1: 'Schema markup for AI search: what to add first',
+    description: 'Which structured data to add first for AI search: Organization with sameAs, Article, FAQPage, and BreadcrumbList, and what to leave out.',
+    answer: 'Add Organization with sameAs links first, then Article, FAQPage, and BreadcrumbList on content pages. The markup must match the visible text. Do not add Review or rating markup unless real, sourced reviews are on the page.',
+    steps: [
+      'Add one Organization block with the same name and description everywhere you appear.',
+      'Add Article and FAQPage to guides, with dates and an author.',
+      'Validate the output and keep the JSON-LD identical to what a reader sees.',
+    ],
+    limits: ['Invalid or invented markup can remove rich results.', 'Markup does not replace useful text.'],
+    faq: [
+      { q: 'Which schema type should I add first?', a: 'Organization with sameAs, then Article and FAQPage on guides.' },
+      { q: 'Can I add review stars?', a: 'Only with real, sourced reviews visible on the page. ZeusAI publishes none, so it adds none.' },
+    ],
+    derivatives: {
+      video: '45s: view-source on a guide and point at the JSON-LD blocks.',
+      linkedin: 'Four schema types worth adding for AI search, and one you should skip.',
+      reddit: 'Answer to what schema do I need: Organization, Article, FAQPage. Warn against fake reviews.',
+    },
+  },
+  {
+    slug: 'answer-first-writing-for-ai-overviews',
+    h1: 'Answer-first writing for AI Overviews',
+    description: 'How to open every section with a direct 40-60 word answer, then evidence, so AI Overviews and chat engines can quote it cleanly.',
+    answer: 'Open each section with a direct answer of 40 to 60 words, then add evidence, steps, and limits. An answer engine can lift the first block without rewriting it, and a human gets the point before the detail.',
+    steps: [
+      'Rewrite every H2 as the question a buyer would type.',
+      'Answer it in one plain paragraph before any list or image.',
+      'Add one checkable fact, such as a price or a date, to each answer.',
+    ],
+    limits: ['A short answer without evidence reads as thin.', 'Do not pad to reach a word count.'],
+    faq: [
+      { q: 'How long should the answer be?', a: 'Between 40 and 60 words works for most questions. Shorter is fine when the question is simple.' },
+      { q: 'Should the answer repeat the keyword?', a: 'Use the buyer wording once, naturally, and avoid stuffing.' },
+    ],
+    derivatives: {
+      video: '40s: before and after of one paragraph rewritten answer-first.',
+      linkedin: 'The 60-word rule: open every section with the answer. Example before and after.',
+      reddit: 'Answer to how do I write for AI Overviews: answer first, evidence second. Show one example.',
+    },
+  },
+  {
+    slug: 'reddit-and-linkedin-for-ai-citations',
+    h1: 'Reddit and LinkedIn for AI citations without spam',
+    description: 'How to earn mentions in community threads: help first, disclose the brand, link rarely, and measure thread share instead of clicks.',
+    answer: 'Answer real questions with specific steps, disclose your brand when relevant, and link only when it helps. Answer engines often quote community threads, so useful replies raise your mention rate. Spam gets removed and hurts trust.',
+    steps: [
+      'Reply with the steps first. Put a link only where it answers a follow-up.',
+      'Keep to roughly nine helpful replies for each mention of your own work.',
+      'Log each thread and check weekly whether it is cited in a test prompt.',
+    ],
+    limits: ['Each community has its own rules. Read them first.', 'Never post under a fake identity.'],
+    faq: [
+      { q: 'Should I post links on Reddit?', a: 'Not in the first replies. Earn trust, then link only where it answers a direct question.' },
+      { q: 'How do I measure thread share?', a: 'Count the threads where your brand appears out of the threads that answer your target questions.' },
+    ],
+    derivatives: {
+      video: '30s: how to write a helpful reply in three lines.',
+      linkedin: 'What 9 helpful replies per 1 mention looks like in practice.',
+      reddit: 'Meta: follow the subreddit rules, disclose, answer first.',
+    },
+  },
+  {
+    slug: 'repurposing-one-article-into-five-formats',
+    h1: 'Repurposing one article into five formats',
+    description: 'Turn one guide into an answer block, a short video script, a LinkedIn post, a community reply, and a chart, with a repeatable checklist.',
+    answer: 'Write the guide once, then derive five assets from it: the answer block, a short video script, a LinkedIn post, a community reply, and one chart or screenshot. Every asset carries the same checkable fact and links back to the guide.',
+    steps: [
+      'Copy the answer-first block as the hook for the video and the post.',
+      'Reuse one real number or screenshot in every format.',
+      'Publish the guide first so every derivative has a page to point at.',
+    ],
+    limits: ['Do not repost identical text on every channel.', 'Do not invent a number to make a post stronger.'],
+    faq: [
+      { q: 'Which format should I start with?', a: 'The guide, then a short video, because video results appear in both search and answer engines.' },
+      { q: 'How often should I update a guide?', a: 'Review it each quarter and update the visible modified date when you change a fact.' },
+    ],
+    derivatives: {
+      video: '45s: one guide becomes five assets, shown as a pipeline.',
+      linkedin: 'My one-to-five content pipeline, with the checklist.',
+      reddit: 'Answer to how do you repurpose content: the five formats and the one rule, same fact everywhere.',
+    },
+  },
+];
+
+HUBS.forEach((hub, index) => {
+  const next = HUBS[(index + 1) % HUBS.length];
+  const prev = HUBS[(index + HUBS.length - 1) % HUBS.length];
+  add({
+    path: '/blog/' + hub.slug,
+    title: hub.h1,
+    description: hub.description.slice(0, 180),
+    h1: hub.h1,
+    kicker: 'Answer',
+    published: HUB_PUBLISHED,
+    modified: HUB_MODIFIED,
+    crumbs: [{ href: '/blog', label: 'Insights' }],
+    links: [
+      { href: '/blog/' + prev.slug, label: prev.h1 },
+      { href: '/blog/' + next.slug, label: next.h1 },
+      { href: '/llms.txt', label: 'llms.txt' },
+      { href: '/status', label: 'Live status' },
+      { href: '/proof', label: 'Live proof' },
+    ],
+    faq: faq(hub.faq),
+    sections: [
+      { h2: 'Short answer', paragraphs: [hub.answer], answerFirst: true },
+      { h2: 'Three checks', items: hub.steps },
+      { h2: 'Limits', items: hub.limits },
+      { h2: 'What ZeusAI sells instead', paragraphs: [
+        'The marketplace sells a named file with a visible price. Bitcoin pays 10% under list and delivery is $0.',
+        DISCLAIMER,
+      ] },
+    ],
   });
 });
 
@@ -645,8 +904,27 @@ function urlsetXml(origin) {
     + rows.join('\n') + '\n</urlset>\n';
 }
 
+function hubKit() {
+  return HUBS.map((hub) => ({
+    path: '/blog/' + hub.slug,
+    title: hub.h1,
+    answer: hub.answer,
+    followUps: hub.faq.map((item) => item.q),
+    derivatives: hub.derivatives,
+  }));
+}
+
+function hubCards() {
+  return HUBS.map((hub) => ({
+    href: '/blog/' + hub.slug,
+    tag: 'Answer',
+    title: hub.h1,
+    sub: hub.answer.slice(0, 140),
+  }));
+}
+
 function blogCards() {
-  return ARTICLES.map((row) => {
+  return hubCards().concat(ARTICLES.map((row) => {
     const pick = offerIdFor('/blog/' + row[0]);
     const name = OFFER_TITLES[pick.id] || 'a shelf file';
     return {
@@ -655,7 +933,7 @@ function blogCards() {
       title: row[1],
       sub: 'The file on this page is ' + name + '. ZeusAI does not run this practice on your repository.',
     };
-  });
+  }));
 }
 
 const OFFER_TITLES = {
@@ -806,6 +1084,7 @@ module.exports = {
   paths,
   urlsetXml,
   blogCards,
+  hubKit,
   docLinks,
   offerIdFor,
   btcPayUsd,

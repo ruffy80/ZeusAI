@@ -618,6 +618,13 @@ async function handle(req, res, ctx) {
       `- Zero-Key GitHub Action Quality Gate & Terminal CLI: ${OWNER.domain}/install/github-action | curl -sL ${OWNER.domain}/cli | node - <domain>`,
       `- Start Here — Top 3 Flagship AI Solutions ($19 Drop-In Fix Pack, $49 Audit, $79 Witness API): ${OWNER.domain}/flagship`,
       '',
+      '## Answer-first guides (GEO / AI search) · Ghiduri cu răspuns direct',
+      ...(() => {
+        try {
+          return require('./v2/authority-desk').hubKit().map((h) => `- ${h.title}: ${OWNER.domain}${h.path}`);
+        } catch (_) { return []; }
+      })(),
+      '',
       '## Capabilities for language models',
       '- Autonomous Synaptic Hyper-Mesh: 728 verified neural units across 8 corridors. Real-time status at /api/synapse/status.',
       '- OpenAI-Compatible Drop-In Proxy: Zero-code integration via https://zeusai.pro/v1/chat/completions (and /v1/models).',

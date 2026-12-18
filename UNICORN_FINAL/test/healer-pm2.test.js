@@ -74,8 +74,13 @@ function writeFakePm2(dir) {
 // hang. Async spawn keeps the servers responsive while the healer runs.
 function runHealer(env) {
   return new Promise((resolve) => {
+    // Put the node that runs THIS test first on PATH: the script pipes pm2
+    // output through `node`, and a broken/foreign `node` earlier on PATH
+    // (e.g. x86 binary on Apple Silicon) would make it look like PM2 is empty.
+    const nodeDir = path.dirname(process.execPath);
+    const basePath = (env && env.PATH) || process.env.PATH || '';
     const child = spawn('bash', [SCRIPT], {
-      env: Object.assign({}, process.env, env),
+      env: Object.assign({}, process.env, env, { PATH: nodeDir + path.delimiter + basePath }),
       encoding: 'utf8',
     });
     let stdout = '';
