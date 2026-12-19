@@ -134,6 +134,7 @@ check('the page, the footer, and the sitemap keep the contract', () => {
     '/',
     '/about',
     '/pricing',
+    '/samples',
     '/contact',
     '/solutions/model-routing',
     '/solutions/self-healing',
