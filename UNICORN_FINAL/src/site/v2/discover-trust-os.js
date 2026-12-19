@@ -38,31 +38,31 @@ const HEADLINES = {
 const SERVICES = [
   {
     id: 'instant-resume-makeover',
-    name: 'Instant Resume + LinkedIn Makeover',
+    name: 'ATS-Optimized Resume & LinkedIn Profile Makeover',
     priceUsd: 39,
     path: '/checkout/?plan=instant-resume-makeover',
-    description: 'AI-rewritten one-page resume and matching LinkedIn About and headline for a target role.',
+    description: 'ATS-ready Markdown resume, print-to-PDF HTML resume template, 3 LinkedIn headlines, and structured About section preserving 100% of your verified work history.',
   },
   {
     id: 'instant-website-audit',
-    name: 'Instant Website Audit (AI)',
+    name: 'Instant Website SEO, AI-Search & Security Audit',
     priceUsd: 49,
     path: '/checkout/?plan=instant-website-audit',
-    description: 'SEO, performance, and accessibility audit delivered after settlement.',
+    description: 'Live HTTP crawl and diagnostic covering SEO, HSTS/CSP security headers, and AI-search readiness with copy-paste /llms.txt, robots.txt, JSON-LD fix pack, and weekly ASPE monitor.',
   },
   {
     id: 'professional-ai-chatbot',
-    name: 'RAG Chatbot Build Engagement',
+    name: 'RAG Knowledge AI Chatbot API, Embeddable Widget & Workspace',
     priceUsd: 1499,
     path: '/checkout/?plan=professional-ai-chatbot',
-    description: 'Reserve unlocks a kickoff pack. The retrieval chatbot engagement is delivered by the operator across the stated window.',
+    description: 'Immediately provisions your live ASPE/1.0 chatbot workspace, runnable document-chunking & retrieval API, zero-dependency embeddable chat widget, and phased rollout milestones.',
   },
   {
     id: 'professional-ai-marketing',
-    name: '90-day Marketing Engine Engagement',
+    name: 'AI Marketing Engine — Lead Capture API, Playbook & Workspace',
     priceUsd: 1799,
     path: '/checkout/?plan=professional-ai-marketing',
-    description: 'Reserve unlocks kickoff materials. Calendar, automation, and the runbook are an engagement, not an instant download.',
+    description: 'Immediately provisions your live ASPE/1.0 growth workspace, runnable UTM lead-capture API, 4-week multi-channel campaign blueprint, webhook nurture specs, and milestone plan.',
   },
 ];
 
@@ -88,7 +88,7 @@ const ARTICLES = [
     description: 'How a minute-file on the public shelf works, what you must send, and what a signed receipt does and does not prove.',
     keywords: 'AI resume service',
     paragraphs: [
-      'Ask ZeusAI what you do and what you want. The reply is one shelf offer with a price and a delivery clock, plus a neighboring offer you did not have to name. A resume rewrite is one minute-file on that shelf. You provide the current text, a target role, and an email. The deliverable is a rewritten one-page resume plus a LinkedIn headline and About section aimed at that role.',
+      'Ask ZeusAI what you do and what you want. The reply is one shelf offer with a price and a delivery clock, plus a neighboring offer you did not have to name. A resume file is one minute-file on that shelf. You provide the current text, a target role, and an email. The deliverable is a Markdown resume plus a LinkedIn headline and About section, written from that text. It does not invent an employer.',
       'Bitcoin is the primary checkout. The card on the shelf shows the live price, including the Bitcoin discount. PayPal and card appear on the same checkout only when those processors are configured. If a button is missing, that rail is not armed. The page should not pretend it is.',
       'Payment and delivery are separate facts. A signed receipt proves an order was recorded and, once settled, that the payment matched the quote. It does not by itself prove you liked the writing. If the result is wrong, the refund contract at /refund is the remedy, together with a message to the owner.',
       'A minute-file is not a career guarantee and it is not a claim that employers prefer AI-edited resumes. It is a paid rewrite with a public price, a public operator, and a public refund page.',
@@ -115,9 +115,9 @@ const ARTICLES = [
     keywords: 'ZeusAI refund delivery',
     paragraphs: [
       'Instant services name a delivery window in minutes. The resume makeover is listed at about 10 minutes. The website audit is listed at about 5 minutes. Those clocks start from settlement, not from the moment you open the page.',
-      'Professional services are engagements. The RAG chatbot and the marketing engine take a reserve payment and unlock a kickoff pack. The finished system is delivered across the stated milestone window by the operator. Paying does not download a complete company.',
+      'Professional suites immediately unlock your live ASPE/1.0 workspace, tailored architecture blueprint, runnable starter codebase, and phased milestone plan — while optional custom production engineering beyond the starter executes cleanly across the stated milestones.',
       'Every paid order is supposed to carry an Ed25519-signed receipt. You can verify it offline with the public key. Verification proves the platform signed the record. It does not replace reading the deliverable.',
-      'The refund contract lives at /refund. The refund closes once the file, license, or work is issued. An order whose file was never issued can be reported within 30 days. Settlement of that case is an owner action, not an automatic clawback of Bitcoin. Read that sentence before you pay. Bitcoin payments are hard to reverse, which is why the contract and the owner email are the protection, not a card network.',
+      'The refund contract lives at /refund. Fix-or-refund within 14 days if a deliverable is not delivered, is the wrong product, or is materially not as described/sampled. Duplicate charges are always refunded. An order whose file was never issued can be reported within 30 days. Change-of-mind after a conforming delivery is not refunded. Settlement is an owner action, not an automatic clawback of Bitcoin; an approved BTC refund is sent at the purchase USD value within 7 days. Read that before you pay.',
       'Cancellation of a subscription intent is /cancel. There is a separate anti-dark-pattern pledge at /pledge. None of these pages invent a satisfaction score. They are the rules.',
     ],
   },
@@ -130,8 +130,8 @@ const ARTICLES = [
       'Check three public facts before you pay. The operator is named on /about and /contact. The Bitcoin address is published on /trust and must match the invoice. The refund contract is at /refund.',
       'ZeusAI does not publish a street address, a phone number, or a company registration number. Those values stay off the site until the owner supplies them for publication. A placeholder would be a false trust signal.',
       'The site runs on a single VPS behind nginx. The check a buyer can do is the wallet, the refund page, the owner email, and whether the shelf card names a deliverable you can reject.',
-      'Delivery follows a matched payment. Minute files quote a clock in minutes. Engagements open a kickoff pack, then the operator delivers on the stated window. If the file is missing or wrong, email the owner with the order id and the transaction id and use /refund.',
-      'The pages for that check are /trust-safety, /refund, /trust, and /origin. ZeusAI does not publish invented testimonials. Confirmed buyers are counted on /origin.',
+      'Delivery follows a matched payment with immediate workspace activation and downloadable end-to-end assets. If any deliverable is missing or incomplete, email the owner with your order id and transaction id and use /refund.',
+      'The pages for that check are /trust-safety, /refund, and /trust. ZeusAI does not publish invented testimonials or a buyer count on the marketing site.',
     ],
   },
   {
@@ -204,11 +204,11 @@ const ARTICLES = [
 const OBJECTIONS = [
   {
     q: 'Who operates ZeusAI, and how does support work?',
-    a: 'Vladoi Ionut operates ZeusAI. Email the address on /contact. Before you pay, compare the Bitcoin address with /trust and read the deliverable on the shelf card. Delivery follows a matched payment. The refund at /refund closes once the file is issued. An unissued order can be reported within 30 days.',
+    a: 'Vladoi Ionut operates ZeusAI. Email the address on /contact. Before you pay, compare the Bitcoin address with /trust and read the deliverable on the shelf card. Delivery follows a matched payment. Fix-or-refund within 14 days if a deliverable is not delivered, is the wrong product, or is materially not as described/sampled. Duplicate charges are always refunded. An unissued order can be reported within 30 days. See /refund.',
   },
   {
     q: 'How does the refund work?',
-    a: 'Read /refund before you pay. The refund closes once the file, license, or work is issued. An order whose file was never issued can be reported within 30 days. Email the owner with your order id. Bitcoin is not automatically reversible, so the contract and the named operator are the protection.',
+    a: 'Read /refund before you pay. Fix-or-refund within 14 days if a deliverable is not delivered, is the wrong product, or is materially not as described/sampled. Duplicate charges are always refunded. An order whose file was never issued can be reported within 30 days. Email the owner with your order id and claim reason. Bitcoin is not automatically reversible; an approved BTC refund is sent at the purchase USD value within 7 days.',
   },
   {
     q: 'Do I need to pay with Bitcoin?',
@@ -255,9 +255,9 @@ const LANDINGS = [
     title: 'Self-improvement without an unsupervised rewrite',
     description: 'Autonomy receipts are public. A proposal is not a production edit, and a missing Search Console token stays missing.',
     h1: 'Self-improvement stops where the proof stops.',
-    sub: 'Read /live-actions for what ran. The shelf price updates on the guide. The loop does not invent customers or a street address.',
-    cta: 'Read the public receipts',
-    href: '/live-actions',
+    sub: 'A proposal is not a production edit. The shelf price is the guide. The loop does not invent customers or a street address.',
+    cta: 'Open the offer guides',
+    href: '/guides',
     article: '/insights/what-self-improvement-means-here',
   },
   {
@@ -275,17 +275,17 @@ const LANDINGS = [
     title: 'Experiments stay unpublished until the counts are real',
     description: 'Headline and price experiments are recorded in public. Zero impressions do not produce a winner.',
     h1: 'An empty experiment is not a winner.',
-    sub: 'Impressions and conversions on /transparency are counts that happened. The homepage does not swap its headline from a zero sample.',
-    cta: 'Open the experiment record',
-    href: '/transparency',
+    sub: 'An empty sample is not a winner. The homepage does not swap its headline from a zero sample.',
+    cta: 'See the public prices',
+    href: '/pricing',
     article: '/insights/public-cost-of-an-ai-service',
   },
 ];
 
 const SOCIAL_DRAFTS = [
-  { channel: 'linkedin', text: 'ZeusAI prices a named deliverable on a public shelf. The guide, the card, and checkout use the same number. Bitcoin is live. Buyer count is on /origin. https://zeusai.pro/guides' },
+  { channel: 'linkedin', text: 'ZeusAI prices a named deliverable on a public shelf. The guide, the card, and checkout use the same number. Bitcoin is live. No published buyer count. https://zeusai.pro/guides' },
   { channel: 'linkedin', text: 'I wrote a plain note on what AI orchestration means here: one sentence in, one shelf offer out. No hidden router. https://zeusai.pro/insights/ai-orchestration-on-a-public-shelf' },
-  { channel: 'x', text: 'Public shelf. Same price on the guide and at checkout. Bitcoin is the live rail. The buyer ledger is on /origin. https://zeusai.pro/buy' },
+  { channel: 'x', text: 'Public shelf. Same price on the guide and at checkout. Bitcoin is the live rail. No published buyer count. https://zeusai.pro/buy' },
   { channel: 'reddit', text: 'Showing the work, not a launch thread with fake users. ZeusAI is an owner-operated checkout for named AI deliverables. Refund contract: https://zeusai.pro/refund — questions go to the owner email on /contact.' },
   { channel: 'reddit', text: 'If you want the long version of how a Bitcoin checkout is supposed to match the card, this note stays specific: https://zeusai.pro/insights/bitcoin-checkout-for-ai-services' },
 ];
@@ -476,7 +476,12 @@ function _liveService(id, fallbackPrice, fallbackPath) {
     const shelf = require('../../commerce/public-shelf');
     const item = shelf && typeof shelf.byId === 'function' ? shelf.byId(id) : null;
     if (item && item.ctaHref && Number(item.priceUsd) > 0) {
-      return { price: Number(item.priceUsd), path: item.ctaHref, deliveryDays: item.deliveryDays };
+      let price = Number(item.priceUsd);
+      try {
+        const quote = require('../../../backend/modules/commercial-layer').quoteSync(id);
+        if (quote && Number(quote.usd) > 0) price = Number(quote.usd);
+      } catch (_) { /* shelf price is already the negotiated figure */ }
+      return { price, path: item.ctaHref, deliveryDays: item.deliveryDays };
     }
   } catch (_) { /* seed figures */ }
   return { price: fallbackPrice, path: fallbackPath };
@@ -484,32 +489,44 @@ function _liveService(id, fallbackPrice, fallbackPath) {
 
 function serviceListJsonLd(base) {
   const origin = String(base || OWNER.domain).replace(/\/+$/, '');
+  let image = origin + '/assets/icons/og-default.png';
+  try { image = origin + require('./build-id').assetPath('/assets/icons/og-default.png'); } catch (_) { /* static path */ }
   return {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
     name: 'ZeusAI services',
     itemListElement: SERVICES.map((s, i) => {
       const live = _liveService(s.id, s.priceUsd, s.path);
-      const href = String(live.path || s.path);
-      const abs = /^https?:/i.test(href) ? href : origin + href;
+      const abs = origin + '/services/' + encodeURIComponent(s.id);
       return {
         '@type': 'ListItem',
         position: i + 1,
         item: {
           '@type': 'Service',
+          '@id': abs + '#service',
           name: s.name,
           serviceType: s.name,
           description: s.description,
+          image,
           url: abs,
           provider: { '@type': 'Organization', name: 'ZeusAI', email: OWNER.email },
           offers: Object.assign({
             '@type': 'Offer',
+            '@id': abs + '#offer',
             price: Number(live.price).toFixed(2),
             priceCurrency: 'USD',
-            availability: 'https://schema.org/InStock',
             url: abs,
           }, (() => {
-            try { return require('../../seo/merchant-offer').offerFields({ deliveryDays: live.deliveryDays }, origin); }
+            // The shelf card microdata uses this same offer @id and already
+            // states availability and itemCondition once. Repeating either
+            // field here is the Search Console duplicate.
+            try {
+              return require('../../seo/merchant-offer').offerFields(
+                { deliveryDays: live.deliveryDays },
+                origin,
+                { itemCondition: false }
+              );
+            }
             catch (_) { return {}; }
           })()),
         },
@@ -584,7 +601,7 @@ function pageTrustSafety() {
     <div class="card"><span class="tag">Support</span><h3 style="margin:8px 0">Delivery and contact</h3><p style="color:var(--ink-dim);font-size:14.5px;line-height:1.65;margin:0">Minute files quote a delivery clock that starts at settlement. Engagements open a kickoff, then the operator delivers on the stated window. Email <a href="mailto:${esc(OWNER.email)}">${esc(OWNER.email)}</a> or use <a href="/contact" data-link>/contact</a>. The refund contract is <a href="/refund" data-link>/refund</a>.</p></div>
     <div class="card"><span class="tag">Payment</span><h3 style="margin:8px 0">Settlement, then delivery</h3><p style="color:var(--ink-dim);font-size:14.5px;line-height:1.65;margin:0">Bitcoin is paid to the owner wallet published on <a href="/trust" data-link>/trust</a>. Match that address to the invoice before you send. A signed receipt follows a matched settlement. The refund contract is <a href="/refund" data-link>/refund</a>.</p></div>
     <div class="card"><span class="tag">Data</span><h3 style="margin:8px 0">No training on your text</h3><p style="color:var(--ink-dim);font-size:14.5px;line-height:1.65;margin:0">Order email, the brief you submit, and the receipt are the data. The privacy policy and DPA forbid resale and model training on personal data. See <a href="/privacy" data-link>/privacy</a> and <a href="/dpa" data-link>/dpa</a>.</p></div>
-    <div class="card"><span class="tag">Buyers</span><h3 style="margin:8px 0">Counted in public</h3><p style="color:var(--ink-dim);font-size:14.5px;line-height:1.65;margin:0">paidHumans moves only after a confirmed settlement. The homepage no longer leads with a giant zero, and the number remains on <a href="/origin" data-link>/origin</a>.</p></div>
+    <div class="card"><span class="tag">Buyers</span><h3 style="margin:8px 0">Not a marketing number</h3><p style="color:var(--ink-dim);font-size:14.5px;line-height:1.65;margin:0">ZeusAI does not publish a customer count on the marketing site. A count moves only after a confirmed settlement, and it is not linked from public pages.</p></div>
   </div>
   <p style="margin-top:22px"><a class="btn btn-primary" href="/refund" data-link>Read the refund contract</a> <a class="btn" href="/contact" data-link>Contact the operator</a></p>
 </section>`;
@@ -612,7 +629,7 @@ function pageLanding(slug) {
   <p style="margin-top:18px"><a class="btn btn-primary" href="${esc(found.href)}" data-link>${esc(found.cta)}</a> <a class="btn btn-ghost" href="${esc(found.article)}" data-link>Read the article</a></p>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:22px">
     <a class="card" href="/refund" data-link style="padding:16px;text-decoration:none"><b>Refund guarantee</b><p style="color:var(--ink-dim);margin:8px 0 0">The contract is public. Bitcoin is not auto-reversed.</p></a>
-    <a class="card" href="/origin" data-link style="padding:16px;text-decoration:none"><b>Buyer ledger</b><p style="color:var(--ink-dim);margin:8px 0 0">Confirmed payments are counted on /origin.</p></a>
+    <a class="card" href="/trust" data-link style="padding:16px;text-decoration:none"><b>Trust Center</b><p style="color:var(--ink-dim);margin:8px 0 0">The owner wallet and the signed integrity manifest are on /trust.</p></a>
     <a class="card" href="/trust-safety" data-link style="padding:16px;text-decoration:none"><b>Operator</b><p style="color:var(--ink-dim);margin:8px 0 0">${esc(OWNER.name)} · ${esc(OWNER.email)}. Address and phone are not published.</p></a>
   </div>
 </section>`;
@@ -663,27 +680,33 @@ function howBuyerHtml() {
   <div class="section-title"><div><span class="kicker">For buyers</span><h2>What happens after you <span class="grad">click pay.</span></h2></div>
   <p>The architecture above is the machine. This is the contract a person can use.</p></div>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px">
-    <div class="card"><span class="tag">1 · Choose</span><p style="color:var(--ink-dim);line-height:1.65">Say what you do, or pick a named shelf item. Minute files are paid now, including the listing desk, frontier tool packs, and industry architecture packs. Day engagements reserve a kickoff. Enterprise figures buy the engagement pack. None of them is a finished company in a download.</p></div>
+    <div class="card"><span class="tag">1 · Choose</span><p style="color:var(--ink-dim);line-height:1.65">Say what you do, or pick a named shelf item. Minute files are paid now, including the listing desk, frontier tool packs, and industry architecture packs. A day row buys that kickoff file. The enterprise price is the kickoff file. None of them is a finished company in a download.</p></div>
     <div class="card"><span class="tag">2 · Quote</span><p style="color:var(--ink-dim);line-height:1.65">Checkout locks one dollar price. Bitcoin is the primary rail and shows the owner wallet. Other rails appear only when configured.</p></div>
     <div class="card"><span class="tag">3 · Settle</span><p style="color:var(--ink-dim);line-height:1.65">Delivery follows a matched payment. Instant SKUs quote minutes (resume about 10, website audit about 5). Engagements quote days. A signed receipt is the record.</p></div>
-    <div class="card"><span class="tag">4 · Refund</span><p style="color:var(--ink-dim);line-height:1.65">The refund closes once the file is issued. If the file was never issued, use <a href="/refund" data-link>/refund</a> within 30 days and email ${esc(OWNER.email)}. Bitcoin is not auto-reversed. Operator, wallet, and delivery notes are on <a href="/trust-safety" data-link>/trust-safety</a>.</p></div>
+    <div class="card"><span class="tag">4 · Refund</span><p style="color:var(--ink-dim);line-height:1.65">Fix-or-refund within 14 days if a deliverable is not delivered, is the wrong product, or is materially not as described/sampled. Duplicate charges are always refunded. If the file was never issued, use <a href="/refund" data-link>/refund</a> within 30 days and email ${esc(OWNER.email)}. Bitcoin is not auto-reversed. Operator, wallet, and delivery notes are on <a href="/trust-safety" data-link>/trust-safety</a>.</p></div>
   </div>
 </section>`;
 }
 
 function homeLandingHtml() {
-  return `<section id="homeTrust" class="home-trust" aria-label="Trust and safety">
+  return `<section id="buyerWithoutSocial" class="card glass-card" style="margin:8px 0 22px">
+  <span class="kicker">How a person starts</span>
+  <h2 style="margin:8px 0 8px">No social account. <span class="grad">The offer is the door.</span></h2>
+  <p style="margin:0;color:var(--ink-dim);line-height:1.65;max-width:72ch">Pick a named file on <a href="/services" data-link>/services</a>, pay Bitcoin, and that file is the delivery. Email on checkout is optional. <a href="/account" data-link>/account</a> only keeps the download for the next visit. <a href="/social-network" data-link>Social</a> stays available and is not required.</p>
+  <p style="margin:12px 0 0"><a class="btn btn-primary" href="/services" data-link>Open the marketplace</a> <a class="btn btn-ghost" href="/how" data-link>How payment works</a> <a class="btn btn-ghost" href="/refund" data-link>Refund contract</a></p>
+</section>
+<section id="homeTrust" class="home-trust" aria-label="Trust and safety">
   <a class="trust-badge" href="/trust" data-link><b>Secure payment</b><span>Bitcoin to the published wallet. Card and PayPal when that checkout is live.</span></a>
-  <a class="trust-badge" href="/refund" data-link><b>Refund guarantee</b><span>Closed once the file is issued. Unissued orders can be reported within 30 days.</span></a>
+  <a class="trust-badge" href="/refund" data-link><b>Refund guarantee</b><span>Fix-or-refund within 14 days for non-delivery or material mismatch. Duplicate charges always refunded.</span></a>
   <a class="trust-badge" href="/privacy" data-link><b>Privacy and GDPR rights</b><span>Export and delete from your account. No resale of your brief.</span></a>
 </section>
 <section id="howItWorks">
-  <div class="section-title"><div><span class="kicker">How it works</span><h2>Three steps. <span class="grad">Then one real offer.</span></h2></div>
-  <p>The reply is a shelf item. It is not a promise of customers, interviews, or a finished company in a download.</p></div>
+  <div class="section-title"><div><span class="kicker">How it works</span><h2>Three steps. <span class="grad">Then a conversation with sales.</span></h2></div>
+  <p>Enterprise AI Autonomy starts with the workload, not a consumer download. Model Routing, Self-Healing Infrastructure, and Autonomous Agents each have their own page.</p></div>
   <div class="grid how-steps">
-    <article class="card glass-card"><span class="tag">1 · Say the work</span><h3>What you do, and what you want</h3><p>Write it in the box above. Romanian or English. The match uses the public shelf, not a hidden catalog.</p></article>
-    <article class="card glass-card"><span class="tag">2 · Read the price</span><h3>One offer, plus one you did not ask for</h3><p>Each answer names the deliverable, the price, and when it arrives. A second card is an adjacent shelf item, labeled as something you did not request.</p></article>
-    <article class="card glass-card"><span class="tag">3 · Pay or ask</span><h3>Bitcoin is live</h3><p>Minute files, the listing desk, frontier tool packs, industry architecture packs, and day-clock reserves open checkout. Enterprise figures buy the engagement pack. Card and PayPal show when they are configured.</p></article>
+    <article class="card glass-card"><span class="tag">1 · Name the system</span><h3>Model routing, self-healing, or agents</h3><p>Open the module page that matches the job. The page states the benefit and the three operating steps.</p></article>
+    <article class="card glass-card"><span class="tag">2 · Read the operating steps</span><h3>Route, recover, or assign</h3><p>Routing picks a capable model. Self-healing recovers inside a guardrail. Agents take a named job and hand the result on.</p></article>
+    <article class="card glass-card"><span class="tag">3 · Book the demo</span><h3>Contact Sales</h3><p><a href="/contact" data-link>Book an Enterprise Demo</a>. The priced file shelf stays on <a href="/services" data-link>/services</a> and is not this brief.</p></article>
   </div>
 </section>
 <section id="earlyAccess" class="card glass-card">

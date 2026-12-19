@@ -82,9 +82,9 @@ check('payment-honesty accepts preferred /checkout QR (not API-only)', () => {
 check('better-sqlite3 is in engines-compatible range', () => {
   const ver = String((pkg.dependencies && pkg.dependencies['better-sqlite3']) || '');
   assert.ok(ver, 'better-sqlite3 dependency required');
-  // ^12.x ships Node 22/24 prebuilds; keep the floor documented.
-  assert.ok(/\^?12\./.test(ver) || />=\s*12/.test(ver),
-    'better-sqlite3 should stay on 12.x for Node 22/24 prebuilds, got ' + ver);
+  // ^12.x / ^13.x ships Node 22/24 support without deprecated prebuild-install.
+  assert.ok(/\^?(12|13)\./.test(ver) || />=\s*12/.test(ver),
+    'better-sqlite3 should stay on 12.x+ for Node 22/24 support, got ' + ver);
 });
 
 check('Compat Truth Preflight is wired (CTOS forever — no fake Node ABI reds)', () => {
@@ -115,6 +115,33 @@ check('CTOS/1.1 instant autofix + GitHub repair workflow are forever-wired', () 
   assert.ok(aw.includes('workflow_run'), 'autofix must trigger on matrix completion');
   assert.ok(aw.includes('Node Compatibility Matrix'));
   assert.ok(aw.includes('compat-truth-autofix.js'));
+});
+
+check('CTOS/1.2 keeps the application suite out of the Node matrix', () => {
+  const preflight = fs.readFileSync(path.join(ROOT, 'scripts/compat-truth-preflight.js'), 'utf8');
+  assert.ok(preflight.includes('CTOS/1.1'), 'instant autofix contract stays');
+  assert.ok(preflight.includes('CTOS/1.2'));
+  assert.ok(preflight.includes('CTOS/1.3'));
+  assert.ok(preflight.includes('test/catalog-cap-contract.test.js'),
+    'CTOS must classify a frozen catalog cap of 25 as a commerce contract');
+  assert.ok(preflight.includes('WORKFLOW_CONTRACT'));
+  assert.ok(preflight.includes('Application tests'));
+  const matrixStart = wf.indexOf('name: Node ${{ matrix.node }} compatibility');
+  const appStart = wf.indexOf('name: Application tests');
+  assert.ok(matrixStart > 0 && appStart > matrixStart, 'matrix job then Application tests');
+  const matrixJob = wf.slice(matrixStart, appStart);
+  assert.ok(!matrixJob.includes('npm run test:ci'),
+    'Node 22/24 compatibility must not run the application suite');
+  assert.ok(!matrixJob.includes('npm run lint'),
+    'lint is an application check, not a Node ABI check');
+  const appJob = wf.slice(appStart);
+  assert.ok(appJob.includes('npm run test:ci'), 'Application tests runs the suite once');
+  assert.ok(appJob.includes('node-version-file: UNICORN_FINAL/.nvmrc'),
+    'Application tests uses the production Node pin');
+  assert.ok(!/node-version:\s*\$\{\{\s*matrix\.node\s*\}\}/.test(appJob),
+    'Application tests must not fan out across the Node matrix');
+  assert.ok(wf.includes('node-immortality.js'));
+  assert.ok(wf.includes('better-sqlite3'));
 });
 
 check('NIX/1.0 Node Immortality is forever-wired (seal undici/fetch + engines + cron)', () => {

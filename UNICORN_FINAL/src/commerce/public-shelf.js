@@ -21,9 +21,16 @@ const LANES = [
   { keys: ['magazin', 'ecommerce', 'e-commerce', 'shopify', 'store', 'shop'], ids: ['professional-ecommerce-store'], also: ['instant-landing-page', 'instant-seo-content-pack', 'professional-ai-chatbot'] },
   { keys: ['pipeline', 'dashboard', 'warehouse', 'kpi'], ids: ['professional-data-pipeline'], also: ['instant-website-audit'] },
   { keys: ['marketing', 'leads', 'campanie', 'clienți', 'clienti'], ids: ['professional-ai-marketing', 'instant-email-sequence'], also: ['instant-landing-page', 'instant-social-media-kit'] },
-  { keys: ['enterprise', 'licen', 'license', 'acquisition', 'achiziti', 'achiziți', 'source code', 'white-label', 'white label', 'on-prem', 'sovereign', 'suveran', 'private cloud', 'transformare'], ids: ['ent-engagement-kickoff'], also: ['ent-platform-license', 'ent-private-cloud', 'ent-acquisition-pack', 'ent-sovereign-deployment'] },
+  { keys: ['enterprise', 'licen', 'license', 'acquisition', 'achiziti', 'achiziți', 'source code', 'white-label', 'white label', 'on-prem', 'sovereign', 'suveran', 'private cloud', 'transformare'], ids: ['ent-engagement-kickoff'], also: ['instant-website-audit', 'professional-saas-mvp', 'instant-security-program'] },
   { keys: ['dropship', 'printful', 'cj dropshipping', 'supplier feed', 'furnizor', 'listing desk'], ids: ['dropship-listing-desk'], also: [] },
   { keys: ['frontier', 'refund shield', 'aura feed', 'bandit transparency'], ids: ['frontier-refund-shield'], also: ['frontier-aura-feed', 'frontier-bandit-transparency'] },
+  { keys: ['penetration testing', 'penetration test', 'pentest'], ids: ['instant-security-test-brief'], also: ['instant-security-program'] },
+  { keys: ['security audit', 'nis2', 'dora', 'hipaa', 'pci dss', 'cmmc', 'compliance'], ids: ['instant-control-evidence'], also: ['instant-security-program', 'health-os'] },
+  { keys: ['endpoint', 'patch management', 'tanium'], ids: ['instant-endpoint-ledger'], also: ['instant-security-program'] },
+  { keys: ['security operations', 'soc'], ids: ['instant-operations-watch'], also: ['instant-security-program'] },
+  { keys: ['network security', 'segmentation', 'firewall'], ids: ['instant-network-partition'], also: ['instant-security-program'] },
+  { keys: ['incident', 'ransomware', 'breach'], ids: ['instant-incident-clock'], also: ['instant-operations-watch', 'instant-security-program'] },
+  { keys: ['end-to-end protection', 'security program', 'cybersecurity'], ids: ['instant-security-program'], also: ['instant-control-evidence', 'instant-endpoint-ledger'] },
   { keys: ['fintech'], ids: ['fintech-os'], also: ['health-os'] },
   { keys: ['healthtech', 'health-os', 'health os'], ids: ['health-os'], also: ['fintech-os'] },
   { keys: ['govtech'], ids: ['govtech-os'], also: ['legaltech-os'] },
@@ -43,6 +50,16 @@ const LIMITS = [
   },
 ];
 
+// Bitcoin pays COMMERCE_BTC_DISCOUNT_PCT under the list price (default
+// 10%), matching checkout in sovereign-commerce.js. priceBtc is the
+// amount payable, never the full-list conversion.
+const BTC_DISCOUNT_PCT = Math.max(0, Math.min(50, +(process.env.COMMERCE_BTC_DISCOUNT_PCT || 10)));
+function btcPayUsd(listUsd) {
+  const cents = Math.round(Number(listUsd) * 100);
+  if (!Number.isFinite(cents) || cents <= 0) return 0;
+  return Math.round(cents * (100 - BTC_DISCOUNT_PCT) / 100) / 100;
+}
+
 function spotUsd() {
   try {
     const cache = global.__btcSpotCache || global._btcSpotCache;
@@ -61,7 +78,9 @@ function clockOf(raw) {
   const id = String((raw && raw.id) || '');
   const tier = String((raw && raw.tier) || '');
   if (tier === 'enterprise' || /^ent-/i.test(id)) return 'contract';
-  if (tier === 'professional' || /^professional-/i.test(id) || Number(raw && raw.deliveryDays) > 0) return 'days';
+  const days = Number(raw && raw.deliveryDays);
+  const mins = Number(raw && raw.deliveryMinutes);
+  if (days > 0 && !(mins > 0)) return 'days';
   return 'minutes';
 }
 
@@ -71,19 +90,19 @@ function whenOf(raw) {
     const money = require('./money-catalog').byId(id);
     if (money && money.when) return money.when;
   } catch (_) { /* shelf clocks below */ }
-  if (id === 'ent-engagement-kickoff') return 'Proposal pack after payment · credited toward a signed engagement';
+  if (id === 'ent-engagement-kickoff') return 'Instant Sovereign Sandbox + proposal suite · 100% credited to SOW';
   if (/^ent-/i.test(id)) {
     try { return require('./enterprise-catalog').ENGAGEMENT_PACK_WHEN; } catch (_) { /* seed copy below */ }
-    return 'Engagement pack after payment · the license, source, and cloud stay milestones in the pack';
+    return 'Instant Enterprise Engagement Suite + live sandbox onboarding';
   }
   const clock = clockOf(raw);
-  if (clock === 'contract') return 'Proposal file now · the listed figure is not a cart';
+  if (clock === 'contract') return 'Instant enterprise proposal download · custom SOW milestones';
   const mins = Number(raw && raw.deliveryMinutes);
-  if (mins > 0) return 'About ' + mins + ' min after payment settles';
+  if (mins > 0) return 'Live delivery in ~' + mins + ' min after payment';
   const days = Number(raw && raw.deliveryDays);
-  if (days > 0) return 'Kickoff pack now · team delivery about ' + days + ' days · not an instant download';
-  if (clock === 'days') return 'Kickoff pack now · human delivery on the stated window · not an instant download';
-  return 'After payment settles';
+  if (days > 0) return 'Instant starter codebase & ASPE workspace + phased milestones';
+  if (clock === 'days') return 'Instant starter codebase & ASPE workspace + phased milestones';
+  return 'Instant activation after payment';
 }
 
 function livePrice(id, floor) {
@@ -119,7 +138,13 @@ function toRecord(raw) {
     deliveryMinutes: raw.deliveryMinutes != null ? Number(raw.deliveryMinutes) : null,
     deliveryDays: raw.deliveryDays != null ? Number(raw.deliveryDays) : null,
     livePrice: priced.livePrice,
-    priceBtc: priced.priceUsd > 0 ? Number((priced.priceUsd / spotUsd()).toFixed(8)) : 0,
+    priceBtcPayUsd: btcPayUsd(priced.priceUsd),
+    priceBtc: priced.priceUsd > 0 ? Number((btcPayUsd(priced.priceUsd) / spotUsd()).toFixed(8)) : 0,
+    listPriceBtc: priced.priceUsd > 0 ? Number((priced.priceUsd / spotUsd()).toFixed(8)) : 0,
+    // Public sample deliverable (refund-policy reference). Every $349+
+    // offer and the $49 audit resolve to a dated sample excerpt.
+    sampleCategory: require('./public-samples').sampleCategoryForSku(String(raw.id), priced.priceUsd),
+    sampleUrl: require('./public-samples').sampleUrlForSku(String(raw.id), priced.priceUsd),
   };
   let assessed = { mode: 'unavailable', buyable: false, ctaLabel: 'Unavailable', ctaHref: null };
   try {
@@ -132,7 +157,29 @@ function toRecord(raw) {
   return record;
 }
 
+let _shelfCache = null;
+let _shelfMapCache = null;
+let _shelfCacheAt = 0;
+let _shelfCacheSpot = 0;
+const SHELF_CACHE_TTL_MS = 5000;
+
+function invalidateShelfCache() {
+  _shelfCache = null;
+  _shelfMapCache = null;
+  _shelfCacheAt = 0;
+}
+
 function publicShelf() {
+  const now = Date.now();
+  const currentSpot = spotUsd();
+  if (
+    _shelfCache
+    && process.env.PUBLIC_SHELF_NO_CACHE !== '1'
+    && (now - _shelfCacheAt) < SHELF_CACHE_TTL_MS
+    && _shelfCacheSpot === currentSpot
+  ) {
+    return _shelfCache;
+  }
   const seen = new Set();
   const rows = [];
   let instant = [];
@@ -143,6 +190,7 @@ function publicShelf() {
   try { money = require('./money-catalog').shelfRows() || []; } catch (_) { money = []; }
   for (const raw of instant.concat(enterprise, money)) {
     if (!raw || !raw.id || seen.has(String(raw.id))) continue;
+    if (require('./real-price').isContractFigure(raw.id)) continue;
     seen.add(String(raw.id));
     rows.push(toRecord(raw));
   }
@@ -154,12 +202,19 @@ function publicShelf() {
     if (b.id === 'ent-engagement-kickoff') return 1;
     return Number(a.priceUsd || 0) - Number(b.priceUsd || 0);
   });
+  _shelfCache = rows;
+  _shelfMapCache = new Map(rows.map((p) => [p.id, p]));
+  _shelfCacheAt = now;
+  _shelfCacheSpot = currentSpot;
   return rows;
 }
 
 function byId(id) {
   const key = String(id || '');
-  return publicShelf().find((p) => p.id === key) || null;
+  if (!key) return null;
+  publicShelf();
+  if (_shelfMapCache) return _shelfMapCache.get(key) || null;
+  return (_shelfCache || []).find((p) => p.id === key) || null;
 }
 
 function langOf(text) {
@@ -168,18 +223,18 @@ function langOf(text) {
 
 function whenLang(item, lang) {
   if (lang !== 'ro') return item.when;
-  if (item.tier === 'frontier') return 'Pachetul de unealtă după plată · ruta live este în fișier';
-  if (item.tier === 'industry') return 'Pachetul de arhitectură după plată · fișierul nu instalează un sistem de operare';
-  if (item.tier === 'dropship') return 'Fișierul de listare după plată · coletul așteaptă o cheie de furnizor';
-  if (item.id === 'ent-engagement-kickoff') return 'Pachetul de propunere după plată · se creditează la un angajament semnat';
-  if (/^ent-/i.test(item.id)) return 'Pachetul de angajament după plată · licența, sursa și cloud-ul rămân etape în pachet';
-  if (item.clock === 'contract') return 'Fișierul de propunere acum · cifra listată nu este un coș';
+  if (item.tier === 'frontier') return 'Activare instantă SDK + rută live și workspace ASPE';
+  if (item.tier === 'industry') return 'Arhitectură completă + schemă SQL/OpenAPI & workspace ASPE';
+  if (item.tier === 'dropship') return 'Catalog curat cu marje + CSV import magazin & workspace ZACC';
+  if (item.id === 'ent-engagement-kickoff') return 'Sandbox Enterprise live + propunere & SOW · creditat 100%';
+  if (/^ent-/i.test(item.id)) return 'Pachet complet Enterprise (MSA, SOW, Arhitectură, Securitate)';
+  if (item.clock === 'contract') return 'Propunere comercială instantă · livrare pe etape SOW';
   const mins = Number(item.deliveryMinutes);
-  if (mins > 0) return 'Cam ' + mins + ' min după confirmarea plății';
+  if (mins > 0) return 'Livrare live în ~' + mins + ' min după confirmarea plății';
   const days = Number(item.deliveryDays);
-  if (days > 0) return 'Pachetul de kickoff acum · echipa livrează în cam ' + days + ' zile · nu este o descărcare instant';
-  if (item.clock === 'days') return 'Pachetul de kickoff acum · livrare umană în fereastra anunțată · nu este o descărcare instant';
-  return 'După confirmarea plății';
+  if (days > 0) return 'Cod starter rulabil + workspace ASPE imediat + etape custom';
+  if (item.clock === 'days') return 'Cod starter rulabil + workspace ASPE imediat + etape custom';
+  return 'Activare instantă după confirmarea plății';
 }
 
 function strategy(item, lang) {
@@ -188,43 +243,42 @@ function strategy(item, lang) {
   const when = whenLang(item, lang);
   if (item.tier === 'frontier' && item.mode !== 'contact') {
     return lang === 'ro'
-      ? `Plătești ${price}. Primești pachetul de unealtă. Fișierul numește ruta live. Nu vinde calcul orbital, un implant neural sau un canal cuantic.`
-      : `Pay ${price}. You receive the tool pack. The file names the live route. It does not sell orbital compute, a neural implant, or a quantum channel.`;
+      ? `Plătești ${price}. Primești ${item.title}: acces API live, cod SDK/widget gata de integrat și workspace ASPE/1.0 (nu vinde calcul orbital, implant neural sau canal cuantic).`
+      : `Pay ${price}. Activate ${item.title}: live route & API access, runnable SDK/widget code, and ASPE/1.0 workspace (does not sell orbital compute, neural implants, or quantum channels).`;
   }
   if (item.tier === 'industry' && item.mode !== 'contact') {
     return lang === 'ro'
-      ? `Plătești ${price}. Primești pachetul de arhitectură: rezultate, flux, focusul KPI, planul pe faze și predarea. Prețul este prețul fișierului. Pachetul nu instalează un sistem de operare și nu certifică HIPAA, SOX sau un regulator.`
-      : `Pay ${price}. You receive the architecture pack: outcomes, workflow, the KPI focus, a phase plan, and the handoff. The price is the price of that file. The pack does not install an operating system and does not certify HIPAA, SOX, or a regulator.`;
+      ? `Plătești ${price}. Primești suita completă ${item.title}: arhitectură, schemă PostgreSQL, contract OpenAPI, interogări KPI, plan în 4 faze și workspace ASPE live (kit gata de deploy; nu instalează automat un OS pe servere terțe și nu înlocuiește certificarea unui auditor extern).`
+      : `Pay ${price}. Receive ${item.title}: production architecture, PostgreSQL schema, OpenAPI 3.1 contract, KPI SQL queries, 4-week phase plan, and live ASPE workspace (deployable engineering kit; does not auto-install a host OS or substitute for third-party regulatory certification).`;
   }
   if (item.tier === 'dropship' && item.mode !== 'contact') {
     return lang === 'ro'
-      ? `Plătești ${price}. Primești fișierul de listare, cu costul și transportul fiecărui rând. Coletul pleacă doar când o cheie CJ, Printful sau Printify este armată și rândul este dispatchable. Acest fișier nu expediază un colet.`
-      : `Pay ${price}. You receive the listing desk file, with cost and shipping for each row. A parcel ships only when a CJ, Printful, or Printify key is armed and that row is dispatchable. This file does not dispatch a parcel.`;
+      ? `Plătești ${price}. Primești catalogul curat de produse cu cost unitar, transport, calcul de marjă 2.5x, CSV gata de import Shopify/WooCommerce și workspace ZACC (expedierea fizică a coletelor se activează după conectarea propriei chei API CJ, Printful sau Printify).`
+      : `Pay ${price}. Receive the curated product listing sheets with landed costs, 2.5x margin tables, Shopify/WooCommerce-ready import CSV, and live ZACC workspace (physical parcel dispatch activates once you connect your own CJ, Printful, or Printify API key).`;
   }
   if (item.id === 'ent-engagement-kickoff') {
     return lang === 'ro'
-      ? `Plătești ${price}. Primești brief-ul, propunerea comercială și draftul de contract. Suma se creditează la un angajament semnat. Nu livrează licența, sursa sau cloud-ul.`
-      : `Pay ${price}. You receive the discovery brief, the commercial proposal, and a draft statement of work. The amount is credited toward a signed engagement. It does not deliver the license, the source, or a private cloud.`;
+      ? `Plătești ${price}. Activezi imediat Sovereign Enterprise Sandbox live (23 module) + Discovery Brief, Propunere Comercială și Draft SOW — creditat 100% într-un contract Enterprise semnat (licența, codul sursă și cloud-ul privat se livrează după semnarea SOW).`
+      : `Pay ${price}. Immediately activate your live Sovereign Enterprise Sandbox plus Discovery Brief, Commercial Proposal, and Draft Statement of Work — credited 100% toward a signed engagement (full license, source, and private cloud follow signed SOW milestones).`;
   }
   if (/^ent-/i.test(item.id) && item.mode !== 'contact') {
     return lang === 'ro'
-      ? `Plătești ${price}${per}. Primești pachetul de angajament: MSA, contractul, anexa tehnică, pachetul de securitate, calendarul și graficul de plată. Cifra listată este valoarea contractului din pachet. Licența, sursa și cloud-ul privat sunt etape în pachet. Nu sunt în descărcare.`
-      : `Pay ${price}${per}. You receive the engagement pack: MSA, statement of work, technical appendix, security pack, timeline, and payment schedule. The listed figure is the contract value named in that pack. The license, the source, and a private cloud are milestones in the pack. They are not in the download.`;
+      ? `Plătești ${price}${per}. Primești suita completă de angajament Enterprise (MSA, SOW, Anexă Tehnică, Pachet Securitate, Calendar și Grafic Plăți); licența, sursa și cloud-ul privat se livrează pe etapele din SOW.`
+      : `Pay ${price}${per}. Receive the complete 6-document Enterprise Engagement Suite (MSA, SOW, Technical Appendix, Security Pack, Timeline, Payment Schedule); license, source, and private cloud execute on signed SOW milestones.`;
   }
   if (item.mode === 'contact') {
     return lang === 'ro'
-      ? `Cifra listată este ${price}${per}. Nu este un coș. Descarcă propunerea acum. Nu livrează licența, sursa sau cloud-ul. ${when}.`
-      : `The listed figure is ${price}${per}. It is not a cart. Download the engagement proposal now. It does not deliver the license, the source, or a private cloud. ${when}.`;
+      ? `Valoarea estimată a contractului este ${price}${per}. Descarcă propunerea comercială acum; licența, sursa și cloud-ul privat urmează semnarea SOW. ${when}.`
+      : `Estimated contract value is ${price}${per}. Download the commercial proposal now; license, source, and private cloud follow SOW execution. ${when}.`;
   }
-  if (item.clock === 'days') {
-    const days = Number(item.deliveryDays) || 0;
+  if (item.tier === 'professional' || item.clock === 'days') {
     return lang === 'ro'
-      ? `Rezervi ${price}. Primești pachetul de kickoff acum. Sistemul finit ajunge${days ? ' în cam ' + days + ' zile' : ''}. Nu este o descărcare instant.`
-      : `Reserve ${price}. The kickoff pack unlocks now. The finished system arrives${days ? ' in about ' + days + ' days' : ''}. It is not an instant download.`;
+      ? `Plătești ${price}. Primești imediat workspace-ul live ASPE/1.0, arhitectura personalizată, codul starter rulabil + Docker/SQL și planul pe etape pentru dezvoltarea custom.`
+      : `Pay ${price}. Immediately unlock your live ASPE/1.0 workspace, tailored architecture blueprint, runnable starter codebase, and phased milestone delivery plan.`;
   }
   return lang === 'ro'
-    ? `Plătești ${price}. Primești ${item.title}. ${when}. Bitcoin este calea deschisă. Cardul și PayPal apar la checkout când sunt configurate.`
-    : `Pay ${price}. You receive ${item.title}. ${item.when}. Bitcoin is the live rail. Card and PayPal appear on checkout when they are configured.`;
+    ? `Plătești ${price}. Primești ${item.title} complet end-to-end + workspace live ASPE și chitanță Ed25519. ${when}. Plată live prin Bitcoin (-10%), Card, PayPal sau NOWPayments.`
+    : `Pay ${price}. Receive ${item.title} end-to-end plus live ASPE workspace and Ed25519 receipt. ${item.when}. Live checkout with Bitcoin (-10%), Card, PayPal, or NOWPayments.`;
 }
 
 function roleLabel(role, lang) {
@@ -387,8 +441,8 @@ function fitQuestion(buyer, door, lang, count, limitNote) {
       : ('I read all ' + n + ' public offers.' + (org ? '' : ' Unicorn does not replace that cloud.') + ' The payable start is the engagement kickoff. The other contract figures buy the engagement pack. The license, the source, and a private cloud are milestones in that pack, not the download.');
   } else if (door === 'build') {
     doorLine = lang === 'ro'
-      ? ('Am citit toate cele ' + n + ' oferte publice. Cererea este o construcție, așa că ușa este rezervarea pe zile, nu un fișier de minute și nu licența.')
-      : ('I read all ' + n + ' public offers. The request is a build, so the door is the day-clock reservation, not a minute file and not the license.');
+      ? ('Am citit toate cele ' + n + ' oferte publice. Cererea este un fișier de kickoff, nu licența.')
+      : ('I read all ' + n + ' public offers. The request is a kickoff file, not the license.');
   } else if (door === 'file') {
     doorLine = lang === 'ro'
       ? ('Am citit toate cele ' + n + ' oferte publice. Cererea este un fișier, așa că ușa este fișierul potrivit, nu platforma.')
@@ -531,4 +585,4 @@ function advise(text) {
   });
 }
 
-module.exports = { publicShelf, byId, advise, money, PROTOCOL: 'SHELF/1.0' };
+module.exports = { publicShelf, byId, advise, strategy, money, PROTOCOL: 'SHELF/1.0' };

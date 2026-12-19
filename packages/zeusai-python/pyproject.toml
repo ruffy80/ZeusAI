@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zeusai-sdk"
+version = "1.1.0"
+description = "Official zero-dependency Python SDK for ZeusAI — 27 Live MCP Tools, Free 12-Point AI-Readiness & /llms.txt Audits, HTTP 402 M2M Commerce & Ed25519 Proofs."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Vladoi Ionut", email = "vladoi_ionut@yahoo.com" }]
+keywords = ["zeusai", "mcp", "ai-agents", "x402", "http-402", "seo", "bitcoin", "ed25519"]
+
+[project.urls]
+Homepage = "https://zeusai.pro"
+Repository = "https://github.com/ruffy80/ZeusAI"

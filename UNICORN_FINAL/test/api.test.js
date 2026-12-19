@@ -148,6 +148,13 @@ async function runTests() {
     assert.equal(r.status, 401);
   });
 
+  await test('settlement recovery queue endpoints require admin token', async () => {
+    const list = await apiRequest('GET', '/api/admin/payments/settle-queue');
+    assert.equal(list.status, 401);
+    const retry = await apiRequest('POST', '/api/admin/payments/settle-queue/psq_test_12345678/retry');
+    assert.equal(retry.status, 401);
+  });
+
   await test('GET /api/health has security headers', async () => {
     const r = await apiRequest('GET', '/api/health');
     assert.equal(r.status, 200);
@@ -222,17 +229,23 @@ async function runTests() {
   });
 
   await test('POST /api/payment/nowpayments/create → fallback BTC invoice when API key absent', async () => {
-    const r = await apiRequest('POST', '/api/payment/nowpayments/create', {
-      amountUsd: 49,
-      itemName: 'Smoke Service',
-      itemId: 'smoke-service',
-      clientId: 'test-client'
-    });
-    assert.equal(r.status, 200);
-    assert.ok(r.body.id);
-    assert.equal(r.body.pay_currency, 'btc');
-    assert.ok(r.body.pay_address);
-    assert.equal(r.body.fallback, true);
+    const prevKey = process.env.NOWPAYMENTS_API_KEY;
+    delete process.env.NOWPAYMENTS_API_KEY;
+    try {
+      const r = await apiRequest('POST', '/api/payment/nowpayments/create', {
+        amountUsd: 49,
+        itemName: 'Smoke Service',
+        itemId: 'smoke-service',
+        clientId: 'test-client'
+      });
+      assert.equal(r.status, 200);
+      assert.ok(r.body.id);
+      assert.equal(r.body.pay_currency, 'btc');
+      assert.ok(r.body.pay_address);
+      assert.equal(r.body.fallback, true);
+    } finally {
+      if (prevKey !== undefined) process.env.NOWPAYMENTS_API_KEY = prevKey;
+    }
   });
 
   console.log('\nQuantum Integrity Shield:');

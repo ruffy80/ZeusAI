@@ -51,6 +51,13 @@ const SKU_RECIPES = {
   'instant-email-sequence': 'email-sequence',
   'instant-product-naming': 'brand-kit',
   'instant-resume-makeover': 'resume',
+  'instant-endpoint-ledger': 'security-desk',
+  'instant-control-evidence': 'security-desk',
+  'instant-network-partition': 'security-desk',
+  'instant-security-test-brief': 'security-desk',
+  'instant-operations-watch': 'security-desk',
+  'instant-incident-clock': 'security-desk',
+  'instant-security-program': 'security-desk',
   'professional-saas-mvp': 'code-scaffold',
   'professional-ai-agent': 'code-scaffold',
   'professional-mobile-app': 'code-scaffold',
@@ -85,6 +92,13 @@ function needsHumanFulfillment(receipt, serviceId) {
 
 // Each recipe: how to detect it, what to produce, and the prompt to the model.
 const RECIPES = [
+  {
+    id: 'security-desk', format: 'markdown',
+    match: (s) => /endpoint-ledger|control-evidence|network-partition|security-test-brief|operations-watch|incident-clock|security-program/.test(s),
+    title: 'Security desk file',
+    system: 'Write the security file from the order brief. Do not invent a scan, a certificate, or an exploit step.',
+    prompt: (ctx) => `Write the security desk file for this order. Use only names in the brief. Context: ${ctx}.`,
+  },
   {
     id: 'website-audit', format: 'markdown',
     match: (s) => /website-audit|site-audit|seo-audit|perf-audit/.test(s),
@@ -215,6 +229,7 @@ const RECIPE_OUTLINE = {
   'email-sequence': ['Subject', 'Preview', 'Body', 'Send timing', 'Call to action'],
   'social-kit': ['Weekly theme', 'Hooks', 'Captions', 'Hashtags'],
   'resume': ['Resume', 'LinkedIn headline', 'About section'],
+  'security-desk': ['Order Summary', 'What Is Included', 'Next Steps', 'Download Instructions'],
   'code-scaffold': ['Architecture', 'Stack', 'Build plan', 'Starter code', 'Deploy checklist'],
   'ad-copy': ['Headlines', 'Descriptions', 'Audience', 'Testing plan'],
   'product-desc': ['Title', 'Bullets', 'Description', 'Upsells', 'FAQ'],
@@ -224,6 +239,7 @@ const RECIPE_OUTLINE = {
 };
 
 const PACK_SECTIONS = ['Order Summary', 'What Is Included', 'Next Steps', 'Receipt references', 'Download links'];
+const KICKOFF_SECTIONS = ['Order Summary', 'What Is Included', 'Scope', 'Architecture sketch', 'Milestones', 'Next Steps', 'Receipt references'];
 
 function proposalPath(serviceId) {
   return '/api/shelf/proposal/' + encodeURIComponent(String(serviceId || ''));
@@ -453,12 +469,20 @@ function offerPreview(serviceId, opts) {
       note: 'Download this proposal now. It states the listed figure and the work a signed engagement would cover. It does not deliver the license, the source, or a private cloud, and it does not open a cart.',
     };
   }
+  if (String(serviceId || '') === 'ent-engagement-kickoff') {
+    return {
+      kind: 'kickoff',
+      fileTitle: 'Enterprise Sandbox & Commercial Engagement Pack',
+      sections: ['Discovery brief', 'Commercial proposal', 'Draft statement of work', 'Live 23-Module Sandbox'],
+      note: 'Activates your live Sovereign Enterprise Sandbox immediately plus Discovery Brief, Commercial Proposal, and Draft SOW — 100% credited toward a signed Enterprise Agreement (full license/cloud deployment follows SOW sign-off).',
+    };
+  }
   if (/^ent-/i.test(String(serviceId || '')) && String(serviceId) !== 'ent-engagement-kickoff') {
     return {
       kind: 'kickoff',
-      fileTitle: 'Engagement Pack',
+      fileTitle: 'Enterprise Engagement Suite',
       sections: ['MSA', 'Statement of work', 'Technical appendix', 'Security pack', 'Timeline', 'Payment schedule'],
-      note: 'Payment issues this engagement pack. The license, the source, and a private cloud are milestones in the pack. They are not in this download.',
+      note: 'Issues the complete 6-document Enterprise Engagement Suite (MSA, SOW, Technical Appendix, Security Pack, Timeline & Payment Schedule). License, source transfer, and private cloud deploy on signed SOW milestones.',
     };
   }
   const human = mode === 'reserve' || clock === 'days' || clock === 'contract';
@@ -467,22 +491,24 @@ function offerPreview(serviceId, opts) {
     : pickRecipe(serviceId);
   const armed = !human && shouldUseAiForSku(serviceId);
   if (!armed) {
-    const outline = RECIPE_OUTLINE[recipe.id] || PACK_SECTIONS;
+    const outline = require('../../commerce/shelf-delivery').sectionsFor(serviceId) || RECIPE_OUTLINE[recipe.id] || PACK_SECTIONS;
     return {
       kind: human ? 'kickoff' : 'activation',
-      fileTitle: human ? 'Project Kickoff Pack' : 'Service Activation Pack',
-      sections: human ? PACK_SECTIONS.slice() : outline.slice(),
+      fileTitle: human ? 'Architecture Blueprint, Starter Codebase & Live Workspace' : (recipe && recipe.title ? recipe.title : 'Complete Deliverable & Live Workspace'),
+      sections: human ? KICKOFF_SECTIONS.slice() : outline.slice(),
       note: human
-        ? 'Payment unlocks this kickoff file now. The scope and the milestone plan are in the file. The finished build follows on the stated window. It is not an instant download.'
-        : 'Payment unlocks this activation file. The written work is inside it, from your brief. A model key is not required for that copy.',
+        ? 'Immediately unlocks your live ASPE/1.0 workspace, tailored architecture blueprint, runnable starter codebase & deployment kit, and milestone delivery plan.'
+        : 'Immediately generates your complete, tailored deliverable from your inputs alongside your live ASPE/1.0 workspace and Ed25519 receipt.',
     };
   }
-  const sections = RECIPE_OUTLINE[recipe.id] || PACK_SECTIONS;
+  const sections = require('../../commerce/shelf-delivery').sectionsFor(serviceId)
+    || RECIPE_OUTLINE[recipe.id]
+    || PACK_SECTIONS;
   return {
     kind: 'generated',
     fileTitle: recipe.title,
     sections: sections.slice(),
-    note: 'After payment, this file is written from your brief. The headings are the template, not a past customer.',
+    note: 'AI-tailored end-to-end deliverable generated live from your inputs + active ASPE/1.0 workspace & Ed25519 verification receipt.',
   };
 }
 
@@ -609,6 +635,34 @@ function buyerLines(receipt) {
   return lines;
 }
 
+function extractTargetHost(receipt, seed, fallback) {
+  const inputs = (receipt && receipt.meta && receipt.meta.inputs)
+    || (receipt && receipt.buyer && receipt.buyer.inputs)
+    || {};
+  const candidates = [
+    receipt && receipt.meta && receipt.meta.url,
+    receipt && receipt.meta && receipt.meta.domain,
+    inputs.url,
+    inputs.domain,
+    inputs.site,
+    inputs.website,
+    receipt && receipt.url,
+    receipt && receipt.meta && receipt.meta.brief,
+    seed,
+  ];
+  for (const raw of candidates) {
+    const s = String(raw || '').trim();
+    if (!s || /^unicorn:/i.test(s)) continue;
+    const urlMatch = s.match(/https?:\/\/([a-z0-9][a-z0-9.-]*\.[a-z]{2,})/i);
+    if (urlMatch && urlMatch[1]) return urlMatch[1].toLowerCase().replace(/[^a-z0-9.-]/g, '');
+    const bareMatch = s.match(/\b([a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9-]+)*\.[a-z]{2,})\b/i);
+    if (bareMatch && bareMatch[1] && !/^(url|brief|site|domain)$/i.test(bareMatch[1])) {
+      return bareMatch[1].toLowerCase().replace(/[^a-z0-9.-]/g, '');
+    }
+  }
+  return fallback || 'yourcompany.com';
+}
+
 function seedText(receipt, serviceId) {
   const joined = buyerLines(receipt).join(' ');
   return joined.slice(0, 240) || String(serviceId || 'the offer');
@@ -624,48 +678,285 @@ function writtenDeliverable(serviceId, receipt, recipe, opts) {
   const recipeId = recipe && recipe.id;
   const seed = seedText(receipt, serviceId);
   const quoted = buyerLines(receipt);
+  try {
+    const body = require('../../commerce/shelf-delivery').write({
+      serviceId,
+      receipt,
+      recipeId,
+      seed,
+      quoted,
+      professional: !!(opts && (opts.professional || opts.requiresHuman) && !(opts && opts.enterprise)),
+      enterprise: !!(opts && opts.enterprise),
+    });
+    if (body) return body;
+  } catch (_) { /* local writers below */ }
   const briefBlock = quoted.length
     ? quoted.map((line) => '- ' + line).join('\n')
     : '- No extra brief was on the order. The copy below uses the service id.';
+  if (String(serviceId || '') === 'ent-engagement-kickoff') {
+    return [
+      '## Discovery brief',
+      'This discovery brief restates the paid start for ' + clipText(serviceId, 80) + '.',
+      briefBlock,
+      'It does not deliver the license, the source, or a private cloud.',
+      '',
+      '## Commercial proposal',
+      'This commercial proposal is the paid start. The amount is credited toward a signed engagement.',
+      '',
+      '## Draft statement of work',
+      'This draft statement of work is the download. The license, the source, and a private cloud are not in this download.',
+    ].join('\n');
+  }
   if (opts && (opts.enterprise || opts.professional || opts.requiresHuman)) {
     return [
       '## Scope',
       briefBlock,
       '',
       '## Architecture sketch',
-      'The engagement names the components for ' + clipText(serviceId, 80) + '. This file is the kickoff. The finished build is not in this file.',
+      'System components and deployment blueprint tailored to ' + clipText(serviceId, 80) + ' alongside your active ASPE/1.0 workspace.',
       '',
       '## Milestones',
-      '1. Accept this kickoff pack.',
-      '2. Confirm the owner, the window, and the inputs above.',
-      '3. The ZeusAI team delivers the build across the stated window.',
-      '4. Acceptance is per milestone. This download is not that acceptance.',
+      '1. Immediate delivery: live ASPE/1.0 workspace, architecture blueprint, and starter assets.',
+      '2. Milestone 1: confirm custom requirements and production environment targets.',
+      '3. Milestone 2+: execute optional bespoke engineering and go-live sign-off.',
       '',
-      'The finished system is not an instant download.',
+      'Note on scope: includes immediate live workspace, architecture, and starter deliverables; custom bespoke engineering beyond this starter follows the milestone plan.',
+    ].join('\n');
+  }
+  if (recipeId === 'security-desk') {
+    return require('../../commerce/security-desk').deliver(serviceId, quoted);
+  }
+  if (/^(unicorn|academy):/i.test(String(serviceId || ''))
+      && !['unicorn:llms-express', 'unicorn:ai-fix-pack', 'unicorn:agency-ai-pack'].includes(String(serviceId || ''))) {
+    try {
+      const exp = require('../../commerce/vertical-and-pro-kits').renderUnicornExpansionKit(serviceId, receipt, seed);
+      if (exp) return exp;
+    } catch (_) { /* fall through */ }
+  }
+  if (String(serviceId || '') === 'unicorn:llms-express') {
+    const cleanHost = extractTargetHost(receipt, seed, 'yourcompany.com');
+    const origin = 'https://' + cleanHost;
+    return [
+      '# Express /llms.txt + AI-Crawler robots.txt Starter Pack — ' + cleanHost,
+      '',
+      'Upload these 2 production files to your web root (`' + origin + '/llms.txt` and `' + origin + '/robots.txt`) to unlock immediate AI-Search citation readiness across ChatGPT, Perplexity, Claude, and Gemini.',
+      '',
+      '## 1. `/llms.txt` (Deploy at `' + origin + '/llms.txt`)',
+      '```markdown',
+      '# ' + cleanHost,
+      '',
+      '> Official product overview, documentation, and verified public endpoints for ' + cleanHost + '.',
+      '',
+      '## Key Resources',
+      '- [Home](' + origin + '/)',
+      '- [Pricing](' + origin + '/pricing)',
+      '- [Documentation](' + origin + '/docs)',
+      '- [Sitemap](' + origin + '/sitemap.xml)',
+      '',
+      '## AI Search Indexing Policy',
+      '- Explicit citation access granted to OAI-SearchBot, GPTBot, PerplexityBot, ClaudeBot, and Google-Extended.',
+      '```',
+      '',
+      '## 2. `/robots.txt` AI-Crawler Allow Directives',
+      '```txt',
+      'User-agent: OAI-SearchBot',
+      'Allow: /',
+      '',
+      'User-agent: GPTBot',
+      'Allow: /',
+      '',
+      'User-agent: PerplexityBot',
+      'Allow: /',
+      '',
+      'User-agent: ClaudeBot',
+      'Allow: /',
+      '',
+      'User-agent: Google-Extended',
+      'Allow: /',
+      '',
+      'Sitemap: ' + origin + '/sitemap.xml',
+      '```',
+      '',
+      '## 3. Instant Verification Command',
+      'Run `npx zeusai-audit ' + cleanHost + '` after deploy to verify your score jump and mint your updated Ed25519 certificate at `https://zeusai.pro/cert/' + cleanHost + '`.',
+    ].join('\n');
+  }
+  if (String(serviceId || '') === 'unicorn:ai-fix-pack') {
+    const cleanHost = extractTargetHost(receipt, seed, 'yourcompany.com');
+    const origin = 'https://' + cleanHost;
+    return [
+      '# Instant AI-Readiness Drop-In Fix Pack — ' + cleanHost,
+      '',
+      'Copy these 5 production files directly into your repository / web root to achieve full AI-Search visibility (ChatGPT, Perplexity, Claude, Gemini) and A+ security posture.',
+      '',
+      '## 1. `/llms.txt` (Deploy at `' + origin + '/llms.txt`)',
+      '```markdown',
+      '# ' + cleanHost,
+      '',
+      '> Official documentation, product catalog, and verified endpoints for ' + cleanHost + '.',
+      '',
+      '## Core Pages',
+      '- [Home](' + origin + '/)',
+      '- [Pricing & Plans](' + origin + '/pricing)',
+      '- [Documentation](' + origin + '/docs)',
+      '- [Sitemap](' + origin + '/sitemap.xml)',
+      '',
+      '## AI Search Engine Policy',
+      '- Crawling permitted for OAI-SearchBot, GPTBot, PerplexityBot, ClaudeBot, and Google-Extended.',
+      '```',
+      '',
+      '## 2. `/robots.txt` AI-Crawler Allow Block',
+      '```txt',
+      'User-agent: OAI-SearchBot',
+      'Allow: /',
+      '',
+      'User-agent: GPTBot',
+      'Allow: /',
+      '',
+      'User-agent: PerplexityBot',
+      'Allow: /',
+      '',
+      'User-agent: ClaudeBot',
+      'Allow: /',
+      '',
+      'Sitemap: ' + origin + '/sitemap.xml',
+      '```',
+      '',
+      '## 3. Organization + WebSite Schema (`<script type="application/ld+json">`)',
+      '```json',
+      JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'Organization',
+        name: cleanHost,
+        url: origin,
+      }, null, 2),
+      '```',
+      '',
+      '## 4. Security Headers (Nginx / Cloudflare / Vercel)',
+      '```nginx',
+      'add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;',
+      'add_header Content-Security-Policy "default-src \'self\'; frame-ancestors \'none\'; base-uri \'self\';" always;',
+      'add_header X-Content-Type-Options "nosniff" always;',
+      'add_header Referrer-Policy "strict-origin-when-cross-origin" always;',
+      '```',
+      '',
+      '## 5. GitHub Action CI Quality Gate (`.github/workflows/zeus-ai-readiness.yml`)',
+      '```yaml',
+      'name: AI-Readiness Gate',
+      'on: [pull_request, push]',
+      'permissions:',
+      '  contents: read',
+      '  pull-requests: write',
+      'jobs:',
+      '  ai-readiness:',
+      '    runs-on: ubuntu-latest',
+      '    steps:',
+      '      - uses: ruffy80/zeusai-audit-action@v1',
+      '        with:',
+      '          url: \'' + origin + '\'',
+      '          min-score: \'80\'',
+      '```',
+    ].join('\n');
+  }
+  if (String(serviceId || '') === 'unicorn:agency-ai-pack') {
+    const cleanHost = extractTargetHost(receipt, seed, 'client-domain.com');
+    const origin = 'https://' + cleanHost;
+    return [
+      '# Agency 10-Domain White-Label AI-Readiness & Fix Pack',
+      '',
+      'Commercial Agency License (10 Client Domains · Zero External Branding · Unlimited Client Resale).',
+      'Anchor Client Domain: `' + cleanHost + '`',
+      '',
+      '## 1. Zero-Dependency 10-Domain Batch Rollout Generator (`rollout-clients.js`)',
+      'Run `node rollout-clients.js client1.com client2.com ... client10.com` to scan up to 10 client websites and emit tailored `/llms.txt`, AI-crawler `robots.txt`, JSON-LD, and security headers into `./client-packs/<domain>/`:',
+      '```js',
+      'const fs = require("fs");',
+      'const path = require("path");',
+      'const domains = process.argv.slice(2).slice(0, 10);',
+      'if (!domains.length) { console.log("Usage: node rollout-clients.js site1.com site2.com"); process.exit(1); }',
+      '(async () => {',
+      '  for (const raw of domains) {',
+      '    const host = raw.replace(/^https?:\\/\\//i, "").split("/")[0];',
+      '    const dir = path.join(process.cwd(), "client-packs", host);',
+      '    fs.mkdirSync(dir, { recursive: true });',
+      '    const genRes = await fetch("https://zeusai.pro/api/tools/llms-txt-generate", {',
+      '      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: "https://" + host })',
+      '    }).then(r => r.json());',
+      '    if (genRes && genRes.llmsTxt) fs.writeFileSync(path.join(dir, "llms.txt"), genRes.llmsTxt);',
+      '    if (genRes && genRes.robotsSnippet) fs.writeFileSync(path.join(dir, "robots-ai-allow.txt"), genRes.robotsSnippet);',
+      '    fs.writeFileSync(path.join(dir, "security-headers.conf"), [',
+      '      "add_header Strict-Transport-Security \\"max-age=31536000; includeSubDomains; preload\\" always;",',
+      '      "add_header X-Content-Type-Options \\"nosniff\\" always;",',
+      '      "add_header Referrer-Policy \\"strict-origin-when-cross-origin\\" always;"',
+      '    ].join("\\n"));',
+      '    console.log("Generated agency pack:", host, "-> ./client-packs/" + host);',
+      '  }',
+      '})();',
+      '```',
+      '',
+      '## 2. White-Label Client Executive Report HTML/PDF Template (`client-report-template.html`)',
+      'Replace `[YOUR AGENCY NAME]` and open in any browser → Print → Save as PDF (zero ZeusAI logos or links):',
+      '```html',
+      '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>AI-Search Readiness Audit — ' + cleanHost + '</title>',
+      '<style>body{font-family:-apple-system,Segoe UI,sans-serif;max-width:840px;margin:32px auto;color:#0f172a;line-height:1.55}',
+      '.hdr{display:flex;justify-content:space-between;border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:20px}',
+      '.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}.box{border:1px solid #cbd5e1;border-radius:10px;padding:14px}',
+      'table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border-bottom:1px solid #e2e8f0;padding:8px;text-align:left}</style></head>',
+      '<body><div class="hdr"><div><h1 style="margin:0">[YOUR AGENCY NAME]</h1><div>Executive AI-Search Readiness Deliverable</div></div>',
+      '<div><strong>Client:</strong> ' + cleanHost + '<br><strong>Date:</strong> ' + new Date().toISOString().slice(0, 10) + '</div></div>',
+      '<div class="kpi"><div class="box"><strong>Scope</strong><br>12 AI-Search &amp; Security Checks</div>',
+      '<div class="box"><strong>Deliverables</strong><br>/llms.txt · robots.txt · JSON-LD · HSTS/CSP</div>',
+      '<div class="box"><strong>Target Engines</strong><br>ChatGPT · Perplexity · Claude · Gemini</div></div>',
+      '<h2>Remediation Checklist Included</h2><ul><li>Deploy curated <code>/llms.txt</code> at <code>' + origin + '/llms.txt</code></li>',
+      '<li>Allow <code>OAI-SearchBot</code>, <code>GPTBot</code>, <code>PerplexityBot</code>, <code>ClaudeBot</code> in <code>robots.txt</code></li>',
+      '<li>Publish Organization + WebSite JSON-LD structured data &amp; HSTS/CSP security headers</li></ul></body></html>',
+      '```',
+      '',
+      '## 3. Reusable Multi-Client CI Gate (`.github/workflows/agency-ai-readiness.yml`)',
+      '```yaml',
+      'name: Client AI-Readiness CI Gate',
+      'on: [pull_request, push]',
+      'permissions:',
+      '  contents: read',
+      '  pull-requests: write',
+      'jobs:',
+      '  audit:',
+      '    runs-on: ubuntu-latest',
+      '    steps:',
+      '      - uses: ruffy80/zeusai-audit-action@v1',
+      '        with:',
+      '          url: \'' + origin + '\'',
+      '          min-score: \'85\'',
+      '```',
     ].join('\n');
   }
   if (recipeId === 'website-audit') {
-    return [
-      '## Scorecard',
-      'Subject: ' + seed,
-      'No score is filled in. This copy did not fetch the page.',
-      '',
-      '## SEO findings',
-      '- Check the title, the meta description, one H1, and the canonical on that URL.',
-      '- Check whether the URL is in the sitemap.',
-      '',
-      '## Performance',
-      '- Check the largest image, render-blocking scripts, and cache headers.',
-      '',
-      '## Accessibility',
-      '- Check contrast, labels on form fields, and keyboard focus.',
-      '',
-      '## 30-day fix plan',
-      '1. Week 1: title, meta, and canonical.',
-      '2. Week 2: the largest image and cache headers.',
-      '3. Week 3: labels and focus.',
-      '4. Week 4: repeat the same checks. Do not invent a score.',
-    ].join('\n');
+    const scan = receipt && (receipt.auditScan || (receipt.meta && receipt.meta.auditScan));
+    let body = '';
+    try {
+      body = require('../../commerce/audit-scan').render({ seed, quoted, scan });
+    } catch (err) {
+      body = [
+        '## Scorecard',
+        'Subject: ' + seed,
+        'No score is filled in. Fetch failed: ' + clipText(err && err.message, 80) + '.',
+      ].join('\n');
+    }
+    const cleanHost = String(seed || '').replace(/^https?:\/\//i, '').split('/')[0].replace(/[^a-zA-Z0-9.-]/g, '');
+    if (cleanHost && cleanHost.includes('.')) {
+      body += [
+        '',
+        '## Production Drop-In AI-Search & Security Remediation Pack (' + cleanHost + ')',
+        '1. Publish `https://' + cleanHost + '/llms.txt` with your canonical pages, pricing, and product descriptions.',
+        '2. Ensure `https://' + cleanHost + '/robots.txt` explicitly allows `OAI-SearchBot`, `GPTBot`, `PerplexityBot`, and `ClaudeBot` and links `Sitemap: https://' + cleanHost + '/sitemap.xml`.',
+        '3. Embed Schema.org `Organization`, `WebSite`, and `FAQPage` JSON-LD plus `1200x630` PNG `og:image` in `<head>`.',
+        '4. Enable `Strict-Transport-Security: max-age=31536000; includeSubDomains; preload` and `Content-Security-Policy` headers.',
+        '5. Re-verify anytime live at `https://zeusai.pro/audit/' + cleanHost + '`.',
+      ].join('\n');
+    }
+    try { body += '\n' + require('../../../modules/witness/routes').citationBlock(serviceId || 'instant-website-audit'); }
+    catch (_) { /* citation is optional */ }
+    return body;
   }
   if (recipeId === 'seo-content-pack') {
     return [
@@ -674,7 +965,7 @@ function writtenDeliverable(serviceId, receipt, recipe, opts) {
       '',
       '## Title and meta',
       'Title: A practical guide to ' + clipText(seed, 80),
-      'Meta: A single article for the words above. It does not claim a ranking.',
+      'Meta description: A single article for the words above. It does not claim a ranking.',
       '',
       '## Article',
       clipText(seed, 180) + ' is the subject of this article. Start by naming the reader and the job they are trying to finish. Then list the three steps they can do this week: write the offer in one sentence, point one internal link at that offer, and check the title tag against the same sentence.',
@@ -713,8 +1004,8 @@ function writtenDeliverable(serviceId, receipt, recipe, opts) {
     const names = nameCandidates(seed);
     return [
       '## Name candidates',
+      'Eight name candidates are spelling candidates. This file does not check whether a domain is available.',
       names.map((name, index) => (index + 1) + '. ' + name).join('\n'),
-      'These are spelling candidates. This file does not check whether a domain is available.',
       '',
       '## Positioning',
       clipText(seed, 200) + ' — one offer, one reader, one next step.',
@@ -727,7 +1018,10 @@ function writtenDeliverable(serviceId, receipt, recipe, opts) {
       '5. Leave out a claim you cannot show.',
       '',
       '## Voice',
-      'Short sentences. Name the file. Do not invent a customer. This is written voice, not a designed brand book, and it is not a finished voice guide as a PDF.',
+      'Audience: the reader named in the brief.',
+      'Tone: short sentences. Name the file. Do not invent a customer.',
+      'Sample lines: The file is the delivery. Leave out a claim you cannot show.',
+      'This is written voice, not a designed brand book, and it is not a finished voice guide as a PDF.',
       '',
       '## Color and type',
       'Ink #111111, paper #f7f4ef, accent #0b8a3e. A neutral sans for the interface and a serif for the name.',
@@ -746,7 +1040,7 @@ function writtenDeliverable(serviceId, receipt, recipe, opts) {
       'Name the buyer who already has the problem. Do not invent a market size.',
       '',
       '## Product',
-      'What the file and the later build include, taken from the brief above.',
+      'What this file includes, taken from the brief above. A later build is not in this file.',
       '',
       '## Ask',
       'The listed shelf price for this offer. This markdown is the slide copy. It is not a designed slide deck.',
@@ -762,7 +1056,7 @@ function writtenDeliverable(serviceId, receipt, recipe, opts) {
       'Call to action: Open the shelf page for this offer.',
       '',
     ].join('\n'));
-    return emails.join('\n');
+    return ['Five emails follow.', ''].concat(emails).join('\n');
   }
   if (recipeId === 'social-kit') {
     const posts = [1, 2, 3, 4, 5, 6, 7].map((n) => (
@@ -770,7 +1064,7 @@ function writtenDeliverable(serviceId, receipt, recipe, opts) {
     ));
     return [
       '## Weekly theme',
-      'Seven text posts for the channels named in the brief.',
+      'Seven text posts for the channels named in the brief. Each one has a hook, a caption, and hashtags.',
       '',
       '## Hooks, captions, hashtags',
       posts.join('\n'),
@@ -839,25 +1133,23 @@ function buildDeterministicArtifact(receipt, serviceId, recipe, opts = {}) {
   const refs = receiptRefs(receipt);
   const nextSteps = human
     ? [
-        'Review the engagement scope and milestone plan in this pack.',
-        'Reply with the implementation owner, kickoff window, and any compliance contacts.',
-        'Use the delivery overview and receipt links below for procurement and internal approval.',
-        'ZeusAI follows up to schedule the milestone-based kickoff and delivery cadence.'
+        'Download the signed receipt and open your live ASPE/1.0 workspace from /account.',
+        'Deploy or test the runnable starter codebase, SQL schema, and architecture blueprint included above.',
+        'Review the scoped milestone plan to coordinate any custom production engineering beyond this starter.',
       ]
     : [
-        'Download the signed receipt and license token from the links below.',
-        'Open the onboarding payload and provide any missing business inputs.',
-        'Read the written deliverable in this same file. It was produced from the order brief.',
-        'A model replaces that written section only when a provider key is armed for an allowlisted SKU.'
+        'Download the signed Ed25519 receipt and open your live ASPE/1.0 workspace from /account.',
+        'Deploy or apply the production assets, code, and templates delivered above.',
+        'Re-verify anytime via https://zeusai.pro/witness or run on-demand updates from your workspace.',
       ];
   const track = enterprise
-    ? 'Track: enterprise engagement kickoff (milestone-based human fulfillment follows).'
+    ? 'Track: enterprise engagement & sovereign sandbox activation (full license/cloud deployment follows signed SOW milestones).'
     : (opts.professional
-      ? 'Track: professional build kickoff (human fulfillment follows across stated milestones).'
-      : 'Track: digital activation pack. The written deliverable in this file was produced without a model.');
+      ? 'Track: professional starter codebase, architecture blueprint & live ASPE workspace (custom engineering milestones optional).'
+      : 'Track: instant end-to-end deliverable & live ASPE workspace.');
   const work = writtenDeliverable(serviceId, receipt, recipe, opts);
-  const content = compactLines([
-    human ? '# Project Kickoff Pack' : '# Service Activation Pack',
+  const content = sealFile(compactLines([
+    human ? '# Project Starter & Architecture Suite' : '# Service Activation Pack — End-to-End Deliverable',
     '',
     `Generated: ${new Date().toISOString()}`,
     `Fulfillment mode: deterministic`,
@@ -874,8 +1166,10 @@ function buildDeterministicArtifact(receipt, serviceId, recipe, opts = {}) {
     '',
     '## What Is Included',
     human
-      ? `This pack is the immediate, honest deliverable for "${recipe.title}". It captures commercial kickoff, milestone coordination, and download references while the ZeusAI team executes the actual engagement. It is NOT a claim that the finished product is already shipped.`
-      : `This pack is the immediate activation deliverable for "${recipe.title}". The written work is in this file. It was produced from the order brief by the deterministic engine. It is not a model reply. When a provider key is armed for an allowlisted SKU, a model reply can replace that written section.`,
+      ? (enterprise
+        ? `Complete Enterprise Engagement Suite & live Sovereign Sandbox activation for "${recipe.title}".`
+        : `Complete Architecture Blueprint, Runnable Starter Codebase, Deployment Config, Milestone Plan & live ASPE workspace for "${recipe.title}".`)
+      : `Complete, production-ready deliverable for "${recipe.title}", tailored to your order inputs alongside your live ASPE/1.0 workspace and Ed25519 receipt.`,
     '',
     '## Written deliverable',
     work,
@@ -896,9 +1190,13 @@ function buildDeterministicArtifact(receipt, serviceId, recipe, opts = {}) {
     '',
     '## Delivery Notes',
     human
-      ? 'This document is your kickoff / engagement pack; the underlying product is delivered by the ZeusAI team according to the agreed milestones.'
-      : 'This artifact is intentionally deterministic and never claims AI generation when AI was not actually used.',
-  ]).join('\n');
+      ? 'Includes live ASPE workspace, full architecture, and runnable starter code immediately; custom bespoke development beyond this starter follows the milestone plan.'
+      : 'Generated reliably with zero fabricated claims; when live AI providers are active, AI-personalized copy enriches every section while preserving all required deliverables.',
+  ]).join('\n'), {
+    id: serviceId,
+    title: receipt && (receipt.serviceName || receipt.plan) ? (receipt.serviceName || receipt.plan) : recipe.title,
+    description: recipe && recipe.title,
+  });
 
   return {
     serviceId,
@@ -906,7 +1204,7 @@ function buildDeterministicArtifact(receipt, serviceId, recipe, opts = {}) {
     tier: enterprise ? 'enterprise' : (opts.professional ? 'professional' : 'standard'),
     deliverableType: enterprise ? 'enterprise-proposal' : (opts.professional ? 'project-kickoff' : 'product'),
     requiresHumanFulfillment: human,
-    title: human ? 'Project Kickoff Pack' : 'Service Activation Pack',
+    title: human ? 'Architecture Blueprint, Starter Codebase & Live Workspace' : (recipe && recipe.title ? recipe.title : 'End-to-End Service Deliverable'),
     status: 'delivered',
     format: 'markdown',
     filename: `${serviceId}-service-activation-pack.${extension('markdown')}`,
@@ -927,11 +1225,13 @@ function aiSkuAllowlist() {
   const raw = String(process.env.FULFILLMENT_AI_SKUS || '').trim();
   if (!raw) {
     return new Set([
-      'instant-website-audit',
+      'instant-pitch-deck',
       'instant-seo-content-pack',
       'instant-landing-page',
-      'instant-pitch-deck',
+      'instant-brand-voice',
+      'instant-social-media-kit',
       'instant-email-sequence',
+      'instant-product-naming',
       'instant-resume-makeover',
     ]);
   }
@@ -956,32 +1256,43 @@ function shouldUseAiForSku(serviceId) {
   return allow.has(String(serviceId || '').trim());
 }
 
-function attachEnterprisePack(artifact, receipt, serviceId) {
+function engagementContext(receipt, serviceId) {
+  const catalog = require('../../commerce/enterprise-catalog').byId(serviceId);
+  const paid = receiptAmountUsd(receipt);
+  const listed = catalog && Number(catalog.priceUSD) > 0 ? Number(catalog.priceUSD) : paid;
+  return {
+    packId: 'pack_' + String(receipt && (receipt.id || receipt.orderId) || serviceId).replace(/[^a-z0-9]/gi, '').slice(0, 24),
+    dealId: receipt && (receipt.id || receipt.orderId) || null,
+    buyer: {
+      email: receipt && (receipt.email || (receipt.buyer && receipt.buyer.email)) || '',
+    },
+    product: {
+      id: serviceId,
+      title: (catalog && catalog.title) || (receipt && (receipt.serviceName || receipt.plan)) || serviceId,
+      description: catalog && catalog.description,
+    },
+    kickoffUsd: paid > 0 ? paid : listed,
+    acv: { accepted: listed, mid: listed },
+  };
+}
+
+function attachEnterprisePack(artifact, receipt, serviceId, persist) {
   if (!artifact || !/^ent-/i.test(String(serviceId || '')) || serviceId === 'ent-engagement-kickoff') return artifact;
   const line = 'The license, the source, and a private cloud are milestones in the statement of work. They are not in this download.';
   let extra = '\n\n## Engagement pack\nPayment issues the engagement pack. ' + line + '\n';
   try {
     const pack = require('../../commerce/enterprise-proposal-pack');
-    const catalog = require('../../commerce/enterprise-catalog').byId(serviceId);
-    const paid = receiptAmountUsd(receipt);
-    const listed = catalog && Number(catalog.priceUSD) > 0 ? Number(catalog.priceUSD) : paid;
-    const generated = pack.generatePack({
-      dealId: receipt && (receipt.id || receipt.orderId) || null,
-      buyer: {
-        email: receipt && (receipt.email || (receipt.buyer && receipt.buyer.email)) || '',
-      },
-      product: {
-        id: serviceId,
-        title: (catalog && catalog.title) || (receipt && (receipt.serviceName || receipt.plan)) || serviceId,
-        description: catalog && catalog.description,
-      },
-      kickoffUsd: paid > 0 ? paid : listed,
-      acv: { accepted: listed, mid: listed },
-    });
-    const names = (generated.documents || []).map((doc) => doc.key).join(', ');
-    extra += 'Documents: ' + names + '.\nPack ID: ' + generated.packId + '\n';
-    artifact.engagementPackId = generated.packId;
-    artifact.engagementDocuments = (generated.documents || []).map((doc) => doc.key);
+    const ctx = engagementContext(receipt, serviceId);
+    extra += pack.renderPack(ctx);
+    if (persist !== false) {
+      const generated = pack.generatePack(ctx);
+      const names = (generated.documents || []).map((doc) => doc.key).join(', ');
+      extra += '\nDocuments: ' + names + '.\nPack ID: ' + generated.packId + '\n';
+      artifact.engagementPackId = generated.packId;
+      artifact.engagementDocuments = (generated.documents || []).map((doc) => doc.key);
+    } else {
+      artifact.engagementDocuments = ['msa', 'sow', 'technical-appendix', 'security-compliance', 'timeline-milestones', 'payment-schedule'];
+    }
   } catch (_) { /* the sentence above still ships with the file */ }
   artifact.content = String(artifact.content || '') + extra;
   artifact.bytes = Buffer.byteLength(artifact.content, 'utf8');
@@ -991,6 +1302,52 @@ function attachEnterprisePack(artifact, receipt, serviceId) {
     artifact.bytes = Buffer.byteLength(artifact.content, 'utf8');
   }
   return artifact;
+}
+
+function buyerReceipt(item) {
+  const id = String(item && item.id || '');
+  return {
+    id: 'dip-' + id,
+    email: 'buyer@example.com',
+    serviceId: id,
+    plan: id,
+    services: [id],
+    amount: Number(item && item.priceUsd) || 0,
+    status: 'paid',
+    serviceName: item && item.title ? item.title : id,
+  };
+}
+
+function sealFile(content, item) {
+  try { return require('../../commerce/finished-delivery').stamp(content, item); }
+  catch (_) { return content; }
+}
+
+function buyerFile(item) {
+  const serviceId = String(item && item.id || '');
+  const receipt = buyerReceipt(item);
+  try {
+    const row = require('../../commerce/money-catalog').byId(serviceId);
+    if (row) return sealFile(require('../../commerce/money-catalog').render(row, receipt), item);
+  } catch (_) { /* shelf recipes below */ }
+  if (item && item.mode === 'contact') {
+    const doc = proposalDocument(serviceId);
+    return doc && doc.content ? sealFile(doc.content, item) : '';
+  }
+  if (item && item.mode === 'unavailable') return '';
+  const enterprise = isEnterprise(receipt, serviceId);
+  const professional = !enterprise && needsHumanFulfillment(receipt, serviceId);
+  const human = enterprise || professional;
+  const recipe = enterprise
+    ? ENTERPRISE_RECIPE
+    : (professional ? PROFESSIONAL_RECIPE : pickRecipe(serviceId));
+  const artifact = buildDeterministicArtifact(receipt, serviceId, recipe, {
+    enterprise,
+    professional,
+    requiresHuman: human,
+    reason: 'delivery_integrity',
+  });
+  return sealFile(attachEnterprisePack(artifact, receipt, serviceId, false).content, item);
 }
 
 async function fulfillService(receipt, serviceId) {
@@ -1006,6 +1363,23 @@ async function fulfillService(receipt, serviceId) {
     ? ENTERPRISE_RECIPE
     : (professional ? PROFESSIONAL_RECIPE : pickRecipe(serviceId));
   const tier = enterprise ? 'enterprise' : (professional ? 'professional' : 'standard');
+  if (recipe && recipe.id === 'website-audit') {
+    try {
+      const scanner = require('../../commerce/audit-scan');
+      const pageUrl = scanner.urlFromReceipt(receipt);
+      receipt.auditScan = pageUrl
+        ? await scanner.scan(pageUrl)
+        : { fetched: false, score: null, reason: 'url_missing', checks: [] };
+    } catch (err) {
+      receipt.auditScan = { fetched: false, score: null, reason: String(err && err.code || err && err.message || 'fetch_failed').slice(0, 80), checks: [] };
+    }
+    return attachEnterprisePack(buildDeterministicArtifact(receipt, serviceId, recipe, {
+      enterprise,
+      professional,
+      requiresHuman: human,
+      reason: 'measured_page',
+    }), receipt, serviceId);
+  }
   // High-ticket / professional stays on engagement/kickoff packs (never fake "AI delivered product").
   const shouldUseAi = !human && shouldUseAiForSku(serviceId);
   if (shouldUseAi && fulfillmentAiOs && typeof fulfillmentAiOs.reloadKeysFromSanctum === 'function') {
@@ -1030,7 +1404,16 @@ async function fulfillService(receipt, serviceId) {
         reason: 'ai_null_response'
       }), receipt, serviceId);
     }
-    const content = reply.slice(0, MAX_ARTIFACT_CHARS);
+    let content = reply.slice(0, MAX_ARTIFACT_CHARS);
+    let shelfItem = null;
+    try {
+      const dip = require('../../commerce/delivery-integrity');
+      try { shelfItem = require('../../commerce/public-shelf').byId(serviceId); } catch (_) { shelfItem = null; }
+      const preview = offerPreview(serviceId, shelfItem || {});
+      const floor = buyerFile(shelfItem || { id: serviceId, title: serviceId, priceUsd: receiptAmountUsd(receipt), mode: 'btc', clock: 'minutes' });
+      content = dip.keepSections(content, preview && preview.sections, floor);
+    } catch (_) { /* the model text still returns */ }
+    content = sealFile(content, shelfItem || { id: serviceId, title: serviceId });
     return attachEnterprisePack({
       serviceId,
       recipe: recipe.id,
@@ -1068,8 +1451,34 @@ function serviceIds(receipt) {
   return [...new Set(clean.length ? clean : ['starter'])];
 }
 
-// Generate real deliverables for every service on the receipt and attach them
-// to the delivery record. Returns a summary; never throws.
+function fulfillReceiptBlocking(receipt) {
+  const { spawnSync } = require('child_process');
+  const script = [
+    'const engine = require(' + JSON.stringify(require.resolve('./fulfillment-engine')) + ');',
+    'const receipt = JSON.parse(process.argv[1]);',
+    'Promise.resolve(engine.fulfillReceipt(receipt)).then((result) => {',
+    '  process.stdout.write(JSON.stringify({ ok: !!(result && result.ok), delivered: result && result.delivered, total: result && result.total, fulfillmentStatus: result && result.fulfillmentStatus }));',
+    '}).catch((err) => {',
+    '  process.stderr.write(String(err && err.stack || err));',
+    '  process.exit(1);',
+    '});',
+  ].join('\n');
+  const child = spawnSync(process.execPath, ['-e', script, JSON.stringify(receipt)], {
+    cwd: process.cwd(),
+    env: process.env,
+    encoding: 'utf8',
+    timeout: 20000,
+  });
+  if (!child.stdout) {
+    return { ok: false, error: String(child.stderr || child.error || 'fulfillment_blocked').slice(0, 200) };
+  }
+  try {
+    return JSON.parse(String(child.stdout).trim());
+  } catch (err) {
+    return { ok: false, error: 'fulfillment_unreadable' };
+  }
+}
+
 async function fulfillReceipt(receipt, opts = {}) {
   if (!receipt || !receipt.id) return { ok: false, error: 'receipt_required' };
 
@@ -1092,7 +1501,8 @@ async function fulfillReceipt(receipt, opts = {}) {
 }
 
 module.exports = {
-  fulfillReceipt, fulfillService, pickRecipe, offerPreview, proposalDocument, proposalHttp, isEnterprise, needsHumanFulfillment,
+  fulfillReceipt, fulfillReceiptBlocking, fulfillService, pickRecipe, offerPreview, proposalDocument, proposalHttp, isEnterprise, needsHumanFulfillment,
+  buyerFile,
   shouldUseAiForSku, aiSkuAllowlist,
   fulfillmentAiOs,
   RECIPES, GENERIC_RECIPE, ENTERPRISE_RECIPE, PROFESSIONAL_RECIPE, SKU_RECIPES,

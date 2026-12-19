@@ -43,9 +43,15 @@ check('footer Product/Developers/Trust/Company columns exist', () => {
   }
 });
 
-check('TRUST Live Status points at /status (not 404 unicorn-status.html)', () => {
+check('TRUST footer stays off robots-disallowed /status and /origin', () => {
   const f = footerBlock();
-  assert.ok(f.includes('href="/status"'), 'footer must link Live Status to /status');
+  assert.ok(!/href="\/status"/.test(f), 'public footer must not link /status');
+  assert.ok(!/href="\/origin"/.test(f), 'public footer must not link /origin');
+  assert.ok(f.includes('href="/trust"'), 'Trust Center remains the public trust link');
+  assert.ok(!f.includes('href="/dashboard"'), 'robots-disallowed dashboard stays off the public footer');
+  assert.ok(!f.includes('href="/zacc"') && !f.includes('href="/dropship"'), 'paused dropship desk stays off the public footer');
+  assert.ok(!f.includes('href="/how"'), 'internal clockwork stays off the public footer');
+  assert.ok(!f.includes('href="/social-network"'), 'social stays off the public footer');
   assert.ok(!f.includes('/unicorn-status.html'), 'legacy unicorn-status.html must be gone from footer');
   assert.ok(indexJs.includes("urlPath === '/unicorn-status.html'") && indexJs.includes("Location: '/status'"),
     'site must 301 /unicorn-status.html → /status');
@@ -55,12 +61,17 @@ check('TRUST Live Status points at /status (not 404 unicorn-status.html)', () =>
 
 check('DEVELOPERS footer does not dump raw OpenAPI/snapshot/stream as primary CTAs', () => {
   const f = footerBlock();
-  assert.ok(f.includes('data-live-inspect="/openapi.json"'), 'OpenAPI via live-inspect');
-  assert.ok(f.includes('data-live-inspect="/snapshot"'), 'snapshot via live-inspect');
-  assert.ok(f.includes('data-live-inspect="/health"') || f.includes('/api-explorer?endpoint=/health'), 'health inspectable');
+  assert.ok(!f.includes('data-live-inspect='), 'public footer has no operator inspect buttons');
+  assert.ok(!f.includes('href="/seo"'), 'SEO desk stays off the public footer');
+  assert.ok(!f.includes('href="/operator"'), 'operator console stays off the public footer');
+  assert.ok(!f.includes('>/health<'), 'raw health label stays off the public footer');
   assert.ok(!/<a href="\/stream"/.test(f), 'raw /stream SSE link must not be in footer');
   assert.ok(!/<a href="\/openapi\.json"/.test(f), 'raw openapi anchor must not be in footer');
   assert.ok(!/<a href="\/snapshot"/.test(f), 'raw snapshot anchor must not be in footer');
+  assert.ok(shell.includes('data-live-inspect="/openapi.json"'), 'OpenAPI inspect remains on the operator page');
+  assert.ok(shell.includes('data-live-inspect="/snapshot"'), 'snapshot inspect remains on the operator page');
+  assert.ok(shell.includes('data-live-inspect="/health"'), 'health inspect remains on the operator page');
+  assert.ok(shell.includes('href="/seo"'), 'SEO desk remains reachable from the operator page');
 });
 
 check('PRODUCT store tab no longer promises Instant <60s on-chain', () => {
@@ -107,10 +118,21 @@ check('renderRoute covers all data-link footer paths (or explicit redirects)', (
   // Extract case arms from renderRoute switch
   const rrStart = shell.indexOf('function renderRoute');
   const rr = shell.slice(rrStart, rrStart + 2500);
+  // Authority pages return before the switch, so a later case '/learn' would
+  // never run. The desk registration plus that early return is the handler.
+  const authority = require('../src/site/v2/authority-desk');
+  const geo = require('../src/site/v2/geo-desk');
+  const authorityDispatch = shell.includes('const authored = authorityDesk.render(route)')
+    && shell.includes('if (authored) return authored;');
+  const geoDispatch = shell.includes('geoDesk.render(route, params)');
+  assert.ok(authorityDispatch, 'renderRoute must serve authority pages before the switch');
+  assert.ok(geoDispatch, 'renderRoute must serve geo pages after the authority desk');
   for (const href of hrefs) {
     if (allowedOutsideRender.has(href)) continue;
     if (href.startsWith('mailto:')) continue;
-    const ok = rr.includes(`'${href}'`) || rr.includes(`"${href}"`) || shell.includes(`case '${href}'`) || indexJs.includes(`urlPath === '${href}'`);
+    const ok = rr.includes(`'${href}'`) || rr.includes(`"${href}"`) || shell.includes(`case '${href}'`) || indexJs.includes(`urlPath === '${href}'`)
+      || (authorityDispatch && authority.has(href))
+      || (geoDispatch && geo.has(href));
     assert.ok(ok, `footer href ${href} must have a page/route handler`);
   }
 });

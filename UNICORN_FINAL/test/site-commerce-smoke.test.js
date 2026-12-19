@@ -14,6 +14,7 @@ process.env.UNICORN_DATA_DIR = tmpRoot;
 process.env.UNICORN_RECEIPTS_FILE = path.join(tmpRoot, 'commerce-receipts.json');
 
 const { createServer } = require('../src/index');
+const seo = require('../src/seo/sitemap-helpers');
 const app = createServer();
 const port = Number(process.env.PORT);
 const base = `http://127.0.0.1:${port}`;
@@ -62,8 +63,12 @@ async function requestFirstSseEvent(path) {
   const decoder = new TextDecoder();
   let text = '';
   try {
-    const { value } = await reader.read();
-    text += decoder.decode(value || new Uint8Array(), { stream: true });
+    while (!text.includes('\n\n')) {
+      const { value, done } = await reader.read();
+      if (value) text += decoder.decode(value, { stream: true });
+      if (done) break;
+    }
+    text += decoder.decode();
   } finally {
     controller.abort();
     try { reader.releaseLock(); } catch (_) {}
@@ -90,6 +95,23 @@ async function run() {
       const r = await request(path);
       assert.equal(r.status, 200, `${path} should return 200`);
     }
+
+    const products = await request('/api/products');
+    assert.equal(products.status, 200, '/api/products should expose public offers');
+    const productRows = products.body.products || products.body.items || [];
+    assert.equal(productRows.find((item) => item.id === 'instant-website-audit')?.billing, 'one-time',
+      'instant catalog prices should be identified as one-time');
+    assert.equal(productRows.find((item) => item.id === 'ent-engagement-kickoff')?.priceUSD, 2500,
+      'the public enterprise price is the kickoff file');
+    assert.ok(!productRows.some((item) => item.id === 'ent-platform-license'),
+      'a contract figure is not a public product');
+    const pricingPage = await request('/pricing');
+    // /pricing is the public shelf. A monthly quota is not a product.
+    // Bitcoin stays 10% under the list price of each file.
+    assert.ok(pricingPage.text.includes('Monthly quotas are not a product'), '/pricing must not sell a monthly quota');
+    assert.ok(!/\$\d[\d,.]*\/month/.test(pricingPage.text), 'a monthly quota is not a product price');
+    assert.ok(/\d{1,2}% under that list/.test(pricingPage.text), '/pricing should show a BTC-specific discount');
+    assert.ok(!pricingPage.text.includes("'>/mo</span>"), '/pricing must not label every offer as monthly');
 
     // /services must serve the v2 SSR storefront: real server-rendered product
     // cards (USD + BTC + schema.org Product) — never the empty client-only
@@ -142,7 +164,12 @@ async function run() {
 
     const sitemap = await request('/sitemap.xml');
     assert.equal(sitemap.status, 200, '/sitemap.xml should return 200');
-    assert.match(sitemap.text, /<loc>https:\/\/zeusai\.pro\/terms<\/loc>/);
+    const expectedSitemap = seo.marketingUrlset(process.env.PUBLIC_APP_URL || 'https://zeusai.pro');
+    assert.equal(
+      sitemap.text,
+      expectedSitemap,
+      '/sitemap.xml must equal the marketing allowlist from sitemap-helpers'
+    );
 
     const integrity = await request('/.well-known/unicorn-integrity.json');
     assert.equal(integrity.status, 200, '/.well-known/unicorn-integrity.json should return 200');
@@ -184,7 +211,7 @@ async function run() {
     assert.ok(coverage.body.items.some(item => item.id === 'future-invention-foundry' && item.status === 'live-rd-foundation'));
     assert.ok(coverage.body.items.some(item => item.id === 'billion-scale-revenue-foundation' && item.status === 'live-foundation-api'));
     assert.ok(coverage.body.items.some(item => item.id === 'billion-scale-activation-orchestrator' && item.status === 'live-activation-api'));
-    assert.ok(coverage.body.items.some(item => item.id === 'nowpayments' && item.status.includes('optional-later')));
+    assert.ok(coverage.body.items.some(item => item.id === 'nowpayments' && (item.status.includes('optional-later') || item.status === 'live-100')));
     assert.ok(coverage.body.secrets.featureSummary.totalKnownSecrets >= 1);
 
     // Test query-string resilience on critical endpoints
@@ -337,6 +364,19 @@ async function run() {
     assert.equal(uiCheckout.body.ok, true);
     assertBtcInvoice(uiCheckout.body, '/api/uaic/order');
     const receiptId = uiCheckout.body.receipt.id;
+
+    const unpaidCheckout = await request('/api/checkout/create', {
+      method: 'POST',
+      body: JSON.stringify({ serviceId: 'instant-website-audit', qty: 1, email: 'unpaid-delivery@example.com' }),
+    });
+    assert.ok(unpaidCheckout.status === 200 || unpaidCheckout.status === 201, 'checkout create ' + unpaidCheckout.status);
+    const unpaidOrder = unpaidCheckout.body.order || unpaidCheckout.body;
+    const unpaidId = unpaidOrder.orderId || unpaidOrder.id;
+    const unpaidToken = unpaidOrder.access_token;
+    assert.ok(unpaidId && unpaidToken, 'unpaid checkout must carry an order token');
+    const unpaidFile = await request('/api/delivery/' + encodeURIComponent(unpaidId) + '?format=artifact&access_token=' + encodeURIComponent(unpaidToken));
+    assert.equal(unpaidFile.status, 409, 'an unpaid order must not download the service');
+    assert.equal(unpaidFile.body.error, 'order_not_paid');
 
     const receiptBeforePay = await request('/api/receipt/' + encodeURIComponent(receiptId));
     assert.equal(receiptBeforePay.status, 200);

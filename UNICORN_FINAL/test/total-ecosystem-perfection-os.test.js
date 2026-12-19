@@ -59,7 +59,10 @@ async function main() {
   await check('frontend ESIM + Payment + App routes', () => {
     assert.ok(fs.existsSync(path.join(__dirname, '../client/src/pages/ESIM.jsx')));
     assert.ok(fs.existsSync(path.join(__dirname, '../client/src/pages/Payment.jsx')));
-    const app = fs.readFileSync(path.join(__dirname, '../client/src/App.js'), 'utf8');
+    const appPath = fs.existsSync(path.join(__dirname, '../client/src/App.jsx'))
+      ? path.join(__dirname, '../client/src/App.jsx')
+      : path.join(__dirname, '../client/src/App.js');
+    const app = fs.readFileSync(appPath, 'utf8');
     assert.ok(app.includes('path="/esim"') && app.includes('<ESIM'));
     assert.ok(app.includes('path="/payment"'));
     assert.ok(app.includes('path="/generator"'));

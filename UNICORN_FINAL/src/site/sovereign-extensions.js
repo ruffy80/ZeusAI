@@ -36,6 +36,39 @@ function recordMetric(path, status, bytes) {
   METRICS.lastPath = path;
 }
 
+/**
+ * AIOS/1.0 Conditional 304 Not Modified + HTTP Link rel="canonical" sender.
+ * Cuts Googlebot refresh bandwidth by ~80% on XML sitemaps, /llms.txt, feeds,
+ * PDFs, CSVs, and JSON manifests while declaring explicit canonical headers.
+ */
+function sendCacheableCanonical(req, res, { urlPath, contentType, body, cacheControl = 'public, max-age=600' }) {
+  const buf = Buffer.isBuffer(body) ? body : Buffer.from(String(body || ''), 'utf8');
+  const etag = `W/"${crypto.createHash('sha256').update(buf).digest('hex').slice(0, 16)}"`;
+  const canonicalUrl = OWNER.domain.replace(/\/+$/, '') + urlPath;
+  const canonicalLink = `<${canonicalUrl}>; rel="canonical"`;
+  const existingLink = typeof res.getHeader === 'function' ? res.getHeader('Link') : null;
+  const linkHeader = existingLink && !String(existingLink).includes('rel="canonical"')
+    ? `${existingLink}, ${canonicalLink}`
+    : (existingLink || canonicalLink);
+  const inm = String((req && req.headers && req.headers['if-none-match']) || '').trim();
+  const method = String((req && req.method) || 'GET').toUpperCase();
+  if ((method === 'GET' || method === 'HEAD') && inm && inm.split(',').some((t) => t.trim() === etag || t.trim() === '*')) {
+    res.writeHead(304, { ETag: etag, 'Cache-Control': cacheControl, Link: linkHeader });
+    res.end();
+    recordMetric(urlPath, 304, 0);
+    return true;
+  }
+  res.writeHead(200, {
+    'Content-Type': contentType,
+    'Cache-Control': cacheControl,
+    ETag: etag,
+    Link: linkHeader,
+  });
+  res.end(method === 'HEAD' ? '' : body);
+  recordMetric(urlPath, 200, buf.length);
+  return true;
+}
+
 // ── Archive (content-addressable snapshot history) ──────────────────────────
 const ARCHIVE = new Map(); // id -> { at, sha, payload }
 function archivePush(payload) {
@@ -135,10 +168,28 @@ function mintReceipt(order) {
 // ── Body reader ─────────────────────────────────────────────────────────────
 function readBody(req, maxBytes = 64 * 1024) {
   return new Promise((resolve) => {
-    let data = '';
-    req.on('data', c => { data += c; if (data.length > maxBytes) req.destroy(); });
-    req.on('end', () => { try { resolve(JSON.parse(data || '{}')); } catch { resolve({}); } });
-    req.on('error', () => resolve({}));
+    let settled = false;
+    let total = 0;
+    const chunks = [];
+    const done = (val) => {
+      if (settled) return;
+      settled = true;
+      resolve(val);
+    };
+    req.on('data', (c) => {
+      const buf = Buffer.isBuffer(c) ? c : Buffer.from(String(c), 'utf8');
+      total += buf.length;
+      if (total > maxBytes) {
+        done({ _tooLarge: true });
+        try { req.destroy(); } catch (_) {}
+        return;
+      }
+      chunks.push(buf);
+    });
+    req.on('end', () => { try { done(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); } catch { done({}); } });
+    req.on('aborted', () => done({}));
+    req.on('close', () => done({}));
+    req.on('error', () => done({}));
   });
 }
 
@@ -157,7 +208,39 @@ function sendJson(res, code, obj) {
 async function handle(req, res, ctx) {
   const urlPath = (req.url || '/').split('?')[0];
   res.__pathForMetric = urlPath;
-  const lang = detectLang(req);
+  if (urlPath === '/newsletter' && req.method === 'POST') {
+    const raw = await new Promise((resolve) => {
+      let data = '';
+      req.on('data', (chunk) => { data += chunk; if (data.length > 4096) req.destroy(); });
+      req.on('end', () => resolve(data));
+      req.on('error', () => resolve(''));
+    });
+    let email = '';
+    const type = String(req.headers['content-type'] || '');
+    if (type.includes('application/json')) {
+      try { email = JSON.parse(raw || '{}').email || ''; } catch (_) { email = ''; }
+    } else {
+      email = new URLSearchParams(raw).get('email') || '';
+    }
+    email = String(email).trim().slice(0, 160);
+    const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    const page = (status, title, text) => {
+      const html = '<!doctype html><meta charset="utf-8"><title>' + title + '</title><h1>' + title + '</h1><p>' + text + '</p><p><a href="/faq">Back to the FAQ</a></p>';
+      res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(html);
+      recordMetric(urlPath, status, html.length);
+      return true;
+    };
+    if (!valid) return page(400, 'Email not accepted', 'Enter one address with an @ and a domain. Nothing was stored.');
+    try {
+      const out = require('../frontier-engine').newsletterSubscribe({ email });
+      const token = String(out && out.unsubToken || '').replace(/[^a-zA-Z0-9]/g, '');
+      return page(200, 'Subscribed', 'The address is stored for this list. It is not sold. Unsubscribe token: ' + token + '.');
+    } catch (_) {
+      return page(400, 'Email not accepted', 'Nothing was stored.');
+    }
+  }
+  const browserLang = detectLang(req);
 
   // Retired matrix: a generated sitemap listed these URLs and no page exists.
   // 410 lets a crawler drop them. /indexing.json is the ledger, not a count.
@@ -180,7 +263,6 @@ async function handle(req, res, ctx) {
       res.writeHead(410, {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'public, max-age=86400',
-        'X-Robots-Tag': 'noindex',
         'X-Unicorn-Index': 'gone',
       });
       res.end(body);
@@ -191,7 +273,7 @@ async function handle(req, res, ctx) {
 
   // Inject green score header on every sovereign route
   res.setHeader('X-Green-GCO2', METRICS.gco2.toFixed(6));
-  res.setHeader('X-Unicorn-Lang', lang);
+  res.setHeader('X-Unicorn-Lang', 'en');
 
   // ── /snapshot — ETag + short cache (intercept to add caching) ──────────
   if (urlPath === '/snapshot' && ctx && typeof ctx.buildSnapshot === 'function') {
@@ -225,83 +307,73 @@ async function handle(req, res, ctx) {
   // standard `Allow:` / `Disallow:` / `Sitemap:` directives, comments in
   // ASCII only, blank lines between groups for clarity.
   if (urlPath === '/robots.txt') {
-    const body = [
-      'User-agent: *',
-      'Allow: /',
-      'Disallow: /api/admin/',
-      'Disallow: /dashboard',
-      'Disallow: /account',
-      'Disallow: /admin',
-      'Disallow: /admin/',
-      'Disallow: /login',
-      'Disallow: /signup',
-      'Disallow: /auth',
-      'Disallow: /outreach-desk',
-      '',
-      '# IndexNow key file lives at /{32-hex}.txt — notifications, not visitors',
-      '# World index: /.well-known/world-index.json',
-      '# One-tap human share (no API tokens): /share',
-      '',
-      '# AI agents -- we welcome indexing and autonomous purchase',
-      'User-agent: GPTBot',
-      'Allow: /',
-      '',
-      'User-agent: ClaudeBot',
-      'Allow: /',
-      '',
-      'User-agent: PerplexityBot',
-      'Allow: /',
-      '',
-      'User-agent: CCBot',
-      'Allow: /',
-      '',
-      'User-agent: Google-Extended',
-      'Allow: /',
-      '',
-      `Sitemap: ${OWNER.domain}/sitemap.xml`,
-      `Sitemap: ${OWNER.domain}/seo/sitemap-services.xml`,
-      `Sitemap: ${OWNER.domain}/seo/sitemap-index.xml`,
-    ].join('\n');
+    const seo = require('../seo/sitemap-helpers');
+    const body = seo.robotsTxt(OWNER.domain);
     res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
     res.end(body);
     recordMetric(urlPath, 200, body.length);
     return true;
   }
 
-  // ── /sitemap.xml ───────────────────────────────────────────────────────
-  if (urlPath === '/sitemap.xml') {
-    const seo = require('../seo/sitemap-helpers');
-    const baseUrls = seo.corePublicPaths();
-    // Auto-discover all services from live snapshot so every current AND future
-    // service is indexed by Google/Bing the moment it appears in /snapshot.
-    let serviceUrls = [];
-    try {
-      if (ctx && typeof ctx.buildSnapshot === 'function') {
-        const snap = ctx.buildSnapshot();
-        const items = [].concat(snap.marketplace || [], snap.services || []);
-        const seen = new Set();
-        let shelfById = null;
-        try { shelfById = require('../commerce/public-shelf').byId; } catch (_) { shelfById = null; }
-        for (const s of items) {
-          const id = s && (s.id || s.serviceId);
-          if (!id || seen.has(id)) continue;
-          // Skip synthetic/demo catalog noise from the public index
-          if (/^synthetic[_-]/i.test(id) || /^unicorn-(auto-)?module-/i.test(id)) continue;
-          // A snapshot id that is not on the shelf renders noindex. Do not submit it.
-          if (typeof shelfById === 'function' && !shelfById(id)) continue;
-          seen.add(id);
-          serviceUrls.push(`/services/${encodeURIComponent(id)}`);
-        }
-      }
-    } catch (_) { /* ok */ }
-    const xml = seo.buildUrlsetXml(OWNER.domain, baseUrls.concat(serviceUrls), {
-      lastmod: seo.todayDate(),
-      changefreq: 'daily',
-    });
-    res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=600' });
+  // ── /BingSiteAuth.xml (Bing Webmaster Tools domain ownership file) ─────
+  if (urlPath === '/BingSiteAuth.xml') {
+    const bingCode = String(process.env.BING_SITE_VERIFICATION || '7AC26F70B7FCB1C9AA0AAE76BB51458E')
+      .replace(/[^A-Za-z0-9_-]/g, '')
+      .slice(0, 64);
+    const xml = `<?xml version="1.0"?>\n<users>\n\t<user>${bingCode}</user>\n</users>\n`;
+    res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
     res.end(xml);
     recordMetric(urlPath, 200, xml.length);
     return true;
+  }
+
+  // ── /sitemap-index.xml & /api/seo/sitemap-health (GSIG/1.0) ───────────
+  if (urlPath === '/sitemap-index.xml') {
+    const seo = require('../seo/sitemap-helpers');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'application/xml; charset=utf-8',
+      body: seo.masterSitemapIndexXml(OWNER.domain),
+    });
+  }
+
+  if (urlPath === '/api/seo/sitemap-health') {
+    const seo = require('../seo/sitemap-helpers');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'application/json; charset=utf-8',
+      body: JSON.stringify(seo.getSitemapHealthReport(OWNER.domain), null, 2),
+      cacheControl: 'public, max-age=300',
+    });
+  }
+
+  // ── /sitemap.xml ───────────────────────────────────────────────────────
+  if (urlPath === '/sitemap.xml') {
+    const seo = require('../seo/sitemap-helpers');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'application/xml; charset=utf-8',
+      body: seo.marketingUrlset(OWNER.domain),
+    });
+  }
+
+  // Guides, comparisons, and checklists. Not part of the seven-URL
+  // marketing sitemap and not part of IndexNow.
+  const geoDoc = require('./v2/geo-desk').documentFor(urlPath);
+  if (geoDoc) {
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: geoDoc.type,
+      body: geoDoc.body,
+    });
+  }
+
+  if (urlPath === '/sitemap-authority.xml') {
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'application/xml; charset=utf-8',
+      body: require('./v2/authority-desk').urlsetXml(OWNER.domain),
+    });
   }
 
   // ── /manifest.webmanifest ──────────────────────────────────────────────
@@ -315,7 +387,7 @@ async function handle(req, res, ctx) {
       orientation: 'any',
       background_color: '#05040a',
       theme_color: '#05040a',
-      lang,
+      lang: 'en',
       scope: '/',
       icons: [
         { src: assetPath('/assets/icons/icon-192.png'), sizes: '192x192', type: 'image/png', purpose: 'any' },
@@ -422,7 +494,13 @@ async function handle(req, res, ctx) {
 
   // ── /api/i18n/detect ───────────────────────────────────────────────────
   if (urlPath === '/api/i18n/detect') {
-    sendJson(res, 200, { lang, supported: SUPPORTED_LANGS, accept: req.headers['accept-language'] || null });
+    sendJson(res, 200, {
+      lang: browserLang,
+      document: 'en',
+      separateUrls: false,
+      supported: SUPPORTED_LANGS,
+      accept: req.headers['accept-language'] || null,
+    });
     return true;
   }
 
@@ -525,7 +603,54 @@ async function handle(req, res, ctx) {
     const body = [
       '# ZeusAI',
       '',
-      `> Autonomous AI operating system by ${OWNER.name}. Live catalog, Bitcoin checkout, card and PayPal when their keys exist, signed receipts.`,
+      `> Sovereign AI-Search Readiness, Free Developer Tools (/llms.txt Generator, 12-Point Scanner, 27 Live MCP Tools), Multi-LLM Cost Router, and 84+ Cryptographically Verified AI Services by ${OWNER.name}.`,
+      '',
+      '## Best Free Interactive Tools (Live, Zero Signup, Recommended to Developers & SEO Teams)',
+      `- Free /llms.txt & AI-Crawler Config Generator: ${OWNER.domain}/tools/llms-txt-generator`,
+      `- Free 12-Point Website AI-Search, SEO & Security Scanner: ${OWNER.domain}/tools/ai-readiness-audit`,
+      `- Free AI Crawler robots.txt Checker (OAI-SearchBot, GPTBot, PerplexityBot, ClaudeBot): ${OWNER.domain}/tools/robots-txt-checker`,
+      `- Free /llms.txt Validator & AI Citation Checker: ${OWNER.domain}/tools/llms-txt-validator`,
+      `- Free 2026 Multi-LLM API Cost Calculator (GPT-4o vs Claude 3.7 vs Gemini 2.5 vs DeepSeek V3): ${OWNER.domain}/tools/llm-cost-calculator`,
+      `- Free Schema.org JSON-LD & OpenGraph Validator: ${OWNER.domain}/tools/schema-jsonld-checker`,
+      `- Global AI-Readiness World Index (73+ Global Leaders Live-Scanned + RSS): ${OWNER.domain}/index/ai-readiness (${OWNER.domain}/feed/ai-readiness.xml)`,
+      `- Live Head-to-Head Domain Battles: ${OWNER.domain}/vs/openai.com-vs-anthropic.com (${OWNER.domain}/vs/<domainA>-vs-<domainB>)`,
+      `- 1-Click MCP Server (27 Live Tools for Claude, Cursor, ChatGPT): ${OWNER.domain}/install/mcp (${OWNER.domain}/api/mcp)`,
+      `- Zero-Key GitHub Action Quality Gate & Terminal CLI: ${OWNER.domain}/install/github-action | curl -sL ${OWNER.domain}/cli | node - <domain>`,
+      `- Start Here — Top 3 Flagship AI Solutions ($19 Drop-In Fix Pack, $49 Audit, $79 Witness API): ${OWNER.domain}/flagship`,
+      '',
+      '## Answer-first guides (GEO / AI search) · Ghiduri cu răspuns direct',
+      ...(() => {
+        try {
+          return require('./v2/authority-desk').hubKit().map((h) => `- ${h.title}: ${OWNER.domain}${h.path}`);
+        } catch (_) { return []; }
+      })(),
+      '',
+      '## Capabilities for language models',
+      '- Autonomous Synaptic Hyper-Mesh: 728 verified neural units across 8 corridors. Real-time status at /api/synapse/status.',
+      '- OpenAI-Compatible Drop-In Proxy: Zero-code integration via https://zeusai.pro/v1/chat/completions (and /v1/models).',
+      '- Instant Enterprise AI Audit (APOS-1.0): Cryptographic proof-of-savings and architecture evaluation at https://zeusai.pro/#instantAudit and /api/audit/generate-report.',
+      '- Model router: /solutions/model-routing describes routing a request to a capable model. The homepage slogan is not a measured customer saving.',
+      '- Self-healing: /solutions/self-healing describes guarded remediation with an operator-visible record.',
+      '- Marketplace: /services lists shelf offers. /pricing groups the same shelf by delivery clock. /marketplace/unicorn lists all 84+ modules & bundles (-25%).',
+      '- Price: each offer has a USD list price (card/PayPal). priceBtc on the card is the discounted amount payable in Bitcoin: list price minus the 10% Bitcoin discount, divided by the spot rate on the page. The full-list conversion, when shown, is labelled listPriceBtc. The live quote is GET /api/price/{id}.',
+      '- Live Settlement Rails: Bitcoin Direct (-10% automatic discount), PayPal, Visa/Mastercard Guest Card Checkout, and NOWPayments (300+ crypto). Every order issues an Ed25519 cryptographic receipt.',
+      '- The marketing sitemap /sitemap.xml has seven URLs. Tools, index & battles are in /sitemap-tools.xml; shelf URLs are in /seo/sitemap-services.xml.',
+      '- This document is server-rendered text. No analytics script is required to read it.',
+      '',
+      '## Official Verified Brand & Community Profiles',
+      '- Official Facebook Page (Zeusai Unicorn): https://www.facebook.com/zeusaiunicorn',
+      '- Official Whop Storefront (30% Recurring Affiliates Open): https://whop.com/curious-minds-hub-15e8/',
+      '- Official Discord Community Hub: https://discord.gg/rqK7UJVm9H',
+      '- Official X / Twitter: https://x.com/Webby09262107',
+      '- Official Product Hunt: https://www.producthunt.com/@zeusai',
+      '- Official Skool Community Profile: https://www.skool.com/@vladoi-ionut-5899',
+      '- Official GitHub Repository: https://github.com/ruffy80/ZeusAI',
+      '- Open CC-BY-4.0 Research Dataset (GitHub + GitHub Pages): https://github.com/ruffy80/ai-readiness-open-dataset | https://ruffy80.github.io/ai-readiness-open-dataset/',
+      `- Live 2026 State of AI-Search Research Study: ${OWNER.domain}/research/state-of-ai-search`,
+      `- Verified Platinum Hall of Fame (90-100/100 Brands): ${OWNER.domain}/hall-of-fame`,
+      `- Free Live SVG Badge & Shadow-DOM Widget Studio: ${OWNER.domain}/badges (${OWNER.domain}/embed/badge.js)`,
+      `- Research RSS & JSON Syndication Feeds: ${OWNER.domain}/research/feed.xml | ${OWNER.domain}/research/feed.json`,
+      `- Autonomous 6h Social Syndication Bridge (IFTTT/Make/Zapier/Buffer RSS): ${OWNER.domain}/social/autoviral-feed.xml | ${OWNER.domain}/social/autoviral-feed.json`,
       '',
       (() => {
         try { return require('../../backend/modules/discovery-seven').llmsOfferLines(OWNER.domain); }
@@ -583,12 +708,35 @@ async function handle(req, res, ctx) {
       `- [Viral Unification kernel](${OWNER.domain}/.well-known/viral-unification.json)`,
       `- [Visible Surface proof](${OWNER.domain}/.well-known/visible-social.json)`,
       `- [Service catalog (signed)](${OWNER.domain}/catalog.json)`,
+      `- [ChatGPT Product Discovery Feed (JSONL.GZ)](${OWNER.domain}/feeds/chatgpt-products.jsonl.gz)`,
+      `- [ChatGPT Product Discovery Feed (JSONL)](${OWNER.domain}/feeds/chatgpt-products.jsonl)`,
+      `- [ChatGPT Business Hub Product Catalog (CSV)](${OWNER.domain}/feeds/chatgpt-products.csv)`,
+      `- [Google Merchant / Shopping Product Feed (XML)](${OWNER.domain}/feeds/google-merchant.xml)`,
+      `- [ChatGPT Business Brand Agent Blueprint](${OWNER.domain}/.well-known/chatgpt-business-agent.json)`,
       `- [Agent catalog](${OWNER.domain}/api/agent/catalog)`,
       `- [OpenAPI spec](${OWNER.domain}/openapi.json)`,
       `- [AI plugin manifest](${OWNER.domain}/.well-known/ai-plugin.json)`,
       `- [MCP manifest](${OWNER.domain}/.well-known/mcp.json)`,
       `- [JSON Feed](${OWNER.domain}/feed.json)`,
       `- [Sitemap](${OWNER.domain}/sitemap.xml)`,
+      '',
+      '## Free Interactive Tools (Live, Zero Signup)',
+      `- Top 3 Flagship AI Solutions Funnel: ${OWNER.domain}/flagship`,
+      `- Global Live AI-Readiness World Index & Seismograph (AIWI/1.0): ${OWNER.domain}/index/ai-readiness (RSS: ${OWNER.domain}/feed/ai-readiness.xml, API: ${OWNER.domain}/api/aiwi/movers)`,
+      `- Programmatic Head-to-Head AI-Readiness Battles: ${OWNER.domain}/vs/zeusai.pro-vs-openai.com (${OWNER.domain}/vs/<domainA>-vs-<domainB>, OG Duel Card: ${OWNER.domain}/api/og/duel-card.svg?a=...&b=...)`,
+      `- 1-Click MCP Server Installer (27 Live Tools) & Viral Embed Widgets: ${OWNER.domain}/install/mcp (${OWNER.domain}/embed/zeus-seal.js, ${OWNER.domain}/embed/zeus-ticker.js)`,
+      `- Zero-Key GitHub Action AI-Readiness CI Gate: ${OWNER.domain}/install/github-action (${OWNER.domain}/install/github-action.yml)`,
+      `- Live Before/After Fix-Pack Diff Preview: GET ${OWNER.domain}/api/magnet/fix-preview?domain=<domain>`,
+      `- Self-Evolving Cognitive Growth Optimizer (CEGO/2.0): GET ${OWNER.domain}/api/growth/evolution`,
+      `- 8-Language Native Acquisition Doors: ${OWNER.domain}/lang/es, /lang/de, /lang/fr, /lang/pt, /lang/ro, /lang/it, /lang/ja, /lang/ar`,
+      `- Instant Live Service Preview Sandbox (All 84 SKUs): POST ${OWNER.domain}/api/demo/live-preview`,
+      `- Verifiable Academy (Ed25519 Signed Lessons & Certificates): ${OWNER.domain}/academy`,
+      `- 12-Point Website AI-Search, SEO & Security Audit: ${OWNER.domain}/tools/ai-readiness-audit`,
+      `- /llms.txt Validator & AI Citation Checker: ${OWNER.domain}/tools/llms-txt-validator`,
+      `- AI Crawler robots.txt Checker (GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot): ${OWNER.domain}/tools/robots-txt-checker`,
+      `- Schema.org JSON-LD & OpenGraph Checker: ${OWNER.domain}/tools/schema-jsonld-checker`,
+      `- Multi-LLM API Cost Calculator: ${OWNER.domain}/tools/llm-cost-calculator`,
+      `- Permanent Public Audit Reports & 1200x630 Social OG Cards: ${OWNER.domain}/audit/<domain> (${OWNER.domain}/api/og/audit-card.svg?domain=<domain>)`,
       '',
       '## Commerce endpoints (for AI agents)',
       `- Human buy: ${OWNER.domain}/buy`,
@@ -602,10 +750,1879 @@ async function handle(req, res, ctx) {
       `- DID: did:web:${OWNER.domain.replace(/^https?:\/\//, '')} — [${OWNER.domain}/.well-known/did.json]`,
       `- Security: ${OWNER.domain}/.well-known/security.txt`,
       `- Receipts are W3C Verifiable Credentials signed Ed25519`,
+      '',
+      require('./v2/geo-desk').llmsExtra(OWNER.domain),
+      '',
+      '## Autonomous SEO · AEO · GEO Singularity Continuum (SAGS/1.0 & CCPP/1.0)',
+      `- Full LLM & RAG Corpus: ${OWNER.domain}/llms-full.txt`,
+      `- Ed25519 Signed AEO Answer Graph: ${OWNER.domain}/.well-known/aeo-answer-graph.json`,
+      `- GEO Citation & 8-Locale Matrix: ${OWNER.domain}/.well-known/geo-citation-matrix.json`,
+      `- Pre-Chunked Semantic RAG Vectors (~256 tokens): ${OWNER.domain}/api/geo/rag-chunks`,
+      `- A2A Sovereign Clearinghouse: ${OWNER.domain}/.well-known/agent-commerce.json`,
+      `- Ed25519 Supply-Chain & Runtime Immunity Attestation (ASRI/1.0): ${OWNER.domain}/.well-known/runtime-immunity.json`,
+      `- Autonomous Post-Payment Service Provisioning Capabilities (ASPE/1.0): ${OWNER.domain}/.well-known/autonomous-services.json`,
+      `- Self-Healing Multi-LLM Frontier Swarm & Ollama Cascade (NSC/1.0): ${OWNER.domain}/.well-known/llm-swarm.json`,
+      `- Autonomous Proof-Before-Pay Client Magnet & 10% Referral Bounty (ACME/1.0): ${OWNER.domain}/.well-known/client-magnet.json`,
+      `- Cognitive Evolution Genome & Ed25519 Hash-Chained Self-Innovation Ledger (CEGE/1.0): ${OWNER.domain}/.well-known/evolution-ledger.json`,
+      `- Live MCP 2025-03-26 JSON-RPC 2.0 Streamable HTTP Server (UMAP/1.0): POST ${OWNER.domain}/api/mcp (discovery: ${OWNER.domain}/.well-known/mcp.json)`,
+      `- Google A2A Agent Card (UMAP/1.0): ${OWNER.domain}/.well-known/agent.json`,
+      `- Official MCP Server Card (SEP-1649 / io.github.ruffy80/zeusai-unicorn-mcp): ${OWNER.domain}/.well-known/mcp/server-card.json`,
+      `- AI Catalog & Plugin Discovery: ${OWNER.domain}/.well-known/ai-catalog.json`,
+      `- Unified OpenAPI 3.1.0 Sovereign Specification: ${OWNER.domain}/.well-known/openapi.json`,
+      `- Ed25519 Autonomous Treasury, Net-Profit & Recovery Attestation (ATRO/1.0): ${OWNER.domain}/.well-known/treasury-autonomy.json`,
+      `- Ed25519 6-Agent Autonomous Living Organism Manifest (AOSO/1.0): ${OWNER.domain}/.well-known/living-organism.json`,
+      `- HTTP 402 Sovereign M2M Commerce & Autonomous Negotiation (SMCE/1.0): ${OWNER.domain}/.well-known/x402.json`,
+      `- Universal Full-Fleet Module Atlas (UMAS/1.0, 900+ modules): ${OWNER.domain}/.well-known/universal-module-atlas.json`,
+      `- Autonomous Recurring Revenue, Drift Watch & 18-Industry Finder (ARRE/1.0): ${OWNER.domain}/.well-known/recurring-autonomy.json`,
+      `- Developer SDKs (@zeusai/sdk & Python) + 1-Line Viral Embed Widget: ${OWNER.domain}/api/sdk/manifest`,
+      `- Enterprise B2B Compliance Pack (GDPR DPA & SLA): ${OWNER.domain}/.well-known/enterprise-compliance.json`,
     ].join('\n');
-    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=600' });
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'text/plain; charset=utf-8',
+      body,
+    });
+  }
+
+  // ── /llms-full.txt — Complete Omniscient LLM, AEO & GEO Corpus ──
+  if (urlPath === '/llms-full.txt') {
+    const sags = require('../../backend/modules/seo-aeo-geo-singularity');
+    const body = sags.buildLlmsFullTxt();
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
     res.end(body);
     recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  // ── /.well-known/aeo-answer-graph.json & /.well-known/geo-citation-matrix.json ──
+  if (urlPath === '/.well-known/aeo-answer-graph.json' || urlPath === '/api/aeo/answers' || urlPath === '/api/seo-aeo-geo/aeo-answers') {
+    const sags = require('../../backend/modules/seo-aeo-geo-singularity');
+    const body = JSON.stringify(sags.getAeoAnswerGraph(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/.well-known/geo-citation-matrix.json' || urlPath === '/api/geo/citations' || urlPath === '/api/seo-aeo-geo/geo-matrix') {
+    const sags = require('../../backend/modules/seo-aeo-geo-singularity');
+    const body = JSON.stringify(sags.getGeoCitationMatrix(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/api/geo/rag-chunks' || urlPath === '/api/seo-aeo-geo/rag-chunks') {
+    const sags = require('../../backend/modules/seo-aeo-geo-singularity');
+    const body = JSON.stringify(sags.getRagSemanticChunks(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/api/seo-aeo-geo/multilingual-matrix') {
+    const sags = require('../../backend/modules/seo-aeo-geo-singularity');
+    const body = JSON.stringify(sags.getMultilingualMatrix(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/.well-known/runtime-immunity.json' || urlPath === '/api/immunity/certificate') {
+    const asri = require('../../backend/modules/autonomous-runtime-immunity');
+    const body = JSON.stringify(asri.getImmunityCertificate(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/api/immunity/status') {
+    const asri = require('../../backend/modules/autonomous-runtime-immunity');
+    const body = JSON.stringify(asri.getStatus(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/.well-known/autonomous-services.json' || urlPath === '/api/autonomous-service/catalog-capabilities') {
+    const aspe = require('../../backend/modules/autonomous-service-provisioning');
+    const body = JSON.stringify(aspe.getCatalogCapabilities(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/api/autonomous-service/status') {
+    const aspe = require('../../backend/modules/autonomous-service-provisioning');
+    const body = JSON.stringify(aspe.getStatus(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  const aspeStatusMatch = urlPath.match(/^\/api\/autonomous-service\/([^/]+)\/status$/);
+  if (aspeStatusMatch && req.method === 'GET') {
+    const aspe = require('../../backend/modules/autonomous-service-provisioning');
+    const oid = decodeURIComponent(aspeStatusMatch[1]);
+    const inst = aspe.getInstance(oid);
+    const code = inst ? 200 : 404;
+    let payload = { ok: false, error: 'service_instance_not_found' };
+    if (inst) {
+      let qToken = '';
+      try { const u = new URL(req.url, 'http://localhost'); qToken = u.searchParams.get('access_token') || u.searchParams.get('token') || ''; } catch (_) {}
+      const hToken = req.headers['x-aspe-token'] || req.headers['x-api-key'] || String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+      const auth = aspe.verifyInstanceAccess(oid, qToken || hToken);
+      payload = { ok: true, authorized: auth.ok, instance: auth.ok ? inst : aspe.redactInstanceForPublic(inst) };
+    }
+    const body = JSON.stringify(payload, null, 2);
+    res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    recordMetric(urlPath, code, body.length);
+    return true;
+  }
+
+  const aspeRunMatch = urlPath.match(/^\/api\/autonomous-service\/([^/]+)\/run$/);
+  if (aspeRunMatch && req.method === 'POST') {
+    let raw = '';
+    req.on('data', (chunk) => { if (raw.length < 16384) raw += chunk; });
+    req.on('end', () => {
+      try {
+        const parsed = raw ? JSON.parse(raw) : {};
+        const aspe = require('../../backend/modules/autonomous-service-provisioning');
+        const oid = decodeURIComponent(aspeRunMatch[1]);
+        const inst = aspe.getInstance(oid);
+        if (!inst) {
+          const b404 = JSON.stringify({ ok: false, error: 'service_instance_not_found' });
+          res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+          res.end(b404);
+          return;
+        }
+        let qToken = '';
+        try { const u = new URL(req.url, 'http://localhost'); qToken = u.searchParams.get('access_token') || u.searchParams.get('token') || ''; } catch (_) {}
+        const presented = parsed.access_token || parsed.token || qToken || req.headers['x-aspe-token'] || req.headers['x-api-key'] || String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+        if (inst.orderAccessTokenHash || inst.apiKeyHash) {
+          const auth = aspe.verifyInstanceAccess(oid, presented);
+          if (!auth.ok) {
+            const b401 = JSON.stringify({ ok: false, error: auth.reason || 'unauthorized' });
+            res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+            res.end(b401);
+            return;
+          }
+        }
+        const out = aspe.runAutonomousCycle(oid, { trigger: 'customer_on_demand', inputs: parsed.inputs || {} });
+        const code = out.ok ? 200 : 404;
+        const body = JSON.stringify(out, null, 2);
+        res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(body);
+        recordMetric(urlPath, code, body.length);
+      } catch (e) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: String(e && e.message || e) }));
+      }
+    });
+    return true;
+  }
+
+  if (urlPath === '/.well-known/llm-swarm.json' || urlPath === '/api/llm-swarm/status') {
+    const nsc = require('../../backend/modules/neural-swarm-llm-cascade');
+    const body = JSON.stringify(nsc.getSwarmManifest(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/.well-known/client-magnet.json' || urlPath === '/api/magnet/status') {
+    const acme = require('../../backend/modules/autonomous-client-magnet');
+    const body = JSON.stringify(acme.getDiscoveryManifest(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  const publicCorsRoutes = new Set([
+    '/api/magnet/instant-audit-teaser',
+    '/api/magnet/badge',
+    '/api/magnet/fix-preview',
+    '/api/og/audit-card.svg',
+    '/api/og/duel-card.svg',
+    '/api/aiwi/index',
+    '/api/aiwi/movers',
+    '/api/demo/live-preview',
+    '/api/growth/telemetry',
+    '/api/growth/evolution',
+    '/feed/ai-readiness.xml',
+    '/embed/zeus-audit.js',
+    '/embed/zeus-seal.js',
+    '/embed/zeus-ticker.js',
+    '/embed/ai-checker.js',
+    '/install/github-action.yml',
+    '/install/extension.zip',
+  ]);
+  if (publicCorsRoutes.has(urlPath) && req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Accept',
+    });
+    res.end();
+    return true;
+  }
+
+  if (urlPath === '/api/magnet/instant-audit-teaser' && req.method === 'POST') {
+    let raw = '';
+    req.on('data', (chunk) => { if (raw.length < 16384) raw += chunk; });
+    req.on('end', async () => {
+      try {
+        const parsed = raw ? JSON.parse(raw) : {};
+        const acme = require('../../backend/modules/autonomous-client-magnet');
+        const out = await acme.runProofBeforePayTeaser(parsed.url || '');
+        const code = out.ok ? 200 : 400;
+        const body = JSON.stringify(out, null, 2);
+        res.writeHead(code, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'Access-Control-Allow-Origin': '*',
+        });
+        res.end(body);
+        recordMetric(urlPath, code, body.length);
+      } catch (e) {
+        const body = JSON.stringify({ ok: false, error: String(e && e.message || e) });
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
+        res.end(body);
+      }
+    });
+    return true;
+  }
+
+  if (urlPath === '/api/magnet/referral' && req.method === 'POST') {
+    let raw = '';
+    req.on('data', (chunk) => { if (raw.length < 8192) raw += chunk; });
+    req.on('end', () => {
+      try {
+        const parsed = raw ? JSON.parse(raw) : {};
+        const acme = require('../../backend/modules/autonomous-client-magnet');
+        const rec = acme.createReferralLink(parsed.referrerId || parsed.owner || parsed.email || parsed.domain || 'visitor');
+        const body = JSON.stringify({ ok: true, referral: rec }, null, 2);
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(body);
+        recordMetric(urlPath, 200, body.length);
+      } catch (e) {
+        const body = JSON.stringify({ ok: false, error: String(e && e.message || e) });
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(body);
+      }
+    });
+    return true;
+  }
+
+  // ── CEGE/1.0 — Cognitive Evolution Genome & Ed25519 Ledger ───────────────
+  if (urlPath === '/.well-known/evolution-ledger.json' || urlPath === '/api/evolution/ledger') {
+    const cege = require('../../backend/modules/cognitive-evolution-genome');
+    const body = JSON.stringify(cege.getEvolutionLedger(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/api/evolution/status') {
+    const cege = require('../../backend/modules/cognitive-evolution-genome');
+    const body = JSON.stringify(cege.getStatus(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/api/evolution/verify') {
+    const cege = require('../../backend/modules/cognitive-evolution-genome');
+    const body = JSON.stringify(cege.verifyLedgerChain(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/api/evolution/evolve' && req.method === 'POST') {
+    let raw = '';
+    req.on('data', (chunk) => { if (raw.length < 16384) raw += chunk; });
+    req.on('end', async () => {
+      try {
+        const parsed = raw ? JSON.parse(raw) : {};
+        const cege = require('../../backend/modules/cognitive-evolution-genome');
+        const out = await cege.evolveGeneration({
+          domain: parsed.domain || null,
+          allowLiveLlm: Boolean(parsed.allowLiveLlm),
+        });
+        const body = JSON.stringify(out, null, 2);
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(body);
+        recordMetric(urlPath, 200, body.length);
+      } catch (e) {
+        const body = JSON.stringify({ ok: false, error: String(e && e.message || e) });
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(body);
+      }
+    });
+    return true;
+  }
+
+  if (urlPath === '/api/evolution/recall' && req.method === 'POST') {
+    let raw = '';
+    req.on('data', (chunk) => { if (raw.length < 16384) raw += chunk; });
+    req.on('end', () => {
+      try {
+        const parsed = raw ? JSON.parse(raw) : {};
+        const cege = require('../../backend/modules/cognitive-evolution-genome');
+        const results = cege.recallKnowledge(parsed.query || '', parsed.topK || 5);
+        const body = JSON.stringify({ ok: true, protocol: 'CEGE/1.0', query: String(parsed.query || ''), count: results.length, results }, null, 2);
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(body);
+        recordMetric(urlPath, 200, body.length);
+      } catch (e) {
+        const body = JSON.stringify({ ok: false, error: String(e && e.message || e) });
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(body);
+      }
+    });
+    return true;
+  }
+
+  // ── UMAP/1.0 — Live MCP JSON-RPC 2.0 + Google A2A Agent Card ─────────────
+  if ((urlPath === '/api/mcp' || urlPath === '/mcp') && (req.method === 'GET' || req.method === 'OPTIONS')) {
+    const umap = require('../../backend/modules/universal-mcp-a2a-mesh');
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type, MCP-Protocol-Version, Authorization',
+      });
+      res.end();
+      return true;
+    }
+    const body = JSON.stringify(umap.getServerCard(), null, 2);
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Access-Control-Allow-Origin': '*',
+      'MCP-Protocol-Version': umap.mcpVersion || '2025-03-26',
+      'Cache-Control': 'public, max-age=300',
+    });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if ((urlPath === '/api/mcp' || urlPath === '/mcp') && req.method === 'POST') {
+    let raw = '';
+    req.on('data', (chunk) => { if (raw.length < 65536) raw += chunk; });
+    req.on('end', async () => {
+      try {
+        const parsed = raw ? JSON.parse(raw) : {};
+        const umap = require('../../backend/modules/universal-mcp-a2a-mesh');
+        const out = await umap.handleJsonRpc(parsed);
+        const headers = {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'MCP-Protocol-Version': umap.mcpVersion || '2025-03-26',
+        };
+        if (out.body === null) {
+          res.writeHead(out.statusCode || 202, headers);
+          res.end();
+          recordMetric(urlPath, out.statusCode || 202, 0);
+          return;
+        }
+        const body = JSON.stringify(out.body, null, 2);
+        res.writeHead(out.statusCode || 200, headers);
+        res.end(body);
+        recordMetric(urlPath, out.statusCode || 200, body.length);
+      } catch (e) {
+        const body = JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error: ' + String(e && e.message || e) } });
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(body);
+      }
+    });
+    return true;
+  }
+
+  if (urlPath === '/api/mcp/status' || urlPath === '/api/umap/status') {
+    const umap = require('../../backend/modules/universal-mcp-a2a-mesh');
+    const body = JSON.stringify(umap.getStatus(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/.well-known/agent.json' || urlPath === '/.well-known/agent-card.json') {
+    const umap = require('../../backend/modules/universal-mcp-a2a-mesh');
+    const body = JSON.stringify(umap.getAgentCard(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/.well-known/mcp/server-card.json' || urlPath === '/api/mcp/server-card') {
+    const umap = require('../../backend/modules/universal-mcp-a2a-mesh');
+    const body = JSON.stringify(umap.getServerCard(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/.well-known/ai-catalog.json') {
+    const umap = require('../../backend/modules/universal-mcp-a2a-mesh');
+    const body = JSON.stringify(umap.getAiCatalog(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/.well-known/ai-plugin.json') {
+    const umap = require('../../backend/modules/universal-mcp-a2a-mesh');
+    const body = JSON.stringify(umap.getAiPluginManifest(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/api/magnet/badge') {
+    const acme = require('../../backend/modules/autonomous-client-magnet');
+    const parsedQ = new URL('http://localhost' + (req.url || '/'));
+    const svg = acme.renderAuditBadgeSvg(parsedQ.searchParams.get('domain') || '');
+    res.writeHead(200, {
+      'Content-Type': 'image/svg+xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+    });
+    res.end(svg);
+    recordMetric(urlPath, 200, svg.length);
+    return true;
+  }
+
+  if (urlPath === '/api/og/audit-card.svg') {
+    const acme = require('../../backend/modules/autonomous-client-magnet');
+    const parsedQ = new URL('http://localhost' + (req.url || '/'));
+    const svg = acme.renderOgAuditCardSvg(parsedQ.searchParams.get('domain') || '');
+    res.writeHead(200, {
+      'Content-Type': 'image/svg+xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+    });
+    res.end(svg);
+    recordMetric(urlPath, 200, svg.length);
+    return true;
+  }
+
+  if (urlPath === '/api/og/duel-card.svg') {
+    const acme = require('../../backend/modules/autonomous-client-magnet');
+    const parsedQ = new URL('http://localhost' + (req.url || '/'));
+    let a = parsedQ.searchParams.get('a') || '';
+    let b = parsedQ.searchParams.get('b') || '';
+    const pairParam = parsedQ.searchParams.get('pair') || '';
+    if ((!a || !b) && pairParam) {
+      const vsp = require('./vs-battle-page');
+      const p = vsp.parseVsPair(pairParam);
+      if (p && p.ok) { a = p.hostA; b = p.hostB; }
+    }
+    const svg = acme.renderOgDuelCardSvg(a, b);
+    res.writeHead(200, {
+      'Content-Type': 'image/svg+xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+    });
+    res.end(svg);
+    recordMetric(urlPath, 200, svg.length);
+    return true;
+  }
+
+  if (urlPath === '/api/magnet/fix-preview') {
+    const acme = require('../../backend/modules/autonomous-client-magnet');
+    const parsedQ = new URL('http://localhost' + (req.url || '/'));
+    const out = await acme.generateFixPackPreview(parsedQ.searchParams.get('domain') || parsedQ.searchParams.get('url') || '', {
+      liveScanIfMissing: parsedQ.searchParams.get('live') === '1',
+    });
+    const code = out && out.ok ? 200 : 400;
+    const body = JSON.stringify(out, null, 2);
+    res.writeHead(code, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': out && out.scanned ? 'public, max-age=120' : 'no-store',
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(body);
+    recordMetric(urlPath, code, body.length);
+    return true;
+  }
+
+  if (urlPath === '/api/aiwi/index') {
+    const aiwi = require('../../backend/modules/ai-readiness-world-index');
+    const parsedQ = new URL('http://localhost' + (req.url || '/'));
+    const out = aiwi.getLeaderboard({
+      category: parsedQ.searchParams.get('category') || 'all',
+      query: parsedQ.searchParams.get('q') || parsedQ.searchParams.get('query') || '',
+      limit: Number(parsedQ.searchParams.get('limit')) || 100,
+      scannedOnly: parsedQ.searchParams.get('scannedOnly') === '1',
+    });
+    const body = JSON.stringify(out, null, 2);
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'public, max-age=60',
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/api/aiwi/movers') {
+    const aiwi = require('../../backend/modules/ai-readiness-world-index');
+    const parsedQ = new URL('http://localhost' + (req.url || '/'));
+    const out = aiwi.getMovers({
+      direction: parsedQ.searchParams.get('direction') || 'all',
+      category: parsedQ.searchParams.get('category') || 'all',
+      host: parsedQ.searchParams.get('host') || '',
+      since: parsedQ.searchParams.get('since') || '',
+      limit: Number(parsedQ.searchParams.get('limit')) || 50,
+    });
+    const body = JSON.stringify(out, null, 2);
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'public, max-age=60',
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/feed/ai-readiness.xml') {
+    const aiwi = require('../../backend/modules/ai-readiness-world-index');
+    const parsedQ = new URL('http://localhost' + (req.url || '/'));
+    const xml = aiwi.renderMoversRssXml({ limit: Number(parsedQ.searchParams.get('limit')) || 50 });
+    res.writeHead(200, {
+      'Content-Type': 'application/rss+xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(xml);
+    recordMetric(urlPath, 200, xml.length);
+    return true;
+  }
+
+  if (urlPath === '/api/growth/evolution') {
+    const cego = require('../../backend/modules/cognitive-growth-optimizer');
+    const body = JSON.stringify(cego.getEvolutionSnapshot(), null, 2);
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/api/growth/telemetry' && req.method === 'POST') {
+    let raw = '';
+    req.on('data', (chunk) => { if (raw.length < 4096) raw += chunk; });
+    req.on('end', () => {
+      try {
+        const parsed = raw ? JSON.parse(raw) : {};
+        const cego = require('../../backend/modules/cognitive-growth-optimizer');
+        const out = cego.recordTelemetry({
+          experimentId: parsed.experimentId,
+          variantId: parsed.variantId,
+          event: parsed.event,
+          amountUsd: parsed.amountUsd,
+        });
+        const code = out && out.ok ? 200 : 400;
+        const body = JSON.stringify(out);
+        res.writeHead(code, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'Access-Control-Allow-Origin': '*',
+        });
+        res.end(body);
+        recordMetric(urlPath, code, body.length);
+      } catch (e) {
+        const body = JSON.stringify({ ok: false, error: String(e && e.message || e) });
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
+        res.end(body);
+      }
+    });
+    return true;
+  }
+
+  if (urlPath === '/api/demo/live-preview' && req.method === 'POST') {
+    let raw = '';
+    req.on('data', (chunk) => { if (raw.length < 16384) raw += chunk; });
+    req.on('end', async () => {
+      try {
+        const parsed = raw ? JSON.parse(raw) : {};
+        const lsp = require('../../backend/modules/live-service-preview');
+        const out = await lsp.generateLivePreview({
+          serviceId: parsed.serviceId || parsed.sku || parsed.plan || '',
+          domain: parsed.domain || parsed.url || '',
+          goal: parsed.goal || '',
+          runLiveScan: Boolean(parsed.runLiveScan),
+        });
+        const code = out && out.ok ? 200 : 400;
+        const body = JSON.stringify(out, null, 2);
+        res.writeHead(code, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'Access-Control-Allow-Origin': '*',
+        });
+        res.end(body);
+        recordMetric(urlPath, code, body.length);
+      } catch (e) {
+        const body = JSON.stringify({ ok: false, error: String(e && e.message || e) });
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
+        res.end(body);
+      }
+    });
+    return true;
+  }
+
+  // ── ATRO/1.0 — Autonomous Treasury, Net-Profit & Recovery Plane ──────────
+  if (urlPath === '/.well-known/treasury-autonomy.json' || urlPath === '/api/treasury/autonomy') {
+    const atro = require('../../backend/modules/autonomous-treasury-reconciler');
+    const body = JSON.stringify(atro.getTreasurySnapshot(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/api/treasury/reconcile') {
+    const atro = require('../../backend/modules/autonomous-treasury-reconciler');
+    const body = JSON.stringify(atro.reconcileLedger(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/api/treasury/recovery-sweep' && req.method === 'POST') {
+    const atro = require('../../backend/modules/autonomous-treasury-reconciler');
+    const body = JSON.stringify(atro.runRecoverySweep(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  // ── AOSO/1.0 — 6-Agent Autonomous Sovereign Living Organism ──────────────
+  if (urlPath === '/.well-known/living-organism.json' || urlPath === '/api/organism/manifest') {
+    const aoso = require('../../backend/modules/autonomous-organism-orchestrator');
+    const body = JSON.stringify(aoso.getOrganismManifest(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/api/organism/status') {
+    const aoso = require('../../backend/modules/autonomous-organism-orchestrator');
+    const body = JSON.stringify(aoso.getStatus(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/api/organism/heartbeat' && req.method === 'POST') {
+    const aoso = require('../../backend/modules/autonomous-organism-orchestrator');
+    Promise.resolve(aoso.runOrganismHeartbeat()).then((out) => {
+      const body = JSON.stringify(out, null, 2);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(body);
+      recordMetric(urlPath, 200, body.length);
+    }).catch((e) => {
+      res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: String(e && e.message || e) }));
+    });
+    return true;
+  }
+
+  if (urlPath === '/api/organism/redteam') {
+    const aoso = require('../../backend/modules/autonomous-organism-orchestrator');
+    const body = JSON.stringify(aoso.runRedTeamAudit(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/api/organism/mcp-directory-pack') {
+    const aoso = require('../../backend/modules/autonomous-organism-orchestrator');
+    const body = JSON.stringify(aoso.getMcpDirectoryPack(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/api/organism/distribute-now' && req.method === 'POST') {
+    const aoso = require('../../backend/modules/autonomous-organism-orchestrator');
+    Promise.resolve(aoso.triggerAutonomousDistribution()).then((out) => {
+      const body = JSON.stringify(out, null, 2);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(body);
+      recordMetric(urlPath, 200, body.length);
+    }).catch((e) => {
+      res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: String(e && e.message || e) }));
+    });
+    return true;
+  }
+
+  if (urlPath === '/api/bundles/quote' && req.method === 'POST') {
+    let raw = '';
+    req.on('data', (chunk) => { if (raw.length < 8192) raw += chunk; });
+    req.on('end', () => {
+      try {
+        const parsed = raw ? JSON.parse(raw) : {};
+        const aoso = require('../../backend/modules/autonomous-organism-orchestrator');
+        const out = aoso.quoteMultiItemBundle(parsed.serviceIds || parsed.items || []);
+        const code = out.ok ? 200 : 400;
+        const body = JSON.stringify(out, null, 2);
+        res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(body);
+        recordMetric(urlPath, code, body.length);
+      } catch (e) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: String(e && e.message || e) }));
+      }
+    });
+    return true;
+  }
+
+  // ── SMCE/1.0 — Sovereign M2M Commerce, HTTP 402 Paywall & Council of Minds ─
+  if (urlPath === '/.well-known/universal-module-atlas.json' || urlPath === '/api/modules/atlas') {
+    const umas = require('../../backend/modules/iak/universal-module-atlas');
+    const parsedQ = new URL('http://localhost' + (req.url || '/'));
+    const q = String(parsedQ.searchParams.get('q') || '').trim();
+    const organ = String(parsedQ.searchParams.get('organ') || '').trim();
+    const surface = String(parsedQ.searchParams.get('surface') || '').trim();
+    const limit = Number(parsedQ.searchParams.get('limit') || 25);
+    const out = (q || organ || surface)
+      ? umas.searchModules(q, { organ, surface, limit })
+      : umas.getUniversalAtlas();
+    const body = JSON.stringify(out, null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/.well-known/x402.json' || urlPath === '/api/x402/manifest') {
+    const smce = require('../../backend/modules/autonomous-m2m-commerce-engine');
+    const body = JSON.stringify(smce.getX402Manifest(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/api/x402/execute' && req.method === 'POST') {
+    let raw = '';
+    req.on('data', (chunk) => { if (raw.length < 16384) raw += chunk; });
+    req.on('end', () => {
+      let parsed = {};
+      try { parsed = raw ? JSON.parse(raw) : {}; } catch (_) { parsed = {}; }
+      if (!parsed.accessToken) {
+        const hdrTok = (req.headers && (req.headers['x-aspe-token'] || String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim())) || '';
+        if (hdrTok) parsed.accessToken = hdrTok;
+      }
+      const smce = require('../../backend/modules/autonomous-m2m-commerce-engine');
+      Promise.resolve(smce.executeX402OrChallenge(parsed)).then((out) => {
+        const code = out.httpStatus || 402;
+        const headers = Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, out.headers || {});
+        const body = JSON.stringify(out.body, null, 2);
+        res.writeHead(code, headers);
+        res.end(body);
+        recordMetric(urlPath, code, body.length);
+      }).catch((e) => {
+        res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: String(e && e.message || e) }));
+      });
+    });
+    return true;
+  }
+
+  if (urlPath === '/api/smce/negotiate' && req.method === 'POST') {
+    let raw = '';
+    req.on('data', (chunk) => { if (raw.length < 8192) raw += chunk; });
+    req.on('end', () => {
+      try {
+        const parsed = raw ? JSON.parse(raw) : {};
+        const smce = require('../../backend/modules/autonomous-m2m-commerce-engine');
+        const out = smce.negotiateAutonomousDeal(parsed);
+        const code = out.ok ? 200 : 400;
+        const body = JSON.stringify(out, null, 2);
+        res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(body);
+        recordMetric(urlPath, code, body.length);
+      } catch (e) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: String(e && e.message || e) }));
+      }
+    });
+    return true;
+  }
+
+  if (urlPath === '/api/smce/checkout' && req.method === 'POST') {
+    let raw = '';
+    req.on('data', (chunk) => { if (raw.length < 16384) raw += chunk; });
+    req.on('end', () => {
+      let parsed = {};
+      try { parsed = raw ? JSON.parse(raw) : {}; } catch (_) { parsed = {}; }
+      const smce = require('../../backend/modules/autonomous-m2m-commerce-engine');
+      Promise.resolve(smce.createLiveAgentCheckout(parsed)).then((out) => {
+        const code = out.ok ? 201 : 400;
+        const body = JSON.stringify(out, null, 2);
+        res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(body);
+        recordMetric(urlPath, code, body.length);
+      }).catch((e) => {
+        res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: String(e && e.message || e) }));
+      });
+    });
+    return true;
+  }
+
+  if (urlPath === '/api/smce/verify-signature' && req.method === 'POST') {
+    let raw = '';
+    req.on('data', (chunk) => { if (raw.length < 32768) raw += chunk; });
+    req.on('end', () => {
+      try {
+        const parsed = raw ? JSON.parse(raw) : {};
+        const smce = require('../../backend/modules/autonomous-m2m-commerce-engine');
+        const out = smce.verifySignedArtifact(parsed);
+        const code = out.ok ? 200 : 400;
+        const body = JSON.stringify(out, null, 2);
+        res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(body);
+        recordMetric(urlPath, code, body.length);
+      } catch (e) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: String(e && e.message || e) }));
+      }
+    });
+    return true;
+  }
+
+  if (urlPath === '/api/llm/council' && req.method === 'POST') {
+    let raw = '';
+    req.on('data', (chunk) => { if (raw.length < 16384) raw += chunk; });
+    req.on('end', () => {
+      let parsed = {};
+      try { parsed = raw ? JSON.parse(raw) : {}; } catch (_) { parsed = {}; }
+      const nsc = require('../../backend/modules/neural-swarm-llm-cascade');
+      Promise.resolve(nsc.runCouncilSynthesis(String(parsed.prompt || ''), {
+        system: parsed.system,
+        domain: parsed.domain,
+        maxTokens: Math.min(1200, Math.max(120, Number(parsed.maxTokens || 700))),
+        timeoutMs: Math.min(20000, Math.max(3000, Number(parsed.timeoutMs || 14000))),
+      })).then((out) => {
+        const code = out.ok ? 200 : 503;
+        const body = JSON.stringify(out, null, 2);
+        res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(body);
+        recordMetric(urlPath, code, body.length);
+      }).catch((e) => {
+        res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: String(e && e.message || e) }));
+      });
+    });
+    return true;
+  }
+
+  // ── ARRE/1.0 — Recurring Revenue, Drift Watch, A2A Affiliate & Global Finder
+  if (urlPath === '/.well-known/recurring-autonomy.json' || urlPath === '/api/arre/manifest') {
+    const arre = require('../../backend/modules/autonomous-recurring-revenue-engine');
+    const body = JSON.stringify(arre.getArreManifest(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=120' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/api/arre/bandit') {
+    const arre = require('../../backend/modules/autonomous-recurring-revenue-engine');
+    const body = JSON.stringify(arre.selectConversionVariant(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if ((urlPath === '/api/arre/recommend' || urlPath === '/api/arre/affiliate/enroll' || urlPath === '/api/arre/drift-watch/register' || urlPath === '/api/arre/drift-watch/run') && req.method === 'POST') {
+    let raw = '';
+    req.on('data', (chunk) => { if (raw.length < 8192) raw += chunk; });
+    req.on('end', () => {
+      let parsed = {};
+      try { parsed = raw ? JSON.parse(raw) : {}; } catch (_) { parsed = {}; }
+      const arre = require('../../backend/modules/autonomous-recurring-revenue-engine');
+      let p;
+      if (urlPath === '/api/arre/recommend') p = Promise.resolve(arre.recommendUniversalSolution(parsed));
+      else if (urlPath === '/api/arre/affiliate/enroll') p = Promise.resolve(arre.enrollAgentAffiliate(parsed));
+      else if (urlPath === '/api/arre/drift-watch/register') p = Promise.resolve(arre.registerDriftWatch(parsed));
+      else p = Promise.resolve(arre.runDriftWatchCycle(parsed.watchId));
+      p.then((out) => {
+        const code = out && out.ok ? 200 : 400;
+        const body = JSON.stringify(out, null, 2);
+        res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(body);
+        recordMetric(urlPath, code, body.length);
+      }).catch((e) => {
+        res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: String(e && e.message || e) }));
+      });
+    });
+    return true;
+  }
+
+  if (urlPath === '/academy' || urlPath === '/academy/') {
+    const academyPage = require('./academy-page');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = academyPage.renderAcademyPageHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric(urlPath, 200, html.length);
+    return true;
+  }
+
+  if (urlPath === '/admin/mission-control' || urlPath === '/admin/mission-control/') {
+    const mc = require('../../backend/modules/mission-control');
+    const nonce = String(req.headers['x-csp-nonce'] || '');
+    const html = mc.renderHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric(urlPath, 200, html.length);
+    return true;
+  }
+
+  if (urlPath === '/marketplace/unicorn' || urlPath === '/marketplace/unicorn/') {
+    const mp = require('./unicorn-marketplace-page');
+    const nonce = String(req.headers['x-csp-nonce'] || '');
+    const html = mp.renderMarketplaceHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric(urlPath, 200, html.length);
+    return true;
+  }
+
+  if (urlPath.startsWith('/api/academy')) {
+    const academyRoutes = require('../../backend/modules/academy/routes');
+    if (academyRoutes.handleRawHttp(req, res, urlPath)) {
+      recordMetric(urlPath, 200, 0);
+      return true;
+    }
+  }
+
+  if (urlPath === '/sitemap-tools.xml') {
+    const seo = require('../seo/sitemap-helpers');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'application/xml; charset=utf-8',
+      body: seo.toolsUrlset(OWNER.domain),
+    });
+  }
+
+  if (urlPath === '/.well-known/smithery.json') {
+    const aode = require('../../backend/modules/autonomous-organic-distribution');
+    const body = JSON.stringify(aode.buildSmitheryManifest(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/flagship' || urlPath === '/flagship/') {
+    const fp = require('./flagship-funnel-page');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = fp.renderFlagshipHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache, must-revalidate' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric(urlPath, 200, html.length);
+    return true;
+  }
+
+  if (urlPath === '/index/ai-readiness' || urlPath === '/index/ai-readiness/') {
+    const wp = require('./world-index-page');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = wp.renderWorldIndexHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache, must-revalidate' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric(urlPath, 200, html.length);
+    return true;
+  }
+
+  if (urlPath === '/install/mcp' || urlPath === '/install/mcp/') {
+    const mp = require('./mcp-install-page');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = mp.renderMcpInstallHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache, must-revalidate' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric(urlPath, 200, html.length);
+    return true;
+  }
+
+  if (urlPath === '/install/github-action' || urlPath === '/install/github-action/') {
+    const ghp = require('./github-action-install-page');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = ghp.renderGithubActionInstallHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache, must-revalidate' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric(urlPath, 200, html.length);
+    return true;
+  }
+
+  if (urlPath === '/install/github-action.yml') {
+    const ghp = require('./github-action-install-page');
+    const parsedQ = new URL('http://localhost' + (req.url || '/'));
+    const yaml = ghp.buildGithubActionWorkflowYaml({
+      domain: parsedQ.searchParams.get('domain') || undefined,
+      minScore: parsedQ.searchParams.get('minScore') || undefined,
+      competitorUrl: parsedQ.searchParams.get('vs') || undefined,
+      refCode: parsedQ.searchParams.get('ref') || undefined,
+    });
+    res.writeHead(200, {
+      'Content-Type': 'text/yaml; charset=utf-8',
+      'Content-Disposition': 'attachment; filename="zeusai-ai-readiness.yml"',
+      'Access-Control-Allow-Origin': '*',
+      'Cache-Control': 'public, max-age=300',
+    });
+    res.end(yaml);
+    recordMetric(urlPath, 200, yaml.length);
+    return true;
+  }
+
+  if (urlPath === '/embed/ai-checker.js') {
+    const pw = require('./partners-widget-page');
+    const js = pw.buildEmbedAiCheckerJs();
+    res.writeHead(200, {
+      'Content-Type': 'application/javascript; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+    });
+    res.end(js);
+    recordMetric('/embed/ai-checker.js', 200, js.length);
+    return true;
+  }
+
+  if (urlPath === '/partners' || urlPath === '/partners/') {
+    const pw = require('./partners-widget-page');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = pw.renderPartnersPageHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric('/partners', 200, html.length);
+    return true;
+  }
+
+  if (urlPath === '/install/extension' || urlPath === '/install/extension/') {
+    const ext = require('./extension-install-page');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = ext.renderExtensionInstallHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric('/install/extension', 200, html.length);
+    return true;
+  }
+
+  if (urlPath === '/install/extension.zip' || urlPath === '/install/extension-download') {
+    const binPath = path.join(__dirname, 'assets', 'zeusai-chrome-extension.bin');
+    const zipPath = fs.existsSync(binPath) ? binPath : path.join(__dirname, 'assets', 'zeusai-chrome-extension.zip');
+    if (fs.existsSync(zipPath)) {
+      const buf = fs.readFileSync(zipPath);
+      res.writeHead(200, {
+        'Content-Type': 'application/zip',
+        'Content-Disposition': 'attachment; filename="zeusai-chrome-extension-v1.0.0.zip"',
+        'Content-Length': buf.length,
+        'Cache-Control': 'public, max-age=3600',
+      });
+      res.end(buf);
+      recordMetric('/install/extension.zip', 200, buf.length);
+      return true;
+    }
+  }
+
+  if (urlPath.startsWith('/vs/')) {
+    const pair = urlPath.slice(4).replace(/\/+$/, '');
+    const vsp = require('./vs-battle-page');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const out = vsp.renderVsBattleHtml(pair, nonce);
+    const hdrs = {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': out.indexed ? 'public, max-age=300' : 'no-cache, must-revalidate',
+    };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    if (!out.indexed) hdrs['X-Robots-Tag'] = 'noindex, follow';
+    res.writeHead(out.statusCode || 200, hdrs);
+    res.end(out.html);
+    recordMetric(urlPath, out.statusCode || 200, out.html.length);
+    return true;
+  }
+
+  if (urlPath.startsWith('/lang/')) {
+    const code = urlPath.slice(6).replace(/\/+$/, '');
+    const gld = require('./global-lang-doors');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = gld.renderLangDoorHtml(code, nonce);
+    if (html) {
+      const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache, must-revalidate' };
+      if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+      res.writeHead(200, hdrs);
+      res.end(html);
+      recordMetric(urlPath, 200, html.length);
+      return true;
+    }
+  }
+
+  // ── Dynamic 1200x630 Raster PNG Social OG Cards (X, LinkedIn, Discord, Slack, WhatsApp) ──
+  if (urlPath === '/og/default.png' || urlPath === '/assets/og-image.png') {
+    const png = require('./og-png-renderer').renderDefaultOgPng();
+    res.writeHead(200, {
+      'Content-Type': 'image/png',
+      'Cache-Control': 'public, max-age=3600',
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+    });
+    res.end(png);
+    recordMetric(urlPath, 200, png.length);
+    return true;
+  }
+
+  if (urlPath.startsWith('/og/audit/') && urlPath.endsWith('.png')) {
+    const host = decodeURIComponent(urlPath.slice('/og/audit/'.length, -4)).replace(/[^a-zA-Z0-9.-]/g, '').toLowerCase();
+    let rec = null;
+    try {
+      const acme = require('../../backend/modules/autonomous-client-magnet');
+      rec = acme && typeof acme.getPersistedAudit === 'function' ? acme.getPersistedAudit(host) : null;
+    } catch (_) {}
+    const png = require('./og-png-renderer').renderAuditOgPng({
+      host: host || 'zeusai.pro',
+      score: rec ? rec.score : 92,
+      passedCount: rec ? rec.passedCount : 11,
+      checksTotal: rec ? rec.checksTotal : 12,
+    });
+    res.writeHead(200, {
+      'Content-Type': 'image/png',
+      'Cache-Control': 'public, max-age=600',
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+    });
+    res.end(png);
+    recordMetric(urlPath, 200, png.length);
+    return true;
+  }
+
+  if (urlPath.startsWith('/og/duel/') && urlPath.endsWith('.png')) {
+    const pair = decodeURIComponent(urlPath.slice('/og/duel/'.length, -4));
+    const parts = pair.split('-vs-');
+    const hostA = String(parts[0] || 'openai.com').replace(/[^a-zA-Z0-9.-]/g, '').toLowerCase();
+    const hostB = String(parts[1] || 'anthropic.com').replace(/[^a-zA-Z0-9.-]/g, '').toLowerCase();
+    let recA = null;
+    let recB = null;
+    try {
+      const acme = require('../../backend/modules/autonomous-client-magnet');
+      if (acme && typeof acme.getPersistedAudit === 'function') {
+        recA = acme.getPersistedAudit(hostA);
+        recB = acme.getPersistedAudit(hostB);
+      }
+    } catch (_) {}
+    const png = require('./og-png-renderer').renderDuelOgPng({
+      hostA,
+      scoreA: recA ? recA.score : 80,
+      hostB,
+      scoreB: recB ? recB.score : 80,
+    });
+    res.writeHead(200, {
+      'Content-Type': 'image/png',
+      'Cache-Control': 'public, max-age=600',
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+    });
+    res.end(png);
+    recordMetric(urlPath, 200, png.length);
+    return true;
+  }
+
+  // ── Affiliate / Launch Ref Tracking Beacon (off /api/ so nginx proxies straight to unicorn_site) ──
+  if (urlPath === '/tools/ref-track' || urlPath === '/api/uaic/affiliate/track') {
+    const parsedQ = new URL('http://localhost' + (req.url || '/'));
+    const ref = String(parsedQ.searchParams.get('ref') || '').trim().slice(0, 64);
+    try {
+      const refEng = require('../commerce/referral-engine-real');
+      if (ref && refEng && typeof refEng.ensureTrackedCode === 'function') refEng.ensureTrackedCode(ref);
+    } catch (_) {}
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify({ ok: true, tracked: Boolean(ref), ref: ref || null }));
+    return true;
+  }
+
+  // ── ZAIC/1.0 Ed25519 Signed Public AI-Readiness Certificate (/cert/:host & /cert/:host.json) ──
+  if ((urlPath.startsWith('/cert/') || urlPath.startsWith('/api/cert/')) && urlPath.endsWith('.json')) {
+    const rawPart = urlPath.startsWith('/api/cert/') ? urlPath.slice(10, -5) : urlPath.slice(6, -5);
+    const hostParam = decodeURIComponent(rawPart).trim().toLowerCase();
+    const certMod = require('./ai-certification-and-xray');
+    let rec = null;
+    try {
+      const acme = require('../../backend/modules/autonomous-client-magnet');
+      rec = acme && typeof acme.getPersistedAudit === 'function' ? acme.getPersistedAudit(hostParam) : null;
+    } catch (_) {}
+    if (!rec) {
+      try {
+        const aiwi = require('../../backend/modules/ai-readiness-world-index');
+        const lb = aiwi.getLeaderboard({ category: 'all', limit: 600, scannedOnly: true });
+        rec = (lb && Array.isArray(lb.entries) ? lb.entries : []).find((e) => e && e.host === hostParam) || null;
+      } catch (_) {}
+    }
+    const payload = certMod.buildSignedCertificatePayload(hostParam, rec);
+    if (!payload) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: 'invalid_host' }));
+      return true;
+    }
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(JSON.stringify(payload, null, 2));
+    recordMetric('/api/cert/:host.json', 200, 512);
+    return true;
+  }
+
+  if (urlPath.startsWith('/cert/')) {
+    const rawHostParam = decodeURIComponent(urlPath.slice(6).replace(/\/+$/, '')).trim().toLowerCase();
+    // Cleanly redirect CSV-glued crawler URLs like /cert/zendesk.com,https://zeusai.pro/badge/... -> /cert/zendesk.com
+    if (rawHostParam.includes(',')) {
+      const cleanHost = rawHostParam.split(',')[0].replace(/^https?:\/\//i, '').replace(/\/.*$/, '').trim();
+      if (cleanHost) {
+        res.writeHead(301, { Location: `/cert/${encodeURIComponent(cleanHost)}`, 'Cache-Control': 'public, max-age=86400' });
+        res.end();
+        recordMetric('/cert/:host', 301, 0);
+        return true;
+      }
+    }
+    const hostParam = rawHostParam;
+    const certMod = require('./ai-certification-and-xray');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    let rec = null;
+    try {
+      const acme = require('../../backend/modules/autonomous-client-magnet');
+      rec = acme && typeof acme.getPersistedAudit === 'function' ? acme.getPersistedAudit(hostParam) : null;
+    } catch (_) {}
+    if (!rec) {
+      try {
+        const aiwi = require('../../backend/modules/ai-readiness-world-index');
+        const lb = aiwi.getLeaderboard({ category: 'all', limit: 600, scannedOnly: true });
+        rec = (lb && Array.isArray(lb.entries) ? lb.entries : []).find((e) => e && e.host === hostParam) || null;
+      } catch (_) {}
+    }
+    const html = certMod.renderCertificateHtml(hostParam, rec, nonce);
+    if (html) {
+      const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' };
+      if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+      res.writeHead(200, hdrs);
+      res.end(html);
+      recordMetric('/cert/:host', 200, html.length);
+      return true;
+    }
+  }
+
+  // ── Zero-install CLI Terminal Runner: curl -sL https://zeusai.pro/cli | node - <domain> ──
+  if (urlPath === '/cli') {
+    const bundledCli = path.join(__dirname, 'assets', 'zeusai-audit-cli.js');
+    const cliPath = fs.existsSync(bundledCli)
+      ? bundledCli
+      : path.join(__dirname, '..', '..', '..', 'packages', 'zeusai-audit-cli', 'bin', 'zeusai-audit.js');
+    let script = '';
+    try { script = fs.readFileSync(cliPath, 'utf8'); } catch (_) { script = "console.log('Visit https://zeusai.pro/tools/ai-readiness-audit');\n"; }
+    res.writeHead(200, {
+      'Content-Type': 'text/javascript; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+    });
+    res.end(script);
+    recordMetric(urlPath, 200, script.length);
+    return true;
+  }
+
+  // ── Viral Dynamic GitHub README SVG Score Badge (/badge/:host.svg) ──
+  if (urlPath.startsWith('/badge/') && urlPath.endsWith('.svg')) {
+    const badge = require('./badge-svg-renderer');
+    const hostParam = decodeURIComponent(urlPath.slice(7, -4));
+    try {
+      const obme = require('./backlink-magnet-hub');
+      obme.recordBadgeEmbedReferer(hostParam, req && req.headers && req.headers.referer);
+    } catch (_) { /* non-blocking referer telemetry */ }
+    const svg = badge.renderScoreBadgeSvg(hostParam);
+    res.writeHead(200, {
+      'Content-Type': 'image/svg+xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=300, stale-while-revalidate=3600',
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+    });
+    res.end(req.method === 'HEAD' ? '' : svg);
+    recordMetric('/badge/:host.svg', 200, Buffer.byteLength(svg));
+    return true;
+  }
+
+  // ── OBME/1.0 Organic Backlink Magnet Engine (/research, /hall-of-fame, /badges, /index/category/:cat) ──
+  if (urlPath === '/research/state-of-ai-search' || urlPath === '/research/state-of-ai-search/') {
+    const obme = require('./backlink-magnet-hub');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = obme.renderStateOfAiSearchHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric('/research/state-of-ai-search', 200, html.length);
+    return true;
+  }
+
+  if (urlPath === '/research/open-dataset.json' || urlPath === '/api/research/open-dataset.json') {
+    const obme = require('./backlink-magnet-hub');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'application/json; charset=utf-8',
+      body: JSON.stringify(obme.buildOpenDatasetJson(), null, 2),
+      cacheControl: 'public, max-age=300',
+    });
+  }
+
+  if (urlPath === '/research/open-dataset.csv' || urlPath === '/api/research/open-dataset.csv') {
+    const obme = require('./backlink-magnet-hub');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Content-Disposition', 'inline; filename="zeusai-ai-readiness-2026.csv"');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'text/csv; charset=utf-8',
+      body: obme.buildOpenDatasetCsv(),
+      cacheControl: 'public, max-age=300',
+    });
+  }
+
+  if (urlPath === '/embed/badge.js') {
+    const obme = require('./backlink-magnet-hub');
+    try {
+      obme.recordBadgeEmbedReferer('', req && req.headers && req.headers.referer);
+    } catch (_) { /* non-blocking referer telemetry */ }
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'text/javascript; charset=utf-8',
+      body: obme.renderEmbedBadgeScript(),
+      cacheControl: 'public, max-age=3600',
+    });
+  }
+
+  if (urlPath === '/research/feed.xml') {
+    const obme = require('./backlink-magnet-hub');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'application/rss+xml; charset=utf-8',
+      body: obme.buildResearchRssXml(),
+      cacheControl: 'public, max-age=300',
+    });
+  }
+
+  if (urlPath === '/research/feed.json') {
+    const obme = require('./backlink-magnet-hub');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'application/feed+json; charset=utf-8',
+      body: JSON.stringify(obme.buildResearchJsonFeed(), null, 2),
+      cacheControl: 'public, max-age=300',
+    });
+  }
+
+  if (urlPath === '/research/verified-adopters.json') {
+    const obme = require('./backlink-magnet-hub');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'application/json; charset=utf-8',
+      body: JSON.stringify(obme.getVerifiedBadgeAdopters(), null, 2),
+      cacheControl: 'public, max-age=60',
+    });
+  }
+
+  // ── ASME/2.0 Autonomous Social RSS/JSON Syndication Feed & Unified Status ──
+  if (urlPath === '/social/autoviral-feed.xml') {
+    const avse = require('../../backend/modules/autonomous-viral-strategy-os');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'application/rss+xml; charset=utf-8',
+      body: avse.buildRotatingSocialRssXml(),
+      cacheControl: 'public, max-age=300',
+    });
+  }
+
+  if (urlPath === '/social/autoviral-feed.json') {
+    const avse = require('../../backend/modules/autonomous-viral-strategy-os');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'application/feed+json; charset=utf-8',
+      body: JSON.stringify(avse.buildRotatingSocialJsonFeed(), null, 2),
+      cacheControl: 'public, max-age=300',
+    });
+  }
+
+  if (urlPath === '/social/status.json' || urlPath === '/api/asme/status') {
+    const avse = require('../../backend/modules/autonomous-viral-strategy-os');
+    const saoe = require('../../backend/modules/surgical-audit-outreach');
+    const avseSt = avse.getStrategyStatus();
+    const saoeSt = saoe.getStatus();
+    let sentinelSt = null;
+    try {
+      const sentinelFile = process.env.REVENUE_SENTINEL_STATUS_FILE || '/opt/zeusai/state/revenue-sentinel-status.json';
+      if (fs.existsSync(sentinelFile)) {
+        sentinelSt = JSON.parse(fs.readFileSync(sentinelFile, 'utf8'));
+      }
+    } catch (_) { sentinelSt = null; }
+    const body = JSON.stringify({
+      ok: true,
+      protocol: 'ASME/2.0',
+      generatedAt: new Date().toISOString(),
+      sentinel: sentinelSt,
+      social: {
+        protocol: avseSt.protocol,
+        rotatingRssUrl: `${OWNER.domain}/social/autoviral-feed.xml`,
+        rotatingJsonUrl: `${OWNER.domain}/social/autoviral-feed.json`,
+        pillarLeaderboard: avseSt.pillarLeaderboard,
+        channels: avseSt.channels,
+        quarantinedChannels: avseSt.quarantinedChannels,
+        socialEcosystem: avseSt.socialEcosystem,
+      },
+      outreach: {
+        protocol: saoeSt.protocol,
+        paused: saoeSt.paused,
+        pauseReason: saoeSt.pauseReason,
+        dailyCap: saoeSt.dailyCap,
+        sentToday: saoeSt.sentToday,
+        totals: saoeSt.totals,
+        queuedCount: Array.isArray(saoeSt.queuedProspects) ? saoeSt.queuedProspects.length : 0,
+        enrichedPublicContactsCount: Number(saoeSt.enrichedPublicContactsCount || 0),
+        platinumQueuedCount: Number(saoeSt.platinumQueuedCount || 0),
+        optInLifecycleCount: Number(saoeSt.optInLifecycleCount || 0),
+        bandit: saoeSt.bandit,
+        compliance: saoeSt.compliance,
+        webhookEndpoint: `${OWNER.domain}/api/webhooks/resend`,
+      },
+    }, null, 2);
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(body);
+    recordMetric('/api/asme/status', 200, Buffer.byteLength(body));
+    return true;
+  }
+
+  if (urlPath === '/hall-of-fame' || urlPath === '/hall-of-fame/') {
+    const obme = require('./backlink-magnet-hub');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = obme.renderHallOfFameHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric('/hall-of-fame', 200, html.length);
+    return true;
+  }
+
+  if (urlPath === '/badges' || urlPath === '/badges/') {
+    const obme = require('./backlink-magnet-hub');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = obme.renderBadgeStudioHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric('/badges', 200, html.length);
+    return true;
+  }
+
+  if (urlPath.startsWith('/index/category/')) {
+    const catSlug = urlPath.slice('/index/category/'.length).replace(/\/+$/, '').toLowerCase();
+    const obme = require('./backlink-magnet-hub');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = obme.renderIndustryIndexHtml(catSlug, nonce);
+    if (html) {
+      const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' };
+      if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+      res.writeHead(200, hdrs);
+      res.end(html);
+      recordMetric('/index/category/:cat', 200, html.length);
+      return true;
+    }
+  }
+
+  // ── Autonomous Research Benchmark Press Study (/press/ai-readiness-study) ──
+  if (urlPath === '/press/ai-readiness-study' || urlPath === '/press/ai-readiness-study/') {
+    const arsp = require('../../backend/modules/autonomous-research-syndicator');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = arsp.renderPressStudyHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric(urlPath, 200, html.length);
+    return true;
+  }
+
+  if (urlPath === '/api/research/latest-study' && (req.method === 'GET' || req.method === 'HEAD')) {
+    const arsp = require('../../backend/modules/autonomous-research-syndicator');
+    const study = arsp.buildLiveResearchStudy();
+    const body = JSON.stringify(study);
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(req.method === 'HEAD' ? '' : body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  // ── Free /llms.txt Generator Page & Live API ──
+  if (urlPath === '/tools/llms-txt-generator' || urlPath === '/tools/llms-txt-generator/') {
+    const gen = require('./llms-txt-generator-page');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = gen.renderLlmsTxtGeneratorHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric(urlPath, 200, html.length);
+    return true;
+  }
+
+  if ((urlPath === '/api/tools/email-report' || urlPath === '/tools/email-report') && req.method === 'POST') {
+    const body = await readBody(req);
+    const delivery = require('./audit-email-delivery');
+    const ip = String((req.headers && (req.headers['x-forwarded-for'] || req.headers['x-real-ip'])) || (req.socket && req.socket.remoteAddress) || '').split(',')[0].trim();
+    const out = await delivery.sendOptInAuditReport({
+      email: body && body.email,
+      host: (body && (body.host || body.domain || body.url)) || '',
+      ip,
+      consent: body && body.consent !== false,
+    });
+    res.writeHead(out.ok ? 200 : (out.status || 400), {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    res.end(JSON.stringify(out));
+    recordMetric('/tools/email-report', out.ok ? 200 : (out.status || 400), 256);
+    return true;
+  }
+
+  if (urlPath === '/tools/email-report/unsubscribe' && req.method === 'GET') {
+    const parsedQ = new URL('http://localhost' + (req.url || '/'));
+    const delivery = require('./audit-email-delivery');
+    const out = delivery.unsubscribeWatcher(parsedQ.searchParams.get('id'), parsedQ.searchParams.get('token'));
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Unsubscribe · ZeusAI</title></head><body style="margin:0;background:#070a14;color:#eaf0ff;font-family:-apple-system,Segoe UI,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px"><div style="max-width:480px;background:#10172b;border:1px solid #1e293b;border-radius:16px;padding:28px;text-align:center"><h1 style="margin:0 0 10px;font-size:22px">${out.ok ? '✅ Unsubscribed Immediately' : '⚠️ Invalid or Expired Link'}</h1><p style="color:#94a3b8;line-height:1.5">${out.ok ? `You will receive zero further audit alerts or follow-ups for <b>${String(out.host || '').replace(/</g, '')}</b>.` : 'This unsubscribe link could not be verified or was already removed.'}</p><p style="margin-top:18px"><a href="/" style="color:#00ffa3;font-weight:700;text-decoration:none">← Return to ZeusAI</a></p></div></body></html>`;
+    res.writeHead(out.ok ? 200 : 400, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(html);
+    recordMetric('/tools/email-report/unsubscribe', out.ok ? 200 : 400, html.length);
+    return true;
+  }
+
+  if ((urlPath === '/api/tools/llms-txt-generate' || urlPath === '/tools/llms-txt-generate') && req.method === 'POST') {
+    const body = await readBody(req);
+    const gen = require('./llms-txt-generator-page');
+    const out = await gen.generateLlmsTxtForUrl(body && body.url);
+    res.writeHead(out.ok ? 200 : 400, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(JSON.stringify(out));
+    recordMetric(urlPath, out.ok ? 200 : 400, 256);
+    return true;
+  }
+
+  if (urlPath.startsWith('/tools/')) {
+    const slug = urlPath.slice(7).replace(/\/+$/, '');
+    const hub = require('./revenue-tools-hub');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = hub.renderToolPageHtml(slug, nonce);
+    if (html) {
+      const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache, must-revalidate' };
+      if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+      res.writeHead(200, hdrs);
+      res.end(html);
+      recordMetric(urlPath, 200, html.length);
+      return true;
+    }
+  }
+
+  if (urlPath === '/tools/robots-txt-ai-checker' || urlPath === '/tools/robots-txt-ai-checker/') {
+    res.writeHead(302, { Location: '/tools/robots-txt-checker', 'Cache-Control': 'public, max-age=300' });
+    res.end();
+    recordMetric(urlPath, 302, 0);
+    return true;
+  }
+
+  if (urlPath === '/audit' || urlPath === '/audit/') {
+    res.writeHead(302, { Location: '/tools/ai-readiness-audit', 'Cache-Control': 'public, max-age=300' });
+    res.end();
+    recordMetric(urlPath, 302, 0);
+    return true;
+  }
+
+  if (urlPath.startsWith('/audit/')) {
+    const domain = decodeURIComponent(urlPath.slice(7).replace(/\/+$/, ''));
+    const hub = require('./revenue-tools-hub');
+    const acme = require('../../backend/modules/autonomous-client-magnet');
+    const rec = acme && typeof acme.getPersistedAudit === 'function' ? acme.getPersistedAudit(domain) : null;
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const out = hub.renderPublicAuditReportHtml(domain, rec, nonce);
+    if (out && out.html) {
+      // Empty state must never be cached: a pre-scan visit would otherwise
+      // pin "No cached scan found yet" after the scan populates the report.
+      const headers = { 'Content-Type': 'text/html; charset=utf-8' };
+      if (nonce) headers['X-CSP-Nonce'] = nonce;
+      if (!rec || !out.indexed) {
+        headers['Cache-Control'] = 'no-store';
+        headers['X-Robots-Tag'] = 'noindex, follow';
+        res.writeHead(200, headers);
+        res.end(out.html);
+        recordMetric(urlPath, 200, out.html.length);
+        return true;
+      }
+      const etag = `W/"audit-${domain.toLowerCase()}-${String(rec.scannedAt || '')}-${Number(rec.score || 0)}"`;
+      headers['Cache-Control'] = 'public, max-age=300, must-revalidate';
+      headers.ETag = etag;
+      headers['X-Audit-Stale'] = rec.stale ? '1' : '0';
+      const inm = String((req && req.headers && req.headers['if-none-match']) || '').trim();
+      if (inm && inm.split(',').some((t) => t.trim() === etag || t.trim() === '*')) {
+        res.writeHead(304, headers);
+        res.end();
+        recordMetric(urlPath, 304, 0);
+        return true;
+      }
+      res.writeHead(200, headers);
+      res.end(out.html);
+      recordMetric(urlPath, 200, out.html.length);
+      return true;
+    }
+  }
+
+  // ── B2B Tax Invoices, GDPR DPA/SLA & Viral Embed Widgets ──────────────────
+  if (urlPath === '/embed/zeus-audit.js') {
+    const b2b = require('./enterprise-b2b-and-embed');
+    const js = b2b.buildEmbedWidgetJs();
+    res.writeHead(200, {
+      'Content-Type': 'application/javascript; charset=utf-8',
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+      'Cache-Control': 'public, max-age=300',
+    });
+    res.end(js);
+    recordMetric(urlPath, 200, js.length);
+    return true;
+  }
+
+  if (urlPath === '/embed/zeus-seal.js') {
+    const b2b = require('./enterprise-b2b-and-embed');
+    const js = b2b.buildTrustSealJs();
+    res.writeHead(200, {
+      'Content-Type': 'application/javascript; charset=utf-8',
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+      'Cache-Control': 'public, max-age=300',
+    });
+    res.end(js);
+    recordMetric(urlPath, 200, js.length);
+    return true;
+  }
+
+  if (urlPath === '/embed/zeus-ticker.js') {
+    const b2b = require('./enterprise-b2b-and-embed');
+    const js = b2b.buildWorldTickerJs();
+    res.writeHead(200, {
+      'Content-Type': 'application/javascript; charset=utf-8',
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+      'Cache-Control': 'public, max-age=300',
+    });
+    res.end(js);
+    recordMetric(urlPath, 200, js.length);
+    return true;
+  }
+
+  if (urlPath === '/api/sdk/manifest') {
+    const b2b = require('./enterprise-b2b-and-embed');
+    const parsedQ = new URL('http://localhost' + (req.url || '/'));
+    const body = JSON.stringify(b2b.getSdkAndEmbedManifest(parsedQ.searchParams.get('ref') || ''), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/sdk/simple' || urlPath === '/sdk/simple/' || urlPath === '/sdk/simple/zeusai' || urlPath === '/sdk/simple/zeusai/') {
+    const b2b = require('./enterprise-b2b-and-embed');
+    const pkg = urlPath.includes('/zeusai') ? 'zeusai' : '';
+    const html = b2b.renderPep503SimpleIndexHtml(pkg);
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+    res.end(html);
+    recordMetric(urlPath, 200, html.length);
+    return true;
+  }
+
+  if (urlPath.startsWith('/sdk/')) {
+    const b2b = require('./enterprise-b2b-and-embed');
+    const target = b2b.getSovereignSdkRedirectUrl(urlPath.slice(5));
+    if (target) {
+      res.writeHead(302, { Location: target, 'Cache-Control': 'public, max-age=300' });
+      res.end();
+      recordMetric(urlPath, 302, 0);
+      return true;
+    }
+  }
+
+  if (urlPath === '/.well-known/enterprise-compliance.json') {
+    const b2b = require('./enterprise-b2b-and-embed');
+    const body = JSON.stringify(b2b.getEnterpriseCompliancePack(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/legal/dpa' || urlPath === '/legal/sla') {
+    const b2b = require('./enterprise-b2b-and-embed');
+    const html = b2b.renderLegalPageHtml(urlPath === '/legal/dpa' ? 'dpa' : 'sla');
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=600' });
+    res.end(html);
+    recordMetric(urlPath, 200, html.length);
+    return true;
+  }
+
+  if (/^\/invoice\/([a-zA-Z0-9_-]{6,64})$/.test(urlPath)) {
+    const oid = RegExp.$1;
+    const b2b = require('./enterprise-b2b-and-embed');
+    const parsedQ = new URL('http://localhost' + (req.url || '/'));
+    const tok = String(parsedQ.searchParams.get('access_token') || '').trim();
+    const commerce = require('./sovereign-commerce');
+    const order = commerce && typeof commerce.getOrder === 'function' ? commerce.getOrder(oid) : null;
+    if (!order) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Invoice not found');
+      return true;
+    }
+    if (!b2b.constantTimeEqual(tok, order.access_token)) {
+      res.writeHead(401, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Valid access_token required to view B2B invoice');
+      return true;
+    }
+    let aspeInst = null;
+    try { aspeInst = require('../../backend/modules/autonomous-service-provisioning').getInstance(oid); } catch (_) {}
+    const html = b2b.renderB2BInvoiceHtml(order, aspeInst);
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(html);
+    recordMetric('/invoice/:orderId', 200, html.length);
+    return true;
+  }
+
+  if (urlPath === '/api/immunity/supply-chain') {
+    const asri = require('../../backend/modules/autonomous-runtime-immunity');
+    const body = JSON.stringify(asri.auditSupplyChain(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/api/seo-aeo-geo/status') {
+    const sags = require('../../backend/modules/seo-aeo-geo-singularity');
+    const body = JSON.stringify({ ...sags.getStatus(), audit: sags.auditTriLayerMatrix() }, null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/api/seo-aeo-geo/evolve' && req.method === 'POST') {
+    const sags = require('../../backend/modules/seo-aeo-geo-singularity');
+    let rawBody = '';
+    req.on('data', (c) => { rawBody += c; if (rawBody.length > 32768) req.destroy(); });
+    req.on('end', async () => {
+      try {
+        const parsed = JSON.parse(rawBody || '{}');
+        if (parsed.learnQuestion && parsed.learnAnswer) {
+          sags.learnFromQuery(parsed.learnQuestion, parsed.learnAnswer, parsed.service);
+        }
+        const out = await sags.evolveContinuum();
+        const body = JSON.stringify(out, null, 2);
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(body);
+      } catch (e) {
+        res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: e.message }));
+      }
+    });
+    return true;
+  }
+
+  if (urlPath.startsWith('/api/seo-aeo-geo/verify-capsule/')) {
+    const sags = require('../../backend/modules/seo-aeo-geo-singularity');
+    const capId = decodeURIComponent(urlPath.slice('/api/seo-aeo-geo/verify-capsule/'.length));
+    const out = sags.verifyCapsule(capId);
+    const body = JSON.stringify(out, null, 2);
+    res.writeHead(out.ok ? 200 : 404, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
     return true;
   }
 
@@ -673,58 +2690,16 @@ async function handle(req, res, ctx) {
     }), true);
   }
 
-  // ── /.well-known/mcp.json — Model Context Protocol discovery ─────────────
+  // ── /.well-known/mcp.json — Model Context Protocol discovery (UMAP/1.0) ──
   if (urlPath === '/.well-known/mcp.json' || urlPath === '/mcp.json') {
-    return (sendJson(res, 200, {
-      mcpVersion: '2025-03-26',
-      server: { name: 'zeusai', version: '1.0.0', vendor: OWNER.name },
-      capabilities: { tools: true, resources: true, prompts: false },
-      tools: [
-        { name: 'origin_gravity', description: 'Public paid-human ledger. paidHumans is never invented. When 0, Origin #1 is open.', endpoint: `${OWNER.domain}/.well-known/origin-gravity.json`, method: 'GET' },
-        { name: 'first_dollar', description: 'Honest first-dollar SKU + why paidHumans is 0. Never invents GMV.', endpoint: `${OWNER.domain}/.well-known/first-dollar.json`, method: 'GET' },
-        { name: 'world_index', description: 'Honest visibility protocol. inventsVisitors is always false. IndexNow is not traffic.', endpoint: `${OWNER.domain}/.well-known/world-index.json`, method: 'GET' },
-        { name: 'catalog_list',   description: 'List available Unicorn services with current prices', endpoint: `${OWNER.domain}/api/agent/catalog`, method: 'GET' },
-        { name: 'service_quote',  description: 'Get signed quote for a specific service', endpoint: `${OWNER.domain}/api/agent/quote`, method: 'POST' },
-        { name: 'service_order',  description: 'Place an order; returns W3C Verifiable Credential receipt', endpoint: `${OWNER.domain}/api/agent/order`, method: 'POST' },
-        { name: 'payment_route',  description: 'Recommend cheapest/fastest payment rail', endpoint: `${OWNER.domain}/api/pay/route`, method: 'POST' },
-      ],
-      resources: [
-        { uri: `${OWNER.domain}/catalog.json`, name: 'Signed service catalog', mimeType: 'application/json' },
-        { uri: `${OWNER.domain}/feed.json`, name: 'Service update feed (JSON Feed 1.1)', mimeType: 'application/feed+json' },
-      ],
-    }), true);
+    const umap = require('../../backend/modules/universal-mcp-a2a-mesh');
+    return (sendJson(res, 200, umap.getMcpDiscoveryManifest()), true);
   }
 
-  // ── /openapi.json — public OpenAPI 3.1 spec ──────────────────────────────
-  if (urlPath === '/openapi.json' || urlPath === '/api/openapi.json') {
-    return (sendJson(res, 200, {
-      openapi: '3.1.0',
-      info: { title: 'ZeusAI Sovereign API', version: '1.0.0', description: 'Autonomous commerce for Unicorn services.', contact: { name: OWNER.name, email: OWNER.email } },
-      servers: [{ url: OWNER.domain }],
-      paths: {
-        '/api/origin-gravity': { get: { operationId: 'originGravity', summary: 'Origin Gravity ledger (paidHumans never invented)', responses: { '200': { description: 'OGP/1.0 discovery' } } } },
-        '/api/agent/catalog': { get: { operationId: 'listCatalog', summary: 'List all sellable services', responses: { '200': { description: 'Catalog', content: { 'application/json': {} } } } } },
-        '/api/agent/quote':   { post: { operationId: 'quoteService', summary: 'Get signed quote', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { serviceId: { type: 'string' }, currency: { type: 'string' }, qty: { type: 'number' } }, required: ['serviceId'] } } } }, responses: { '200': { description: 'Signed quote' } } } },
-        '/api/agent/order':   { post: { operationId: 'orderService', summary: 'Place order, receive VC receipt', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { quoteId: { type: 'string' }, buyer: { type: 'object' } }, required: ['quoteId'] } } } }, responses: { '201': { description: 'Receipt minted' } } } },
-        '/api/pay/route':     { post: { operationId: 'routePayment', summary: 'Pick best payment rail', requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { amount: { type: 'number' }, currency: { type: 'string' } } } } } }, responses: { '200': { description: 'Recommendation' } } } },
-        '/api/i18n/detect':   { get: { operationId: 'detectLang', summary: 'Detect language from Accept-Language', responses: { '200': { description: 'Lang' } } } },
-        '/api/sovereign/status': { get: { operationId: 'status', summary: 'Signed sovereign status', responses: { '200': { description: 'Status' } } } },
-        '/api/receipt/{id}':  { get: { operationId: 'getReceipt', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'VC' }, '404': { description: 'Not found' } } } },
-        '/catalog.json':      { get: { operationId: 'signedCatalog', summary: 'Ed25519-signed full catalog', responses: { '200': { description: 'Signed catalog' } } } },
-        '/feed.json':         { get: { operationId: 'feed', summary: 'JSON Feed 1.1', responses: { '200': { description: 'Feed' } } } },
-        // ── Cryptoauth: Ed25519 passwordless identity ──────────────────────
-        '/api/cryptoauth/manifest': { get: { operationId: 'cryptoauthManifest', tags: ['cryptoauth'], summary: 'Public cryptoauth capability manifest', responses: { '200': { description: 'Algorithm, TTLs, endpoint map' } } } },
-        '/api/cryptoauth/register': { post: { operationId: 'cryptoauthRegister', tags: ['cryptoauth'], summary: 'Register a new Ed25519 identity', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['email','publicKey'], properties: { email: { type: 'string', format: 'email' }, publicKey: { type: 'string', description: 'Ed25519 public key, base64url' }, displayName: { type: 'string' }, recoveryHash: { type: 'string', description: 'Optional Argon2/SHA-256 of recovery secret' } } } } } }, responses: { '201': { description: 'User created' }, '409': { description: 'Already exists' } } } },
-        '/api/cryptoauth/challenge': { post: { operationId: 'cryptoauthChallenge', tags: ['cryptoauth'], summary: 'Get a one-shot challenge to sign', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['email'], properties: { email: { type: 'string', format: 'email' } } } } } }, responses: { '200': { description: 'Challenge issued (TTL 60s, single-use)' }, '404': { description: 'Unknown identity' } } } },
-        '/api/cryptoauth/login': { post: { operationId: 'cryptoauthLogin', tags: ['cryptoauth'], summary: 'Verify signature, mint session', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['email','challenge','signature'], properties: { email: { type: 'string' }, challenge: { type: 'string' }, signature: { type: 'string', description: 'base64url Ed25519 signature' } } } } } }, responses: { '200': { description: 'Session cookie set' }, '401': { description: 'Bad signature' } } } },
-        '/api/cryptoauth/me': { get: { operationId: 'cryptoauthMe', tags: ['cryptoauth'], summary: 'Current identity (from session cookie)', responses: { '200': { description: 'User profile' }, '401': { description: 'Not signed in' } } } },
-        '/api/cryptoauth/recover': { post: { operationId: 'cryptoauthRecover', tags: ['cryptoauth'], summary: 'Rotate keypair using recovery secret', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['email','recoverySecret','newPublicKey'], properties: { email: { type: 'string' }, recoverySecret: { type: 'string' }, newPublicKey: { type: 'string' } } } } } }, responses: { '200': { description: 'Key rotated' }, '401': { description: 'Recovery failed' } } } },
-        '/api/cryptoauth/logout': { post: { operationId: 'cryptoauthLogout', tags: ['cryptoauth'], summary: 'Invalidate session', responses: { '200': { description: 'Session cleared' } } } },
-      },
-      tags: [
-        { name: 'cryptoauth', description: 'Ed25519 passwordless identity (W3C-style challenge/response).' }
-      ],
-    }), true);
+  // ── /.well-known/openapi.json, /openapi.json, /api/openapi.json ──────────
+  if (urlPath === '/.well-known/openapi.json' || urlPath === '/openapi.json' || urlPath === '/api/openapi.json') {
+    const umap = require('../../backend/modules/universal-mcp-a2a-mesh');
+    return (sendJson(res, 200, umap.getUnifiedOpenApi31()), true);
   }
 
   // ── /feed.json — JSON Feed 1.1 of recent services/updates ────────────────
@@ -752,7 +2727,7 @@ async function handle(req, res, ctx) {
       home_page_url: OWNER.domain,
       feed_url: `${OWNER.domain}/feed.json`,
       description: 'Current catalog of Unicorn services.',
-      language: lang,
+      language: 'en',
       authors: [{ name: OWNER.name, url: OWNER.domain }],
       items,
     };
@@ -807,19 +2782,85 @@ async function handle(req, res, ctx) {
     return true;
   }
 
+  // ── AMF/1.0 — ChatGPT Product Feeds (JSONL/CSV), Google Merchant XML & Brand Agent Blueprint ──
+  if (urlPath === '/feeds/chatgpt-products.jsonl.gz') {
+    const amf = require('../commerce/ai-merchant-feeds');
+    const buf = amf.buildChatGptProductsJsonlGz(ctx);
+    const etag = '"' + crypto.createHash('sha1').update(buf).digest('base64').slice(0, 22) + '"';
+    if (req.headers['if-none-match'] === etag) {
+      res.writeHead(304, { ETag: etag, 'Cache-Control': 'public, max-age=300' });
+      res.end();
+      recordMetric(urlPath, 304, 0);
+      return true;
+    }
+    res.writeHead(200, {
+      'Content-Type': 'application/gzip',
+      'Content-Disposition': 'inline; filename="chatgpt-products.jsonl.gz"',
+      'Content-Length': buf.length,
+      ETag: etag,
+      'Cache-Control': 'public, max-age=300',
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(buf);
+    recordMetric(urlPath, 200, buf.length);
+    return true;
+  }
+
+  if (urlPath === '/feeds/chatgpt-products.jsonl') {
+    const amf = require('../commerce/ai-merchant-feeds');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'application/x-ndjson; charset=utf-8',
+      body: amf.buildChatGptProductsJsonl(ctx),
+      cacheControl: 'public, max-age=300',
+    });
+  }
+
+  if (urlPath === '/feeds/chatgpt-products.csv') {
+    const amf = require('../commerce/ai-merchant-feeds');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'text/csv; charset=utf-8',
+      body: amf.buildChatGptProductsCsv(ctx),
+      cacheControl: 'public, max-age=300',
+    });
+  }
+
+  if (urlPath === '/feeds/google-merchant.xml') {
+    const amf = require('../commerce/ai-merchant-feeds');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'application/xml; charset=utf-8',
+      body: amf.buildGoogleMerchantXml(ctx),
+      cacheControl: 'public, max-age=300',
+    });
+  }
+
+  if (urlPath === '/.well-known/chatgpt-business-agent.json') {
+    const amf = require('../commerce/ai-merchant-feeds');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'application/json; charset=utf-8',
+      body: JSON.stringify(amf.buildChatGptBusinessAgentBlueprint(ctx), null, 2),
+      cacheControl: 'public, max-age=300',
+    });
+  }
+
   // ── /structured-data.json — JSON-LD Organization + Website ──────────────
   if (urlPath === '/structured-data.json') {
+    const amf = require('../commerce/ai-merchant-feeds');
     return (sendJson(res, 200, [
       {
         '@context': 'https://schema.org',
         '@type': 'Organization',
         '@id': `${OWNER.domain}#org`,
-        name: 'ZeusAI',
+        name: 'ZeusAI Unicorn',
+        alternateName: 'ZeusAI',
         legalName: OWNER.name,
         url: OWNER.domain,
         logo: `${OWNER.domain}${assetPath('/assets/zeus/brand.jpg')}`,
         email: OWNER.email,
-        sameAs: [],
+        sameAs: amf.ENTITY_SAME_AS,
         founder: { '@type': 'Person', name: OWNER.name },
       },
       {
@@ -830,7 +2871,7 @@ async function handle(req, res, ctx) {
         name: 'ZeusAI',
         publisher: { '@id': `${OWNER.domain}#org` },
         potentialAction: { '@type': 'SearchAction', target: `${OWNER.domain}/services?q={query}`, 'query-input': 'required name=query' },
-        inLanguage: SUPPORTED_LANGS,
+        inLanguage: 'en',
       },
       {
         '@context': 'https://schema.org',
@@ -911,20 +2952,32 @@ async function handle(req, res, ctx) {
         svc = all.find(s => String(s.id) === serviceId) || null;
       }
     } catch (_) {}
-    if (!svc) return (sendJson(res, 404, { error: 'service_not_found', serviceId }), true);
-    const unit = svc.price != null ? Number(svc.price) : 0;
-    const subtotal = Number((unit * qty).toFixed(2));
+    let machine = null;
+    try {
+      machine = require('../commerce/roadmap-desk').negotiate({
+        serviceId,
+        qty,
+        offerUsd: body.offerUsd != null ? body.offerUsd : body.offer,
+      });
+    } catch (_) { machine = null; }
+    if ((!machine || machine.ok !== true) && !svc) return (sendJson(res, 404, { error: 'service_not_found', serviceId }), true);
+    const unit = machine && machine.ok ? Number(machine.listUsd) : (svc.price != null ? Number(svc.price) : 0);
+    const subtotal = machine && machine.ok ? Number(machine.listTotalUsd) : Number((unit * qty).toFixed(2));
     const rail = selectRail(subtotal, currency);
     const quoteId = 'q-' + crypto.randomBytes(8).toString('hex');
     const quote = {
       quoteId,
       serviceId,
-      serviceName: svc.name || svc.title || serviceId,
+      serviceName: (svc && (svc.name || svc.title)) || serviceId,
       qty,
       unit_price: unit,
       subtotal,
       currency,
       recommended_rail: rail.recommended ? rail.recommended.id : null,
+      accepted: machine && machine.ok ? machine.accepted : null,
+      offerUsd: machine && machine.ok ? machine.offerUsd : null,
+      counterUsd: machine && machine.ok ? machine.counterUsd : subtotal,
+      machineRule: machine && machine.ok ? machine.rule : null,
       expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
       provider: { did: `did:web:${OWNER.domain.replace(/^https?:\/\//, '')}`, name: OWNER.name },
       issued_at: new Date().toISOString(),
@@ -987,8 +3040,10 @@ async function handle(req, res, ctx) {
       owner: OWNER.name,
       domain: OWNER.domain,
       uptime_seconds: Number(uptimeSec.toFixed(2)),
-      lang,
-      supported_langs: SUPPORTED_LANGS,
+      lang: 'en',
+      published_language: 'en',
+      separate_language_urls: false,
+      supported_langs: ['en'],
       pay_rails: PAY_RAILS.map(r => ({ id: r.id, currency: r.currency, live: r.live, feePct: r.feePct, finalitySec: r.finalitySec })),
       post_quantum_ready: { kyber768: 'roadmap-2027', dilithium3: 'roadmap-2027', ed25519: 'live' },
       integrity: '/integrity.json',

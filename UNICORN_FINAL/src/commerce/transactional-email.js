@@ -21,13 +21,14 @@
 //   log for operator follow-up. NEVER pretend the mail was sent.
 
 const https = require('https');
+const { getGrowthSecret } = require('../config/shared-growth-env');
 
 let nodemailer;
 try { nodemailer = require('nodemailer'); } catch (_) { nodemailer = null; }
 
 function envFrom() {
   // Priority for the From address: explicit SMTP_FROM > RESEND_FROM > OWNER_EMAIL > default.
-  return process.env.SMTP_FROM || process.env.RESEND_FROM || process.env.OWNER_EMAIL || 'no-reply@zeusai.pro';
+  return getGrowthSecret('SMTP_FROM') || getGrowthSecret('RESEND_FROM') || process.env.OWNER_EMAIL || 'no-reply@zeusai.pro';
 }
 function envFromName() {
   return process.env.EMAIL_FROM_NAME || 'ZeusAI';
@@ -289,46 +290,62 @@ function httpsJson({ host, path, headers, body, timeoutMs }) {
   });
 }
 
-async function sendViaResend({ to, subject, text, html }) {
-  const apiKey = process.env.RESEND_API_KEY;
+function envResendFrom() {
+  const explicit = getGrowthSecret('RESEND_FROM');
+  if (explicit) return explicit;
+  const fallback = envFrom();
+  if (/@(yahoo|gmail|hotmail|outlook|live|icloud)\./i.test(fallback)) return 'no-reply@zeusai.pro';
+  return fallback || 'no-reply@zeusai.pro';
+}
+
+async function sendViaResend({ to, subject, text, html, headers }) {
+  const apiKey = getGrowthSecret('RESEND_API_KEY');
   if (!apiKey) return null;
-  const fromAddr = envFrom();
+  const fromAddr = envResendFrom();
   const fromName = envFromName();
   const from = fromName ? (fromName + ' <' + fromAddr + '>') : fromAddr;
+  const payload = { from, to: [to], subject, text, html, reply_to: envReplyTo() };
+  if (headers && typeof headers === 'object' && Object.keys(headers).length > 0) {
+    payload.headers = headers;
+  }
   const r = await httpsJson({
     host: 'api.resend.com',
     path: '/emails',
     headers: { 'Authorization': 'Bearer ' + apiKey },
-    body: { from, to: [to], subject, text, html, reply_to: envReplyTo() }
+    body: payload
   });
   if (r.ok) return { ok: true, provider: 'resend', messageId: r.body && r.body.id };
   return { ok: false, provider: 'resend', error: fmtHttpError(r) };
 }
 
-async function sendViaBrevo({ to, subject, text, html }) {
+async function sendViaBrevo({ to, subject, text, html, headers }) {
   // Brevo was formerly named Sendinblue; the SENDINBLUE_API_KEY env var is
   // still widely used in existing deployments, so accept both names.
-  const apiKey = process.env.BREVO_API_KEY || process.env.SENDINBLUE_API_KEY;
+  const apiKey = getGrowthSecret('BREVO_API_KEY') || getGrowthSecret('SENDINBLUE_API_KEY');
   if (!apiKey) return null;
   const fromAddr = envFrom();
   const fromName = envFromName();
+  const payload = {
+    sender: { email: fromAddr, name: fromName },
+    to: [{ email: to }],
+    replyTo: { email: envReplyTo() },
+    subject, textContent: text, htmlContent: html
+  };
+  if (headers && typeof headers === 'object' && Object.keys(headers).length > 0) {
+    payload.headers = headers;
+  }
   const r = await httpsJson({
     host: 'api.brevo.com',
     path: '/v3/smtp/email',
     headers: { 'api-key': apiKey },
-    body: {
-      sender: { email: fromAddr, name: fromName },
-      to: [{ email: to }],
-      replyTo: { email: envReplyTo() },
-      subject, textContent: text, htmlContent: html
-    }
+    body: payload
   });
   if (r.ok) return { ok: true, provider: 'brevo', messageId: r.body && r.body.messageId };
   return { ok: false, provider: 'brevo', error: fmtHttpError(r) };
 }
 
 async function sendViaMailerSend({ to, subject, text, html }) {
-  const apiKey = process.env.MAILERSEND_API_KEY;
+  const apiKey = getGrowthSecret('MAILERSEND_API_KEY');
   if (!apiKey) return null;
   const fromAddr = envFrom();
   const fromName = envFromName();
@@ -347,14 +364,18 @@ async function sendViaMailerSend({ to, subject, text, html }) {
   return { ok: false, provider: 'mailersend', error: fmtHttpError(r) };
 }
 
-async function sendViaSmtp({ to, subject, text, html }) {
+async function sendViaSmtp({ to, subject, text, html, headers }) {
   const tx = transporter();
   if (!tx) return null;
   try {
     const fromAddr = envFrom();
     const fromName = envFromName();
     const from = fromName ? (fromName + ' <' + fromAddr + '>') : fromAddr;
-    const info = await tx.sendMail({ from, to, replyTo: envReplyTo(), subject, text, html });
+    const mailOpts = { from, to, replyTo: envReplyTo(), subject, text, html };
+    if (headers && typeof headers === 'object' && Object.keys(headers).length > 0) {
+      mailOpts.headers = headers;
+    }
+    const info = await tx.sendMail(mailOpts);
     return { ok: true, provider: 'smtp', messageId: info && info.messageId };
   } catch (e) {
     return { ok: false, provider: 'smtp', error: e.message };
@@ -370,10 +391,10 @@ function _realSecret(value) {
 
 function configuredProviders() {
   const out = [];
-  if (_realSecret(process.env.RESEND_API_KEY)) out.push('resend');
-  if (_realSecret(process.env.BREVO_API_KEY) || _realSecret(process.env.SENDINBLUE_API_KEY)) out.push('brevo');
-  if (_realSecret(process.env.MAILERSEND_API_KEY)) out.push('mailersend');
-  if (nodemailer && _realSecret(process.env.SMTP_HOST) && _realSecret(process.env.SMTP_USER) && _realSecret(process.env.SMTP_PASS)) out.push('smtp');
+  if (_realSecret(getGrowthSecret('RESEND_API_KEY'))) out.push('resend');
+  if (_realSecret(getGrowthSecret('BREVO_API_KEY')) || _realSecret(getGrowthSecret('SENDINBLUE_API_KEY'))) out.push('brevo');
+  if (_realSecret(getGrowthSecret('MAILERSEND_API_KEY'))) out.push('mailersend');
+  if (nodemailer && _realSecret(process.env.SMTP_HOST) && _realSecret(process.env.SMTP_USER) && _realSecret(getGrowthSecret('SMTP_PASS'))) out.push('smtp');
   return out;
 }
 
@@ -384,14 +405,41 @@ function isConfigured() {
   return configuredProviders().length > 0;
 }
 
-async function sendTransactional({ to, template, data }) {
+async function _routeSnm(fields) {
+  try {
+    const bridge = require('../../modules/notificationMesh/bridge');
+    return await bridge.deliverMail(fields);
+  } catch (err) {
+    console.warn('[mail] snm unavailable:', err && err.message);
+    return null;
+  }
+}
+
+async function sendTransactional({ to, template, data, direct, type, userId, orderId }) {
   if (!to) return { ok: false, error: 'missing_to' };
   const tpl = TEMPLATES[template];
   if (!tpl) return { ok: false, error: 'unknown_template' };
   const { subject, text, html } = tpl(data || {});
   const providers = configuredProviders();
+  let meshMiss = null;
+  // When a real inbox provider (Resend/Brevo/MailerSend/SMTP) is armed, deliver to the buyer's real email inbox first
+  // so Nostr/SNM never intercepts receipts, password resets, or abandoned-cart recovery before Resend runs.
+  if (direct !== true && providers.length === 0) {
+    const via = await _routeSnm({
+      to,
+      subject,
+      text,
+      html,
+      type: type || template,
+      userId: userId || (data && data.userId) || to,
+      orderId: orderId || (data && data.orderId) || null,
+      private: template === 'password_reset' || template === 'delivery_artifact' || (data && data.private === true),
+    });
+    if (via && via.ok) return via;
+    if (via && via.ok === false) meshMiss = via;
+  }
   if (providers.length === 0) {
-    // Fail-honest: nothing was sent. Callers must NOT treat this as success.
+    if (meshMiss) return meshMiss;
     return { ok: false, reason: 'email_unconfigured', skipped: 'unconfigured' };
   }
 
@@ -416,16 +464,30 @@ async function sendTransactional({ to, template, data }) {
 // provider cascade. Used by owner alerts (new lead, funnel drop-off).
 // Returns { ok:false, reason:'email_unconfigured' } when no transport is
 // available (fail-honest — nothing was actually sent).
-async function sendRaw({ to, subject, text, html }) {
+async function sendRaw({ to, subject, text, html, headers, direct, type, userId, orderId, private: isPrivate }) {
   if (!to) return { ok: false, error: 'missing_to' };
   const providers = configuredProviders();
+  if (direct !== true && providers.length === 0) {
+    const via = await _routeSnm({
+      to,
+      subject: subject || '(no subject)',
+      text: text || '',
+      html: html || '',
+      type: type || 'email',
+      userId: userId || to,
+      orderId: orderId || null,
+      private: isPrivate === true,
+    });
+    if (via && via.ok) return via;
+    // A mesh miss is not an email. Continue to Resend, Brevo, MailerSend, then SMTP.
+  }
   if (providers.length === 0) {
     return { ok: false, reason: 'email_unconfigured', skipped: 'unconfigured' };
   }
   const order = [sendViaResend, sendViaBrevo, sendViaMailerSend, sendViaSmtp];
   const errors = [];
   for (const fn of order) {
-    const r = await fn({ to, subject: subject || '(no subject)', text: text || '', html: html || null });
+    const r = await fn({ to, subject: subject || '(no subject)', text: text || '', html: html || null, headers: headers || null });
     if (r === null) continue;
     if (r.ok) return r;
     errors.push(r.provider + ': ' + (r.error || 'unknown'));
@@ -433,4 +495,4 @@ async function sendRaw({ to, subject, text, html }) {
   return { ok: false, error: errors.join(' | ') || 'all_providers_failed' };
 }
 
-module.exports = { sendTransactional, sendRaw, TEMPLATES, configuredProviders, isConfigured };
+module.exports = { sendTransactional, sendRaw, sendEmail: sendRaw, TEMPLATES, configuredProviders, isConfigured };

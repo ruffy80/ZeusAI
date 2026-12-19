@@ -518,7 +518,7 @@ function openApiSpec(extraPaths={}) {
 // ═══════════════════════════════════════════════════════════════════════════
 // SITEMAP + ROBOTS
 // ═══════════════════════════════════════════════════════════════════════════
-const SITE_ROUTES = ['/', '/services', '/pricing', '/checkout', '/dashboard', '/how', '/docs', '/about', '/legal', '/store', '/enterprise', '/account', '/innovations', '/wizard', '/status', '/changelog', '/terms', '/privacy', '/refund', '/sla', '/pledge', '/cancel', '/gift', '/aura', '/api-explorer', '/transparency', '/trust', '/security', '/responsible-ai', '/dpa', '/payment-terms', '/frontier'];
+const SITE_ROUTES = ['/', '/services', '/pricing', '/checkout', '/dashboard', '/how', '/docs', '/about', '/legal', '/store', '/enterprise', '/account', '/innovations', '/wizard', '/status', '/changelog', '/terms', '/privacy', '/refund', '/sla', '/pledge', '/cancel', '/gift', '/aura', '/api-explorer', '/transparency', '/trust', '/security', '/responsible-ai', '/dpa', '/payment-terms', '/frontier', '/samples'];
 const VERTICAL_SLUGS = ['fintech-os','health-os','retail-os','logistics-os','manufacturing-os','energy-os','agri-os','edu-os','govtech-os','legaltech-os','hospitality-os','media-os','gaming-os','realestate-os','mobility-os','biotech-os','security-os','climate-os'];
 // sitemapXml() — emit a SITEMAP INDEX (with XSL for humans) pointing at
 // /sitemap.xml (urlset from sovereign-extensions) + /seo/sitemap-services.xml.
@@ -532,39 +532,29 @@ function sitemapXml(base = 'https://zeusai.pro') {
   ]);
 }
 function robotsTxt(base = 'https://zeusai.pro') {
-  const b = String(base || 'https://zeusai.pro').replace(/\/+$/, '');
-  return [
-    'User-agent: *',
-    'Allow: /',
-    'Disallow: /admin',
-    'Disallow: /api/admin',
-    'Disallow: /dashboard',
-    'Disallow: /account',
-    '',
-    `Sitemap: ${b}/sitemap.xml`,
-    `Sitemap: ${b}/seo/sitemap-services.xml`,
-    `Sitemap: ${b}/seo/sitemap-index.xml`,
-    '',
-  ].join('\n');
+  return require('./seo/sitemap-helpers').robotsTxt(base);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
 // F1. CRYPTOGRAPHIC REFUND GUARANTEE
-// Each plan ships a signed SLA promise. An issued file is not reversed.
+// Each plan ships a signed SLA promise. Policy source: seo/merchant-offer REFUND_POLICY.
 // ═══════════════════════════════════════════════════════════════════════════
 function refundGuarantee() {
+  const policy = require('./seo/merchant-offer').REFUND_POLICY;
   const promise = {
     title: 'ZeusAI Cryptographic Refund Guarantee',
     issuedAt: nowIso(),
     publicKeyHex: publicKeyHex(),
     rules: [
-      { id:'uptime', text:'A missed uptime target is recorded. It does not refund an order whose file, license, or work was already issued.' },
-      { id:'latency', text:'A missed latency target is recorded. It does not refund an order whose file, license, or work was already issued.' },
-      { id:'satisfaction', text:'The refund closes when the file, license, or work is issued. An order whose file was never issued can be reported within 30 days. The owner settles that case.' },
-      { id:'consumed', text:'Paying, receiving the file, and then requesting a refund is refused. The issued file stays with the buyer and the payment stays with the owner.' },
-      { id:'sovereignty', text:'A routing incident is recorded and investigated. It does not refund an order whose file, license, or work was already issued.' }
+      { id:'mismatch', text:'If a deliverable is not delivered, is the wrong product, or is materially not as described/sampled, we fix it or refund in full within ' + policy.mismatchWindowDays + ' days of delivery.' },
+      { id:'duplicate', text:'Duplicate charges are always refunded.' },
+      { id:'unissued', text:'An order whose file, license, or work was never issued can be cancelled or reported within ' + policy.unissuedReportDays + ' days. The owner settles that case.' },
+      { id:'kits', text:'Kits at $' + policy.kitThresholdUsd.toLocaleString('en-US') + '+ can be cancelled in full before issue; after issue, a materially nonconforming or undelivered portion is fixed or refunded within ' + policy.mismatchWindowDays + ' days.' },
+      { id:'subscription', text:'Subscriptions and monitors can be cancelled anytime; a month is refunded if monitoring was down more than ' + policy.subscriptionDowntimeDays + ' days in that month. Enterprise engagements refund per SOW milestones.' },
+      { id:'btc', text:'Approved BTC refunds are sent at the purchase USD value within ' + policy.btcRefundDays + ' days after approval. Bitcoin is not reversed automatically on-chain.' },
+      { id:'consumed', text:'Change-of-mind after a conforming delivery is not refunded. The issued file stays with the buyer.' }
     ],
-    selfExecution: 'When an order has no issued file, the system can record a signed REFUND_INTENT. The owner settles it. An issued file, license, or completed delivery is not reversed.',
+    selfExecution: 'The system can record a signed REFUND_INTENT for an unissued order or a fix-or-refund claim. The owner settles it. Bitcoin is not reversed automatically; an approved BTC refund is sent at the purchase USD value within ' + policy.btcRefundDays + ' days.',
     auditUrl: '/api/refund/audit'
   };
   promise.hash = sha256(promise);

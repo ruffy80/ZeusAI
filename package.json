@@ -11,6 +11,7 @@
     "start": "node UNICORN_FINAL/src/index.js",
     "unicorn:start": "node UNICORN_FINAL/src/index.js",
     "unicorn:test": "npm --prefix UNICORN_FINAL test",
+    "unicorn:clockwork": "node UNICORN_FINAL/test/swiss-clockwork-modules.test.js",
     "lint": "npm --prefix UNICORN_FINAL run lint",
     "unicorn:lint": "npm --prefix UNICORN_FINAL run lint",
     "lint:syntax": "npm --prefix UNICORN_FINAL run lint:syntax",
@@ -36,9 +37,7 @@
   },
   "dependencies": {
     "@wasmer/wasi": "^1.2.2",
-    "axios": "^1.16.0",
-    "iltorb": "^2.4.5",
-    "node-fetch": "^3.3.2"
+    "axios": "^1.19.1"
   },
   "devDependencies": {
     "yaml": "^2.8.4"

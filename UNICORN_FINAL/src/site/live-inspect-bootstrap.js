@@ -4,9 +4,11 @@
  * src/site/v2/client.js. Inject once before </body>. Buttons/anchors with
  * data-live-inspect open an in-page drawer instead of dumping raw JSON.
  */
-function scriptTag() {
-  return `<script>(function(){
+function scriptTag(nonce) {
+  const nonceAttr = nonce ? ` nonce="${String(nonce).replace(/[^a-zA-Z0-9+/=_-]/g, '')}"` : '';
+  return `<script${nonceAttr}>(function(){
 if(window.__zeusLiveInspectBoot)return;window.__zeusLiveInspectBoot=1;
+try{if(window.trustedTypes&&window.trustedTypes.createPolicy&&!window.trustedTypes.defaultPolicy){window.trustedTypes.createPolicy('default',{createHTML:function(s){return String(s);},createScriptURL:function(s){return String(s);},createScript:function(s){return String(s);}});}}catch(_){}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function ensure(){
   var d=document.getElementById('zeusLiveInspect');
@@ -34,7 +36,15 @@ function summarize(data,endpoint){
   if(data.title)parts.push('<div><b>'+esc(data.title)+'</b></div>');
   if(data.version)parts.push('<div>Version · <code>'+esc(data.version)+'</code></div>');
   if(data.ok!=null)parts.push('<div>Status · <b style="color:#7fffd4">'+esc(data.ok?'ok':'degraded')+'</b></div>');
+  if(Array.isArray(data.services))parts.push('<div>Live Buyable Services · <b style="color:#00ffa3">'+data.services.length+'</b></div>');
+  if(Array.isArray(data.items))parts.push('<div>Items · <b style="color:#00ffa3">'+data.items.length+'</b></div>');
   if(data.summary&&typeof data.summary==='object')parts.push('<div>Summary · '+esc(JSON.stringify(data.summary))+'</div>');
+  if(data.body&&typeof data.body==='string'){
+    var preview=esc(data.body.slice(0,1200));
+    parts.push('<div style="margin:6px 0;font-size:12.5px;color:#93a8cf">Direct URL: <code>'+esc(location.origin+endpoint)+'</code></div>');
+    parts.push('<pre style="margin:8px 0;max-height:220px;overflow:auto;font:12px/1.45 ui-monospace,monospace;color:#a7f3d0;white-space:pre-wrap">'+preview+'</pre>');
+    return parts.join('');
+  }
   var keys=Object.keys(data).slice(0,14);
   if(parts.length<3)parts.push('<div style="font-size:13px;color:#8aa0b8">Keys: '+keys.map(esc).join(', ')+(Object.keys(data).length>14?'…':'')+'</div>');
   return parts.join('');
@@ -45,7 +55,9 @@ async function open(endpoint,title){
   document.getElementById('zeusLiveInspectSummary').innerHTML='<p style="color:#8aa0b8">Loading…</p>';
   document.getElementById('zeusLiveInspectRaw').textContent='';
   try{
-    var r=await fetch(endpoint,{cache:'no-store',headers:{Accept:'application/json'}});
+    var r;
+    try{ r=await fetch(endpoint,{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}}); }
+    catch(_){ r=await fetch(endpoint,{credentials:'same-origin',headers:{Accept:'application/json'}}); }
     var ct=String(r.headers.get('content-type')||'');
     var data; if(ct.indexOf('json')>=0) data=await r.json(); else { var t=await r.text(); try{data=JSON.parse(t);}catch(_){data={ok:r.ok,status:r.status,body:t.slice(0,4000)};} }
     document.getElementById('zeusLiveInspectSummary').innerHTML=summarize(data,endpoint);
@@ -70,7 +82,7 @@ document.addEventListener('click',function(e){
   if(!isInspect&&!isApi)return;
   if(/\\.(svg|png|jpe?g|gif|webp|csv|zip|pdf)$/i.test(href))return;
   e.preventDefault();e.stopPropagation();
-  open(href,a.getAttribute('data-live-title')||a.textContent||'Live inspect');
+  (window.__zeusOpenLiveInspect||open)(href,a.getAttribute('data-live-title')||a.textContent||'Live inspect');
 },true);
 })();</script>`;
 }

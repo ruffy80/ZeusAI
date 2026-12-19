@@ -97,27 +97,22 @@ function _maybeAutoSwitchRealMode() {
 }
 
 function _deriveMetrics() {
-  const p = deps.profitAutopilot && typeof deps.profitAutopilot.getStatus === 'function'
-    ? deps.profitAutopilot.getStatus()
-    : null;
-
   let registeredUsers = 0;
   try {
     const snap = socialSurface.snapshot();
     registeredUsers = Number(snap && snap.users) || 0;
   } catch (_) { registeredUsers = 0; }
-  const potentialUsdDay = Math.round(((p && p.profitPotentialUsd && p.profitPotentialUsd.low) || 0) / 30);
 
   const out = {
-    profitUsdDay: 0,
-    profitBtcDay: 0,
-    profitPotentialUsdDay: potentialUsdDay,
-    confirmedCashUsdDay: 0,
+    profitUsdDay: null,
+    profitBtcDay: null,
+    profitPotentialUsdDay: null,
+    confirmedCashUsdDay: null,
     activeUsers: registeredUsers,
     userGrowthPct24h: 0,
     engagementPct: 0,
     conversionPct: 0,
-    honesty: 'activeUsers counts registered ZeusAI Social profiles. profitUsdDay is confirmed cash and stays 0 until a paid order is observed. profitPotentialUsdDay is a forecast, not cash.',
+    honesty: 'Registered profiles are counted from the social registry. Daily profit, confirmed cash and a validated forecast are unavailable until time-windowed reconciled payment and cost data are connected.',
   };
   state.lastMetrics = out;
   return out;
@@ -326,14 +321,17 @@ function configure(nextDeps = {}) {
 
 function start() {
   if (state.started) return { ok: true, alreadyStarted: true, mode: state.mode };
-  const dryHours = Number(process.env.SOCIAL_ORCH_DRY_RUN_HOURS || 48);
-  const forceReal = process.env.SOCIAL_ORCH_FORCE_REAL === '1';
+  const isTest = process.env.NODE_ENV === 'test';
+  const explicitDry = process.env.SOCIAL_ORCH_DRY_RUN === '1';
+  const dryHours = Number(process.env.SOCIAL_ORCH_DRY_RUN_HOURS || (isTest ? 48 : 0));
+  const forceReal = process.env.SOCIAL_ORCH_FORCE_REAL === '1' || (!isTest && !explicitDry);
 
   state.startedAt = Date.now();
-  state.dryRunUntilTs = state.startedAt + Math.max(1, dryHours) * 60 * 60 * 1000;
+  state.dryRunUntilTs = forceReal ? state.startedAt : (state.startedAt + Math.max(1, dryHours) * 60 * 60 * 1000);
   state.dryRun = !forceReal;
   state.mode = state.dryRun ? 'dry-run' : 'live';
   state.started = true;
+  _statusCache = null;
 
   // Core autonomous loops
   const job1 = cron.schedule('*/1 * * * *', () => { _runHealth().catch(() => {}); }, { timezone: 'UTC' });
@@ -392,9 +390,9 @@ function getPulse(limit) {
     commerceMirror: {
       usdDay: metrics.profitUsdDay,
       btcDay: metrics.profitBtcDay,
-      potentialUsdDay: metrics.profitPotentialUsdDay || 0,
-      confirmedCashUsdDay: 0,
-      note: 'Confirmed cash stays 0 until a paid order is observed. potentialUsdDay is a forecast, not cash.',
+      potentialUsdDay: metrics.profitPotentialUsdDay,
+      confirmedCashUsdDay: metrics.confirmedCashUsdDay,
+      note: 'Confirmed cash and a validated profit forecast are unavailable until time-windowed reconciled payment and cost data are connected.',
     },
     loops: {
       health: true,
@@ -414,11 +412,18 @@ function getPulse(limit) {
   });
 }
 
+let _statusCache = null;
+let _statusCacheAt = 0;
+
 function _status() {
+  const now = Date.now();
+  if (_statusCache && (now - _statusCacheAt) < 3000 && _statusCache.mode === state.mode) {
+    return _statusCache;
+  }
   const metrics = state.lastMetrics || _deriveMetrics();
   const modules = Object.values(state.moduleState);
   const pulse = getPulse(12);
-  return {
+  const res = {
     ok: true,
     name: NAME,
     brand: BRAND,
@@ -446,6 +451,9 @@ function _status() {
     lastDecisions: state.decisions.slice(0, 20),
     logsTail: state.logs.slice(-25),
   };
+  _statusCache = res;
+  _statusCacheAt = now;
+  return res;
 }
 
 function getStatus() {
@@ -469,8 +477,8 @@ function _adminPayload() {
     userGrowthPct24h: s.metrics.userGrowthPct24h,
     profitUsdDay: s.metrics.profitUsdDay,
     profitBtcDay: s.metrics.profitBtcDay,
-    profitPotentialUsdDay: s.metrics.profitPotentialUsdDay || 0,
-    confirmedCashUsdDay: 0,
+    profitPotentialUsdDay: s.metrics.profitPotentialUsdDay,
+    confirmedCashUsdDay: s.metrics.confirmedCashUsdDay,
     globalPresence: s.globalPresence,
     featureParity: s.featureParity,
     federation: s.federation,

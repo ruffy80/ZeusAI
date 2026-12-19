@@ -97,6 +97,7 @@ function sanctumFiles() {
  * Never logs values. Returns count of restored keys.
  */
 function reloadKeysFromSanctum() {
+  if (process.env.NODE_ENV === 'test' && process.env.FULFILLMENT_AI_SANCTUM_IN_TEST !== '1') return 0;
   let restored = 0;
   for (const file of sanctumFiles()) {
     let text;
@@ -180,12 +181,17 @@ function isArmed(opts = {}) {
 }
 
 function defaultSkuAllowlist() {
+  // Deterministic live-probe (instant-website-audit) & strict SVG vector generator
+  // (instant-logo-kit) stay deterministic by default so LLMs never hallucinate HTTP
+  // headers or corrupt SVG markup; all 8 creative/copy/HTML/deck SKUs use live LLM synthesis.
   return [
-    'instant-website-audit',
+    'instant-pitch-deck',
     'instant-seo-content-pack',
     'instant-landing-page',
-    'instant-pitch-deck',
+    'instant-brand-voice',
+    'instant-social-media-kit',
     'instant-email-sequence',
+    'instant-product-naming',
     'instant-resume-makeover',
   ];
 }

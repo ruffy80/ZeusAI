@@ -55,26 +55,36 @@ function getVertical(slug) {
 
 function _esc(s) { return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
+function _verticalSpec(id) {
+  try { return require('../../src/commerce/vertical-and-pro-kits').verticalSpec(id); } catch (_) { return null; }
+}
+
 function _buildJsonLd(v, baseUrl) {
-  // These ids are not on the public shelf. Checkout sends an unknown plan
-  // back to /services. Do not publish an in-stock product for them.
+  const spec = _verticalSpec(v.id);
+  const desc = (spec && spec.summary)
+    ? spec.summary
+    : `${v.title} — deployable architecture pack, PostgreSQL schema, OpenAPI contract & live ASPE workspace focused on ${v.kpi}.`;
   return {
     '@context': 'https://schema.org',
     '@type': 'WebPage',
     name: v.title,
-    description: `${v.title} — architecture pack. KPI focus: ${v.kpi}. Payment issues the file. It does not install an operating system.`,
+    description: desc,
     url: `${baseUrl}/vertical/${v.id}`,
   };
 }
 
 function _buildFaqLd(v) {
+  const spec = _verticalSpec(v.id);
+  const desc = (spec && spec.summary)
+    ? spec.summary
+    : `${v.title} is a deployable industry architecture kit focused on ${v.kpi}, delivered with PostgreSQL schema, OpenAPI contract, KPI queries, and live ASPE workspace.`;
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
     mainEntity: [
-      { '@type': 'Question', name: `What is ${v.title}?`, acceptedAnswer: { '@type': 'Answer', text: `${v.title} is an architecture pack focused on ${v.kpi}. Payment issues that file. It does not install an operating system and it does not certify HIPAA, SOX, or a regulator.` } },
-      { '@type': 'Question', name: 'How is it priced?',   acceptedAnswer: { '@type': 'Answer', text: `The price is $${v.priceUsd} USD. That is the price of the architecture pack file.` } },
-      { '@type': 'Question', name: 'How fast can I launch?', acceptedAnswer: { '@type': 'Answer', text: 'The architecture pack is issued after payment. A deployed system is not in the download.' } }
+      { '@type': 'Question', name: `What is ${v.title}?`, acceptedAnswer: { '@type': 'Answer', text: `${desc} Note: this is a deployable engineering kit and live ASPE workspace; external regulatory certification and host OS setup remain under your control.` } },
+      { '@type': 'Question', name: 'How is it priced?', acceptedAnswer: { '@type': 'Answer', text: `One-time $${v.priceUsd} USD (or 10% less with direct Bitcoin). Includes complete architecture, schemas, OpenAPI spec, KPI queries, rollout plan, and live ASPE workspace.` } },
+      { '@type': 'Question', name: 'How fast can I launch?', acceptedAnswer: { '@type': 'Answer', text: 'Your complete architecture kit, SQL/OpenAPI assets, and live ASPE vertical workspace activate immediately upon payment settlement.' } }
     ]
   };
 }
@@ -82,7 +92,7 @@ function _buildFaqLd(v) {
 function renderLandingHtml(slug, opts) {
   const v = getVertical(slug);
   if (!v) return null;
-  const baseUrl = String((opts && opts.baseUrl) || 'https://zeusai-unicorn.com').replace(/\/+$/, '');
+  const baseUrl = String((opts && opts.baseUrl) || 'https://zeusai.pro').replace(/\/+$/, '');
   const ldProduct = _buildJsonLd(v, baseUrl);
   const ldFaq = _buildFaqLd(v);
   const ldBreadcrumb = {
@@ -93,20 +103,28 @@ function renderLandingHtml(slug, opts) {
       { '@type': 'ListItem', position: 3, name: v.title,     item: `${baseUrl}/vertical/${v.id}` }
     ]
   };
+  const spec = _verticalSpec(v.id);
+  const summary = (spec && spec.summary)
+    ? spec.summary
+    : `Deployable architecture suite, PostgreSQL schema, OpenAPI 3.1 contract, KPI SQL telemetry, and live ASPE workspace focused on ${v.kpi}.`;
+  const systemsList = (spec && Array.isArray(spec.systems))
+    ? spec.systems.map((sys) => `<li>${_esc(sys)}</li>`).join('')
+    : `<li>Domain-specific workflow architecture, PostgreSQL schema, OpenAPI contract, and 4-week rollout plan for ${_esc(v.kpi)}.</li>`;
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>${_esc(v.title)} — Vertical AI OS by ZeusAI</title>
-<meta name="description" content="${_esc(v.title)} — architecture pack focused on ${_esc(v.kpi)}. Payment issues the file. It does not install an operating system.">
+<title>${_esc(v.title)} — Architecture &amp; Workspace Suite — ZeusAI</title>
+<meta name="description" content="${_esc(summary)}">
+<meta name="robots" content="index, follow">
 <link rel="canonical" href="${baseUrl}/vertical/${v.id}">
-<meta property="og:title" content="${_esc(v.title)} — ZeusAI Vertical OS">
-<meta property="og:description" content="Industry architecture brief focused on ${_esc(v.kpi)}. The brief downloads now.">
+<meta property="og:title" content="${_esc(v.title)} — ZeusAI Architecture &amp; Workspace Suite">
+<meta property="og:description" content="${_esc(summary)}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${baseUrl}/vertical/${v.id}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${_esc(v.title)} — ZeusAI">
-<meta name="twitter:description" content="Industry architecture brief — ${_esc(v.kpi)}.">
+<meta name="twitter:description" content="${_esc(summary)}">
 <script type="application/ld+json">${JSON.stringify(ldProduct)}</script>
 <script type="application/ld+json">${JSON.stringify(ldFaq)}</script>
 <script type="application/ld+json">${JSON.stringify(ldBreadcrumb)}</script>
@@ -134,45 +152,46 @@ function renderLandingHtml(slug, opts) {
 <body>
 <nav class="breadcrumb"><a href="/">Home</a> › <a href="/verticals">Verticals</a> › ${_esc(v.title)}</nav>
 <header>
-  <span class="kpi">KPI: ${_esc(v.kpi)}</span>
+  <span class="kpi">KPI Focus: ${_esc(v.kpi)}</span>
   <h1>${_esc(v.title)}</h1>
-  <p>Architecture pack for <strong>${_esc(v.kpi)}</strong>. Payment issues the file. It does not install an operating system.</p>
+  <p>${_esc(summary)}</p>
 </header>
 
 <section>
-  <div class="price">$${v.priceUsd} <span style="font-size:.6em;color:#666;">architecture pack</span></div>
-  <p style="margin-top:1rem;"><a class="cta" href="/checkout/?plan=${_esc(v.id)}">Buy the architecture pack →</a></p>
-  <p style="margin-top:0.75rem;"><a href="/services/${_esc(v.id)}">Service page</a></p>
+  <div class="price">$${v.priceUsd} <span style="font-size:.6em;color:#666;">Architecture &amp; Workspace Suite (10% off with BTC)</span></div>
+  <p style="margin-top:1rem;"><a class="cta" href="/checkout/?plan=${_esc(v.id)}">Get Architecture Suite →</a></p>
+  <p style="margin-top:0.75rem;"><a href="/services/${_esc(v.id)}">View full service specifications</a></p>
 </section>
 
 <section>
-  <h2>What you get</h2>
+  <h2>What is delivered immediately end-to-end</h2>
   <ul>
-    <li>The architecture pack, as a file, focused on ${_esc(v.kpi)}.</li>
-    <li>Outcomes, workflow, a phase plan, and the handoff.</li>
-    <li>The pack does not install an operating system and does not certify HIPAA, SOX, or a regulator.</li>
+    ${systemsList}
+    <li>Production PostgreSQL DDL schema, live KPI SQL queries, OpenAPI 3.1 endpoint blueprint, and 4-week implementation plan.</li>
+    <li>Active ASPE/1.0 vertical workspace with scoped API access and Ed25519 delivery receipt.</li>
+    <li>Transparent scope: this is a deployable architecture kit &amp; workspace (it does not auto-install a host operating system onto your private servers or substitute for external regulatory certification).</li>
   </ul>
 </section>
 
 <section>
   <h2>FAQ</h2>
   <h3>What is ${_esc(v.title)}?</h3>
-  <p>${_esc(v.title)} is an architecture pack focused on ${_esc(v.kpi)}. Payment issues that file. It does not install an operating system and it does not certify HIPAA, SOX, or a regulator.</p>
+  <p>${_esc(summary)}</p>
   <h3>How is it priced?</h3>
-  <p>The price is $${v.priceUsd} USD. That is the price of the architecture pack file.</p>
-  <h3>How fast can I launch?</h3>
-  <p>The architecture pack is issued after payment. A deployed system is not in the download.</p>
+  <p>One-time $${v.priceUsd} USD via Card, PayPal, or NOWPayments — or 10% off with direct Bitcoin.</p>
+  <h3>How fast can I start?</h3>
+  <p>Immediately after payment settles, your complete architecture suite, SQL/OpenAPI blueprints, and live ASPE workspace unlock automatically.</p>
 </section>
 
 <footer>
-  ZeusAI / Unicorn — owner-controlled, BTC-native. <a href="/transparency/live">Live transparency feed</a> · <a href="/sitemap.xml">Sitemap</a>
+  ZeusAI / Unicorn — owner-controlled, global multi-rail checkout. <a href="/transparency/live">Live transparency feed</a> · <a href="/sitemap.xml">Sitemap</a>
 </footer>
 </body>
 </html>`;
 }
 
 function buildSitemapEntries(baseUrl) {
-  const base = String(baseUrl || 'https://zeusai-unicorn.com').replace(/\/+$/, '');
+  const base = String(baseUrl || 'https://zeusai.pro').replace(/\/+$/, '');
   return VERTICALS.map(([id]) => ({ loc: `${base}/vertical/${id}`, changefreq: 'weekly', priority: '0.8' }));
 }
 

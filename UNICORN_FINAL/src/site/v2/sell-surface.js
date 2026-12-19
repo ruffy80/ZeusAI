@@ -103,7 +103,7 @@ function _buyFile(p) {
     ? `<p style="margin:8px 0 0"><a href="${_esc(preview.downloadHref)}" download>Download the proposal</a></p>`
     : '';
   return `<div class="atlas-file" style="padding:10px 12px;border:1px dashed var(--stroke);border-radius:10px">
-    <span class="kicker">File today</span>
+    <span class="kicker">⚡ Included End-to-End Deliverable</span>
     <b style="display:block;margin-top:4px;font-size:14px">${_esc(preview.fileTitle)}</b>
     ${list}
     ${download}
@@ -143,7 +143,7 @@ function pageBuy() {
     <strong style="font-size:22px">${_esc(price)}</strong>
     <a class="${btnClass}" href="${_esc(href)}"${sov} data-link>${_esc(p.ctaLabel)}</a>
   </div>
-  <p style="margin:0;font-size:11.5px;color:var(--ink-dim)">Receipt signed · Delivery Passport (DPS) · Commerce Twin exportable after pay</p>
+  <p style="margin:0;font-size:11.5px;color:var(--ink-dim)">Instant activation + Ed25519-signed delivery upon payment settlement.</p>
 </article>`;
   }
 
@@ -156,10 +156,10 @@ function pageBuy() {
     <div class="hero-copy">
       <span class="hero-eyebrow"><span class="dot"></span> Real-world storefront · BTC to owner wallet</span>
       <h1><span class="hero-brand">ZeusAI</span> <span class="grad">Buy what we actually deliver.</span></h1>
-      <p class="lead">The same public shelf as the homepage, split by delivery clock. The button and the price match checkout. Bitcoin is live. Card and PayPal appear when they are configured.</p>
+      <p class="lead">Every live ZeusAI product and service — complete end-to-end deliverables, runnable code/SDKs, and active ASPE/1.0 workspaces with Bitcoin (-10%), Card, PayPal, and NOWPayments checkout.</p>
       <div class="hero-cta">
         <a class="btn btn-primary" href="#buy-instant" data-link>Shop instant delivery</a>
-        <a class="btn btn-ghost" href="/outcomes" data-link>See outcome proofs</a>
+        <a class="btn btn-ghost" href="/trust" data-link>Trust Center</a>
       </div>
     </div>
   </div>
@@ -187,14 +187,13 @@ ${contactHtml ? `<section id="buy-enterprise" style="margin:32px 0 48px">
     <p>High-ticket work stays contact/SOW. That is commerce honesty — not a missing button.</p>
   </div>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px">${contactHtml}</div>
-  <p style="margin-top:16px"><a class="btn btn-primary" href="/contact" data-link>Talk to operator →</a>
-  <a class="btn btn-ghost" href="/vom" data-link style="margin-left:8px">Vertical Outcome Machines</a></p>
+  <p style="margin-top:16px"><a class="btn btn-primary" href="/contact" data-link>Talk to the owner →</a></p>
 </section>` : ''}
 
 <section class="card" style="margin:0 0 48px;padding:20px;background:linear-gradient(135deg,rgba(0,255,163,.06),rgba(62,160,255,.06))">
-  <span class="kicker">SEO Agency Outcome Machine (VOM)</span>
-  <h3 style="margin:8px 0">One vertical to real GMV — Instant SEO Content Pack</h3>
-  <p style="color:var(--ink-dim);margin:0 0 12px">Checkout BTC → PoOP escrow → Delivery Passport → closed loop. No invented revenue.</p>
+  <span class="kicker">Popular Instant Service</span>
+  <h3 style="margin:8px 0">Publish-Ready SEO, AEO &amp; AI-Search Content Pack</h3>
+  <p style="color:var(--ink-dim);margin:0 0 12px">Complete keyword cluster, 1,100+ word SEO/AEO pillar guide, Schema.org Article JSON-LD, internal-link blueprint, and active ASPE workspace. Pay via Bitcoin (-10%), Card, PayPal, or NOWPayments.</p>
   <a class="btn btn-primary" href="/checkout/?plan=instant-seo-content-pack" data-link>Buy SEO pack ($79) →</a>
   <a class="btn btn-ghost" href="/rails" data-link style="margin-left:8px">Check payment rails</a>
 </section>`;

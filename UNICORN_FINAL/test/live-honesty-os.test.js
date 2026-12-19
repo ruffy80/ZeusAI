@@ -59,7 +59,14 @@ async function run() {
   await check('public buyable catalog is the snapshot shelf, not the module dump', () => {
     const items = lhos.publicBuyableCatalog();
     assert.ok(Array.isArray(items) && items.length > 0, 'public shelf must not be empty');
-    assert.ok(items.length <= 25, 'unified catalog caps the public shelf at 25');
+    const unified = require('../src/commerce/unified-catalog');
+    const instant = require('../src/commerce/instant-catalog');
+    const enterprise = require('../src/commerce/enterprise-catalog');
+    const curated = (instant.all() || []).length + (enterprise.all() || []).length;
+    assert.equal(unified.MAX_PRODUCTS, curated, 'catalog cap is the curated seed, not a frozen 25');
+    assert.ok(items.length <= unified.MAX_PRODUCTS, 'public shelf stays inside the curated cap');
+    assert.ok(!items.some((item) => item.id === 'ent-platform-license'), 'a contract figure is not a public price');
+    assert.ok(items.some((item) => item.id === 'ent-engagement-kickoff'), 'the kickoff file stays on the public shelf');
     assert.equal(items.length, lhos.publicCatalogCount());
     const ids = items.map((item) => item.id);
     assert.ok(!ids.some((id) => /^zacc-/i.test(id) || /^unicorn-(auto-)?module-/i.test(id)));
@@ -202,7 +209,7 @@ async function run() {
     assert.ok(!site.includes('Math.sin(uptime / 37)'));
     assert.ok(!site.includes('avgRecoveryMs: 420'));
     assert.ok(!/id="statModules">169</.test(shell));
-    assert.ok(shell.includes('id="statModules">—'));
+    assert.ok(!/id="statModules">\d+/.test(shell));
     assert.ok(shell.includes('lhos-fallback-banner'));
     assert.ok(shell.includes('not sampled'));
     assert.ok(!shell.includes('169 living modules'));

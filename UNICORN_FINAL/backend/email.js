@@ -275,11 +275,38 @@ const _path  = require('path');
 const _fs    = require('fs');
 const OUTBOX_DIR  = _path.join(__dirname, '..', 'data', 'outbox');
 const OUTBOX_FILE = _path.join(OUTBOX_DIR, 'email.jsonl');
+const OUTBOX_MAX_LINES = 200;
+const OUTBOX_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const OUTBOX_MAX_RETRIES = 3;
+let _providerBackoffUntilMs = 0;
+
+function _isQuotaOrRateError(msg) {
+  const s = String(msg || '').toLowerCase();
+  return /\b429\b|too many requests|rate.?limit|daily sending quota|quota exceeded/.test(s);
+}
 
 function _persistOutbox(entry) {
   try {
     _fs.mkdirSync(OUTBOX_DIR, { recursive: true });
-    _fs.appendFileSync(OUTBOX_FILE, JSON.stringify(entry) + '\n', 'utf8');
+    let existing = [];
+    if (_fs.existsSync(OUTBOX_FILE)) {
+      existing = _fs.readFileSync(OUTBOX_FILE, 'utf8').split(/\n/).filter(Boolean);
+    }
+    const dedupKey = `${String(entry.to || '').toLowerCase()}|${String(entry.subject || '').trim()}`;
+    const alreadyPresent = existing.some((line) => {
+      try {
+        const o = JSON.parse(line);
+        return `${String(o.to || '').toLowerCase()}|${String(o.subject || '').trim()}` === dedupKey;
+      } catch (_) {
+        return false;
+      }
+    });
+    if (alreadyPresent) return true;
+    existing.push(JSON.stringify(entry));
+    if (existing.length > OUTBOX_MAX_LINES) {
+      existing = existing.slice(-OUTBOX_MAX_LINES);
+    }
+    _fs.writeFileSync(OUTBOX_FILE, existing.join('\n') + '\n', 'utf8');
     return true;
   } catch (e) {
     console.warn('[email] outbox persist failed:', e && e.message);
@@ -287,8 +314,13 @@ function _persistOutbox(entry) {
   }
 }
 
-async function sendMail({ to, subject, html, text }) {
+async function sendDirect({ to, subject, html, text, skipOutboxOnFail = false }) {
   const startedAt = Date.now();
+
+  if (_providerBackoffUntilMs > Date.now()) {
+    const waitSec = Math.ceil((_providerBackoffUntilMs - Date.now()) / 1000);
+    return { ok: false, reason: 'provider_rate_backoff', retryAfterSec: waitSec };
+  }
 
   // 1. Prefer HTTPS transactional providers (Resend/Brevo/Sendinblue/MailerSend).
   //    On Hetzner outbound SMTP is frequently firewalled; HTTPS providers work
@@ -298,16 +330,26 @@ async function sendMail({ to, subject, html, text }) {
   if (httpsIsConfigured()) {
     const m = _httpsMailer();
     try {
-      const r = await m.sendRaw({ to, subject, text, html });
+      const r = await m.sendRaw({ to, subject, text, html, direct: true });
       if (r && r.ok) {
         console.log(`[email] sent via ${r.provider} to=${to} messageId=${r.messageId || 'n/a'} latencyMs=${Date.now() - startedAt}`);
         return { ok: true, provider: r.provider, messageId: r.messageId || null, latencyMs: Date.now() - startedAt };
       }
-      // HTTPS provider present but the send failed — fall through to SMTP if
-      // configured, otherwise persist to outbox with the underlying error.
-      console.warn(`[email] https provider send failed to=${to} err=${(r && r.error) || 'unknown'}`);
+      const errMsg = (r && (r.error || r.reason)) || 'unknown';
+      if (_isQuotaOrRateError(errMsg)) {
+        const isDailyQuota = /daily sending quota|quota/i.test(String(errMsg));
+        _providerBackoffUntilMs = Date.now() + (isDailyQuota ? 6 * 3600 * 1000 : 60 * 60 * 1000);
+        console.warn(`[email] provider quota/rate backoff armed (${isDailyQuota ? '6h' : '1h'}) err=${errMsg}`);
+        return { ok: false, provider: (r && r.provider) || 'resend', rateLimited: true, error: errMsg };
+      }
+      console.warn(`[email] https provider send failed to=${to} err=${errMsg}`);
     } catch (e) {
-      console.warn(`[email] https provider threw to=${to} err=${e && e.message}`);
+      const errMsg = (e && e.message) || 'https_throw';
+      if (_isQuotaOrRateError(errMsg)) {
+        _providerBackoffUntilMs = Date.now() + 60 * 60 * 1000;
+        return { ok: false, rateLimited: true, error: errMsg };
+      }
+      console.warn(`[email] https provider threw to=${to} err=${errMsg}`);
     }
   }
 
@@ -333,63 +375,138 @@ async function sendMail({ to, subject, html, text }) {
     }
   }
 
-  // 3. No transport configured — persist to outbox and return a fail-honest
-  //    result. We keep `queued:true` so the smtp-replay job can still ship
-  //    it later, but ok:false + reason surface the current state to callers
-  //    that actually check the return value.
+  // 3. No transport configured — persist to outbox (unless replaying) and return fail-honest.
+  if (skipOutboxOnFail) {
+    return { ok: false, queued: false, reason: 'send_failed_no_requeue' };
+  }
   const queued = _persistOutbox({
     at: new Date().toISOString(),
     to, subject, html, text,
+    retries: 0,
     reason: 'email_unconfigured',
   });
   console.log(`[email] queued -> outbox to=${to} subject="${subject}" persisted=${queued}`);
   return { ok: false, queued: true, persisted: queued, outbox: OUTBOX_FILE, reason: 'email_unconfigured' };
 }
 
+async function sendMail(opts) {
+  const fields = opts || {};
+  if (fields.direct !== true) {
+    try {
+      const bridge = require('../modules/notificationMesh/bridge');
+      const via = await bridge.deliverMail({
+        to: fields.to,
+        subject: fields.subject,
+        text: fields.text,
+        html: fields.html,
+        type: fields.type,
+        userId: fields.userId,
+        orderId: fields.orderId,
+        private: fields.private === true,
+      });
+      if (via && via.ok) return via;
+      if (via && !isConfigured()) return via;
+    } catch (err) {
+      console.warn('[email] snm unavailable:', err && err.message);
+    }
+  }
+  return sendDirect(fields);
+}
+
+async function sendEmail(opts) {
+  return sendMail(opts);
+}
+
 /**
  * Replay queued outbox messages once a transport is configured.
  * Marks successfully sent lines by rewriting the JSONL without them.
  */
-async function replayOutbox({ limit = 25 } = {}) {
-  if (!isConfigured()) {
+async function replayOutbox({ limit = 10, outboxFile = OUTBOX_FILE, sendFn = null, nowMs = Date.now() } = {}) {
+  if (!sendFn && !isConfigured()) {
     return { ok: false, reason: 'email_unconfigured', replayed: 0, remaining: 0 };
+  }
+  if (!sendFn && _providerBackoffUntilMs > nowMs) {
+    return { ok: false, reason: 'provider_rate_backoff', replayed: 0, remaining: 0, rateLimited: true };
   }
   let lines = [];
   try {
-    if (!_fs.existsSync(OUTBOX_FILE)) return { ok: true, replayed: 0, remaining: 0 };
-    lines = _fs.readFileSync(OUTBOX_FILE, 'utf8').split(/\n/).filter(Boolean);
+    if (!_fs.existsSync(outboxFile)) return { ok: true, replayed: 0, remaining: 0, expired: 0, deduped: 0 };
+    lines = _fs.readFileSync(outboxFile, 'utf8').split(/\n/).filter(Boolean);
   } catch (e) {
     return { ok: false, error: e.message, replayed: 0 };
   }
   const keep = [];
+  const seenKeys = new Set();
   let replayed = 0;
+  let attempts = 0;
+  let expired = 0;
+  let deduped = 0;
+  let abortedOnRateLimit = false;
+  const maxAttempts = Math.max(1, Math.min(25, Number(limit || 10)));
+  const runner = typeof sendFn === 'function' ? sendFn : sendDirect;
+
   for (let i = 0; i < lines.length; i++) {
     let entry;
-    try { entry = JSON.parse(lines[i]); } catch (_) { continue; }
-    if (replayed >= limit) { keep.push(lines[i]); continue; }
+    try { entry = JSON.parse(lines[i]); } catch (_) { expired += 1; continue; }
+    const createdMs = Date.parse(entry.at || '') || 0;
+    const retries = Number(entry.retries || 0);
+    if ((createdMs && (nowMs - createdMs) > OUTBOX_MAX_AGE_MS) || retries >= OUTBOX_MAX_RETRIES) {
+      expired += 1;
+      continue;
+    }
+    const dedupKey = `${String(entry.to || '').toLowerCase()}|${String(entry.subject || '').trim()}`;
+    if (seenKeys.has(dedupKey)) {
+      deduped += 1;
+      continue;
+    }
+    seenKeys.add(dedupKey);
+
+    if (abortedOnRateLimit || attempts >= maxAttempts) {
+      keep.push(JSON.stringify(entry));
+      continue;
+    }
+
+    attempts += 1;
     try {
-      const r = await sendMail({
+      const r = await runner({
         to: entry.to,
         subject: entry.subject,
         html: entry.html,
         text: entry.text,
+        skipOutboxOnFail: true,
       });
       if (r && (r.ok === true || r.messageId)) {
         replayed += 1;
       } else {
-        keep.push(lines[i]);
+        const errText = (r && (r.error || r.reason)) || '';
+        if ((r && r.rateLimited) || _isQuotaOrRateError(errText)) {
+          abortedOnRateLimit = true;
+          keep.push(JSON.stringify(entry));
+        } else if (retries + 1 < OUTBOX_MAX_RETRIES) {
+          keep.push(JSON.stringify(Object.assign({}, entry, { retries: retries + 1 })));
+        } else {
+          expired += 1;
+        }
       }
-    } catch (_) {
-      keep.push(lines[i]);
+    } catch (err) {
+      if (_isQuotaOrRateError(err && err.message)) {
+        abortedOnRateLimit = true;
+        keep.push(JSON.stringify(entry));
+      } else if (retries + 1 < OUTBOX_MAX_RETRIES) {
+        keep.push(JSON.stringify(Object.assign({}, entry, { retries: retries + 1 })));
+      } else {
+        expired += 1;
+      }
     }
   }
+  const boundedKeep = keep.length > OUTBOX_MAX_LINES ? keep.slice(-OUTBOX_MAX_LINES) : keep;
   try {
-    _fs.mkdirSync(OUTBOX_DIR, { recursive: true });
-    _fs.writeFileSync(OUTBOX_FILE, keep.length ? keep.join('\n') + '\n' : '', 'utf8');
+    _fs.mkdirSync(_path.dirname(outboxFile), { recursive: true });
+    _fs.writeFileSync(outboxFile, boundedKeep.length ? boundedKeep.join('\n') + '\n' : '', 'utf8');
   } catch (e) {
-    return { ok: false, error: e.message, replayed, remaining: keep.length };
+    return { ok: false, error: e.message, replayed, remaining: boundedKeep.length };
   }
-  return { ok: true, replayed, remaining: keep.length };
+  return { ok: true, replayed, attempts, expired, deduped, abortedOnRateLimit, remaining: boundedKeep.length };
 }
 
 let _replayTimer = null;
@@ -415,6 +532,9 @@ async function sendVerificationEmail(user, token) {
   const link = `${appUrl}/verify-email?token=${token}`;
   return sendMail({
     to: user.email,
+    type: 'verify_email',
+    userId: user.email,
+    private: true,
     subject: 'Confirmă adresa de email – Zeus AI',
     html: `
       <div style="font-family:sans-serif;max-width:560px;margin:auto">
@@ -436,6 +556,9 @@ async function sendPasswordResetEmail(user, token) {
   const link = `${appUrl}/reset-password?token=${token}`;
   return sendMail({
     to: user.email,
+    type: 'password_reset',
+    userId: user.email,
+    private: true,
     subject: 'Resetare parolă – Zeus AI',
     html: `
       <div style="font-family:sans-serif;max-width:560px;margin:auto">
@@ -456,6 +579,9 @@ async function sendWelcomeEmail(user) {
   const { appUrl } = getSmtpConfig();
   return sendMail({
     to: user.email,
+    type: 'welcome',
+    userId: user.email,
+    private: true,
     subject: 'Contul tău Zeus AI este activ 🎉',
     html: `
       <div style="font-family:sans-serif;max-width:560px;margin:auto">
@@ -485,6 +611,8 @@ async function sendPaymentConfirmation(user, payment) {
     : `<p>Plata ta de <b>$${Number(payment.amount || 0).toFixed(2)}</b> (${payment.method || ''}) a fost confirmată.</p>`;
   return sendMail({
     to: user.email,
+    type: 'payment_confirmed',
+    userId: user.email,
     subject,
     html: `
       <div style="font-family:sans-serif;max-width:560px;margin:auto">
@@ -504,6 +632,8 @@ async function sendPaymentConfirmation(user, payment) {
 module.exports = {
   isConfigured,
   sendMail,
+  sendDirect,
+  sendEmail,
   sendVerificationEmail,
   sendPasswordResetEmail,
   sendWelcomeEmail,

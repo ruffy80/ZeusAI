@@ -285,26 +285,32 @@ function _computePrice(serviceId, options = {}) {
     let realBase = null;
     try {
       // Try to require the catalog modules (site and backend use similar paths)
-      let unified = null, instant = null, ent = null;
+      let unified = null, instant = null, ent = null, money = null;
       try { unified = require('../../src/commerce/unified-catalog'); } catch (_) {}
       try { instant = require('../../src/commerce/instant-catalog'); } catch (_) {}
       try { ent = require('../../src/commerce/enterprise-catalog'); } catch (_) {}
+      try { money = require('../../src/commerce/money-catalog'); } catch (_) {}
       const probe = (mod) => {
         if (!mod) return null;
         try {
+          const read = (it) => {
+            if (!it) return null;
+            const n = Number(it.priceUSD != null ? it.priceUSD : (it.priceUsd != null ? it.priceUsd : it.price));
+            return n > 0 ? n : null;
+          };
           if (typeof mod.byId === 'function') {
-            const it = mod.byId(serviceId);
-            if (it) return Number(it.priceUSD != null ? it.priceUSD : it.price);
+            const hit = read(mod.byId(serviceId));
+            if (hit) return hit;
           }
           if (typeof mod.all === 'function') {
             const arr = mod.all() || [];
-            const it = arr.find(x => x && x.id === serviceId);
-            if (it) return Number(it.priceUSD != null ? it.priceUSD : it.price);
+            const hit = read(arr.find(x => x && x.id === serviceId));
+            if (hit) return hit;
           }
         } catch (_) {}
         return null;
       };
-      realBase = probe(unified) || probe(instant) || probe(ent) || null;
+      realBase = probe(unified) || probe(instant) || probe(ent) || probe(money) || null;
       if (realBase && realBase > 0) {
         BASE_PRICES[serviceId] = realBase;
         base = realBase;
@@ -317,11 +323,13 @@ function _computePrice(serviceId, options = {}) {
       // Rate-limit warnings: only warn once per 60s per service
       if (!_warnedFallbackIds.has(serviceId)) {
         _warnedFallbackIds.add(serviceId);
-        setTimeout(() => _warnedFallbackIds.delete(serviceId), 60000);
+        const warningExpiry = setTimeout(() => _warnedFallbackIds.delete(serviceId), 60000);
+        if (warningExpiry && typeof warningExpiry.unref === 'function') warningExpiry.unref();
       }
     }
   }
   const { userId, quantity = 1, coupon } = options;
+  const paymentMethod = String(options.paymentMethod || '').toLowerCase();
 
   const svcFactor = perServiceFactor(serviceId);
   const effectiveDemand = currentDemandFactor * svcFactor;
@@ -337,8 +345,10 @@ function _computePrice(serviceId, options = {}) {
   // Surge only when a real paid-order / cart signal exists. Default off.
   if (surgeActive && hasMeasuredDemandSignal()) price *= 1.2;
 
-  // Global 10% BTC discount (storefront copy)
-  if (discountActive) price *= 0.90;
+  // Keep public USD quotes at list price; apply the BTC discount only to an
+  // explicitly BTC-specific quote. Checkout applies it after resolving list price.
+  const discountApplied = discountActive && (paymentMethod === 'btc' || paymentMethod === 'bitcoin');
+  if (discountApplied) price *= 0.90;
 
   // Coupon codes
   if (coupon === 'UNICORN2026') price *= 0.7;
@@ -360,7 +370,7 @@ function _computePrice(serviceId, options = {}) {
     demandFactor: Math.round(effectiveDemand * 1000) / 1000,
     globalDemand: Math.round(currentDemandFactor * 1000) / 1000,
     serviceFactor: Math.round(svcFactor * 1000) / 1000,
-    discountApplied: discountActive,
+    discountApplied,
     surgeActive,
     peakHours: peakHoursActive,
     currency: 'USD',
@@ -373,11 +383,10 @@ function _computePrice(serviceId, options = {}) {
 // THE STORE'S #1 TRUST BUG was that the same product showed three different
 // prices on one page (badge $33, button 0.00045 BTC, card $32.01) because the
 // demand/surge factors drift between every getPrice() call. We now freeze each
-// product's computed price for a short window so the SSR card, the live SSE
-// stream, the /pricing page AND the checkout all read the SAME number. The
-// price still moves over time (the engine recomputes after the TTL) — it just
-// never contradicts itself within a single visit. Keyed by everything that can
-// legitimately change the price. Bilingual note (RO): preț unic, fără pâlpâire.
+// product's list price for a short window so the SSR card, live SSE stream,
+// /pricing page and canonical checkout quote stay coherent. Checkout applies
+// the BTC discount only after resolving this list price. Keyed by everything
+// that can legitimately change the quote. Bilingual note (RO): preț unic.
 const _priceSnapshotCache = new Map(); // key -> { result, exp }
 const PRICE_SNAPSHOT_TTL_MS = Number(process.env.PRICE_SNAPSHOT_TTL_MS) || 90000;
 function _snapshotKey(serviceId, options) {
@@ -388,6 +397,8 @@ function _snapshotKey(serviceId, options) {
     o.quantity || 1,
     o.coupon || '',
     o.userId || '',
+    String(o.paymentMethod || '').toLowerCase(),
+    discountActive ? 1 : 0,
   ].join('|');
 }
 function getPrice(serviceId, options = {}) {
@@ -437,12 +448,14 @@ function hasService(serviceId) { return Object.prototype.hasOwnProperty.call(BAS
 // Cache getAllPrices() to prevent excessive recomputation
 let __pricesCacheData = null;
 let __pricesCacheTime = 0;
+let __pricesCacheKey = '';
 const __PRICES_CACHE_TTL_MS = 5000; // 5 second cache
 
 function getAllPrices(options = {}) {
   const now = Date.now();
+  const cacheKey = _snapshotKey('all', options);
   // Invalidate cache if demand factor or surge changed
-  if (__pricesCacheData && (now - __pricesCacheTime) < __PRICES_CACHE_TTL_MS) {
+  if (__pricesCacheData && cacheKey === __pricesCacheKey && (now - __pricesCacheTime) < __PRICES_CACHE_TTL_MS) {
     return __pricesCacheData;
   }
   const result = Object.keys(BASE_PRICES).reduce((acc, k) => {
@@ -451,6 +464,7 @@ function getAllPrices(options = {}) {
   }, {});
   __pricesCacheData = result;
   __pricesCacheTime = now;
+  __pricesCacheKey = cacheKey;
   return result;
 }
 

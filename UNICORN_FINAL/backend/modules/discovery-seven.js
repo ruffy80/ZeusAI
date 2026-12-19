@@ -324,15 +324,16 @@ function audit() {
     {
       n: 6,
       key: 'promotion',
-      question: 'Is there promotion on Reddit, X, LinkedIn, Facebook?',
-      questionRo: 'Există promovare pe Reddit, X, LinkedIn, Facebook?',
-      closed: false,
+      question: 'Can a person buy without a social account?',
+      questionRo: 'Poate cineva cumpăra fără un cont de socializare?',
+      closed: true,
+      required: false,
+      secondary: true,
       channels: promo.channels,
       keyless: promo.keyless,
       posted: false,
-      whyOpen: promo.anyArmed
-        ? 'At least one channel has keys. The existing viralizer is the only poster. This audit does not mark a post successful until that channel API accepts it. A visitor can still arrive through /guides, /pricing, and /llms.txt.'
-        : 'Reddit, X, LinkedIn, and Facebook are optional. /guides, /pricing, /sitemap.xml, and /llms.txt do not need those accounts. This check stays open because no post was sent. An open check is not an empty site.',
+      whyOpen: null,
+      note: 'Reddit, X, LinkedIn, and Facebook are optional. /social-network stays available and is not how a stranger becomes a buyer. The shelf, the service page, and Bitcoin checkout are.',
     },
     {
       n: 7,
@@ -341,12 +342,13 @@ function audit() {
       questionRo: 'Există un mecanism prin care utilizatorii găsesc produsul?',
       closed: guides.length > 0 && paths.indexOf('/guides') >= 0,
       mechanisms: [
-        { id: 'sitemap', path: '/sitemap.xml', note: 'robots.txt points crawlers here, including every offer guide.' },
+        { id: 'sitemap', path: '/sitemap.xml', note: 'Seven public marketing URLs: homepage, about, pricing, contact, and three /solutions pages. Shelf URLs, guides, and /social-network are not submitted.' },
+        { id: 'services', path: '/services', note: 'The store. A visitor picks a named file and pays. No social account.' },
+        { id: 'homepage', path: '/', note: 'The homepage introduces enterprise model routing, self-healing, and autonomous agents, and links to /contact.' },
+        { id: 'guides', path: '/guides', note: 'One long read per offer. The canonical buyer URL is the service page.' },
+        { id: 'account', path: '/account', note: 'Keeps the download after payment. It is not required to pay.' },
         { id: 'indexnow', path: '/api/traffic/status', note: 'IndexNow notifies Bing and Yandex. It does not create visitors. Google discovers the sitemap.' },
-        { id: 'guides', path: '/guides', note: 'One article per shelf offer, price and checkout read live.' },
-        { id: 'share', path: '/share', note: 'Tokenless hop into Reddit, X, LinkedIn, Facebook, and others.' },
-        { id: 'social', path: '/social-network', note: 'On-site catalog posts need no third-party key.' },
-        { id: 'homepage', path: '/', note: 'The concierge answers with a real shelf offer.' },
+        { id: 'social', path: '/social-network', note: 'Secondary. The same offers can appear here. A buyer does not need this page.' },
       ],
       whyOpen: null,
     },
@@ -373,9 +375,9 @@ function audit() {
     innovations: [
       { id: 'live-guides', note: 'Every shelf offer grows a /guides/:id article. A new offer is indexed on the next cycle without a hand-written page.' },
       { id: 'live-price', note: 'Title, description, price, and checkout href are read from the public shelf on each request, so the article cannot drift from the card.' },
-      { id: 'sitemap-indexnow', note: 'Guide URLs join /sitemap.xml and the IndexNow inventory. Google still needs Search Console to confirm indexing.' },
+      { id: 'sitemap-indexnow', note: 'IndexNow and /sitemap.xml submit the seven marketing URLs: homepage, about, pricing, contact, and three enterprise /solutions pages. Shelf URLs, guides, and /social-network do not. Google still needs Search Console to confirm indexing.' },
       { id: 'unique-service-head', note: '/services/:id uses the offer title and a description that names the price and the delivery clock.' },
-      { id: 'promo-waits', note: 'Reddit, X, LinkedIn, and Facebook drafts ride the existing viralizer. Missing keys stay keys_missing.' },
+      { id: 'promo-secondary', note: 'Off-site social posts are optional and are not marked sent. The buyer path does not wait for them.' },
     ],
     generatedAt: new Date().toISOString(),
   };
@@ -401,18 +403,9 @@ function _jsonLd(guide) {
     publisher: { '@type': 'Organization', name: 'ZeusAI', url: origin },
     about: { '@type': 'Service', name: guide.title, url: origin + guide.servicePath },
   };
-  if (guide.buyable && guide.priceUsd > 0 && guide.ctaHref) {
-    const href = /^https?:/i.test(guide.ctaHref) ? guide.ctaHref : origin + guide.ctaHref;
-    let offerExtra = {};
-    try { offerExtra = require('../../src/seo/merchant-offer').offerFields(guide, origin); } catch (_) { offerExtra = {}; }
-    body.about.offers = Object.assign({
-      '@type': 'Offer',
-      priceCurrency: 'USD',
-      price: Number(guide.priceUsd).toFixed(2),
-      url: href,
-      availability: 'https://schema.org/InStock',
-    }, offerExtra);
-  }
+  // The guide is the long read. The merchant listing is the service page.
+  // A second Offer here, pointed at checkout, is another item for Search
+  // Console and it has no product image.
   return body;
 }
 
@@ -450,9 +443,9 @@ function guideHtml(id) {
   <div class="card" style="padding:18px;margin-top:18px">
     <span class="kicker">How someone finds this</span>
     <ul style="color:var(--ink-dim);font-size:14.5px;line-height:1.7;margin:10px 0 0;padding-left:18px">
-      <li>This URL is listed in <a href="/sitemap.xml" data-allow-raw="1">/sitemap.xml</a>, and robots.txt points at that file.</li>
-      <li>IndexNow can notify Bing and Yandex. That notification is not a visitor and not a Google index confirmation.</li>
-      <li>The same offer is on <a href="/social-network" data-link>ZeusAI Social</a> and can be opened from <a href="/share" data-link>/share</a> into Reddit, X, LinkedIn, or Facebook when a person taps.</li>
+      <li>The public sitemap lists the homepage, about, pricing, contact, and the enterprise solution pages. This guide and the service page stay reachable by link and are not extra sitemap copies.</li>
+      <li>No social account is required. Email on checkout is optional. <a href="/account" data-link>/account</a> keeps the file after payment.</li>
+      <li><a href="/social-network" data-link>ZeusAI Social</a> can show the same card later. It is not the way in.</li>
     </ul>
     <p style="color:var(--ink-dim);font-size:13px;margin:12px 0 0">This page does not claim the site is indexed, that Search Console is connected, or that a social post already went out.</p>
   </div>
@@ -488,7 +481,7 @@ function sevenHtml() {
   <span class="kicker">D7/1.0 · refreshed from the live shelf</span>
   <h2 style="margin:8px 0 10px">The seven discovery checks</h2>
   <ol style="margin:0;padding-left:18px;font-size:14.5px;line-height:1.55">${items}</ol>
-  <p style="margin:14px 0 0;font-size:13px"><a href="/guides" data-link>Offer guides</a> · <a href="/api/discovery-seven" data-allow-raw="1">/api/discovery-seven</a> · <a href="/.well-known/discovery-seven.json" data-allow-raw="1">discovery-seven.json</a></p>
+  <p style="margin:14px 0 0;font-size:13px"><a href="/guides" data-link>Offer guides</a> · <a href="/api/discovery-seven" data-live-inspect="/api/discovery-seven" data-live-title="Discovery Seven API">/api/discovery-seven</a> · <a href="/.well-known/discovery-seven.json" data-live-inspect="/.well-known/discovery-seven.json" data-live-title="Discovery Seven Manifest">discovery-seven.json</a></p>
 </section>`;
 }
 

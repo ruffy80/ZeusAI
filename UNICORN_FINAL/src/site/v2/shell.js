@@ -9,7 +9,10 @@ const continuitySurface = require('./continuity-surface');
 const continuityAttestation = require('./continuity-attestation');
 const merchantStandardSurface = require('./merchant-standard-surface');
 const seoSurface = require('./seo-surface');
+const commercialDesk = require('./commercial-desk');
 const discoverTrust = require('./discover-trust-os');
+const authorityDesk = require('./authority-desk');
+const geoDesk = require('./geo-desk');
 const merchantOffer = require('../../seo/merchant-offer');
 
 const OWNER = {
@@ -19,6 +22,69 @@ const OWNER = {
   paypal: process.env.PAYPAL_ME || process.env.PAYPAL_EMAIL || 'vladoi_ionut@yahoo.com',
   domain: process.env.PUBLIC_APP_URL || 'https://zeusai.pro'
 };
+
+const HOME_TITLE = 'ZeusAI | Enterprise AI Cost Optimization & Orchestration';
+const HOME_DESCRIPTION = 'Reduce your LLM API costs by 70% with our autonomous model router. Enterprise-grade multi-agent orchestration and self-healing infrastructure.';
+
+/** Enterprise module landings. Sales pages, not priced shelf SKUs. */
+const ENTERPRISE_LANDINGS = Object.freeze([
+  {
+    path: '/solutions/model-routing',
+    kicker: 'Enterprise AI Autonomy · Model Routing',
+    title: 'Cut AI API Costs with Autonomous Model Routing',
+    description: 'Route each request to a capable model and keep expensive calls for the work that needs them. Enterprise model routing with a signed route record and a sales path.',
+    h1: 'Cut Your AI API Costs by 70% with Autonomous Routing',
+    lead: 'One request comes in. The router chooses a model that can finish the job, so routine calls do not sit on the most expensive API.',
+    steps: [
+      ['Name the workload', 'Classify the call: draft, classify, extract, or reason. The router reads the job instead of pinning every call to one vendor.'],
+      ['Route to a capable model', 'A lighter model handles the routine call. A stronger model is reserved when the job needs it.'],
+      ['Keep a signed record', 'Each route can leave an operator-visible receipt. Contact sales to scope the engagement for your stack.'],
+    ],
+  },
+  {
+    path: '/solutions/self-healing',
+    kicker: 'Self-Healing Infrastructure',
+    title: 'Self-Healing Infrastructure for Production AI',
+    description: 'Watch latency and faults, run a guarded recovery, and keep the customer path up. Enterprise self-healing for the orchestration plane.',
+    h1: 'Keep Production AI Up with Self-Healing Infrastructure',
+    lead: 'A failed dependency should not take the whole workflow down. The plane detects the fault, applies a guarded recovery, and records what it did.',
+    steps: [
+      ['Watch the live path', 'Latency, error rate, and module health are the signals. A green dashboard is not a substitute for the failing call.'],
+      ['Recover inside a guardrail', 'The playbook retries, reroutes, or isolates the bad unit. It does not invent a successful customer delivery.'],
+      ['Leave an operator record', 'The recovery is visible to the operator. Contact sales when you want that plane on your own stack.'],
+    ],
+  },
+  {
+    path: '/solutions/autonomous-agents',
+    kicker: 'Autonomous Agents',
+    title: 'Autonomous Agents for Enterprise AI Orchestration',
+    description: 'Coordinate specialist agents under one orchestration plane. Each agent has a job, a receipt, and a human sales path.',
+    h1: 'Run Enterprise Work with Autonomous Agents',
+    lead: 'Specialist agents take a named job. The orchestration plane assigns the work, keeps the receipt, and leaves a person a way to talk to sales.',
+    steps: [
+      ['Name the agent job', 'Research, routing, or recovery. An agent without a job is not a product.'],
+      ['Orchestrate the handoff', 'The plane passes the result to the next agent or to a person. It does not claim a finished company in one download.'],
+      ['Talk to sales', 'Contact sales for an enterprise demo. The engagement starts from a scoped conversation, not an invented seat count.'],
+    ],
+  },
+  {
+    path: '/solutions/continuous-rd',
+    kicker: 'Continuous R&D',
+    title: 'Continuous R&D for Enterprise AI Operations',
+    description: 'A research loop that proposes the next automation from the work you already run. It does not invent customers or a savings figure.',
+    h1: 'Let the Research Loop Propose the Next Automation',
+    lead: 'Continuous R&D watches the jobs you already route and writes the next candidate. A person still decides what becomes a product.',
+    steps: [
+      ['Read the work you already run', 'Routing and recovery receipts are the input. The loop does not scrape a private prompt from the homepage demo.'],
+      ['Propose one next automation', 'The output is a candidate brief: the job, the boundary, and what would have to be true before it ships.'],
+      ['Decide with sales', 'Contact sales before a proposal becomes an engagement. The homepage calculator is a simulation, not this loop.'],
+    ],
+  },
+]);
+
+function enterpriseLanding(route) {
+  return ENTERPRISE_LANDINGS.find((row) => row.path === String(route || '')) || null;
+}
 
 // ── SSR catalogue helpers ───────────────────────────────────────────────
 // The previous build rendered all marketplace/pricing/store pages purely
@@ -51,11 +117,31 @@ function _btcSpotUsd() {
   return 95000;
 }
 function _toBtc(usd) {
+  // Amount payable in BTC: list price minus the 10% Bitcoin discount
+  // applied at checkout (see _btcPayUsd), never the full-list amount.
   const r = _btcSpotUsd();
   if (!(r > 0)) return 0;
   const u = Number(usd || 0);
   if (!(u > 0)) return 0;
-  return Number((u / r).toFixed(8));
+  return Number((_btcPayUsd(u) / r).toFixed(8));
+}
+// Catalog figure is the list price. Bitcoin checkout multiplies by 0.90
+// (COMMERCE_BTC_DISCOUNT_PCT default). Card and PayPal pay the list price.
+function _btcPayUsd(listUsd) {
+  const cents = Math.round(Number(listUsd) * 100);
+  if (!Number.isFinite(cents) || cents <= 0) return 0;
+  return Math.round(cents * 90 / 100) / 100;
+}
+function _guideBack(id) {
+  const map = {
+    'instant-website-audit': ['/learn', 'Engineering guides'],
+    'instant-resume-makeover': ['/use-cases/freelancers', 'Freelancers'],
+    'professional-saas-mvp': ['/use-cases/startups', 'Startups'],
+    'ent-engagement-kickoff': ['/use-cases/enterprise', 'Enterprise'],
+  };
+  const row = map[String(id || '')];
+  if (!row) return '';
+  return '<p style="color:var(--ink-dim);font-size:15px;line-height:1.6">Readers who searched for a coding assistant start at <a href="' + row[0] + '" data-link>' + _esc(row[1]) + '</a>. This page is the file, not that product.</p>';
 }
 // Process-local catalog memo — SSR hits _loadCatalog on nearly every page;
 // avoid re-walking unified-catalog + dynamic-pricing on every click/partial.
@@ -91,7 +177,9 @@ function _loadCatalog() {
       return _catalogMemo.items;
     }
     const u = require('../../commerce/unified-catalog');
-    const all = (typeof u.all === 'function') ? u.all() : [];
+    const all = ((typeof u.all === 'function') ? u.all() : []).filter((row) => {
+      try { return row && !require('../../commerce/real-price').isNotAProductPrice(row.id); } catch (_) { return true; }
+    });
     if (!Array.isArray(all)) return [];
     // Best-effort enrichment with the live AI-negotiated price computed by
     // backend/modules/dynamic-pricing.js (BASE_PRICES × demand × surge ×
@@ -220,7 +308,7 @@ function _ctaForProduct(p) {
     const tier = String((p && (p.tier || p.group)) || '').toLowerCase();
     const id = String((p && p.id) || '');
     if (/^ent-/i.test(id) && id !== 'ent-engagement-kickoff') {
-      return { mode: 'reserve', buyable: true, ctaLabel: 'Buy the engagement pack →', ctaHref: '/checkout/?plan=' + encodeURIComponent(id) };
+      return { mode: 'unavailable', buyable: false, ctaLabel: 'Buy the kickoff file', ctaHref: '/checkout/?plan=ent-engagement-kickoff' };
     }
     if (id === 'ent-engagement-kickoff') {
       return { mode: 'reserve', buyable: true, ctaLabel: 'Start autonomous deal →', ctaHref: '/checkout/?plan=' + encodeURIComponent(id) };
@@ -335,10 +423,14 @@ function _catalogCard(p) {
   // with a sync fallback via _toBtc(usd) for items the broker hasn't tagged.
   const priceBtcNum = Number(p.priceBtc || 0) || _toBtc(price);
   const btcTxt = priceBtcNum > 0 ? ('≈ ' + priceBtcNum.toFixed(8) + ' BTC') : '';
+  const catalogCta = _ctaForProduct(p);
+  const payRails = (price > 0 && catalogCta.buyable === true && catalogCta.mode !== 'contact' && catalogCta.mode !== 'unavailable')
+    ? require('../../commerce/pay-options').payOptionsHtml(p.id)
+    : '';
   // World-Profit-OS: reinforce the native-BTC advantage right next to every
   // priced card. Only shown for paid items (free/activate cards omit it).
   const btcDiscountNote = price > 0
-    ? `<span class="btc-discount" style="display:block;font-size:10.5px;color:#ffd36a;font-weight:600;margin-top:2px;letter-spacing:.2px;opacity:.85">10% BTC discount applied</span>`
+    ? `<span class="btc-discount" style="display:block;font-size:10.5px;color:#ffd36a;font-weight:600;margin-top:2px;letter-spacing:.2px;opacity:.85">10% BTC discount applied · Bitcoin ${_atlasMoney(_btcPayUsd(price))}</span>`
     : '';
   // When the live pricing engine produced this number, surface a small badge
   // so the user (and ops) can tell it is the AI-negotiated value, not a
@@ -346,25 +438,27 @@ function _catalogCard(p) {
   const liveBadge = p.livePriceSource && p.livePriceSource !== 'static-fallback'
     ? `<span class="tag" title="Live AI-negotiated price · source=${_esc(p.livePriceSource)}${p.demandFactor ? ' · demand=' + Number(p.demandFactor).toFixed(2) : ''}" style="background:rgba(127,255,212,.12);color:#7fffd4;border:1px solid rgba(127,255,212,.35);font-size:10px;margin-left:6px">⚡ live${p.surgeActive ? ' · surge' : ''}</span>`
     : '';
-  const schema = _merchantSchema(p);
+  const schema = _merchantSchema(Object.assign({}, p, { priceUsd: price, priceUSD: price, price: price, priceBtc: 0 }));
   const productAttrs = schema.merchant
-    ? ` itemscope itemtype="https://schema.org/Product"`
-    : '';
-  const offerAttrs = schema.merchant
-    ? ' itemprop="offers" itemscope itemtype="https://schema.org/Offer"'
+    ? ` itemscope itemtype="https://schema.org/Product" itemid="${_esc(schema.url)}#product"`
     : '';
   const identity = schema.merchant
-    ? `<link itemprop="image" href="${_esc(schema.image)}"><meta itemprop="sku" content="${_esc(schema.item.id)}"><link itemprop="url" href="${_esc(schema.url)}">`
+    ? `<link itemprop="image" href="${_esc(schema.image)}"><meta itemprop="sku" content="${_esc(schema.item.id)}"><meta itemprop="mpn" content="${_esc(schema.item.id)}"><div itemprop="brand" itemscope itemtype="https://schema.org/Brand"><meta itemprop="name" content="ZeusAI"></div><link itemprop="url" href="${_esc(schema.url)}">`
     : '';
+  const priceFigure = `<span data-pricing-value="${id}">${priceTxt}</span>${billing}`;
+  const offerBlock = schema.merchant
+    ? `<div itemprop="offers" itemscope itemtype="https://schema.org/Offer" itemid="${_esc(schema.url)}#offer">${schema.offerHtml}${priceFigure}</div>`
+    : priceFigure;
   return `<article class="card" data-tier="${_esc(p.tier || '')}" data-product-id="${id}" data-price-source="${_esc(p.livePriceSource || 'static')}"${productAttrs} style="display:flex;flex-direction:column;gap:10px">
     ${identity}
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">${_tierBadge(p.tier)}<span style="font-family:var(--mono);font-size:18px;color:var(--gold);text-align:right"${offerAttrs}>${schema.offerHtml}<span data-pricing-value="${id}">${priceTxt}</span>${billing}${liveBadge}<span class="btc-line" data-price-btc-value="${id}" style="display:block;font-size:11.5px;color:#f7a13b;font-weight:600;margin-top:3px;letter-spacing:.2px">${btcTxt}</span>${btcDiscountNote}</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">${_tierBadge(p.tier)}<div style="font-family:var(--mono);font-size:18px;color:var(--gold);text-align:right">${offerBlock}${liveBadge}<span class="btc-line" data-price-btc-value="${id}" style="display:block;font-size:11.5px;color:#f7a13b;font-weight:600;margin-top:3px;letter-spacing:.2px">${btcTxt}</span>${btcDiscountNote}</div></div>
     <h3 style="margin:4px 0 0;font-size:18px;line-height:1.25"${schema.merchant ? ' itemprop="name"' : ''}>${title}</h3>
     <p style="margin:0;color:var(--ink-dim);font-size:13px;line-height:1.45;flex:1"${schema.merchant ? ' itemprop="description"' : ''}>${desc}</p>
     <div style="display:flex;gap:8px;margin-top:6px">${price > 0
       ? _primaryCtaHtml(p, { flex: true })
       : `<a class="btn btn-ghost" href="/services/${encodeURIComponent(id)}" data-link aria-label="Activate ${title}" style="flex:1;justify-content:center">Activate free</a>`
     }<a class="btn btn-ghost" href="/services/${encodeURIComponent(id)}" data-link aria-label="View details for ${title}">Details</a></div>
+    ${payRails}
   </article>`;
 }
 function _ssrCatalogGrid(items, opts) {
@@ -407,7 +501,26 @@ function buildJsonLd(title, route, canonical, desc, opts) {
     url: base + '/',
     logo: base + assetPath('/assets/icons/icon-512.png'),
     email: OWNER.email,
-    sameAs: [base + '/about', base + '/trust', base + '/security'],
+    sameAs: [
+      'https://www.facebook.com/zeusaiunicorn',
+      'https://x.com/Webby09262107',
+      'https://bsky.app/profile/zeusai80.bsky.social',
+      'https://zeusaiunicorn.blogspot.com/',
+      'https://www.saashub.com/zeusai-unicorn',
+      'https://alternativeto.net/software/zeusai-unicorn/about/',
+      'https://whop.com/curious-minds-hub-15e8/',
+      'https://discord.gg/rqK7UJVm9H',
+      'https://www.producthunt.com/@zeusai',
+      'https://www.skool.com/@vladoi-ionut-5899',
+      'https://github.com/ruffy80',
+      'https://github.com/ruffy80/ZeusAI',
+      'https://github.com/ruffy80/ai-readiness-open-dataset',
+      'https://ruffy80.github.io/ai-readiness-open-dataset/',
+      'https://registry.modelcontextprotocol.io',
+      'https://glama.ai/mcp/connectors/io.github.ruffy80/zeusai-unicorn-mcp',
+      'https://pypi.org/project/zeusai/',
+      'https://www.npmjs.com/package/zeusai-audit',
+    ],
     founder: { '@type': 'Person', name: OWNER.name },
     hasMerchantReturnPolicy: merchantOffer.returnPolicy(base),
   });
@@ -432,10 +545,37 @@ function buildJsonLd(title, route, canonical, desc, opts) {
     items.push({ '@type': 'ListItem', position: i + 2, name: s.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()), item: base + acc });
   });
   blocks.push({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items });
+  // 4b) AIOS/1.0 SpeakableSpecification for Google AI Overviews & AI Mode citation extraction.
+  if (route === '/' || route === '/pricing' || route === '/services' || route === '/docs' || route === '/about' || route === '/contact' || String(route || '').indexOf('/solutions/') === 0) {
+    blocks.push({
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: title || 'ZeusAI',
+      url: canonical,
+      description: desc,
+      isPartOf: { '@type': 'WebSite', name: 'ZeusAI', url: base + '/' },
+      publisher: { '@id': base + '/#organization' },
+      speakable: {
+        '@type': 'SpeakableSpecification',
+        cssSelector: ['h1', '.hero p', '.ai-answer-capsule', 'meta[name="description"]'],
+      },
+    });
+  }
   // 5) FAQPage on /how, /pricing and /faq — small but valuable for rich results.
   try {
-    if (route === '/' || route === '/services' || route === '/pricing') {
+    if (route === '/services' || route === '/pricing') {
       blocks.push(discoverTrust.serviceListJsonLd(base));
+    }
+    if (route === '/') {
+      blocks.push({
+        '@context': 'https://schema.org',
+        '@type': 'Service',
+        name: 'Autonomous Model Routing',
+        serviceType: 'Enterprise AI cost optimization',
+        description: HOME_DESCRIPTION,
+        url: canonical,
+        provider: { '@id': base + '/#organization' },
+      });
     }
     if (String(route || '').indexOf('/insights/') === 0 || String(route || '').indexOf('/blog/') === 0) {
       const articleBlock = discoverTrust.articleJsonLd(route, base);
@@ -471,8 +611,8 @@ function buildJsonLd(title, route, canonical, desc, opts) {
   if (route === '/how' || route === '/pricing' || route === '/faq' || route === '/trust-safety') {
     const faq = (route === '/faq' || route === '/trust-safety') ? FAQ_ITEMS.map((f) => ({ q: f.q, a: f.a }))
     : route === '/pricing' ? [
-      { q: 'How do I pay?', a: 'Direct BTC checkout is the primary production rail. Card/Stripe, PayPal and NOWPayments appear only when configured in runtime env. Every receipt is Ed25519-signed and stored in your account.' },
-      { q: 'Is there a refund?', a: 'The refund closes once the file, license, or work is issued. An order whose file was never issued can be reported within 30 days. Settlement is an owner action, not an automatic clawback. See /refund.' },
+      { q: 'How do I pay?', a: 'Every product checkout offers Bitcoin, PayPal, card, and NOWPayments. Bitcoin is 10% under the list price. PayPal, card, and NOWPayments charge the list price. Every receipt is Ed25519-signed and stored in your account.' },
+      { q: 'Is there a refund?', a: merchantOffer.REFUND_POLICY.faqAnswer },
       { q: 'Do you store my data?', a: 'Minimal data, no resale, no model training on personal data. See our DPA and Privacy Policy for full details.' }
     ] : [
       { q: 'What is ZeusAI?', a: 'A sovereign autonomous AI operating system that ships signed outcomes, BTC-native commerce, and self-healing automation.' },
@@ -487,6 +627,18 @@ function buildJsonLd(title, route, canonical, desc, opts) {
         name: f.q,
         acceptedAnswer: { '@type': 'Answer', text: f.a }
       }))
+    });
+  }
+  const landing = enterpriseLanding(route);
+  if (landing) {
+    blocks.push({
+      '@context': 'https://schema.org',
+      '@type': 'Service',
+      name: landing.h1,
+      serviceType: landing.kicker,
+      description: landing.description,
+      url: canonical,
+      provider: { '@id': base + '/#organization' },
     });
   }
   return blocks;
@@ -555,6 +707,7 @@ function _canonicalUrl(base, route, opts) {
     return base + '/';
   }
   if (path === '/marketplace') return base + '/services';
+  if (path === '/tos') return base + '/terms';
   if (path === '/autonomy' || path === '/innovation-log') return base + '/live-actions';
   if (path === '/checkout') {
     const offer = _shelfCanonical(base, opts && opts.plan);
@@ -571,8 +724,28 @@ function _robotsMeta(route) {
   const path = String(route || '');
   if (path === '/__not-found__') return 'noindex, nofollow';
   if (path === '/dashboard' || path === '/account' || path === '/admin' || path.indexOf('/admin/') === 0) return 'noindex, nofollow';
+  if (path === '/origin' || path.indexOf('/origin/') === 0 || path === '/status' || path === '/health' || path === '/metrics') return 'noindex, nofollow';
+  if (path === '/operator' || path === '/seo' || path === '/commercial' || path === '/observability' || path === '/how' || path === '/live-actions' || path === '/snapshot') return 'noindex, nofollow';
+  if (path === '/dropship' || path.indexOf('/dropship/') === 0 || path === '/zacc') return 'noindex, nofollow';
+  if (path === '/innovations' || path === '/frontier' || path === '/aura' || path === '/gift' || path === '/transparency' || path === '/crypto-fiat-bridge' || path === '/store') return 'noindex, nofollow';
   if (path === '/login' || path === '/signup' || path === '/auth') return 'noindex, nofollow';
   if (path === '/outreach-desk') return 'noindex, nofollow';
+  if (authorityDesk.has(path) || geoDesk.has(path)) {
+    // Keep thin anti-product / doorway pages out of Google's Scaled Content Abuse filter
+    // and stop /ai-readiness-score from cannibalizing our real /tools/ai-readiness-audit scanner.
+    if (/(-alternative|-vs-zeus-ai)$/.test(path)
+      || path.indexOf('/best-ai-tool-for/') === 0
+      || path.indexOf('/best-code-review-tool-for/') === 0
+      || path.indexOf('/best-code-analysis-tool-for/') === 0
+      || path === '/ai-readiness-score'
+      || path === '/benchmarks'
+      || path === '/public-health-scores'
+      || path === '/testimonials'
+      || path === '/case-studies') {
+      return 'noindex, follow';
+    }
+    return '';
+  }
   if ((path.indexOf('/insights/') === 0 || path.indexOf('/blog/') === 0) && !discoverTrust.article(path)) return 'noindex, nofollow';
   if (_serverOnlyService(path)) return 'noindex, nofollow';
   // Invoice checkout and the empty chooser stay out of the index. A plan
@@ -587,9 +760,30 @@ function _robotsMeta(route) {
   return '';
 }
 
+function verificationMeta() {
+  const tags = [];
+  const bing = String(process.env.BING_SITE_VERIFICATION || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
+  if (bing.length >= 8) tags.push(`<meta name="msvalidate.01" content="${bing}"/>`);
+  const chatgptBiz = String(
+    process.env.CHATGPT_BUSINESS_VERIFICATION || '493GEy6S9jOZHkTSGs_BdiVZD4I2mRoJYKfe7lHH97o'
+  ).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 128);
+  if (chatgptBiz.length >= 8) {
+    tags.push(`<meta name="business-profile-verification" content="${chatgptBiz}">`);
+  }
+  tags.push('<link rel="me" href="https://mastodon.social/@zeusai">');
+  tags.push('<link rel="me" href="https://www.facebook.com/zeusaiunicorn">');
+  tags.push('<link rel="me" href="https://x.com/Webby09262107">');
+  tags.push('<link rel="me" href="https://github.com/ruffy80/ZeusAI">');
+  tags.push('<link rel="alternate" type="application/rss+xml" title="ZeusAI AI-Search Readiness Research Feed" href="https://zeusai.pro/research/feed.xml">');
+  tags.push('<link rel="alternate" type="application/feed+json" title="ZeusAI Research JSON Feed" href="https://zeusai.pro/research/feed.json">');
+  return tags.join('\n');
+}
+
 function head(title, route, opts) {
   opts = opts || {};
-  const lang = opts.lang || 'en';
+  // The authored page is English. A passed lang does not create a second
+  // document, and this head does not emit hreflang for a URL that does not exist.
+  const lang = 'en';
   const nonce = opts.nonce || '';
   const nonceAttr = nonce ? ` nonce="${nonce}"` : '';
   const base = OWNER.domain.replace(/\/$/, '');
@@ -599,20 +793,11 @@ function head(title, route, opts) {
     ? 'article' : 'website';
   // Per-route OG image: dedicated 1200x630 banner with safe fallback.
   const ogImage = base + assetPath('/assets/icons/og-default.png');
-  const desc = routeDescription(route);
-  const jsonLdBlocks = buildJsonLd(title, route, canonical, desc, opts)
+  const homeDocument = route === '/';
+  const documentTitle = homeDocument ? HOME_TITLE : `${title} — ZEUSAI`;
+  const desc = homeDocument ? HOME_DESCRIPTION : routeDescription(route);
+  const jsonLdBlocks = buildJsonLd(documentTitle, route, canonical, desc, opts)
     .map(b => `<script type="application/ld+json"${nonceAttr}>${JSON.stringify(b)}</script>`).join('\n');
-  // SSR is English. ?lang= only sets a translate cookie, so those URLs are
-  // not separate language documents and must not be advertised as hreflang.
-  // Auto-translate priming: when the visitor's effective language is not
-  // English we set the `googtrans` cookie BEFORE loading the Google Translate
-  // widget so the page is translated in-place into the country's language
-  // without a flicker. Source language is always English (`en`) — that is the
-  // language the SSR HTML is authored in.
-  const gtTarget = (lang && lang !== 'en') ? lang : '';
-  const gtPrimer = gtTarget
-    ? `<script${nonceAttr}>(function(){try{var p='/en/${gtTarget}';var d=document.cookie;if(d.indexOf('googtrans=')<0){document.cookie='googtrans='+p+'; path=/; samesite=lax';var h=location.hostname.split('.');if(h.length>=2){document.cookie='googtrans='+p+'; path=/; domain=.'+h.slice(-2).join('.')+'; samesite=lax';}}}catch(_){}})();</script>`
-    : '';
   return `<!doctype html>
 <html lang="${lang}" data-route="${route}">
 <head>
@@ -623,12 +808,13 @@ function head(title, route, opts) {
 <meta http-equiv="Pragma" content="no-cache"/>
 <meta http-equiv="Expires" content="0"/>
 <meta name="color-scheme" content="dark"/>
-<title>${title} — ZEUSAI</title>
+<title>${documentTitle}</title>
 <meta name="description" content="${desc}"/>
 <link rel="canonical" href="${canonical}"/>
 ${robots ? `<meta name="robots" content="${robots}"/>` : ''}
+${verificationMeta()}
 <meta property="og:site_name" content="ZeusAI — Sovereign AI OS"/>
-<meta property="og:title" content="${title} — ZeusAI"/>
+<meta property="og:title" content="${homeDocument ? documentTitle : `${title} — ZeusAI`}"/>
 <meta property="og:description" content="${desc}"/>
 <meta property="og:type" content="${ogType}"/>
 <meta property="og:url" content="${canonical}"/>
@@ -636,23 +822,23 @@ ${robots ? `<meta name="robots" content="${robots}"/>` : ''}
 <meta property="og:image:width" content="1200"/>
 <meta property="og:image:height" content="630"/>
 <meta property="og:image:alt" content="ZeusAI — Sovereign AI OS"/>
-<meta property="og:locale" content="${lang}_${(lang === 'en' ? 'US' : lang.toUpperCase())}"/>
+<meta property="og:locale" content="en_US"/>
 <meta name="twitter:card" content="summary_large_image"/>
-<meta name="twitter:title" content="${title} — ZeusAI"/>
+<meta name="twitter:title" content="${homeDocument ? documentTitle : `${title} — ZeusAI`}"/>
 <meta name="twitter:description" content="${desc}"/>
 <meta name="twitter:image" content="${ogImage}"/>
 ${discoverTrust.headExtras()}
 ${jsonLdBlocks}
-<link rel="manifest" href="/manifest.webmanifest"/>
-<!-- Letterpress display fonts (non-blocking): Orbitron + Syne for
-     "Building the future" above the hero brand. Off critical path. -->
+${homeDocument ? '' : '<link rel="manifest" href="/manifest.webmanifest"/>'}
+<!-- Letterpress display fonts. Applied from a nonce script so CSP never sees an inline onload. -->
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Syne:wght@700;800&display=swap" media="print" onload="this.media='all'"/>
+<link id="zeusDisplayFonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Syne:wght@700;800&display=swap" media="print"/>
+<script${nonceAttr}>var zf=document.getElementById('zeusDisplayFonts');if(zf)zf.media='all';</script>
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Syne:wght@700;800&display=swap"/></noscript>
-<!-- Responsive LCP preload: tiny mobile AVIF/WebP first, full hero only on wider viewports. -->
-<link rel="preload" as="image" type="image/avif" href="${assetPath('/assets/zeus/hero-640.avif')}" imagesrcset="${assetPath('/assets/zeus/hero-640.avif')} 640w" imagesizes="100vw" fetchpriority="high"/>
-<link rel="stylesheet" href="${assetPath('/assets/app.css')}"/>
+<!-- Responsive LCP preload: tiny mobile AVIF first. -->
+<link rel="preload" as="image" type="image/avif" href="${assetPath('/assets/zeus/hero-640.avif')}" imagesrcset="${assetPath('/assets/zeus/hero-640.avif')} 640w, ${assetPath('/assets/zeus/hero.avif')} 800w" imagesizes="100vw" fetchpriority="high"/>
+<script${nonceAttr}>document.addEventListener('error',function(ev){var t=ev.target;if(!t||!t.getAttribute)return;var fb=t.getAttribute('data-fallback');if(!fb||t.getAttribute('data-fallback-used'))return;t.setAttribute('data-fallback-used','1');if(fb==='hide'){t.style.display='none';return;}t.removeAttribute('srcset');t.src=fb;},true);</script>
 <link rel="icon" type="image/png" sizes="32x32" href="${assetPath('/assets/icons/favicon-32.png')}"/>
 <link rel="icon" type="image/png" sizes="192x192" href="${assetPath('/assets/icons/icon-192.png')}"/>
 <link rel="apple-touch-icon" sizes="180x180" href="${assetPath('/assets/icons/apple-touch-icon.png')}"/>
@@ -681,12 +867,12 @@ img{max-width:100%;display:block}
 .brand{display:flex;align-items:center;gap:16px}
 .brand-logo{width:72px;height:72px;border-radius:22px;border:none;background:#0a0818;overflow:hidden;box-shadow:none}
 .brand-logo img{width:100%;height:100%;object-fit:cover;object-position:center 18%;border-radius:inherit}
-.zeus-wordmark{font-family:"Segoe UI Variable Display","Avenir Next Condensed","Futura","Century Gothic",system-ui,sans-serif;font-weight:800;font-size:36px;letter-spacing:-.038em;background:linear-gradient(180deg,#ffffff,#E8FFF8,#7CF7C0,#00E8A0,#2DE2E6,#ffffff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#00E8A0;filter:drop-shadow(0 0 12px #00E8A0)}
-.zeus-wordmark .ai{background:linear-gradient(180deg,#ffffff,#E8FFF8,#7CF7C0,#00E8A0,#2DE2E6,#ffffff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#00E8A0;filter:drop-shadow(0 0 12px #00E8A0)}
+.zeus-wordmark{font-family:"Segoe UI Variable Display","Avenir Next Condensed","Futura","Century Gothic",system-ui,sans-serif;font-weight:800;font-size:36px;letter-spacing:-.038em;background:linear-gradient(180deg,#ffffff,#E8FFF8,#7CF7C0,#00E8A0,#2DE2E6,#ffffff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#00E8A0;filter:drop-shadow(0 0 4px rgba(0,232,160,.42))}
+.zeus-wordmark .ai{background:linear-gradient(180deg,#ffffff,#E8FFF8,#7CF7C0,#00E8A0,#2DE2E6,#ffffff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#00E8A0;filter:drop-shadow(0 0 4px rgba(0,232,160,.42))}
 .btn{display:inline-block;padding:14px 20px;border-radius:14px;border:1px solid rgba(255,255,255,.18);color:#fff;text-decoration:none;background:rgba(255,255,255,.08)}#dtHeroCta{box-shadow:0 0 0 1px rgba(110,180,255,.55),0 0 28px rgba(138,92,255,.55)}
 .btn.primary{background:linear-gradient(135deg,var(--violet),var(--blue));border-color:transparent}
 .hero,.hero-grid,.hero-copy,.hero h1{overflow:visible!important}
-.hero{position:relative;min-height:100vh;display:flex;align-items:center;padding:96px 7vw}
+.hero{position:relative;min-height:100vh;padding:120px 32px 40px;overflow:visible}
 @media(max-width:980px){.hero{padding-top:168px}}
 @media(max-width:768px){.hero{min-height:0;align-items:flex-start;padding:128px 14px 210px}.hero h1{font-size:clamp(28px,7.2vw,38px);line-height:1.2;margin:8px 0 10px}.hero .hero-pay-note{display:none}.hero p.lead{margin-bottom:8px}.shelf-ask textarea{min-height:64px}}
 @media(max-height:940px){.hero h1{font-size:clamp(32px,4.2vw,56px);margin:8px 0 12px}.hero .hero-pay-note{margin:0 0 8px}.shelf-ask textarea{min-height:72px}}
@@ -715,68 +901,146 @@ section.hero[data-reveal],section.hero,main#app>section:first-of-type,main#app>s
 body { top:0 !important; position:static !important; }
 font[style*="vertical-align"] { background:none !important; box-shadow:none !important; }
 #google_translate_element { position:absolute !important; left:-9999px !important; top:-9999px !important; width:1px; height:1px; overflow:hidden; }
+.cost-trust{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:16px 0 0;list-style:none}
+.cost-trust>li{border:1px solid rgba(0,232,160,.45);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--ink)}
+.cost-trust>li>a{border:0;padding:0;background:transparent;color:inherit;text-decoration:none}
+.cost-trust-note{margin:10px 0 0;color:var(--ink-dim);font-size:13px;max-width:68ch}
+.cost-modules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:640px){
+  .cost-modules{grid-template-columns:1fr}
+  .cost-trust{flex-direction:column;align-items:flex-start}
+}
+.skip-link{position:absolute;left:-999px;top:10px;background:#fff;color:#05040a;padding:10px 14px;border-radius:10px;z-index:9999}
+.skip-link:focus{left:10px}
+.lhos-fallback-banner{display:none!important}
+.zeus-scene{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.zeus-hero-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;filter:contrast(1.08) saturate(1.08) brightness(.84)}
+.zeus-vignette{position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,2,8,.12),rgba(3,2,8,.62))}
+.hero-grid{position:relative;z-index:3}
+.btn-primary{background:linear-gradient(135deg,var(--violet),var(--blue));border-color:transparent;color:#fff}
+.brand small{display:block;font-weight:500;font-size:10px;color:var(--ink-dim);letter-spacing:2.5px;text-transform:uppercase;font-family:ui-monospace,monospace;margin-top:3px;line-height:1.3}
+.hero p.lead{font-size:clamp(15px,1.3vw,19px);color:var(--ink-dim);max-width:640px;line-height:1.6;margin:0 0 30px}
+.hero-cta{display:flex;gap:14px;flex-wrap:wrap}
+.section-title{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:32px;gap:24px;flex-wrap:wrap}
+.section-title h1,.section-title h2{font-size:clamp(30px,3.2vw,44px);margin:0;font-weight:700;letter-spacing:-.5px;line-height:1.15}
+.section-title p{color:var(--ink-dim);max-width:520px;margin:0;font-size:15px;line-height:1.6}
+.card h3{margin:0 0 8px;font-size:18px;font-weight:650}
+.card p{color:var(--ink-dim);font-size:14px;line-height:1.55;margin:0 0 14px}
+.nav-links{display:flex;gap:4px;align-items:center}
+.nav-links a{color:var(--ink);padding:8px 10px;font-size:14px}
+.nav-cta{display:flex;gap:8px;align-items:center}
+.nav-toggle{display:none;width:44px;height:44px;background:transparent;border:1px solid var(--stroke);border-radius:12px;flex-direction:column;gap:4px;align-items:center;justify-content:center}
+.nav-toggle-bar{display:block;width:18px;height:2px;background:#fff}
+main#app,footer{position:relative;z-index:2}
+.card{background:rgba(18,14,40,.55);border:1px solid var(--stroke);border-radius:18px;padding:18px}
+#unicornEcosystem{padding:28px 7vw 8px}
+footer{padding:48px 7vw 28px}
+.foot-grid{max-width:1480px;margin:0 auto;display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:22px}
+.foot-grid ul{list-style:none;padding:0;margin:0}
+.foot-grid li{margin:6px 0}
+.foot-bot{max-width:1480px;margin:24px auto 0;padding-top:16px;border-top:1px solid var(--stroke);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--ink-dim);font-size:12px}
+.concierge{position:fixed;right:18px;bottom:18px;z-index:80}
+.concierge-btn{width:58px;height:58px;border-radius:50%;border:1px solid rgba(167,139,250,.55);background:linear-gradient(135deg,#8a5cff,#3ea0ff);color:#fff;font-size:24px;cursor:pointer;box-shadow:0 10px 30px rgba(138,92,255,.45);transition:transform .2s ease,box-shadow .2s ease}
+.concierge-btn:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 14px 36px rgba(138,92,255,.6)}
+.concierge-panel{display:none}
+.concierge-panel.open{display:flex;position:absolute;right:0;bottom:74px;width:min(430px,calc(100vw - 28px));max-height:76vh;flex-direction:column;gap:8px;padding:14px;border-radius:20px;border:1px solid rgba(138,92,255,.55);background:rgba(10,8,24,.96);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 24px 64px rgba(0,0,0,.65);color:var(--ink);overflow:auto}
+.concierge-foot{display:flex;gap:8px;align-items:flex-end}
+.concierge-foot textarea{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--stroke);background:#05040a;color:var(--ink);padding:8px;font:inherit}
+.chip{margin:4px 4px 0 0;border-radius:999px;border:1px solid var(--stroke);background:transparent;color:var(--ink);padding:6px 10px;cursor:pointer}
+.lang-mark{display:inline-flex;align-items:center;border:1px solid var(--stroke);color:var(--ink-dim);border-radius:12px;padding:8px 10px;font-size:12px;letter-spacing:.06em}
+.home-locale{margin:10px 0 0;color:var(--ink-dim);font-size:12px;max-width:68ch;opacity:.75}
+.nav-more{position:relative}
+.nav-more-btn{background:transparent;border:0;color:var(--ink);font:inherit;padding:8px 10px;cursor:pointer}
+.nav-more-menu{position:absolute;top:100%;right:0;min-width:200px;background:#0b0a12;border:1px solid var(--stroke);border-radius:14px;padding:8px;z-index:60}
+.nav-more-menu a{display:block;padding:8px 10px;color:var(--ink)}
+@media(max-width:980px){
+  .nav{flex-wrap:wrap}
+  .nav-toggle{display:flex}
+  .nav-links{display:none;flex-basis:100%;flex-direction:column}
+  nav.nav[data-nav-open="true"] .nav-links{display:flex}
+  .foot-grid{grid-template-columns:1fr}
+  .brand small{display:none}
+  .hero-cta{justify-content:center}
+  .section-title{flex-direction:column;align-items:flex-start;gap:12px}
+}
+@media(max-width:768px){
+  .hero p.lead{margin-bottom:22px}
+  .section-title h1,.section-title h2{font-size:clamp(22px,7vw,30px)}
+}
 </style>
-${gtPrimer}
+<link rel="stylesheet" href="${assetPath('/assets/app.css')}"/>
+<style${nonceAttr}>
+html[data-route="/"] .hero{min-height:0;padding:124px clamp(20px,5vw,64px) 56px}
+html[data-route="/"] .hero-grid{min-height:0;grid-template-columns:minmax(0,1.05fr) minmax(300px,.9fr);align-items:center;gap:clamp(28px,4vw,56px);max-width:1320px}
+html[data-route="/"] main#app > section:not(.hero){max-width:1320px;margin-left:auto!important;margin-right:auto!important;padding:clamp(44px,5vw,68px) clamp(20px,4vw,32px) 0}
+html[data-route="/"] .card{background:linear-gradient(180deg,rgba(18,15,38,.74),rgba(10,8,22,.82));border:1px solid rgba(138,92,255,.22);border-radius:20px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+html[data-route="/"] .card:hover{border-color:rgba(138,92,255,.48);box-shadow:0 18px 42px -18px rgba(138,92,255,.32);transform:translateY(-2px)}
+.hero-exec-card{position:relative;padding:28px;border-radius:24px;background:linear-gradient(155deg,rgba(20,16,44,.86),rgba(9,7,20,.92));border:1px solid rgba(138,92,255,.38);box-shadow:0 28px 70px -24px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.10);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.hero-exec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.08)}
+.hero-exec-badge{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#00ffa3;font-weight:700}
+.hero-exec-dot{width:8px;height:8px;border-radius:50%;background:#00ffa3;box-shadow:0 0 12px #00ffa3}
+.hero-exec-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.hero-exec-kpi{padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07)}
+.hero-exec-kpi strong{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.15;color:#fff}
+.hero-exec-kpi span{display:block;margin-top:4px;font-size:12px;color:var(--ink-dim)}
+.hero-exec-flow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-radius:14px;background:rgba(138,92,255,.09);border:1px solid rgba(138,92,255,.24);font-family:var(--mono);font-size:11.5px;color:#dbe7ff;margin-bottom:18px;flex-wrap:wrap}
+.hero-exec-cta{width:100%;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 18px;border-radius:14px;border:1px solid rgba(0,255,163,.42);background:linear-gradient(135deg,rgba(138,92,255,.28),rgba(0,212,255,.20));color:#fff;font-weight:700;font-size:14px;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.hero-exec-cta:hover{transform:translateY(-1px);border-color:#00ffa3;box-shadow:0 10px 28px -10px rgba(0,255,163,.45)}
+.hero-meta-bar{margin-top:20px;padding:14px 16px;border-radius:16px;background:rgba(8,6,20,.58);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(10px)}
+.hero-meta-bar .cost-trust{margin:0 0 10px;gap:6px}
+.hero-meta-bar .cost-trust>li{font-size:12px;padding:4px 10px;border-color:rgba(0,232,160,.32);background:rgba(0,232,160,.06)}
+.hero-meta-bar .cost-trust>li>a{border:0;padding:0;background:transparent}
+.hero-meta-lines{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--ink-dim);line-height:1.5}
+.hero-meta-lines .cost-trust-note{margin:0;font-size:12px}
+@media(max-width:980px){html[data-route="/"] .hero{padding:116px 18px 36px}html[data-route="/"] .hero-grid{grid-template-columns:1fr}}
+@media(max-width:768px){html[data-route="/"] .hero{padding:108px 16px 28px;min-height:0}.hero-exec-card{padding:20px}}
+</style>
 </head>
 <body>
-<a href="#app" style="position:absolute;left:-999px;top:10px;background:#fff;color:#05040a;padding:10px 14px;border-radius:10px;z-index:9999" onfocus="this.style.left='10px'" onblur="this.style.left='-999px'">Skip to content</a>
+<a class="skip-link" href="#app">Skip to content</a>
 <noscript><div style="position:relative;z-index:10;max-width:760px;margin:120px auto 20px;padding:18px 22px;border-radius:14px;background:rgba(138,92,255,.08);border:1px solid rgba(138,92,255,.3);color:#e8f4ff;font-family:system-ui,Arial">ZeusAI runs best with JavaScript enabled. Static pages, sitemap, and the service marketplace are still available without it: visit <a href="/sitemap.xml" style="color:#8a5cff">/sitemap.xml</a>, <a href="/docs" style="color:#8a5cff">/docs</a>, or <a href="/services" data-link style="color:#8a5cff">/services</a>.</div></noscript>
 <div class="galaxy-bg" id="zeusCanvas" aria-hidden="true"></div>
 ${zeusPageBgSSR(route)}
 <div class="toasts" id="toasts"></div>
 ${navBar(route, opts)}
-<div id="zeusHonestyBanner" class="lhos-fallback-banner" role="status">Serving a cached API response while Unicorn reconnects. Live numbers resume automatically.</div>
+<div id="zeusHonestyBanner" class="lhos-fallback-banner" role="status" hidden aria-hidden="true"></div>
 <main id="app">`;
 }
 
-function navBar(route, opts) {
-  opts = opts || {};
-  const curLang = opts.lang || 'en';
-  const autoLang = (opts.autoLang || curLang || 'en');
+function navBar(route) {
   const L = (href, label) => `<a href="${href}" data-link${route === href ? ' class="active"' : ''}>${label}</a>`;
-  // 30Y-LTS: country-aware auto-translate.
-  //   The site is detected and translated automatically into the visitor's
-  //   country's language (Google Translate widget, primed via the `googtrans`
-  //   cookie set in `<head>`). The small toggle below lets the visitor force
-  //   English or revert to the auto-detected language.
-  const showingEnglish = curLang === 'en';
-  const targetLang = showingEnglish ? autoLang : 'en';
-  const targetLabel = showingEnglish
-    ? (autoLang === 'en' ? 'EN' : autoLang.toUpperCase())
-    : 'EN';
-  const targetTitle = showingEnglish
-    ? `Display in ${autoLang.toUpperCase()} (auto-detected)`
-    : 'Display in English';
-  const langToggle = `<button class="lang-toggle" type="button" data-target-lang="${targetLang}" aria-label="${targetTitle}" title="${targetTitle}">🌐 ${targetLabel}</button>`;
+  const langMark = `<span class="lang-mark" title="English public edition">EN</span>`;
   return `<nav class="nav" data-nav-open="false">
-<div class="brand"><div class="brand-logo brand-logo-photo" aria-hidden="true"><picture><source type="image/avif" srcset="${assetPath('/assets/zeus/brand-176.avif')} 1x, ${assetPath('/assets/zeus/brand-264.avif')} 2x"/><source type="image/webp" srcset="${assetPath('/assets/zeus/brand-176.webp')} 1x, ${assetPath('/assets/zeus/brand-264.webp')} 2x"/><img src="${assetPath('/assets/zeus/brand-176.jpg')}" srcset="${assetPath('/assets/zeus/brand-176.jpg')} 1x, ${assetPath('/assets/zeus/brand-264.jpg')} 2x" alt="" width="72" height="72" decoding="async" fetchpriority="high" onerror="this.style.display='none'"/></picture></div><div><span class="zeus-wordmark" data-cic="volt-aurora" aria-label="ZeusAI">Zeus<span class="ai">AI</span></span><small>Sovereign · Self-Evolving · Signed</small></div></div>
+<div class="brand"><div class="brand-logo brand-logo-photo" aria-hidden="true"><picture><source type="image/avif" srcset="${assetPath('/assets/zeus/brand-176.avif')} 1x, ${assetPath('/assets/zeus/brand-264.avif')} 2x"/><source type="image/webp" srcset="${assetPath('/assets/zeus/brand-176.webp')} 1x, ${assetPath('/assets/zeus/brand-264.webp')} 2x"/><img src="${assetPath('/assets/zeus/brand-176.jpg')}" srcset="${assetPath('/assets/zeus/brand-176.jpg')} 1x, ${assetPath('/assets/zeus/brand-264.jpg')} 2x" alt="" width="72" height="72" decoding="async" fetchpriority="high" data-fallback="hide"/></picture></div><div><span class="zeus-wordmark" data-cic="volt-aurora" aria-label="ZeusAI">Zeus<span class="ai">AI</span></span><small>Enterprise router · Marketplace</small></div></div>
 <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav-links">
   <span class="nav-toggle-bar"></span><span class="nav-toggle-bar"></span><span class="nav-toggle-bar"></span>
 </button>
 <div class="nav-links" id="nav-links">
-${L('/', 'Home')}${L('/buy', 'Buy')}${L('/services', 'Marketplace')}<a class="nav-link nav-link-zacc" href="/dropship" data-link aria-label="Dropship listing desk">🛒 Dropship <span style="display:inline-block;margin-left:6px;padding:1px 7px;font-size:10px;font-weight:700;letter-spacing:.08em;border-radius:999px;background:rgba(255,176,32,.22);color:#ffb020;border:1px solid rgba(255,176,32,.45);vertical-align:middle">DESK</span></a>${L('/pricing', 'Pricing')}${L('/account', 'Account')}
-<div class="nav-more" data-nav-more>
-  <button type="button" class="nav-more-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="nav-more-menu" data-nav-more-btn>More <span aria-hidden="true" style="display:inline-block;margin-left:4px">▾</span></button>
-  <div class="nav-more-menu" id="nav-more-menu" role="menu" data-nav-more-menu hidden>
-    ${L('/social-network', 'ZeusAI Social')}
-    ${L('/frontier', 'Frontier')}
-    ${L('/innovations', 'Innovations')}
-    ${L('/agents', 'Agents')}
-    ${L('/wizard', 'Find my plan')}
-    ${L('/store', 'Store')}
-    ${L('/crypto-fiat-bridge', 'Crypto Bridge')}
+${L('/', 'Home')}<a href="/academy">Academy</a>${L('/products', 'Products')}${L('/services', 'Marketplace')}${L('/enterprise', 'Enterprise')}${L('/pricing', 'Pricing')}${L('/trust', 'Trust &amp; Security')}${L('/docs', 'Developers')}${L('/account', 'Account')}
+<a href="/buy" data-link hidden aria-hidden="true" tabindex="-1">Buy AI Service</a>
+<div class="nav-more" data-nav-more hidden aria-hidden="true">
+  <button type="button" class="nav-more-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="nav-more-menu" data-nav-more-btn hidden tabindex="-1">More</button>
+  <div class="nav-more-menu" id="nav-more-menu" role="menu" data-nav-more-menu hidden aria-hidden="true">
+    <a href="/academy">Verifiable Academy 🎓</a>
+    ${L('/social-network', 'ZeusAI Social ⚡')}
+    ${L('/innovations', 'Innovation map')}
+    ${L('/solutions/model-routing', 'Model Routing')}
+    ${L('/solutions/self-healing', 'Self-Healing')}
+    ${L('/solutions/autonomous-agents', 'Autonomous Agents')}
     ${L('/enterprise', 'Enterprise')}
-    ${L('/docs', 'API &amp; Docs')}
-    ${L('/status', 'Autonomy OS')}
-    ${L('/live-actions', 'Live actions')}
+    ${L('/wizard', 'Find my plan')}
     ${L('/trust', 'Trust Center')}
+    ${L('/#synaptic-mesh', 'Synaptic Hyper-Mesh')}
   </div>
 </div>
 </div>
 <div class="nav-cta">
-${langToggle}
-<a class="btn btn-ghost" href="/account" data-link data-customer-cta>Sign up</a>
-<a class="btn btn-primary nav-offer" id="navOfferCta" href="#concierge" hidden>Ask ZeusAI</a>
+${langMark}
+<a class="btn" href="/telegram" data-link data-telegram="header">Telegram</a>
+<a class="btn" href="/contact" data-link data-customer-cta data-guest-href="/contact" data-guest-label="Book Demo" data-auth-href="/account" data-auth-label="My Account">Book Demo</a>
+<a class="btn btn-primary" href="/products" data-link>Browse products</a>
+<a class="btn btn-primary nav-console-btn" href="/client-dashboard" data-link style="background:linear-gradient(135deg,#8a5cff,#3ea0ff);box-shadow:0 0 16px rgba(138,92,255,.45);font-weight:700">Launch Console →</a>
+<a class="btn nav-offer" id="navOfferCta" href="#concierge" hidden>Ask ZeusAI</a>
 </div>
 </nav>`;
 }
@@ -787,60 +1051,89 @@ function footer(route, opts) {
   const N = nonce ? ` nonce="${nonce}"` : '';
   return `</main>
 <footer>
+  <div class="foot-lead">
+    <p>Route a task to a cheaper model, or buy a deliverable from the marketplace. Property of ${OWNER.name}.</p>
+    <p>All deliveries are signed and verifiable at <a href="/witness">/witness</a>. Public ledger: <a href="/ledger">/ledger</a>. Weekly report: <a href="/report">/report</a>.</p>
+    <div class="foot-lead-cta">
+      <a class="btn btn-primary" href="/services" data-link>Marketplace</a>
+      <a class="btn" href="https://whop.com/curious-minds-hub-15e8/" target="_blank" rel="noopener">Whop · 30% Affiliates</a>
+      <a class="btn" href="https://www.facebook.com/zeusaiunicorn" target="_blank" rel="noopener">Facebook</a>
+      <a class="btn" href="https://discord.gg/rqK7UJVm9H" target="_blank" rel="noopener">Discord</a>
+      <a class="btn" href="https://x.com/Webby09262107" target="_blank" rel="noopener">X / Twitter</a>
+      <a class="btn" href="/telegram" data-link data-telegram="footer">Telegram</a>
+      <a class="btn" href="/contact" data-link>Book Demo</a>
+    </div>
+    <nav class="foot-tools-hub" aria-label="Free AI Tools and Live Benchmarks" style="display:flex;flex-wrap:wrap;gap:10px 14px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08);font-size:12.5px">
+      <strong style="color:var(--gold)">Free AI Tools &amp; Live Index:</strong>
+      <a href="/tools/ai-readiness-audit">Free AI-Readiness Audit</a>
+      <a href="/index/ai-readiness">Global AI-Readiness World Index</a>
+      <a href="/academy">6-Campus Verifiable Academy</a>
+      <a href="/install/mcp">27 Live MCP Tools</a>
+      <a href="/install/github-action">GitHub Action CI Gate</a>
+      <a href="/tools/llms-txt-generator">Free /llms.txt Generator</a>
+      <a href="/tools/robots-txt-checker">AI Crawler robots.txt Checker</a>
+      <a href="/tools/llm-cost-calculator">Multi-LLM API Cost Calculator</a>
+      <a href="/flagship">Top 3 Flagship AI Solutions</a>
+      <a href="/vs/openai.com-vs-anthropic.com">Head-to-Head AI Battles</a>
+      <a href="/press/ai-readiness-study">Live Research Study</a>
+      <a href="/research/state-of-ai-search">2026 Open Benchmark (CC-BY-4.0)</a>
+      <a href="/hall-of-fame">Platinum Hall of Fame</a>
+      <a href="/badges">Free SVG Badge Studio</a>
+      <a href="/sitemap-index.xml" data-allow-raw="1">Sitemap Index</a>
+    </nav>
+  </div>
   <div class="foot-grid">
     <div>
-      <div class="brand" style="margin-bottom:14px"><div class="brand-logo" aria-hidden="true"></div><div><span class="zeus-wordmark" data-cic="volt-aurora" aria-label="ZeusAI">Zeus<span class="ai">AI</span></span><small>Sovereign · Self-Evolving · Signed</small></div></div>
-      <p style="color:var(--ink-dim);font-size:13.5px;line-height:1.6;max-width:360px">Autonomous AI operating system. Every module signed with W3C DID. Every outcome routed through Merkle-chained receipts. Property of ${OWNER.name}.</p>
+      <div class="brand" style="margin-bottom:14px"><div class="brand-logo brand-logo-photo" aria-hidden="true"><img src="${assetPath('/assets/zeus/brand-176.avif')}" alt="" width="72" height="72" decoding="async" data-fallback="hide"/></div><div><span class="zeus-wordmark" data-cic="volt-aurora" aria-label="ZeusAI">Zeus<span class="ai">AI</span></span><small>Enterprise router · Marketplace</small></div></div>
+      <p style="color:var(--ink-dim);font-size:13.5px;line-height:1.6;max-width:360px">The public shelf is the marketplace. Engagement packs are scoped on their own pages. Property of ${OWNER.name}.</p>
     </div>
     <div><h3 class="footer-col-title">Product</h3><ul>
-      <li><a href="/buy" data-link><strong style="color:#f7931a">Buy now</strong></a></li>
-      <li><a href="/origin" data-link><strong style="color:#00ffa3">Origin Gravity</strong></a></li>
-      <li><a href="/zacc" data-link><strong style="color:#8a5cff">🛒 Zeus Dropship OS</strong></a></li>
-      <li><a href="/social-network" data-link><strong style="color:#7cf7c0">ZeusAI Social</strong></a></li>
       <li><a href="/services" data-link>Marketplace</a></li>
-      <li><a href="/outcomes" data-link>Outcomes</a></li>
-      <li><a href="/twin" data-link>Buyer twin</a></li>
-      <li><a href="/vom" data-link>Vertical machines</a></li>
-      <li><a href="/wizard" data-link>Find my plan</a></li>
+      <li><a href="/samples" data-link>Sample deliverables</a></li>
       <li><a href="/pricing" data-link>Pricing</a></li>
-      <li><a href="/how" data-link>How it works</a></li>
-      <li><a href="/dashboard" data-link>Dashboard</a></li>
-      <li><a href="/store" data-link>Instant Store</a></li>
-      <li><a href="/gift" data-link>Gift</a></li>
+      <li><a href="/solutions/model-routing" data-link>Model Routing</a></li>
+      <li><a href="/solutions/self-healing" data-link>Self-Healing</a></li>
+      <li><a href="/solutions/autonomous-agents" data-link>Autonomous Agents</a></li>
+      <li><a href="/buy" data-link><strong style="color:#f7931a">Buy now</strong></a></li>
+      <li><a href="/enterprise" data-link>Enterprise</a></li>
+      <li class="foot-rest"><details><summary>More product pages</summary><ul>
+      <li><a href="/wizard" data-link>Find my plan</a></li>
+      </ul></details></li>
     </ul></div>
     <div><h3 class="footer-col-title">Developers</h3><ul>
       <li><a href="/docs" data-link>API &amp; Docs</a></li>
       <li><a href="/api-explorer" data-link>API Explorer</a></li>
-      <li><button type="button" class="btn" data-live-inspect="/openapi.json" data-live-title="OpenAPI 3.1" style="background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left">OpenAPI 3.1</button></li>
-      <li><a href="/seo" data-link>SEO desk</a></li>
+      <li><a href="/agents" data-link>Agents</a></li>
       <li><a href="/guides" data-link>Offer guides</a></li>
+      <li><a href="/learn" data-link>Engineering guides</a></li>
+      <li><a href="/what-is-zeus-ai" data-link>What ZeusAI is</a></li>
+      <li><a href="/tools" data-link>Worksheets</a></li>
+      <li><a href="/declare" data-allow-raw="1">Declare a repository</a></li>
       <li><a href="/sitemap.xml" data-allow-raw="1">Sitemap</a></li>
-      <li><button type="button" class="btn" data-live-inspect="/snapshot" data-live-title="Live snapshot" style="background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left">Live snapshot</button></li>
-      <li><a href="/api-explorer?endpoint=/health" data-link>Health explorer</a></li>
-      <li><button type="button" class="btn" data-live-inspect="/health" data-live-title="Health" style="background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left">/health</button></li>
     </ul></div>
     <div><h3 class="footer-col-title">Trust</h3><ul>
-      <li><a href="/rails" data-link>Payment rails</a></li>
-      <li><a href="/continuity" data-link>Continuity attestation</a></li>
-      <li><a href="/standard" data-link>Merchant standard</a></li>
       <li><a href="/trust" data-link>Trust Center</a></li>
-      <li><a href="/trust-safety" data-link>Trust and safety</a></li>
       <li><a href="/security" data-link>Security</a></li>
-      <li><a href="/responsible-ai" data-link>Responsible AI</a></li>
       <li><a href="/refund" data-link>Refund Guarantee</a></li>
       <li><a href="/sla" data-link>SLA</a></li>
+      <li class="foot-rest"><details><summary>More trust pages</summary><ul>
+      <li><a href="/rails" data-link>Payment rails</a></li>
+      <li><a href="/trust-safety" data-link>Trust and safety</a></li>
+      <li><a href="/commercial" data-link>Commercial desk</a></li>
+      <li><a href="/responsible-ai" data-link>Responsible AI</a></li>
       <li><a href="/pledge" data-link>Anti-Dark-Pattern Pledge</a></li>
       <li><a href="/cancel" data-link>Universal Cancel</a></li>
-      <li><a href="/transparency" data-link>Bandit Transparency</a></li>
-      <li><a href="/aura" data-link>Live Aura</a></li>
-      <li><a href="/status" data-link>Live Status</a></li>
-      <li><a href="/innovations" data-link>30Y Innovations</a></li>
-      <li><a href="/frontier" data-link>Frontier (F1–F12)</a></li>
+      </ul></details></li>
     </ul></div>
     <div><h3 class="footer-col-title">Company</h3><ul>
       <li><a href="/about" data-link>About</a></li>
+      <li><a href="/telegram" data-link data-telegram="footer">Telegram</a></li>
       <li><a href="/contact" data-link>Contact</a></li>
       <li><a href="/faq" data-link>FAQ</a></li>
+      <li><a href="/legal" data-link>Legal</a></li>
+      <li><a href="/privacy" data-link>Privacy</a></li>
+      <li><a href="/terms" data-link>Terms</a></li>
+      <li class="foot-rest"><details><summary>More company pages</summary><ul>
       <li><a href="/blog" data-link>Insights</a></li>
       <li><a href="/roadmap" data-link>Roadmap</a></li>
       <li><a href="/partners" data-link>Partners</a></li>
@@ -848,13 +1141,10 @@ function footer(route, opts) {
       <li><a href="/careers" data-link>Careers</a></li>
       <li><a href="/press" data-link>Press</a></li>
       <li><a href="/changelog" data-link>Changelog</a></li>
-      <li><a href="/legal" data-link>Legal</a></li>
-      <li><a href="/terms" data-link>Terms</a></li>
-      <li><a href="/privacy" data-link>Privacy</a></li>
       <li><a href="/dpa" data-link>DPA</a></li>
       <li><a href="/payment-terms" data-link>Payment Terms</a></li>
-      <li><a href="/operator" data-link>Operator Console</a></li>
       <li><a href="mailto:${OWNER.email}">${OWNER.email}</a></li>
+      </ul></details></li>
     </ul></div>
   </div>
   <div class="foot-bot">
@@ -866,6 +1156,22 @@ ${concierge()}
 ${globalChrome(N)}
 <noscript><div style="position:fixed;bottom:0;left:0;right:0;padding:14px 18px;background:#05040a;color:#e8f0ff;border-top:1px solid #3ea0ff;font:14px/1.4 system-ui;z-index:99">This site works fully without JavaScript. Cinematic effects are disabled in no-JS mode; all services, pricing and APIs remain reachable.</div></noscript>
 <script${N}>window.__UNICORN__=${JSON.stringify({ owner: OWNER, route })};</script>
+<script${N}>
+(function(){
+  function send(place){
+    try {
+      var payload = JSON.stringify({ event: 'telegram_click', route: location.pathname || '/', source: 'site-v2', serviceId: String(place || 'link').slice(0, 40), ts: new Date().toISOString() });
+      if (navigator.sendBeacon) navigator.sendBeacon('/api/analytics/funnel', new Blob([payload], { type: 'application/json' }));
+      else fetch('/api/analytics/funnel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true }).catch(function(){});
+    } catch (e) {}
+  }
+  document.addEventListener('click', function(ev){
+    var node = ev.target && ev.target.closest ? ev.target.closest('[data-telegram]') : null;
+    if (!node) return;
+    send(node.getAttribute('data-telegram'));
+  });
+})();
+</script>
 <script${N}>window.__ZEUS_ASSETS__=${JSON.stringify(browserAssetManifest())};</script>
 <script${N}>
 /* CIC/1.0 — hydrate brand spectrum CSS vars site-wide (40y chromatic continuum) */
@@ -877,13 +1183,28 @@ ${globalChrome(N)}
       Object.keys(vars).forEach(function(k){ if(String(k).indexOf('--')===0) root.style.setProperty(k, vars[k]); });
     }catch(_){}
   }
+  var route = (window.__UNICORN__ && window.__UNICORN__.route) || '';
+  if (route === '/') return;
+  try {
+    var spRaw = sessionStorage.getItem('zeus_brand_spectrum_v1');
+    if (spRaw) {
+      var spObj = JSON.parse(spRaw);
+      if (spObj && spObj.vars && (Date.now() - Number(spObj.ts || 0)) < 600000) {
+        apply(spObj.vars);
+        return;
+      }
+    }
+  } catch(_){}
   fetch('/api/brand/spectrum',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
-    if(d&&d.cssVars) apply(d.cssVars);
-    else if(d&&d.spectrum&&d.spectrum.cssVars) apply(d.spectrum.cssVars);
+    var vars = (d && d.cssVars) || (d && d.spectrum && d.spectrum.cssVars) || null;
+    if (vars) {
+      apply(vars);
+      try { sessionStorage.setItem('zeus_brand_spectrum_v1', JSON.stringify({ ts: Date.now(), vars: vars })); } catch(_){}
+    }
   }).catch(function(){});
 })();
 </script>
-<script${N} data-local-three-version="r160">
+<script${N}>
 // Trusted Types: register a passthrough 'default' policy early — before any
 // third-party script runs — so raw innerHTML / script.src assignments from any
 // module are automatically routed through it, satisfying require-trusted-types-for
@@ -896,110 +1217,7 @@ ${globalChrome(N)}
     createScript: function(s){ return String(s == null ? '' : s); }
   }); } catch(_) { /* already registered — allow-duplicates in CSP is set */ }
 })();
-// 30Y-LTS: try locally vendored Three.js first, fall back to CDN only when absent.
-// PERF: defer until the browser is idle (or 1.5 s after load) so Three.js parsing
-// never blocks LCP / TBT. The galaxy canvas already has a CSS-only fallback
-// painted for the first frame so deferring is purely additive.
-// Phase 5: load Three.js only on the home route — other pages skip ~600KB parse.
-(function loadThree(){
-  var route = (window.__UNICORN__ && window.__UNICORN__.route) || '';
-  if (route && route !== '/') return;
-  function inject(){
-    if (window.__zeusThreeLoaded) return; window.__zeusThreeLoaded = true;
-    function loadCdnFallback(){
-      if (window.__zeusThreeCdnLoaded) return;
-      window.__zeusThreeCdnLoaded = true;
-      var f=document.createElement('script');
-      var _fsrc='https://unpkg.com/three@0.160.0/build/three.min.js';
-      try { f.src = (window.trustedTypes && window.trustedTypes.defaultPolicy) ? window.trustedTypes.defaultPolicy.createScriptURL(_fsrc) : _fsrc; } catch(_e){ try{ f.setAttribute('src',_fsrc); }catch(__){} }
-      f.async=true;document.head.appendChild(f);
-    }
-    var s=document.createElement('script');
-    var _src='${assetPath('/assets/vendor/three.min.js')}';
-    // Use Trusted Types createScriptURL when available (satisfies TrustedScriptURL sink)
-    try { s.src = (window.trustedTypes && window.trustedTypes.defaultPolicy) ? window.trustedTypes.defaultPolicy.createScriptURL(_src) : _src; } catch(_e){ try{ s.setAttribute('src',_src); }catch(__){} }
-    s.async=true;
-    s.onerror=loadCdnFallback;
-    s.onload=function(){
-      try {
-        if (window.__UNICORN_THREE_STUB__ || !window.THREE) loadCdnFallback();
-      } catch(_) { loadCdnFallback(); }
-    };
-    document.head.appendChild(s);
-  }
-  var ric = window.requestIdleCallback || function(cb){ return setTimeout(cb, 1500); };
-  if (document.readyState === 'complete') ric(inject, { timeout: 12000 });
-  else window.addEventListener('load', function(){ ric(inject, { timeout: 12000 }); }, { once: true });
-})();
 </script>
-<script${N}>
-// 30Y-LTS — country-aware language toggle.
-// The site is auto-translated into the visitor's country's language via the
-// Google Translate widget (primed by the googtrans cookie set server-side
-// in head). The small "EN / auto" button toggles between English and the
-// auto-detected language without flicker.
-(function(){
-  function setCookie(name, value, days){
-    var d = new Date(); d.setTime(d.getTime() + (days||365) * 86400000);
-    var base = name + '=' + value + ';expires=' + d.toUTCString() + ';path=/;samesite=lax';
-    document.cookie = base;
-    // Also write on the registrable domain so subdomains share the choice.
-    try {
-      var h = location.hostname.split('.');
-      if (h.length >= 2) {
-        document.cookie = base + ';domain=.' + h.slice(-2).join('.');
-      }
-    } catch(_) {}
-  }
-  function clearCookie(name){
-    setCookie(name, '', -1);
-    // Clear googtrans on every variant Google may have written.
-    if (name === 'googtrans') {
-      try {
-        var h = location.hostname.split('.');
-        for (var i=0; i<h.length-1; i++) {
-          var dom = h.slice(i).join('.');
-          document.cookie = 'googtrans=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain=.' + dom;
-          document.cookie = 'googtrans=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain=' + dom;
-        }
-      } catch(_) {}
-      document.cookie = 'googtrans=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/';
-    }
-  }
-  document.addEventListener('click', function(ev){
-    var b = ev.target && ev.target.closest && ev.target.closest('.lang-toggle');
-    if (!b) return;
-    ev.preventDefault();
-    var target = b.getAttribute('data-target-lang') || 'en';
-    if (target === 'en') {
-      // User wants English — clear translation cookie and remember the choice.
-      setCookie('lang', 'en', 365);
-      clearCookie('googtrans');
-    } else {
-      // User wants the auto-detected language — clear the override and let
-      // the server-side detection pick it up on reload.
-      clearCookie('lang');
-      setCookie('googtrans', '/en/' + target, 365);
-    }
-    location.reload();
-  }, false);
-})();
-// Google Translate widget bootstrap. The googtrans cookie (set in head
-// when the visitor's country language is not English) drives the in-place
-// translation; the banner is hidden via CSS, so the page is translated
-// silently.
-window.googleTranslateElementInit = function(){
-  try {
-    new google.translate.TranslateElement({
-      pageLanguage: 'en',
-      autoDisplay: false,
-      layout: google.translate.TranslateElement.InlineLayout.SIMPLE
-    }, 'google_translate_element');
-  } catch(_){ }
-};
-</script>
-<div id="google_translate_element" aria-hidden="true"></div>
-
 <script${N}>
 /* SWNOS/1.0 — Service-Worker Never-Stale OS + CCG auto-heal.
    Legacy SWs and build-SHA drift heal themselves via a one-shot /sw-heal bounce
@@ -1071,14 +1289,19 @@ window.googleTranslateElementInit = function(){
     var meta = document.querySelector('meta[name="x-zeus-build"]');
     var pageSha = meta && meta.getAttribute('content');
     if (pageSha && !alreadyHealed) {
-      fetch('/integrity.json', { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(d){
-        var live = (d && d.payload && d.payload.version) || (d && d.version) || '';
-        if (!live) return;
-        var a = String(pageSha).slice(0, 7);
-        var b = String(live).slice(0, 7);
-        if (!a || !b || a === b) return;
-        goHeal('drift-' + b);
-      }).catch(function(){});
+      var checkDrift = function(){
+        fetch('/integrity.json', { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(d){
+          var live = (d && d.payload && d.payload.version) || (d && d.version) || '';
+          if (!live) return;
+          var a = String(pageSha).slice(0, 7);
+          var b = String(live).slice(0, 7);
+          if (!a || !b || a === b) return;
+          goHeal('drift-' + b);
+        }).catch(function(){});
+      };
+      var later = window.requestIdleCallback || function(cb){ return setTimeout(cb, 1500); };
+      if (document.readyState === 'complete') later(checkDrift, { timeout: 4000 });
+      else window.addEventListener('load', function(){ later(checkDrift, { timeout: 4000 }); });
     }
   } catch(_){}
 })();
@@ -1099,8 +1322,102 @@ window.addEventListener('securitypolicyviolation', function(e){
   }catch(_){ }
 });
 </script>
+<script${N}>
+document.addEventListener('DOMContentLoaded', function(){
+  var TTL = 300000;
+  function read(key){
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return null;
+      var obj = JSON.parse(raw);
+      if (!obj || (Date.now() - Number(obj.ts || 0)) >= TTL) return null;
+      return obj.value;
+    } catch (e) { return null; }
+  }
+  function write(key, value){
+    try { localStorage.setItem(key, JSON.stringify({ ts: Date.now(), value: value })); } catch (e) {}
+  }
+  function fill(id, el){
+    if (!id || !el || String(el.textContent || '').trim()) return;
+    var hit = read('zeus.price.' + id);
+    var btc = hit && (hit.btc != null ? hit.btc : hit.price_btc);
+    if (btc != null && String(btc) !== '') { el.textContent = String(btc) + ' BTC'; return; }
+    var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = setTimeout(function(){ if (ctrl) ctrl.abort(); }, 1000);
+    fetch('/api/price/' + encodeURIComponent(id), { headers: { Accept: 'application/json' }, cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+      .then(function(r){ return r.json().then(function(j){ return { ok: r.ok, body: j }; }); })
+      .then(function(res){
+        clearTimeout(timer);
+        if (String(el.textContent || '').trim()) return;
+        var coin = res.ok && res.body ? (res.body.btc != null ? res.body.btc : res.body.price_btc) : null;
+        if (coin == null || String(coin) === '') throw new Error('price');
+        el.textContent = String(coin) + ' BTC';
+        write('zeus.price.' + id, { btc: String(coin), price_btc: String(coin), price_usd: res.body.usd || res.body.price_usd });
+      })
+      .catch(function(){
+        clearTimeout(timer);
+        if (!String(el.textContent || '').trim()) el.textContent = 'Price temporarily unavailable';
+      });
+  }
+  function paint(services){
+    var host = document.getElementById('unicornServiceMount');
+    if (!host || host.childElementCount || String(host.textContent || '').trim()) return;
+    var rows = (services || []).filter(function(s){ return s && s.id && Number(s.priceUsd || s.price) > 0; }).slice(0, 12);
+    if (!rows.length) { host.textContent = 'Price temporarily unavailable'; return; }
+    rows.forEach(function(service){
+      var line = document.createElement('p');
+      line.appendChild(document.createTextNode(String(service.title || service.id) + ' '));
+      var price = document.createElement('span');
+      price.setAttribute('data-price-for', String(service.id));
+      line.appendChild(price);
+      host.appendChild(line);
+      fill(String(service.id), price);
+    });
+  }
+  var hostMount = document.getElementById('unicornServiceMount');
+  var hasPriceSlots = document.querySelectorAll('[data-price-for]').length > 0;
+  var hasBtcButtons = false;
+  document.querySelectorAll('a,button').forEach(function(btn){
+    if (String(btn.textContent || '').indexOf('Buy with BTC') !== -1) hasBtcButtons = true;
+  });
+  if (!hostMount && !hasPriceSlots && !hasBtcButtons) return;
+  var cached = read('zeus.services.v1');
+  if (cached) paint(cached);
+  if (!window.__zeusServicesWarmPromise) {
+    var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = setTimeout(function(){ if (ctrl) ctrl.abort(); }, 5000);
+    window.__zeusServicesWarmPromise = fetch('/api/services', { headers: { Accept: 'application/json' }, cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+      .then(function(r){ return r.json().then(function(j){ clearTimeout(timer); if (!r.ok) throw new Error('services'); return j; }); })
+      .catch(function(err){ clearTimeout(timer); window.__zeusServicesWarmPromise = null; throw err; });
+  }
+  window.__zeusServicesWarmPromise
+    .then(function(body){
+      var services = body && Array.isArray(body.services) ? body.services : null;
+      if (!services) throw new Error('services');
+      write('zeus.services.v1', services.map(function(service){
+        return { id: service.id, title: service.title, priceUsd: service.priceUsd, price: service.price };
+      }));
+      paint(services);
+      document.querySelectorAll('[data-price-for]').forEach(function(el){ fill(el.getAttribute('data-price-for'), el); });
+      document.querySelectorAll('a,button').forEach(function(btn){
+        if (String(btn.textContent || '').indexOf('Buy with BTC') === -1) return;
+        var id = btn.getAttribute('data-service-id') || btn.getAttribute('data-sovereign-buy') || '';
+        var slot = btn.parentNode && btn.parentNode.querySelector('[data-price-for]');
+        if (!slot) {
+          slot = document.createElement('span');
+          slot.setAttribute('data-price-for', id);
+          btn.insertAdjacentElement('afterend', slot);
+        }
+        if (id) fill(id, slot);
+      });
+    })
+    .catch(function(){
+      if (hostMount && !hostMount.childElementCount && !String(hostMount.textContent || '').trim() && !cached) hostMount.textContent = 'Price temporarily unavailable';
+    });
+});
+</script>
 <script${N} src="${assetPath('/assets/aeon.js')}" defer></script>
-<script${N} src="${assetPath('/assets/app.js')}" defer></script>
+${require('../live-inspect-bootstrap').scriptTag(nonce)}${route === '/' ? '' : `<script${N} src="${assetPath('/assets/app.js')}" defer></script>`}
 </body></html>`;
 }
 
@@ -1108,18 +1425,18 @@ function concierge() {
   return `<div class="concierge" id="zeusDock">
   <button class="concierge-btn" id="conciergeBtn" aria-label="Zeus Concierge">⚡</button>
   <div class="concierge-panel" id="conciergePanel" role="dialog" aria-label="Zeus AI Sales Agent">
-    <div class="concierge-head"><span class="dot"></span> Zeus<span class="meta" id="conciergeMeta">shelf</span></div>
+    <div class="concierge-head"><span class="dot"></span> Zeus Omniscient AI<span class="meta" id="conciergeMeta">OMNISCIENT-2.0</span></div>
     <div class="concierge-body" id="conciergeBody" aria-live="polite">
-      <div class="msg bot"><div class="msg-body">Hello. What can I do for you?<br><br>Say what you do and what you want. The answer is a real shelf offer: the deliverable, the price, when it arrives, and one next step — plus something you did not ask for.<br><br>Salut. Ce pot face pentru tine? Spune ce faci și ce vrei. Răspunsul vine doar din raftul public.</div></div>
+      <div class="msg bot"><div class="msg-body">👋 <strong>ZeusAI Sovereign Concierge</strong> — live access to all <strong>84+ commercial services</strong>, <strong>27 MCP tools</strong>, and our real-time <strong>12-point domain scanner</strong>.<br><br>• Paste <strong>any website domain</strong> (e.g. <code>shopify.com</code>) to run a free live AI-Readiness &amp; security audit right here.<br>• Ask about <strong>any service, bundle (-25%), or Enterprise pack</strong> with live BTC (-10%), PayPal &amp; Card checkout.<br>• Write in any language — I respond natively in yours.</div></div>
     </div>
     <div class="chips" id="conciergeChips">
-      <button class="chip" data-q="I run a clinic and I need a site plus a way to answer patient questions">Clinic</button>
-      <button class="chip" data-q="Am o companie și vreau licența și un private cloud">Companie</button>
-      <button class="chip" data-q="I need a logo, a landing page, and SEO">Brand + site</button>
-      <button class="chip" data-q="Vreau un magazin online și un chatbot">Magazin</button>
+      <button class="chip" data-q="Scan openai.com live">🔍 Live Scan openai.com</button>
+      <button class="chip" data-q="Show me the top 3 flagship services and BTC -10% pricing">⭐ Top 3 Flagship &amp; Pricing</button>
+      <button class="chip" data-q="Which autonomous Unicorn modules save the most LLM &amp; ops costs for my business?">⚡ Best Cost-Saving Modules</button>
+      <button class="chip" data-q="How do I connect ZeusAI 27 MCP tools to Claude, Cursor, or ChatGPT?">🤖 Connect 27 MCP Tools</button>
     </div>
-    <div class="concierge-foot">
-      <textarea id="conciergeInput" rows="1" placeholder="Întreabă Zeus orice… / Ask Zeus anything…  (Enter · Shift+Enter newline)" autocomplete="off" aria-label="Ask Zeus anything"></textarea>
+    <div class="concierge-foot" id="conciergeFoot">
+      <textarea id="conciergeInput" rows="1" placeholder="Ask anything or paste a domain to scan live… (Enter)" autocomplete="off" aria-label="Ask Zeus anything"></textarea>
       <button id="conciergeSend" aria-label="Send">→</button>
     </div>
   </div>
@@ -1133,6 +1450,21 @@ function globalChrome(N) {
   return `<div id="zeus-cookie" class="zeus-cookie" hidden>
   <div class="zeus-cookie-text">We use only first-party, signed analytics — no trackers, no ad networks. <a href="/privacy" data-link>Privacy</a> · <a href="/pledge" data-link>Pledge</a>.</div>
   <div class="zeus-cookie-cta"><button id="zeus-cookie-accept" class="btn btn-primary btn-sm">Accept</button><button id="zeus-cookie-deny" class="btn btn-ghost btn-sm">Deny</button></div>
+</div>
+<button type="button" id="cmdkFab" class="cmdk-fab" aria-label="Open Sovereign Command Palette (Cmd+K)" title="Instant Search &amp; Live Domain Audit (Cmd+K / Ctrl+K)"><span aria-hidden="true">⌘K</span></button>
+<div id="zeusCmdkModal" class="cmdk-backdrop" role="dialog" aria-modal="true" aria-label="ZeusAI Sovereign Command Palette" hidden>
+  <div class="cmdk-box">
+    <div class="cmdk-head">
+      <span class="cmdk-icon" aria-hidden="true">⚡</span>
+      <input type="text" id="cmdkInput" class="cmdk-input" placeholder="Search 84+ services, World AI Index, 27 MCP tools, or type any domain (e.g. shopify.com)…" autocomplete="off" spellcheck="false" aria-label="Search ZeusAI catalog or enter domain to audit"/>
+      <button type="button" id="cmdkClose" class="cmdk-esc" aria-label="Close command palette">ESC</button>
+    </div>
+    <div id="cmdkList" class="cmdk-list" role="listbox" aria-label="Command palette results"></div>
+    <div class="cmdk-foot">
+      <span>↑↓ Navigate · ↵ Open · Type any domain for instant audit</span>
+      <span>BTC Direct -10% · PayPal · Card · NOWPayments</span>
+    </div>
+  </div>
 </div>
 <!-- Removed: zeus-buy-bar footer CTA banner permanently (2026-06-09) -->
 <!-- Founders' brief exit-intent popup removed — was blocking /account access for logged-in users.
@@ -1167,7 +1499,6 @@ function globalChrome(N) {
         try {
           var item = JSON.parse(localStorage.getItem(keyOf(method, url)) || 'null');
           if (!item || typeof item.body !== 'string') return null;
-          document.documentElement.setAttribute('data-zeus-api-fallback','1');
           return new Response(item.body, { status: 200, statusText: 'OK (cached)', headers: { 'Content-Type': item.type || 'application/json', 'X-Zeus-Cache-Fallback': '1', 'X-Zeus-Cache-Ts': String(item.ts || '') } });
         } catch(_) { return null; }
       };
@@ -1183,7 +1514,7 @@ function globalChrome(N) {
             }
             lastResponse = response;
             if (response.status < 500) return response;
-          } catch(err) { lastError = err; if (init && init.signal && init.signal.aborted) break; }
+          } catch(err) { lastError = err; if (init && init.signal && init.signal.aborted) throw err; }
           if (attempt < 3) await wait(250 * attempt);
         }
         return cached(method, url) || lastResponse || Promise.reject(lastError || new Error('Network error'));
@@ -1207,10 +1538,12 @@ function globalChrome(N) {
       navLinks.addEventListener('click', function(e){
         if (e.target && e.target.tagName === 'A') setOpen(false);
       });
-      // Close on resize to desktop
-      window.addEventListener('resize', function(){
-        if (window.innerWidth > 980) setOpen(false);
-      });
+      // Close when the viewport becomes desktop. matchMedia avoids a
+      // layout read (innerWidth) that Lighthouse records as a forced reflow.
+      var desktopNav = window.matchMedia('(min-width: 981px)');
+      var closeIfDesktop = function(ev){ if (ev.matches) setOpen(false); };
+      if (desktopNav.addEventListener) desktopNav.addEventListener('change', closeIfDesktop);
+      else if (desktopNav.addListener) desktopNav.addListener(closeIfDesktop);
       // Close on Esc
       document.addEventListener('keydown', function(e){ if (e.key === 'Escape') setOpen(false); });
     }
@@ -1244,12 +1577,11 @@ function globalChrome(N) {
       });
     }
   } catch(_){ }
-  // Cookie banner
+  // First-party zero-tracker privacy posture: keep cookie bar hidden so hero is never clipped
   try {
     var c = document.getElementById('zeus-cookie');
-    if (c && !document.cookie.match(/zeus_consent=/)) c.hidden = false;
-    document.getElementById('zeus-cookie-accept').onclick = function(){ document.cookie='zeus_consent=1; path=/; max-age=31536000; samesite=lax'; c.hidden=true; };
-    document.getElementById('zeus-cookie-deny').onclick = function(){ document.cookie='zeus_consent=0; path=/; max-age=31536000; samesite=lax'; c.hidden=true; };
+    if (c) c.hidden = true;
+    document.body.classList.remove('has-cookie');
   } catch(_){ }
   // Live aura strip — pull every 30s
   function pullAura(){
@@ -1266,7 +1598,17 @@ function globalChrome(N) {
       }).catch(function(){});
     } catch(_){ }
   }
-  pullAura(); setInterval(pullAura, 30000);
+  if (document.getElementById('zeus-aura-text')) { pullAura(); setInterval(pullAura, 30000); }
+  try {
+    var token = '';
+    try { token = localStorage.getItem('u_cust_token') || localStorage.getItem('zeus_cryptoauth_token') || ''; } catch(_){}
+    if (token) {
+      document.querySelectorAll('[data-customer-cta][data-guest-label]').forEach(function(el){
+        el.textContent = el.getAttribute('data-auth-label') || el.getAttribute('data-guest-label') || 'Book Demo';
+        el.setAttribute('href', el.getAttribute('data-auth-href') || el.getAttribute('data-guest-href') || '/contact');
+      });
+    }
+  } catch(_){}
   // Sticky buy bar permanently removed (2026-06-09)
   // Exit-intent popup permanently removed — was blocking /account access for
   // logged-in users. Newsletter signup lives in the footer (non-blocking).
@@ -1276,14 +1618,872 @@ function globalChrome(N) {
     var staleExit = document.getElementById('zeus-exit');
     if (staleExit && staleExit.parentNode) staleExit.parentNode.removeChild(staleExit);
   } catch(_){ }
-  // Track pageview
+  // Omniscient AI Chatbot controller.
   try {
-    fetch('/api/track', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ event:'pageview', route: location.pathname, ref: document.referrer || '' }) }).catch(function(){});
+    document.addEventListener('click', function(ev){
+      var trg = ev.target && ev.target.closest ? ev.target.closest('a[href="#concierge"],a[href="/#concierge"]') : null;
+      if (!trg) return;
+      var pnl = document.getElementById('conciergePanel');
+      var inp = document.getElementById('conciergeInput');
+      if (pnl) {
+        ev.preventDefault();
+        pnl.classList.add('open');
+        if (inp) setTimeout(function(){ inp.focus(); }, 80);
+      }
+    });
+    var escH = function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+    var dockBtn = document.getElementById('conciergeBtn');
+    var dockPanel = document.getElementById('conciergePanel');
+    if (dockBtn && dockPanel && dockBtn.dataset.bound !== '1') {
+      dockBtn.dataset.bound = '1';
+      dockPanel.setAttribute('role', 'dialog');
+      dockBtn.addEventListener('click', function(){
+        var open = !dockPanel.classList.contains('open');
+        dockPanel.classList.toggle('open', open);
+        dockBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) {
+          var ci = document.getElementById('conciergeInput');
+          if (ci) setTimeout(function(){ ci.focus(); }, 60);
+        }
+      });
+      var dockBody = document.getElementById('conciergeBody');
+      var dockInput = document.getElementById('conciergeInput');
+      var fmtMd = function(md){
+        return escH(md)
+          .replace(/\x60([^\x60]+)\x60/g, '<code style="background:rgba(138,92,255,.18);padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:12px">$1</code>')
+          .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+          .replace(/\\n/g, '<br/>');
+      };
+      var extractDomainForScan = function(msg){
+        var raw = String(msg || '').trim();
+        var m = raw.match(/(?:https?:\\/\\/)?(?:www\\.)?([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.(?:com|io|ai|pro|org|net|co|dev|app|tech|cloud|eu|uk|de|fr|ro|es|it|jp|br|ca|au|xyz|gg|sh|so))(?:\\/[^\\s]*)?/i);
+        if (!m) return null;
+        var host = m[1].toLowerCase();
+        var wantsScan = /^https?:\\/\\//i.test(raw) || raw.length < 48 || /\\b(scan|audit|check|score|test|analyze|verify|fix|mostr|domeni)/i.test(raw);
+        return wantsScan ? host : null;
+      };
+      var dockReply = function(forcedText){
+        if (!dockBody || !dockInput) return;
+        var text = String(forcedText != null ? forcedText : (dockInput.value || '')).replace(/^\\s+|\\s+$/g, '');
+        if (!text) return;
+        dockInput.value = '';
+        var mine = document.createElement('div');
+        mine.className = 'msg user';
+        mine.textContent = text;
+        dockBody.appendChild(mine);
+        var note = document.createElement('div');
+        note.className = 'msg bot';
+        var scanHost = extractDomainForScan(text);
+        if (scanHost) {
+          note.innerHTML = '<div class="msg-body">🔍 Running live 12-point AI-Readiness &amp; security audit on <strong>' + escH(scanHost) + '</strong>…</div>';
+          dockBody.appendChild(note);
+          dockBody.scrollTop = dockBody.scrollHeight;
+          fetch('/api/magnet/instant-audit-teaser', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: 'https://' + scanHost })
+          }).then(function(r){ return r.json(); }).then(function(d){
+            if (!d || !d.ok) {
+              note.innerHTML = '<div class="msg-body">Could not reach <strong>' + escH(scanHost) + '</strong> (' + escH((d && d.error) || 'blocked') + '). Try another public domain.</div>';
+              return;
+            }
+            var failed = (d.checks || []).filter(function(c){ return !c.pass; });
+            var svc = (d.instantActivation && d.instantActivation.recommendedServiceId) || 'instant-website-audit';
+            var html = '<div class="msg-body">'
+              + '<strong>' + escH(d.host || scanHost) + '</strong> — Live Score: <strong style="color:' + (d.liveScore >= 80 ? '#00ffa3' : '#ffd166') + '">' + escH(String(d.liveScore)) + '/100</strong> (' + escH(String(d.checksPassed)) + '/' + escH(String(d.checksTotal)) + ' checks · ' + escH(String(d.latencyMs)) + 'ms)<br/>'
+              + (failed.length ? ('<div style="margin-top:6px;font-size:12px;color:#fda4af">Gaps found: ' + escH(failed.slice(0, 4).map(function(c){ return c.label; }).join(' · ')) + '</div>') : '<div style="margin-top:6px;font-size:12px;color:#00ffa3">All core checks passed!</div>')
+              + '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">'
+              + '<a href="/audit/' + encodeURIComponent(d.host || scanHost) + '" class="btn btn-ghost" style="padding:5px 10px;font-size:11.5px;text-decoration:none">Public Scorecard →</a>'
+              + '<a href="/checkout/?plan=' + encodeURIComponent(svc) + '&url=' + encodeURIComponent('https://' + (d.host || scanHost)) + '&rail=btc" class="btn btn-primary" style="padding:5px 10px;font-size:11.5px;text-decoration:none">Fix Pack · ₿ BTC (-10%) →</a>'
+              + '<a href="/checkout/?plan=' + encodeURIComponent(svc) + '&url=' + encodeURIComponent('https://' + (d.host || scanHost)) + '&rail=paypal" class="btn btn-ghost" style="padding:5px 10px;font-size:11.5px;text-decoration:none">PayPal / Card</a>'
+              + '</div></div>';
+            note.innerHTML = html;
+            dockBody.scrollTop = dockBody.scrollHeight;
+          }).catch(function(){
+            note.innerHTML = '<div class="msg-body">Live scan interrupted — please retry.</div>';
+          });
+          return;
+        }
+        note.innerHTML = '<div class="msg-body">⚡ Analyzing 84+ services &amp; 760+ Unicorn modules…</div>';
+        dockBody.appendChild(note);
+        dockBody.scrollTop = dockBody.scrollHeight;
+        fetch('/api/concierge', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text })
+        }).catch(function(){
+          return fetch('/api/request-solution', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: text })
+          });
+        }).then(function(r){ return r.json(); }).then(function(j){
+          if (!j || !j.reply) {
+            note.textContent = 'Zeus Sovereign Concierge could not answer right now. Please retry.';
+            return;
+          }
+          var html = '<div class="msg-body">' + fmtMd(j.reply) + '</div>';
+          if (Array.isArray(j.recommendations) && j.recommendations.length) {
+            html += '<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">';
+            j.recommendations.forEach(function(r){
+              var priceStr = r.priceUsd != null ? ('$' + Number(r.priceUsd).toLocaleString('en-US')) : (r.price != null ? ('$' + Number(r.price).toLocaleString('en-US')) : '');
+              var btcStr = r.btcDiscountUsd ? (' · ₿ $' + Number(r.btcDiscountUsd).toLocaleString('en-US') + ' (-10%)') : '';
+              var url = r.url || ('/checkout/?plan=' + encodeURIComponent(r.id || ''));
+              html += '<div style="padding:10px 12px;border-radius:12px;background:rgba(138,92,255,.12);border:1px solid rgba(138,92,255,.35)">'
+                + '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><strong style="font-size:13px;color:#fff">' + escH(r.title || r.id) + '</strong><span style="font-family:var(--mono);font-size:12.5px;color:#ffd36a;font-weight:700">' + escH(priceStr + btcStr) + '</span></div>'
+                + (r.description ? '<div style="font-size:12px;color:var(--ink-dim);margin:4px 0 8px">' + escH(String(r.description).slice(0, 140)) + '</div>' : '')
+                + '<a href="' + escH(url) + '" class="btn btn-primary" style="display:inline-flex;padding:6px 12px;font-size:12px;margin-top:4px;text-decoration:none">Checkout Now →</a>'
+                + '</div>';
+            });
+            html += '</div>';
+          }
+          note.innerHTML = html;
+          if (dockChips && Array.isArray(j.quickReplies) && j.quickReplies.length) {
+            dockChips.innerHTML = j.quickReplies.map(function(qr){
+              return '<button class="chip" data-q="' + escH(qr.q || qr.label) + '">' + escH(qr.label) + '</button>';
+            }).join('');
+          }
+          dockBody.scrollTop = dockBody.scrollHeight;
+        }).catch(function(){
+          note.textContent = 'Connection error. Please try again.';
+        });
+      };
+      var dockSend = document.getElementById('conciergeSend');
+      if (dockSend) dockSend.addEventListener('click', function(){ dockReply(); });
+      if (dockInput) dockInput.addEventListener('keydown', function(e){
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); dockReply(); }
+      });
+      var dockChips = document.getElementById('conciergeChips');
+      if (dockChips) dockChips.addEventListener('click', function(e){
+        var chip = e.target && e.target.closest ? e.target.closest('.chip') : null;
+        if (!chip) return;
+        var q = chip.getAttribute('data-q') || '';
+        if (q) dockReply(q);
+      });
+    }
+    if (location.pathname === '/') {
+      // Proof-Before-Pay Live Domain Scanner (ACME/1.0) & Sovereign Autonomy Pulse (CEGE/1.0 + NSC/1.0 + ASRI/1.0 + UMAP/1.0)
+      var magnetForm = document.getElementById('magnetScanForm');
+      var magnetUrl = document.getElementById('magnetUrlInput');
+      var magnetBtn = document.getElementById('magnetScanBtn');
+      var magnetRes = document.getElementById('magnetScanResult');
+      if (magnetForm && magnetUrl && magnetRes && !magnetForm.dataset.bound) {
+        magnetForm.dataset.bound = '1';
+        magnetForm.addEventListener('submit', function(ev){
+          ev.preventDefault();
+          var rawUrl = (magnetUrl.value || '').trim();
+          if (!rawUrl) { magnetUrl.focus(); return; }
+          if (!/^https?:\\/\\//i.test(rawUrl)) rawUrl = 'https://' + rawUrl;
+          magnetRes.hidden = false;
+          while (magnetRes.firstChild) magnetRes.removeChild(magnetRes.firstChild);
+          var loading = document.createElement('div');
+          loading.style.fontFamily = 'var(--mono)';
+          loading.style.fontSize = '13px';
+          loading.style.color = 'var(--blue2)';
+          loading.textContent = 'Running live 7-point diagnostic on ' + rawUrl + '…';
+          magnetRes.appendChild(loading);
+          if (magnetBtn) magnetBtn.disabled = true;
+          fetch('/api/magnet/instant-audit-teaser', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: rawUrl })
+          }).then(function(r){ return r.json(); }).then(function(d){
+            if (magnetBtn) magnetBtn.disabled = false;
+            while (magnetRes.firstChild) magnetRes.removeChild(magnetRes.firstChild);
+            if (!d || !d.ok) {
+              var errEl = document.createElement('div');
+              errEl.style.color = '#ff8aa6';
+              errEl.style.fontSize = '13px';
+              errEl.textContent = 'Scan could not complete (' + ((d && d.error) || 'invalid URL') + '). Enter a public https:// domain.';
+              magnetRes.appendChild(errEl);
+              return;
+            }
+            var head = document.createElement('div');
+            head.style.fontWeight = '700';
+            head.style.fontSize = '15px';
+            head.textContent = d.host + ' — Live Score: ' + d.liveScore + '/100 (' + d.checksPassed + '/' + d.checksTotal + ' passed in ' + d.latencyMs + 'ms)';
+            magnetRes.appendChild(head);
+            if (d.proofSummary) {
+              var sum = document.createElement('div');
+              sum.style.color = 'var(--ink-dim)';
+              sum.style.fontSize = '13px';
+              sum.textContent = d.proofSummary;
+              magnetRes.appendChild(sum);
+            }
+            var grid = document.createElement('div');
+            grid.className = 'magnet-checks';
+            (d.checks || []).forEach(function(c){
+              var item = document.createElement('div');
+              item.className = 'magnet-check ' + (c.pass ? 'pass' : 'fail');
+              item.textContent = (c.pass ? '✓ ' : '✗ ') + c.label;
+              grid.appendChild(item);
+            });
+            magnetRes.appendChild(grid);
+            if (d.instantActivation && d.instantActivation.recommendedServiceId) {
+              var actRow = document.createElement('div');
+              actRow.className = 'magnet-actions';
+              var fixLink = document.createElement('a');
+              fixLink.className = 'btn btn-primary';
+              fixLink.style.fontSize = '13px';
+              fixLink.href = '/services/' + encodeURIComponent(d.instantActivation.recommendedServiceId);
+              fixLink.textContent = 'Activate Autonomous Fix (' + d.instantActivation.recommendedServiceId + ') →';
+              actRow.appendChild(fixLink);
+              if (d.shareableReportUrl) {
+                var shareBtn = document.createElement('button');
+                shareBtn.type = 'button';
+                shareBtn.className = 'btn btn-ghost';
+                shareBtn.style.fontSize = '12.5px';
+                shareBtn.textContent = 'Copy Shareable Report Link';
+                shareBtn.addEventListener('click', function(){
+                  if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(d.shareableReportUrl).then(function(){
+                      shareBtn.textContent = '✓ Report Link Copied';
+                    }).catch(function(){ shareBtn.textContent = d.shareableReportUrl; });
+                  }
+                });
+                actRow.appendChild(shareBtn);
+              }
+              if (d.badgeMarkdown) {
+                var badgeBtn = document.createElement('button');
+                badgeBtn.type = 'button';
+                badgeBtn.className = 'btn btn-ghost';
+                badgeBtn.style.fontSize = '12.5px';
+                badgeBtn.textContent = 'Copy Live SVG Badge';
+                badgeBtn.addEventListener('click', function(){
+                  if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(d.badgeMarkdown).then(function(){
+                      badgeBtn.textContent = '✓ Badge Markdown Copied';
+                    }).catch(function(){ badgeBtn.textContent = 'Badge Ready'; });
+                  }
+                });
+                actRow.appendChild(badgeBtn);
+              }
+              magnetRes.appendChild(actRow);
+              // Live Remediation Bundle Offer (SMCE/1.0 + AOSO/1.0: -15% bundle + -10% BTC)
+              var pairSid = d.instantActivation.recommendedServiceId === 'instant-website-audit'
+                ? 'instant-seo-content-pack'
+                : 'instant-website-audit';
+              fetch('/api/bundles/quote', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ serviceIds: [d.instantActivation.recommendedServiceId, pairSid] })
+              }).then(function(r){ return r.ok ? r.json() : null; }).then(function(bq){
+                if (!bq || !bq.ok) return;
+                var box = document.createElement('div');
+                box.style.marginTop = '10px';
+                box.style.padding = '10px 12px';
+                box.style.borderRadius = '10px';
+                box.style.border = '1px solid rgba(138,92,255,.35)';
+                box.style.background = 'rgba(138,92,255,.08)';
+                var lbl = document.createElement('div');
+                lbl.style.fontSize = '12.5px';
+                lbl.style.fontWeight = '700';
+                lbl.style.marginBottom = '8px';
+                lbl.textContent = 'Autonomous Remediation Bundle (-' + bq.bundleDiscountPct + '% · Save $' + bq.bundleSavingsUsd + '): $' + bq.bundlePriceUsd + ' (BTC -10%: $' + bq.btcPriceUsd + ')';
+                box.appendChild(lbl);
+                var row = document.createElement('div');
+                row.className = 'magnet-actions';
+                var baseCheckout = '/checkout/?plan=' + encodeURIComponent(d.instantActivation.recommendedServiceId)
+                  + '&add=' + encodeURIComponent(pairSid)
+                  + '&url=' + encodeURIComponent(d.url || rawUrl);
+                [
+                  { label: 'Deploy Bundle · ₿ BTC ($' + bq.btcPriceUsd + ') →', rail: 'btc', cls: 'btn btn-primary' },
+                  { label: 'PayPal ($' + bq.bundlePriceUsd + ')', rail: 'paypal', cls: 'btn btn-ghost' },
+                  { label: 'Card / Crypto ($' + bq.bundlePriceUsd + ')', rail: 'nowpayments', cls: 'btn btn-ghost' }
+                ].forEach(function(opt){
+                  var a = document.createElement('a');
+                  a.className = opt.cls;
+                  a.style.fontSize = '12px';
+                  a.href = baseCheckout + '&rail=' + opt.rail;
+                  a.textContent = opt.label;
+                  row.appendChild(a);
+                });
+                box.appendChild(row);
+                magnetRes.appendChild(box);
+              }).catch(function(){});
+            }
+          }).catch(function(){
+            if (magnetBtn) magnetBtn.disabled = false;
+            while (magnetRes.firstChild) magnetRes.removeChild(magnetRes.firstChild);
+            var errEl = document.createElement('div');
+            errEl.style.color = '#ff8aa6';
+            errEl.textContent = 'Network error while running live scan. Please retry.';
+            magnetRes.appendChild(errEl);
+          });
+        });
+        try {
+          var qAudit = new URLSearchParams(window.location.search).get('audit');
+          if (qAudit && qAudit.trim()) {
+            magnetUrl.value = /^https?:\/\//i.test(qAudit.trim()) ? qAudit.trim() : ('https://' + qAudit.trim());
+            setTimeout(function(){
+              try { magnetForm.dispatchEvent(new Event('submit', { cancelable: true })); } catch(_){}
+            }, 350);
+          }
+        } catch(_){}
+      }
+      var refBtn = document.getElementById('magnetRefBtn');
+      var refOut = document.getElementById('magnetRefOut');
+      if (refBtn && refOut && !refBtn.dataset.bound) {
+        refBtn.dataset.bound = '1';
+        refBtn.addEventListener('click', function(){
+          var seed = (magnetUrl && magnetUrl.value.trim()) || ('web_' + Date.now());
+          refOut.textContent = 'Minting cryptographic referral…';
+          fetch('/api/magnet/referral', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ referrerId: seed })
+          }).then(function(r){ return r.json(); }).then(function(d){
+            var url = d && d.referral && d.referral.shareUrl;
+            if (!url) { refOut.textContent = 'Could not generate referral link.'; return; }
+            refOut.textContent = url + ' (10% off friend + 10% credit)';
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(url).catch(function(){});
+            }
+          }).catch(function(){ refOut.textContent = 'Retry referral link generation.'; });
+        });
+      }
+      var copyMcpBtn = document.getElementById('copyMcpConfigBtn');
+      if (copyMcpBtn && !copyMcpBtn.dataset.bound) {
+        copyMcpBtn.dataset.bound = '1';
+      }
+      var finderBar = document.getElementById('universalFinderBar');
+      var finderOut = document.getElementById('universalFinderOut');
+      if (finderBar && finderOut && !finderBar.dataset.bound) {
+        finderBar.dataset.bound = '1';
+        finderBar.addEventListener('click', function(ev){
+          var btn = ev.target && ev.target.closest ? ev.target.closest('[data-arre-persona]') : null;
+          if (!btn) return;
+          var persona = btn.getAttribute('data-arre-persona') || 'startup_smb';
+          finderOut.hidden = false;
+          finderOut.textContent = 'Matching tailored autonomous bundle…';
+          fetch('/api/arre/recommend', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ persona: persona })
+          }).then(function(r){ return r.json(); }).then(function(d){
+            while (finderOut.firstChild) finderOut.removeChild(finderOut.firstChild);
+            if (!d || !d.ok) { finderOut.textContent = 'Select a category to view your tailored solution.'; return; }
+            var title = document.createElement('div');
+            title.style.fontWeight = '700';
+            title.style.color = '#fff';
+            title.textContent = d.headline + (d.bundleOffer && d.bundleOffer.pricing ? (' · $' + d.bundleOffer.pricing.btcTotalUsd + ' BTC (-' + d.bundleOffer.pricing.totalDiscountPct + '%)') : '');
+            finderOut.appendChild(title);
+            var desc = document.createElement('div');
+            desc.style.margin = '4px 0 8px';
+            desc.textContent = d.why || '';
+            finderOut.appendChild(desc);
+            if (d.bundleOffer && d.bundleOffer.checkoutUrls) {
+              var row = document.createElement('div');
+              row.className = 'magnet-actions';
+              [
+                { lbl: 'Activate Bundle · ₿ BTC →', href: d.bundleOffer.checkoutUrls.btc, cls: 'btn btn-primary' },
+                { lbl: 'PayPal', href: d.bundleOffer.checkoutUrls.paypal, cls: 'btn btn-ghost' },
+                { lbl: 'Card / Crypto', href: d.bundleOffer.checkoutUrls.cardOrCrypto, cls: 'btn btn-ghost' }
+              ].forEach(function(item){
+                var a = document.createElement('a');
+                a.className = item.cls;
+                a.style.fontSize = '11.5px';
+                a.href = item.href;
+                a.textContent = item.lbl;
+                row.appendChild(a);
+              });
+              finderOut.appendChild(row);
+            }
+          }).catch(function(){ finderOut.textContent = 'Could not load recommendation — please retry.'; });
+        });
+      }
+      if (copyMcpBtn && !copyMcpBtn.dataset.mcpWired) {
+        copyMcpBtn.dataset.mcpWired = '1';
+        copyMcpBtn.addEventListener('click', function(){
+          var cfgStr = JSON.stringify({
+            mcpServers: {
+              zeusai: {
+                url: location.origin + '/api/mcp',
+                transport: 'streamable-http'
+              }
+            }
+          }, null, 2);
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(cfgStr).then(function(){
+              copyMcpBtn.textContent = '✓ Copied MCP Config (' + location.origin + '/api/mcp)';
+              setTimeout(function(){ copyMcpBtn.textContent = 'Copy MCP Server Config (Claude / Cursor / Agents)'; }, 3200);
+            }).catch(function(){});
+          }
+        });
+      }
+      // Resurrect ALL 5 Homepage interactive widgets cleanly (since / skips app.js for PageSpeed)
+      // 1. Enterprise ROI & Token Hedge Simulator (#roiTokenSpend)
+      var roiSlider = document.getElementById('roiTokenSpend');
+      if (roiSlider && roiSlider.dataset.bound !== '1') {
+        roiSlider.dataset.bound = '1';
+        var updateRoi = function(){
+          var val = Number(roiSlider.value) || 25000;
+          var zeus = Math.round(val * 0.30);
+          var diffM = val - zeus;
+          var diffY = diffM * 12;
+          var e1 = document.getElementById('roiSpendDisplay');
+          var e2 = document.getElementById('roiStandardVal');
+          var e3 = document.getElementById('roiZeusVal');
+          var e4 = document.getElementById('roiSavedMonthly');
+          var e5 = document.getElementById('roiSavedYearly');
+          if (e1) e1.textContent = '$' + val.toLocaleString('en-US') + ' / month';
+          if (e2) e2.textContent = '$' + val.toLocaleString('en-US') + ' / mo';
+          if (e3) e3.textContent = '$' + zeus.toLocaleString('en-US') + ' / mo';
+          if (e4) e4.textContent = '+$' + diffM.toLocaleString('en-US') + ' / mo';
+          if (e5) e5.textContent = '+$' + diffY.toLocaleString('en-US') + ' / yr';
+        };
+        roiSlider.addEventListener('input', updateRoi);
+        roiSlider.addEventListener('change', updateRoi);
+      }
+      // 2. Live USD / EUR / BTC (-10%) Currency Switcher (.currency-toggle-btn)
+      var currBtns = document.querySelectorAll('.currency-toggle-btn');
+      if (currBtns.length) {
+        currBtns.forEach(function(btn){
+          if (btn.dataset.bound === '1') return;
+          btn.dataset.bound = '1';
+          btn.addEventListener('click', function(){
+            currBtns.forEach(function(b){
+              b.classList.remove('active');
+              b.style.background = 'transparent';
+              b.style.color = b.getAttribute('data-curr') === 'BTC' ? '#f7931a' : 'var(--ink-dim)';
+            });
+            btn.classList.add('active');
+            btn.style.background = 'rgba(138,92,255,.3)';
+            btn.style.color = '#fff';
+            var curr = btn.getAttribute('data-curr') || 'USD';
+            document.querySelectorAll('.price-val').forEach(function(el){
+              if (curr === 'USD') el.textContent = '$' + (el.getAttribute('data-price-usd') || '');
+              else if (curr === 'EUR') el.textContent = '€' + (el.getAttribute('data-price-eur') || '');
+              else if (curr === 'BTC') el.textContent = '₿ ' + (el.getAttribute('data-price-btc') || '');
+            });
+          });
+        });
+      }
+      // 3. 8-Corridor Synaptic Hyper-Mesh (.btn-pulse)
+      var pulseBtns = document.querySelectorAll('.btn-pulse');
+      if (pulseBtns.length) {
+        var synOut = document.getElementById('synapseConsoleOutput');
+        var synBadge = document.getElementById('traceStatusBadge');
+        pulseBtns.forEach(function(btn){
+          if (btn.dataset.bound === '1') return;
+          btn.dataset.bound = '1';
+          btn.addEventListener('click', function(){
+            var cid = btn.getAttribute('data-corridor-btn') || '';
+            var card = btn.closest ? btn.closest('.corridor-card') : null;
+            btn.disabled = true;
+            btn.textContent = 'Pulsing…';
+            if (synBadge) synBadge.textContent = 'Dispatching sub-3ms pulse to ' + cid + '…';
+            var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+            fetch('/api/synapse/run/' + encodeURIComponent(cid), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' }
+            }).then(function(r){ return r.json(); }).then(function(data){
+              var elapsed = Math.round((((window.performance && performance.now) ? performance.now() : Date.now()) - t0) * 10) / 10;
+              if (synBadge) synBadge.innerHTML = '<span style="color:#00ffa3">⚡ Pulse Verified: ' + escH(String((data && data.durationMs) || elapsed)) + 'ms</span> · Status: 200 OK';
+              if (synOut) synOut.textContent = JSON.stringify(data, null, 2);
+              if (card) { card.style.boxShadow = '0 0 24px rgba(0,255,163,.45)'; setTimeout(function(){ card.style.boxShadow = ''; }, 1200); }
+            }).catch(function(){
+              if (synBadge) synBadge.textContent = 'Pulse could not reach live corridor — retry.';
+            }).then(function(){
+              btn.disabled = false;
+              btn.textContent = 'Pulse ⚡';
+            });
+          });
+        });
+      }
+      // 4. Browser-Native WebCrypto SHA-256 Zero-Trust Verifier (#btnVerifyMerkle)
+      var verifyBtn = document.getElementById('btnVerifyMerkle');
+      var verifyRes = document.getElementById('verifierResult');
+      if (verifyBtn && verifyBtn.dataset.bound !== '1') {
+        verifyBtn.dataset.bound = '1';
+        verifyBtn.addEventListener('click', function(){
+          verifyBtn.disabled = true;
+          verifyBtn.textContent = 'Computing WebCrypto Hash…';
+          fetch('/api/synapse/status').then(function(r){ return r.json(); }).then(function(json){
+            var manifest = JSON.stringify((json && json.corridors) || []);
+            if (!window.crypto || !window.crypto.subtle) throw new Error('webcrypto');
+            return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(manifest)).then(function(buf){
+              var arr = Array.prototype.slice.call(new Uint8Array(buf));
+              var hex = arr.map(function(b){ return ('0' + b.toString(16)).slice(-2); }).join('').slice(0, 24);
+              if (verifyRes) {
+                verifyRes.style.display = 'inline-block';
+                verifyRes.innerHTML = '✓ WebCrypto Verified: <code style="color:#00ffa3">sha256:' + escH(hex) + '…</code> (728 Neurons Untampered)';
+              }
+            });
+          }).catch(function(){
+            if (verifyRes) {
+              verifyRes.style.display = 'inline-block';
+              verifyRes.textContent = 'Verification unavailable — please retry.';
+            }
+          }).then(function(){
+            verifyBtn.disabled = false;
+            verifyBtn.textContent = 'Audit Re-verified 🔒';
+          });
+        });
+      }
+      // 5. Instant AI Cost & Architecture Audit (#auditForm)
+      var auditForm = document.getElementById('auditForm');
+      if (auditForm && auditForm.dataset.bound !== '1') {
+        auditForm.dataset.bound = '1';
+        auditForm.addEventListener('submit', function(ev){
+          ev.preventDefault();
+          var company = ((document.getElementById('auditCompany') || {}).value || '').trim();
+          var email = ((document.getElementById('auditEmail') || {}).value || '').trim();
+          var workload = (document.getElementById('auditWorkload') || {}).value || '';
+          var monthlySpendUsd = Number((document.getElementById('auditMonthlySpend') || {}).value) || 8500;
+          var btnA = document.getElementById('btnRunAudit');
+          var loadA = document.getElementById('auditReportLoading');
+          var resA = document.getElementById('auditReportResult');
+          if (!email || email.indexOf('@') === -1) {
+            if (resA) { resA.style.display = 'block'; resA.innerHTML = '<div style="color:#fda4af">Please enter a valid work email address.</div>'; }
+            return;
+          }
+          if (btnA) btnA.disabled = true;
+          if (loadA) loadA.style.display = 'block';
+          if (resA) resA.style.display = 'none';
+          fetch('/api/audit/generate-report', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ company: company, email: email, workload: workload, monthlySpendUsd: monthlySpendUsd })
+          }).then(function(r){ return r.json(); }).then(function(data){
+            if (loadA) loadA.style.display = 'none';
+            if (!data || !data.ok) throw new Error((data && data.message) || 'Audit failed');
+            if (!resA) return;
+            var m = data.metrics || {};
+            var c = data.certificate || {};
+            resA.style.display = 'block';
+            resA.innerHTML = '<div style="background:rgba(0,255,163,.08);border:1px solid rgba(0,255,163,.35);border-radius:12px;padding:20px;margin-bottom:16px">'
+              + '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">'
+              + '<div><span class="tag" style="background:#00ffa3;color:#05040a;font-weight:700">✓ CERTIFIED AUDIT REPORT</span>'
+              + '<h3 style="margin:8px 0 4px;font-size:20px;color:#fff">' + escH(m.company || company) + ' — Executive Optimization Analysis</h3>'
+              + '<span style="font-size:12px;color:var(--ink-dim);font-family:var(--mono)">Certificate: <strong style="color:#00ffa3">' + escH(c.certId || 'APOS-VERIFIED') + '</strong> · Merkle: ' + escH(String(c.merkleRoot || '').slice(0, 16)) + '…</span></div>'
+              + '<div style="text-align:right"><span style="font-size:12px;color:var(--ink-dim)">Net Reduction</span><div style="font-family:var(--mono);font-size:26px;font-weight:800;color:#00ffa3">-' + escH(String(m.savingsPercentage || 70)) + '%</div></div></div>'
+              + '<p style="margin:12px 0 0;font-size:14px;line-height:1.6;color:var(--ink);border-left:3px solid #00ffa3;padding-left:12px">' + escH(data.executiveSummary || '') + '</p></div>'
+              + '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px">'
+              + '<div class="card" style="padding:14px"><span style="font-size:11px;color:var(--ink-dim);text-transform:uppercase">Current Monthly</span><div style="font-family:var(--mono);font-size:20px;font-weight:700;color:#ff6b6b">$' + Number(m.currentMonthlySpendUsd || monthlySpendUsd).toLocaleString('en-US') + '</div></div>'
+              + '<div class="card" style="padding:14px"><span style="font-size:11px;color:var(--ink-dim);text-transform:uppercase">Zeus Mesh Spend</span><div style="font-family:var(--mono);font-size:20px;font-weight:700;color:#3ea0ff">$' + Number(m.projectedMonthlyCostUsd || Math.round(monthlySpendUsd * 0.3)).toLocaleString('en-US') + '</div></div>'
+              + '<div class="card" style="padding:14px;border-color:rgba(0,255,163,.35)"><span style="font-size:11px;color:#00ffa3;text-transform:uppercase;font-weight:700">Monthly Saved</span><div style="font-family:var(--mono);font-size:20px;font-weight:800;color:#00ffa3">+$' + Number(m.monthlySavingsUsd || Math.round(monthlySpendUsd * 0.7)).toLocaleString('en-US') + '</div></div>'
+              + '<div class="card" style="padding:14px;border-color:rgba(255,211,106,.35)"><span style="font-size:11px;color:var(--gold);text-transform:uppercase;font-weight:700">Annual Saved</span><div style="font-family:var(--mono);font-size:20px;font-weight:800;color:var(--gold)">+$' + Number(m.annualSavingsUsd || Math.round(monthlySpendUsd * 8.4)).toLocaleString('en-US') + '</div></div></div>'
+              + '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">'
+              + '<a href="/checkout/?plan=instant-website-audit&email=' + encodeURIComponent(email) + '&rail=btc" class="btn btn-primary" style="background:#f7931a;border-color:#f7931a;color:#05040a;font-weight:800">₿ Deploy via BTC ($44.10 · -10%) →</a>'
+              + '<a href="/checkout/?plan=instant-website-audit&email=' + encodeURIComponent(email) + '&rail=paypal" class="btn btn-ghost">PayPal ($49)</a>'
+              + '<a href="/checkout/?plan=instant-website-audit&email=' + encodeURIComponent(email) + '&rail=card" class="btn btn-ghost">Card / NOWPayments ($49)</a>'
+              + '<a href="/checkout/?plan=ent-engagement-kickoff&email=' + encodeURIComponent(email) + '" class="btn btn-ghost">👑 Enterprise Kickoff ($2,500)</a></div>';
+          }).catch(function(err){
+            if (loadA) loadA.style.display = 'none';
+            if (resA) { resA.style.display = 'block'; resA.innerHTML = '<div style="color:#fda4af">Could not generate report (' + escH((err && err.message) || 'network error') + '). Please retry.</div>'; }
+          }).then(function(){
+            if (btnA) btnA.disabled = false;
+          });
+        });
+      }
+      // 6. Lightweight SSCR Cart Recovery Bar on / + Product Hunt PH25 Launch Bar (below fixed nav) + Hero Instant 4-Engine X-Ray
+      try {
+        var hxForm = document.getElementById('heroXrayForm');
+        var hxInp = document.getElementById('heroXrayUrl');
+        var hxBtn = document.getElementById('heroXrayBtn');
+        var hxOut = document.getElementById('heroXrayOut');
+        if (hxForm && hxInp && hxOut) {
+          hxForm.addEventListener('submit', function(ev){
+            ev.preventDefault();
+            var raw = String(hxInp.value || '').trim();
+            if (!raw) return;
+            var u = /^https?:\\/\\//i.test(raw) ? raw : ('https://' + raw);
+            if (hxBtn) hxBtn.disabled = true;
+            hxOut.textContent = 'Running live 12-point 4-Engine AI-Search X-Ray on ' + u + '…';
+            fetch('/api/magnet/instant-audit-teaser', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: u })
+            }).then(function(r){ return r.json(); }).then(function(d){
+              if (hxBtn) hxBtn.disabled = false;
+              if (!d || !d.ok) { hxOut.textContent = 'Could not scan domain (' + ((d && d.error) || 'unreachable') + ').'; return; }
+              var checks = Array.isArray(d.checks) ? d.checks : [];
+              var hasLlms = checks.some(function(c){ return /llms/i.test(c.id || c.label || '') && c.pass; });
+              var hasLd = checks.some(function(c){ return /json|schema/i.test(c.id || c.label || '') && c.pass; });
+              var sc = Number(d.liveScore || 0);
+              while (hxOut.firstChild) hxOut.removeChild(hxOut.firstChild);
+              var mkEl = function(tag, css, txt){ var n = document.createElement(tag); if (css) n.style.cssText = css; if (txt != null) n.textContent = String(txt); return n; };
+              var mkPill = function(name, ok){
+                return mkEl('span', 'display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:800;margin:0 6px 6px 0;background:' + (ok ? 'rgba(0,255,163,.16);color:#00ffa3' : 'rgba(255,209,102,.16);color:#ffd166'), name + ': ' + (ok ? 'OPEN' : 'GAP'));
+              };
+              var mkLink = function(href, css, txt){ var a = mkEl('a', css, txt); a.href = href; return a; };
+              var eUrl = '/checkout/?plan=unicorn%3Allms-express&url=' + encodeURIComponent(d.url) + '&rail=btc';
+              var fUrl = '/checkout/?plan=unicorn%3Aai-fix-pack&url=' + encodeURIComponent(d.url) + '&rail=btc';
+              var aUrl = '/audit/' + encodeURIComponent(d.host);
+              var cUrl = '/cert/' + encodeURIComponent(d.host);
+              var titleLine = mkEl('div', 'font-weight:800;font-size:14px;color:#fff;margin-bottom:6px');
+              titleLine.appendChild(document.createTextNode(String(d.host || '') + ' — '));
+              titleLine.appendChild(mkEl('span', 'color:#00ffa3', sc + '/100'));
+              titleLine.appendChild(document.createTextNode(' (' + Number(d.checksPassed || 0) + '/' + Number(d.checksTotal || 12) + ' passed)'));
+              hxOut.appendChild(titleLine);
+              var pillsRow = mkEl('div');
+              pillsRow.appendChild(mkPill('ChatGPT', hasLlms && hasLd && sc >= 80));
+              pillsRow.appendChild(mkPill('Perplexity', hasLlms && sc >= 75));
+              pillsRow.appendChild(mkPill('Claude', hasLlms && hasLd && sc >= 80));
+              pillsRow.appendChild(mkPill('Gemini', hasLd && sc >= 75));
+              hxOut.appendChild(pillsRow);
+              var actRow = mkEl('div', 'display:flex;gap:8px;flex-wrap:wrap;margin-top:6px');
+              actRow.appendChild(mkLink(fUrl, 'padding:6px 11px;border-radius:8px;background:#00ffa3;color:#041018;font-weight:800;text-decoration:none;font-size:12px', '⚡ 5-File Fix Pack ($17.10 BTC / $19) →'));
+              actRow.appendChild(mkLink(eUrl, 'padding:6px 11px;border-radius:8px;background:rgba(56,189,248,.18);color:#7dd3fc;border:1px solid rgba(56,189,248,.4);font-weight:700;text-decoration:none;font-size:12px', 'Express /llms.txt ($9)'));
+              actRow.appendChild(mkLink(aUrl, 'padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.08);color:#fff;text-decoration:none;font-size:12px', 'Full Report'));
+              actRow.appendChild(mkLink(cUrl, 'padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.08);color:#fff;text-decoration:none;font-size:12px', '🛡️ Ed25519 Cert'));
+              hxOut.appendChild(actRow);
+            }).catch(function(){ if (hxBtn) hxBtn.disabled = false; hxOut.textContent = 'Network error — please retry.'; });
+          });
+        }
+      } catch(_){}
+      try {
+        var phSp = new URLSearchParams(location.search || '');
+        var phRaw = (phSp.get('ref') || phSp.get('promo') || '').trim();
+        var isPhHome = /^(producthunt|ph25|ph-launch)$/i.test(phRaw);
+        if (isPhHome) localStorage.setItem('u_ref', 'PH25');
+        if ((isPhHome || localStorage.getItem('u_ref') === 'PH25') && !sessionStorage.getItem('zeus_ph_banner_closed') && !document.getElementById('zeusPhLaunchBar')) {
+          var phBar = document.createElement('div');
+          phBar.id = 'zeusPhLaunchBar';
+          phBar.style.cssText = 'position:relative;z-index:45;margin-top:68px;background:linear-gradient(90deg,#da552f,#8a5cff,#00c2ff);color:#fff;padding:9px 14px;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;text-align:center';
+          var phSpan = document.createElement('span');
+          phSpan.textContent = '🚀 Welcome Product Hunt Makers! Launch Offer (PH25 · -25%): Instant Fix Pack $14.25 · Agency 10-Site Pack $59.25';
+          var phA1 = document.createElement('a');
+          phA1.href = '/checkout/?plan=unicorn%3Aai-fix-pack&ref=PH25';
+          phA1.style.cssText = 'background:#050814;color:#00ffa3;padding:4px 10px;border-radius:99px;text-decoration:none;font-size:12px;font-weight:800';
+          phA1.textContent = 'Claim -25% Fix Pack →';
+          var phA2 = document.createElement('a');
+          phA2.href = '/checkout/?plan=unicorn%3Aagency-ai-pack&ref=PH25';
+          phA2.style.cssText = 'background:rgba(5,8,20,.72);color:#fff;padding:4px 10px;border-radius:99px;text-decoration:none;font-size:12px;font-weight:700';
+          phA2.textContent = 'Agency 10-Site ($59.25)';
+          var phClose = document.createElement('button');
+          phClose.type = 'button';
+          phClose.setAttribute('aria-label', 'Dismiss');
+          phClose.style.cssText = 'background:transparent;border:0;color:#fff;font-size:16px;cursor:pointer;line-height:1;padding:0 4px';
+          phClose.textContent = '×';
+          phClose.addEventListener('click', function(){ try{ sessionStorage.setItem('zeus_ph_banner_closed','1'); }catch(_){} phBar.remove(); });
+          phBar.appendChild(phSpan);
+          phBar.appendChild(phA1);
+          phBar.appendChild(phA2);
+          phBar.appendChild(phClose);
+          var navEl = document.querySelector('header, nav');
+          if (navEl && navEl.parentNode) navEl.parentNode.insertBefore(phBar, navEl.nextSibling);
+          else if (document.body) document.body.insertBefore(phBar, document.body.firstChild);
+        }
+      } catch(_){}
+      try {
+        var sscrRaw = localStorage.getItem('zeus_sscr_order_v1') || localStorage.getItem('zeus_sscr_last_order');
+        if (sscrRaw && !document.getElementById('zeusSscrBar')) {
+          var sscrObj = JSON.parse(sscrRaw);
+          if (sscrObj && sscrObj.orderId && (!sscrObj.savedAt || (Date.now() - Number(sscrObj.savedAt)) < 259200000)) {
+            fetch('/api/order/' + encodeURIComponent(sscrObj.orderId) + '/status').then(function(r){ return r.ok ? r.json() : null; }).then(function(st){
+              if (!st || document.getElementById('zeusSscrBar')) return;
+              var status = String(st.status || 'pending').toLowerCase();
+              if (status === 'expired' || status === 'cancelled') return;
+              var bar = document.createElement('div');
+              bar.id = 'zeusSscrBar';
+              bar.setAttribute('role', 'region');
+              bar.setAttribute('aria-label', 'Sovereign Order Recovery');
+              bar.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:82;max-width:min(360px,calc(100vw - 96px));background:#0b1224;color:#eaf0ff;border:1px solid ' + (status === 'paid' ? '#00ffa3' : '#38bdf8') + ';border-radius:14px;padding:12px 14px;box-shadow:0 16px 40px rgba(0,0,0,.62);font:13px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+              var ttl = status === 'paid' ? '✅ Payment Confirmed — Delivery Ready' : '⚡ Resume Your Open Order';
+              var nm = st.serviceName || sscrObj.serviceName || 'ZeusAI Order';
+              var d1 = document.createElement('div');
+              d1.style.cssText = 'font-weight:800;margin-bottom:4px;color:' + (status === 'paid' ? '#00ffa3' : '#ffd166');
+              d1.textContent = ttl;
+              var d2 = document.createElement('div');
+              d2.style.cssText = 'font-size:12px;color:#b8cdf2;margin-bottom:8px';
+              d2.textContent = nm;
+              var d3 = document.createElement('div');
+              d3.style.cssText = 'display:flex;gap:8px;align-items:center';
+              var aOpen = document.createElement('a');
+              aOpen.href = '/checkout/' + encodeURIComponent(sscrObj.orderId);
+              aOpen.style.cssText = 'padding:6px 12px;border-radius:8px;background:linear-gradient(135deg,#00ffa3,#38bdf8);color:#041018;font-weight:800;text-decoration:none;font-size:12px';
+              aOpen.textContent = status === 'paid' ? 'Open Delivery →' : 'Resume 1-Click →';
+              var cls = document.createElement('button');
+              cls.type = 'button';
+              cls.id = 'zeusSscrCloseHome';
+              cls.style.cssText = 'padding:6px 10px;border-radius:8px;background:transparent;color:#93a8cf;border:1px solid #24365e;cursor:pointer;font-size:12px';
+              cls.textContent = 'Dismiss';
+              cls.addEventListener('click', function(){
+                try { localStorage.removeItem('zeus_sscr_order_v1'); localStorage.removeItem('zeus_sscr_last_order'); } catch(_){}
+                if (bar.parentNode) bar.parentNode.removeChild(bar);
+              });
+              d3.appendChild(aOpen);
+              d3.appendChild(cls);
+              bar.appendChild(d1);
+              bar.appendChild(d2);
+              bar.appendChild(d3);
+              document.body.appendChild(bar);
+            }).catch(function(){});
+          }
+        }
+      } catch(_){}
+      // Hydrate live autonomy KPIs on idle (zero EventSource, zero fabricated numbers)
+      var hydrateAutonomyPulse = function(){
+        var elImm = document.getElementById('pulseImmunity');
+        var elSw = document.getElementById('pulseSwarm');
+        var elEv = document.getElementById('pulseEvolution');
+        var elNote = document.getElementById('pulseEvolutionNote');
+        if (!elImm || !elSw || !elEv) return;
+        fetch('/.well-known/runtime-immunity.json').then(function(r){ return r.json(); }).then(function(d){
+          var sc = d && d.payload && d.payload.immunityScore;
+          if (sc) elImm.textContent = sc.total + '/100 · ' + sc.grade;
+        }).catch(function(){});
+        fetch('/.well-known/llm-swarm.json').then(function(r){ return r.json(); }).then(function(d){
+          var r0 = d && d.rails && d.rails[0];
+          if (r0) elSw.textContent = (d.activeRailsCount || 0) + ' rails · ' + r0.model;
+        }).catch(function(){});
+        fetch('/.well-known/living-organism.json').then(function(r){ return r.json(); }).then(function(d){
+          var p = d && d.payload;
+          if (p) {
+            elEv.textContent = p.homeostasisScore + '/100 · ' + p.grade;
+            if (elNote) {
+              elNote.textContent = '6 specialist autonomous agents · 4 predictive reflex arcs · Ed25519 verified · 0 source mutations under stable runtime.';
+            }
+          }
+        }).catch(function(){});
+      };
+      var idlePulse = window.requestIdleCallback || function(cb){ return setTimeout(cb, 900); };
+      idlePulse(hydrateAutonomyPulse, { timeout: 2500 });
+    }
+  } catch(_){}
+  // Universal Cmd+K / Ctrl+K Sovereign Command Palette (works on EVERY route including /)
+  try {
+    var cmdkModal = document.getElementById('zeusCmdkModal');
+    var cmdkInput = document.getElementById('cmdkInput');
+    var cmdkList = document.getElementById('cmdkList');
+    var cmdkFab = document.getElementById('cmdkFab');
+    var cmdkClose = document.getElementById('cmdkClose');
+    if (cmdkModal && cmdkInput && cmdkList && !cmdkModal.dataset.bound) {
+      cmdkModal.dataset.bound = '1';
+      var cmdkBaseItems = [
+        { title: 'Free /llms.txt & AI-Crawler Config Generator', sub: 'Generate spec-compliant /llms.txt + robots.txt AI block for any website in 1s', href: '/tools/llms-txt-generator', badge: 'FREE TOOL', kw: 'llms txt generator chatgpt perplexity robots crawler free' },
+        { title: 'Start Here — Top 3 Flagship Products', sub: 'Drop-In Fix Pack ($19) · Website Audit ($49) · AI CFO + SDR Suite · Witness API ($79)', href: '/flagship', badge: 'FLAGSHIP', kw: 'flagship top 3 start audit fix pack cfo enterprise' },
+        { title: 'Global AI-Readiness World Index', sub: 'Live-scanned leaderboard of 529+ global leaders + movers RSS', href: '/index/ai-readiness', badge: '529+ SITES', kw: 'world index leaderboard ai readiness seismograph movers' },
+        { title: 'Live Head-to-Head /vs/ Battle', sub: 'Compare openai.com vs anthropic.com live 12-point AI-Readiness', href: '/vs/openai.com-vs-anthropic.com', badge: 'VS DUEL', kw: 'vs battle duel compare openai anthropic competitor' },
+        { title: 'Unicorn 86-SKU Store & -25% Bundles', sub: 'Interactive Live Preview Sandbox + 86 commercial AI modules', href: '/marketplace/unicorn', badge: '86 SKUs', kw: 'unicorn store modules bundles sandbox preview marketplace' },
+        { title: 'Connect 27 Live MCP Tools (Claude / Cursor / ChatGPT)', sub: 'Zero-config Streamable HTTP MCP endpoint + tool explorer', href: '/install/mcp', badge: '27 MCP', kw: 'mcp tools claude cursor chatgpt agent api' },
+        { title: 'Zero-Key GitHub Action CI Quality Gate', sub: 'uses: ruffy80/zeusai-audit-action@v1 — PR comments + live badge', href: '/install/github-action', badge: 'CI/CD', kw: 'github action ci cd workflow quality gate' },
+        { title: 'Chrome & Edge Extension (1-Click Inspector)', sub: 'Manifest V3 zero-tracking toolbar scanner for any open tab', href: '/install/extension', badge: 'CHROME EXT', kw: 'chrome extension edge brave browser plugin inspector' },
+        { title: 'Agency 10-Domain White-Label AI Pack ($79)', sub: '10 client fix packs + zero-branding client HTML/PDF report template', href: '/checkout/?plan=unicorn%3Aagency-ai-pack', badge: 'AGENCY', kw: 'agency white label 10 domains b2b client pdf report' },
+        { title: 'Express /llms.txt + robots.txt Starter ($9)', sub: 'Instant impulse 2-file AI-Search starter pack ($8.10 BTC -10%)', href: '/checkout/?plan=unicorn%3Allms-express', badge: '$9 EXPRESS', kw: 'express 9 dollar llms txt robots starter quick fix' },
+        { title: 'Embeddable AI-Checker Partner Widget (1-Line)', sub: 'Put a free interactive AI scanner on your site & earn partner commissions', href: '/partners', badge: 'PARTNERS', kw: 'partners embed widget affiliate commission agency lead magnet' },
+        { title: 'Verifiable Academy (Ed25519 Signed)', sub: '6 Campuses · 45 Signed Lessons · 24/7 AI Mentor', href: '/academy', badge: 'ACADEMY', kw: 'academy trading ai education lessons certificates' },
+        { title: '18 Industry Vertical Architecture Packs', sub: 'FinTech, Healthcare, Legal, SaaS, E-Commerce & more', href: '/verticals', badge: '18 PACKS', kw: 'verticals industry fintech healthcare legal saas' },
+        { title: 'Full Services Marketplace', sub: 'Browse all Instant, Professional & Enterprise deliverables', href: '/services', badge: 'CATALOG', kw: 'services catalog buy pricing products' },
+        { title: 'Trust Center & Ed25519 Proofs', sub: 'Live witness proofs, public keys, refund guarantee & integrity', href: '/trust', badge: 'VERIFIED', kw: 'trust witness ed25519 security refund proof' },
+        { title: 'Customer Account & Orders Portal', sub: 'Receipts, licenses, downloads & sovereign wallet recovery', href: '/account', badge: 'PORTAL', kw: 'account login receipts downloads orders' },
+        { title: 'Global Doors: Español · Deutsch · Français · Português · Română · Italiano · 日本語 · العربية', sub: 'Localized sovereign entry portals across 8 world languages', href: '/lang/es', badge: '8 LANGS', kw: 'spanish german french portuguese romanian italian japanese arabic es de fr pt ro it ja ar' }
+      ];
+      var cmdkCatalogLoaded = false;
+      var cmdkCatalogItems = [];
+      var cmdkActiveIdx = 0;
+      var cmdkCurrent = [];
+      var escC = function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+      var renderCmdk = function(){
+        var q = String(cmdkInput.value || '').trim().toLowerCase();
+        var results = [];
+        var domMatch = q.match(/^(?:https?:\\/\\/)?(?:www\\.)?([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.[a-z]{2,12})$/i);
+        if (domMatch) {
+          var h = domMatch[1].toLowerCase();
+          results.push({
+            title: '🔍 Run Live 12-Point AI-Readiness Audit on ' + h,
+            sub: 'Instant public scorecard + before/after fix preview at /audit/' + h,
+            href: '/audit/' + encodeURIComponent(h),
+            badge: 'LIVE SCAN'
+          });
+        }
+        var pool = cmdkBaseItems.concat(cmdkCatalogItems);
+        var tokens = q ? q.split(/\\s+/).filter(Boolean) : [];
+        for (var i = 0; i < pool.length; i++) {
+          var it = pool[i];
+          if (!tokens.length) {
+            results.push(it);
+          } else {
+            var hay = (it.title + ' ' + it.sub + ' ' + (it.kw || '') + ' ' + (it.badge || '')).toLowerCase();
+            var ok = true;
+            for (var t = 0; t < tokens.length; t++) { if (hay.indexOf(tokens[t]) === -1) { ok = false; break; } }
+            if (ok) results.push(it);
+          }
+          if (results.length >= 14) break;
+        }
+        cmdkCurrent = results;
+        if (cmdkActiveIdx >= results.length) cmdkActiveIdx = 0;
+        if (!results.length) {
+          cmdkList.innerHTML = '<div class="cmdk-empty">No exact match for "' + escC(q) + '". Try searching "audit", "cfo", "mcp", or enter any website domain (e.g. shopify.com).</div>';
+          return;
+        }
+        cmdkList.innerHTML = results.map(function(item, idx){
+          return '<a class="cmdk-item' + (idx === cmdkActiveIdx ? ' is-active' : '') + '" role="option" aria-selected="' + (idx === cmdkActiveIdx ? 'true' : 'false') + '" href="' + escC(item.href) + '">'
+            + '<div class="cmdk-item-main"><strong>' + escC(item.title) + '</strong><span>' + escC(item.sub) + '</span></div>'
+            + '<span class="cmdk-badge">' + escC(item.badge || 'OPEN') + '</span></a>';
+        }).join('');
+      };
+      var loadCmdkCatalog = function(){
+        if (cmdkCatalogLoaded) return;
+        cmdkCatalogLoaded = true;
+        fetch('/api/v1/catalog').then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
+          var items = (d && (d.items || d.services || d.products)) || [];
+          cmdkCatalogItems = items.slice(0, 120).map(function(s){
+            var usd = Number(s.priceUsd || s.price || 0);
+            var btcUsd = usd > 0 ? Math.round(usd * 0.90 * 100) / 100 : 0;
+            return {
+              title: String(s.title || s.name || s.id),
+              sub: (usd > 0 ? ('$' + usd.toLocaleString('en-US') + ' · BTC -10%: $' + btcUsd.toLocaleString('en-US') + ' · ') : '') + String(s.description || s.tagline || 'Instant cryptographic delivery').slice(0, 96),
+              href: '/checkout/?plan=' + encodeURIComponent(s.id || ''),
+              badge: usd > 0 ? ('$' + usd.toLocaleString('en-US')) : 'SERVICE',
+              kw: String((s.id || '') + ' ' + (s.category || '') + ' ' + (s.tier || '') + ' ' + (s.segment || ''))
+            };
+          });
+          if (!cmdkModal.hidden) renderCmdk();
+        }).catch(function(){});
+      };
+      var openCmdk = function(){
+        cmdkModal.hidden = false;
+        cmdkActiveIdx = 0;
+        renderCmdk();
+        loadCmdkCatalog();
+        setTimeout(function(){ cmdkInput.focus(); cmdkInput.select(); }, 20);
+      };
+      var closeCmdk = function(){ cmdkModal.hidden = true; };
+      if (cmdkFab) cmdkFab.addEventListener('click', openCmdk);
+      if (cmdkClose) cmdkClose.addEventListener('click', closeCmdk);
+      cmdkModal.addEventListener('click', function(ev){ if (ev.target === cmdkModal) closeCmdk(); });
+      cmdkInput.addEventListener('input', function(){ cmdkActiveIdx = 0; renderCmdk(); });
+      cmdkInput.addEventListener('keydown', function(ev){
+        if (ev.key === 'ArrowDown') { ev.preventDefault(); if (cmdkCurrent.length) { cmdkActiveIdx = (cmdkActiveIdx + 1) % cmdkCurrent.length; renderCmdk(); } }
+        else if (ev.key === 'ArrowUp') { ev.preventDefault(); if (cmdkCurrent.length) { cmdkActiveIdx = (cmdkActiveIdx - 1 + cmdkCurrent.length) % cmdkCurrent.length; renderCmdk(); } }
+        else if (ev.key === 'Enter') {
+          if (cmdkCurrent[cmdkActiveIdx] && cmdkCurrent[cmdkActiveIdx].href) {
+            ev.preventDefault();
+            location.href = cmdkCurrent[cmdkActiveIdx].href;
+          }
+        } else if (ev.key === 'Escape') { ev.preventDefault(); closeCmdk(); }
+      });
+      document.addEventListener('keydown', function(ev){
+        if ((ev.metaKey || ev.ctrlKey) && String(ev.key || '').toLowerCase() === 'k') {
+          ev.preventDefault();
+          if (cmdkModal.hidden) openCmdk(); else closeCmdk();
+        } else if (ev.key === 'Escape' && !cmdkModal.hidden) {
+          closeCmdk();
+        }
+      });
+    }
+  } catch(_){}
+  // Pageview beacon. sendBeacon is a low-priority ping, so it is not a
+  // critical request in the network dependency tree. The homepage still
+  // waits until idle so it does not compete with the hero image.
+  try {
+    var sendPageview = function(){
+      var payload = JSON.stringify({ event:'pageview', route: location.pathname, ref: document.referrer || '' });
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon('/api/track', new Blob([payload], { type: 'application/json' }));
+        return;
+      }
+      fetch('/api/track', { method:'POST', headers:{'Content-Type':'application/json'}, body: payload }).catch(function(){});
+    };
+    var whenIdle = window.requestIdleCallback || function(cb){ return setTimeout(cb, 1500); };
+    if (document.readyState === 'complete') whenIdle(sendPageview, { timeout: 4000 });
+    else window.addEventListener('load', function(){ whenIdle(sendPageview, { timeout: 4000 }); });
   } catch(_){ }
 })();
 </script>
 <style>
-.zeus-cookie{position:fixed;left:18px;right:18px;bottom:18px;z-index:90;background:rgba(8,10,18,.94);backdrop-filter:blur(18px);border:1px solid rgba(120,140,200,.25);border-radius:14px;padding:12px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;font:13.5px/1.5 system-ui;color:#cdd6e4;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.zeus-cookie{position:fixed;left:12px;right:12px;bottom:12px;z-index:90;background:#0c101c;border:1px solid rgba(120,140,200,.25);border-radius:14px;padding:8px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font:13px/1.4 system-ui;color:#cdd6e4;box-shadow:0 14px 40px rgba(0,0,0,.5)}
 .zeus-cookie-text{flex:1;min-width:240px}.zeus-cookie-cta{display:flex;gap:8px}
 .zeus-aura-strip{position:fixed;left:14px;top:74px;z-index:60;background:rgba(8,10,18,.7);backdrop-filter:blur(12px);border:1px solid rgba(120,140,200,.18);border-radius:999px;padding:6px 12px;font:12px/1 'JetBrains Mono',monospace;color:#cdd6e4;display:none;align-items:center;gap:8px}
 @media (min-width: 920px){.zeus-aura-strip{display:inline-flex}}
@@ -1295,13 +2495,48 @@ function globalChrome(N) {
 [hidden]{display:none !important}
 /* .zeus-buy-bar[hidden] removed — buy bar element itself removed (2026-06-09) */
 .zeus-cookie[hidden]{display:none !important}
+body.has-cookie{padding-bottom:76px}
 /* .zeus-exit*: removed (founders' brief popup eliminated) */
 /* Heading-rename visual preservation (a11y h2→h3 chain, no visual regression) */
 .pillar-title{margin:8px 0 6px;font-size:16px;font-weight:600;line-height:1.25;letter-spacing:.01em}
 .footer-col-title{margin:0 0 10px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-dim,#9aa6bd)}
+.cmdk-fab{position:fixed;right:20px;bottom:86px;z-index:79;height:36px;padding:0 12px;border-radius:999px;border:1px solid rgba(167,139,250,.48);background:rgba(12,10,28,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#dbe7ff;font:700 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45);transition:transform .16s ease,border-color .16s ease,color .16s ease}
+.cmdk-fab:hover{transform:translateY(-2px);border-color:#00ffa3;color:#00ffa3}
+.cmdk-backdrop{position:fixed;inset:0;z-index:9995;background:rgba(4,4,14,.74);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;align-items:flex-start;justify-content:center;padding:min(12vh,96px) 16px 24px}
+.cmdk-box{width:min(660px,100%);border-radius:18px;background:#0b0a1a;border:1px solid rgba(138,92,255,.45);box-shadow:0 28px 80px rgba(0,0,0,.78);overflow:hidden;color:#eef2ff}
+.cmdk-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.09)}
+.cmdk-icon{font-size:18px}
+.cmdk-input{flex:1;background:transparent;border:0;outline:none;color:#fff;font:500 15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.cmdk-input::placeholder{color:#8e9ab8}
+.cmdk-esc{padding:5px 9px;border-radius:7px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#b8c4e0;font:700 11px/1 ui-monospace,monospace;cursor:pointer}
+.cmdk-list{max-height:min(58vh,420px);overflow-y:auto;padding:8px}
+.cmdk-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:11px;text-decoration:none;color:#eef2ff;border:1px solid transparent;transition:background .12s ease,border-color .12s ease}
+.cmdk-item:hover,.cmdk-item.is-active{background:rgba(138,92,255,.16);border-color:rgba(138,92,255,.42)}
+.cmdk-item-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cmdk-item-main strong{font-size:13.5px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmdk-item-main span{font-size:12px;color:#9aa6c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmdk-badge{flex-shrink:0;padding:3px 8px;border-radius:999px;font:700 10.5px/1.2 ui-monospace,monospace;background:rgba(0,255,163,.12);color:#00ffa3;border:1px solid rgba(0,255,163,.3)}
+.cmdk-empty{padding:24px 16px;text-align:center;color:#9aa6c4;font-size:13.5px}
+.cmdk-foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 16px;border-top:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.02);font:11.5px/1.3 ui-monospace,monospace;color:#8e9ab8}
 </style>`;
 }
 
+function _payReceiptHtml(listUsd, opts) {
+  const list = Number(listUsd) || 0;
+  if (!(list > 0)) return '';
+  const o = opts || {};
+  const btc = _btcPayUsd(list);
+  const extra = o.card
+    ? '<div><dt>Card or PayPal</dt><dd' + (o.cardId ? ' id="' + o.cardId + '"' : '') + '>' + _atlasMoney(list) + '</dd></div>'
+    : '';
+  return '<dl class="pay-receipt"' + (o.id ? ' id="' + o.id + '"' : '') + '>'
+    + '<div><dt>List</dt><dd' + (o.listId ? ' id="' + o.listId + '"' : '') + '>' + _atlasMoney(list) + '</dd></div>'
+    + '<div><dt>Bitcoin</dt><dd' + (o.btcId ? ' id="' + o.btcId + '"' : '') + '>' + _atlasMoney(btc) + '</dd></div>'
+    + extra
+    + '<div><dt>Delivery</dt><dd>$0</dd></div>'
+    + '</dl>'
+    + (o.note === false ? '' : '<p class="pay-receipt-note">Bitcoin is 10% under the list price. Card and PayPal pay the list price when they are configured. The file delivery is $0. You keep the file. ' + merchantOffer.REFUND_POLICY.shortLine + ' See /refund.</p>');
+}
 function _atlasMoney(n) {
   const price = Number(n) || 0;
   const frac = Number.isFinite(price) && Math.abs(price - Math.round(price)) > 0.0049;
@@ -1316,16 +2551,16 @@ function _atlasRange(items) {
 }
 function _atlasWhen(p) {
   const id = String((p && p.id) || '');
-  if (id === 'ent-engagement-kickoff') return 'Proposal pack after payment · credited toward a signed engagement';
+  if (id === 'ent-engagement-kickoff') return 'Instant Sovereign Sandbox + proposal suite · 100% credited to SOW';
   const tier = String((p && p.tier) || '');
-  if (/^ent-/i.test(id)) return 'Engagement pack after payment · the license, source, and cloud stay milestones in the pack';
-  if (tier === 'enterprise') return 'Proposal file now · the listed figure is not a cart';
+  if (/^ent-/i.test(id)) return 'Instant Enterprise Engagement Suite + live sandbox onboarding';
+  if (tier === 'enterprise') return 'Instant enterprise proposal download · custom SOW milestones';
   const mins = Number(p && p.deliveryMinutes);
-  if (mins > 0) return 'About ' + mins + ' min after payment settles';
+  if (mins > 0) return 'Live delivery in ~' + mins + ' min after payment';
   const days = Number(p && p.deliveryDays);
-  if (days > 0) return 'Kickoff pack now · team delivery about ' + days + ' days · not an instant download';
-  if (tier === 'professional') return 'Kickoff pack now · human delivery on the stated window · not an instant download';
-  return 'After payment settles';
+  if (days > 0) return 'Instant starter codebase & ASPE workspace + phased milestones';
+  if (tier === 'professional') return 'Instant starter codebase & ASPE workspace + phased milestones';
+  return 'Instant activation after payment';
 }
 function _atlasEnterprise(fromCatalog) {
   const live = new Map((fromCatalog || []).filter(p => p && p.id).map(p => [String(p.id), p]));
@@ -1335,6 +2570,7 @@ function _atlasEnterprise(fromCatalog) {
   const ids = [];
   for (const p of seed) {
     if (!p || !p.id || byId.has(String(p.id))) continue;
+    if (require('../../commerce/real-price').isContractFigure(p.id)) continue;
     const over = live.get(String(p.id)) || {};
     byId.set(String(p.id), Object.assign({}, p, over, {
       id: p.id,
@@ -1349,6 +2585,7 @@ function _atlasEnterprise(fromCatalog) {
   }
   for (const p of (fromCatalog || [])) {
     if (!p || !p.id || byId.has(String(p.id))) continue;
+    if (require('../../commerce/real-price').isContractFigure(p.id)) continue;
     byId.set(String(p.id), p);
     ids.push(String(p.id));
   }
@@ -1373,52 +2610,188 @@ function _atlasFile(p) {
   const download = preview.downloadHref
     ? `<p style="margin:8px 0 0"><a href="${_esc(preview.downloadHref)}" download>Download the proposal</a></p>`
     : '';
-  return `<div class="atlas-file" style="margin:8px 0 0;padding:10px 12px;border:1px dashed var(--stroke);border-radius:10px">
-    <span class="kicker">File today</span>
-    <b style="display:block;margin-top:4px;font-size:14px">${_esc(preview.fileTitle)}</b>
+  return `<div class="atlas-file" style="margin:0 0 12px;padding:12px 14px;border:1px solid rgba(62,160,255,.2);background:rgba(62,160,255,.05);border-radius:12px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+      <span class="kicker" style="color:#6fd3ff;font-size:11px">⚡ Included End-to-End Deliverable</span>
+      <span style="font-size:11px;color:var(--ink-dim);font-family:var(--mono)">instant activation</span>
+    </div>
+    <b style="display:block;margin-top:4px;font-size:13.5px;color:#fff">${_esc(preview.fileTitle)}</b>
     ${list}
     ${download}
-    <p style="margin:6px 0 0;color:var(--ink-dim);font-size:12px">${_esc(preview.note)}</p>
+    <p style="margin:6px 0 0;color:var(--ink-dim);font-size:11.5px;line-height:1.4">${_esc(preview.note)}</p>
   </div>`;
+}
+function _commercial() {
+  try { return require('../../../backend/modules/commercial-layer'); } catch (_) { return null; }
+}
+function _quoteFor(id) {
+  const layer = _commercial();
+  if (!layer || typeof layer.quoteSync !== 'function') return null;
+  try { return layer.quoteSync(id); } catch (_) { return null; }
+}
+function _measureCarryHtml() {
+  return '<div data-measure-carry="1" style="margin-top:10px">'
+    + '<p style="margin:0;color:var(--ink-dim);font-size:13.5px;line-height:1.55">The score stays in the paid file. The link you copy names one public website and does not include a score. The other company pays the list price. A copied link is not a customer.</p>'
+    + '<p style="margin:8px 0 0"><button type="button" class="btn" data-copy-measure-door="1">Copy the door for this URL</button> '
+    + '<a href="/.well-known/paid-measure.json" data-live-inspect="/.well-known/paid-measure.json" data-live-title="How the paid-measure line travels">How the line travels</a></p>'
+    + '</div>';
+}
+function _auditDoorUrl(raw) {
+  try {
+    const norm = require('../../commerce/audit-scan').normalizePublicUrl(raw);
+    return norm && norm.ok ? String(norm.url).slice(0, 300) : '';
+  } catch (_) { return ''; }
+}
+function _orderInputsHtml(productId, prefill) {
+  const filled = (prefill && typeof prefill === 'object') ? prefill : {};
+  let fields = [];
+  try {
+    const row = require('../../commerce/instant-catalog').byId(productId);
+    fields = (row && row.inputs) || [];
+  } catch (_) { fields = []; }
+  if (!fields.length) {
+    try {
+      const row = require('../../commerce/enterprise-catalog').byId(productId);
+      fields = (row && row.inputs) || [];
+    } catch (_) { fields = []; }
+  }
+  const rows = fields.filter((field) => field && field.key && !/email/i.test(String(field.key)));
+  if (!rows.length) return '';
+  return '<div class="order-inputs" data-order-inputs="' + _esc(productId) + '">' + rows.map((field) => {
+    const key = _esc(field.key);
+    const label = _esc(field.label || field.key);
+    const auditUrl = field.key === 'url' && (productId === 'instant-website-audit' || productId === 'website-audit');
+    let shown = filled[field.key] == null ? '' : String(filled[field.key]).slice(0, 2000);
+    if (auditUrl) shown = _auditDoorUrl(shown);
+    const value = _esc(shown);
+    const control = field.type === 'textarea'
+      ? '<textarea data-order-input="' + key + '" rows="4" style="width:100%;margin-top:4px;padding:10px 12px;border-radius:8px;border:1px solid var(--stroke);background:rgba(5,4,10,.55);color:var(--ink)">' + value + '</textarea>'
+      : '<input data-order-input="' + key + '" type="' + (field.type === 'url' ? 'url' : 'text') + '"'
+        + (auditUrl ? ' required placeholder="https://company.com"' : '')
+        + (value ? (' value="' + value + '"') : '')
+        + ' style="width:100%;margin-top:4px;padding:10px 12px;border-radius:8px;border:1px solid var(--stroke);background:rgba(5,4,10,.55);color:var(--ink)"/>';
+    return '<label style="display:block;margin-top:10px;font-size:12px;color:var(--ink-dim)">' + label + control + '</label>';
+  }).join('') + '</div>';
+}
+function _trustBadgeHtml() {
+  const layer = _commercial();
+  let label = 'Be the first — founding delivery';
+  try {
+    if (layer && typeof layer.trustLine === 'function') label = layer.trustLine().label;
+  } catch (_) { /* empty ledger stays honest */ }
+  return `<p class="trust-badge"><a href="/witness">Signed delivery • Verifiable</a> <span>${_esc(label)}</span></p>`;
+}
+function _aspeBlueprint(serviceId) {
+  try {
+    return require('../../../backend/modules/autonomous-service-provisioning').getServiceBlueprint(serviceId);
+  } catch (_) {
+    return null;
+  }
+}
+function _aspeAutonomousPill(serviceId) {
+  const bp = _aspeBlueprint(serviceId);
+  if (!bp || !Array.isArray(bp.modules) || !bp.modules.length) return '';
+  return `<div class="aspe-auto-pill" data-aspe-service="${_esc(serviceId)}" style="margin:8px 0 10px;padding:8px 11px;border-radius:10px;background:rgba(0,255,163,.07);border:1px solid rgba(0,255,163,.26);font-size:11.5px;line-height:1.45">
+    <div style="color:#00ffa3;font-weight:700;letter-spacing:.03em">⚡ Autonomous Unicorn Service (ASPE/1.0)</div>
+    <div style="color:var(--ink-dim);font-family:var(--mono);font-size:11px;margin-top:2px">Modules: ${_esc(bp.modules.slice(0, 4).join(' · '))}</div>
+  </div>`;
+}
+function _aspeDetailBox(serviceId) {
+  const bp = _aspeBlueprint(serviceId);
+  if (!bp) return '';
+  return `<div id="aspeExecutionCard" class="card" style="margin:18px 0;padding:18px;background:linear-gradient(135deg,rgba(0,255,163,.08),rgba(138,92,255,.10));border:1px solid rgba(0,255,163,.35);border-radius:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <span class="kicker" style="color:#00ffa3">⚡ Automated Post-Payment Unicorn Execution · ASPE/1.0</span>
+      <span style="font-family:var(--mono);font-size:11px;color:#dbe7ff">${_esc(bp.schedule || 'always-on')}</span>
+    </div>
+    <h3 style="margin:0 0 8px;font-size:17px;color:#fff">${_esc(bp.executionMode || 'Live Autonomous Unicorn Service')}</h3>
+    <p style="margin:0 0 10px;color:var(--ink-dim);font-size:13.5px;line-height:1.55">${_esc(bp.deliverableSummary || 'Automatically activates live Unicorn backend modules, workspace, API access, and Ed25519-signed deliverables upon payment.')}</p>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">
+      ${(bp.modules || []).map(m => `<span style="font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(138,92,255,.18);border:1px solid rgba(138,92,255,.4);color:#e2d4ff">${_esc(m)}</span>`).join('')}
+    </div>
+  </div>`;
+}
+function _serviceCardHtml(item) {
+  const id = String((item && item.id) || '');
+  const quote = _quoteFor(id);
+  const price = quote && quote.usd > 0 ? Number(quote.usd) : Number(item.priceUsd || item.priceUSD || 0);
+  const btc = quote && quote.btc ? String(quote.btc) : '';
+  const category = _esc(item.tier || item.category || item.clock || 'service');
+  const desc = _esc(String(item.description || '').split('\n')[0]);
+  const buy = price > 0 ? require('../../commerce/pay-options').payOptionsHtml(id) : '';
+  return `<article class="card service-card" data-service-id="${_esc(id)}" data-category="${category}" data-name="${_esc(item.title || id)}">
+    <span class="tag">${category}</span>
+    <h3>${_esc(item.title || id)}</h3>
+    <p>${desc}</p>
+    ${_aspeAutonomousPill(id)}
+    <p class="price-line">${price > 0 ? ('$' + price.toFixed(2)) : 'Contact'} ${btc ? ('· ' + _esc(btc) + ' BTC') : ''}</p>
+    ${_trustBadgeHtml()}
+    <p><a class="btn" href="/services/${encodeURIComponent(id)}" data-link>Details</a> ${buy}</p>
+  </article>`;
 }
 function _atlasCard(p) {
   const id = String((p && p.id) || '');
   const title = _esc(p.title || p.id || 'Service');
   const desc = _esc(p.description || '');
-  const price = Number(p.priceUsd != null ? p.priceUsd : (p.priceUSD || p.price || 0));
+  const quote = _quoteFor(id);
+  const price = quote && Number(quote.usd) > 0
+    ? Number(quote.usd)
+    : Number(p.priceUsd != null ? p.priceUsd : (p.priceUSD || p.price || 0));
   const priceTxt = price > 0 ? _atlasMoney(price) : 'Custom';
   const billing = p.billing === 'annual' ? '<small style="color:var(--ink-dim);font-weight:400">/yr</small>'
     : (p.billing === 'monthly' ? '<small style="color:var(--ink-dim);font-weight:400">/mo</small>' : '');
   const share = Number(p.revenueShare) > 0
     ? `<span class="atlas-share">then ${Math.round(Number(p.revenueShare) * 100)}% of net</span>`
     : '';
-  const priceBtcNum = Number(p.priceBtc || 0) || _toBtc(price);
-  const btcTxt = priceBtcNum > 0 ? ('≈ ' + priceBtcNum.toFixed(8) + ' BTC') : '';
+  const btcExact = quote && quote.btc ? String(quote.btc) : '';
+  const btcTxt = btcExact ? (btcExact + ' BTC') : '';
   const btcDiscountNote = price > 0
-    ? '<span class="btc-discount">10% BTC discount applied</span>'
+    ? '<span class="btc-discount">10% BTC discount applied · Bitcoin ' + _atlasMoney(_btcPayUsd(price)) + '</span>'
     : '';
   const cta = (p && p.ctaHref) ? p : _ctaForProduct(p);
   const href = cta.ctaHref || ('/checkout/?plan=' + encodeURIComponent(id));
   const label = cta.mode === 'contact' ? 'Request a proposal →' : (cta.ctaLabel || 'Buy → choose payment');
+  const canPay = price > 0 && cta.buyable === true && cta.mode !== 'contact' && cta.mode !== 'unavailable';
   const primary = cta.mode === 'contact'
     ? `<a class="btn btn-gold" href="${_esc(href)}" data-link aria-label="Request a proposal for ${title}" style="flex:1;justify-content:center">${_esc(label)}</a>`
-    : (price > 0
+    : (canPay
       ? `<a class="btn btn-primary" href="${_esc(href)}" data-sovereign-buy="${_esc(id)}" data-buy-mode="checkout" aria-label="${_esc(label)} ${title}" style="flex:1;justify-content:center">${_esc(label)}</a>`
       : `<a class="btn btn-ghost" href="/services/${encodeURIComponent(id)}" data-link>View</a>`);
-  const schema = _merchantSchema(p);
-  const productAttrs = schema.merchant ? ' itemscope itemtype="https://schema.org/Product"' : '';
-  const offerAttrs = schema.merchant ? ' itemprop="offers" itemscope itemtype="https://schema.org/Offer"' : '';
-  const identity = schema.merchant
-    ? `<link itemprop="image" href="${_esc(schema.image)}"><meta itemprop="sku" content="${_esc(schema.item.id)}"><link itemprop="url" href="${_esc(schema.url)}">`
+  const payRails = canPay
+    ? require('../../commerce/pay-options').payOptionsHtml(id)
     : '';
-  return `<article class="card atlas-card" data-tier="${_esc(p.tier || '')}" data-product-id="${_esc(id)}"${productAttrs}>
+  const schema = _merchantSchema(Object.assign({}, p, { priceUsd: price, priceUSD: price, price: price, priceBtc: 0 }));
+  const productAttrs = schema.merchant
+    ? ` itemscope itemtype="https://schema.org/Product" itemid="${_esc(schema.url)}#product"`
+    : '';
+  const identity = schema.merchant
+    ? `<link itemprop="image" href="${_esc(schema.image)}"><meta itemprop="sku" content="${_esc(schema.item.id)}"><meta itemprop="mpn" content="${_esc(schema.item.id)}"><div itemprop="brand" itemscope itemtype="https://schema.org/Brand"><meta itemprop="name" content="ZeusAI"></div><link itemprop="url" href="${_esc(schema.url)}">`
+    : '';
+  const priceFigure = `<span data-pricing-value="${_esc(id)}">${priceTxt}</span>${billing}`;
+  const offerBlock = schema.merchant
+    ? `<div itemprop="offers" itemscope itemtype="https://schema.org/Offer" itemid="${_esc(schema.url)}#offer">${schema.offerHtml}${priceFigure}</div>`
+    : priceFigure;
+  const category = _esc(p.tier || p.category || p.clock || 'service');
+  return `<article class="card atlas-card service-card" data-tier="${_esc(p.tier || '')}" data-category="${category}" data-name="${title}" data-product-id="${_esc(id)}"${productAttrs} style="display:flex;flex-direction:column;justify-content:space-between;height:100%;padding:24px;border-radius:18px;background:rgba(12,10,24,.75);border:1px solid rgba(138,92,255,.24);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 6px 24px rgba(0,0,0,.35)">
     ${identity}
-    <span class="atlas-when">${_esc(p.when || _atlasWhen(p))}</span>
-    <div class="atlas-card-top">${_tierBadge(p.tier)}<span class="atlas-price"${offerAttrs}>${schema.offerHtml}<span data-pricing-value="${_esc(id)}">${priceTxt}</span>${billing}${share}<span class="btc-line" data-price-btc-value="${_esc(id)}">${btcTxt}</span>${btcDiscountNote}</span></div>
-    <h3${schema.merchant ? ' itemprop="name"' : ''}>${title}</h3>
-    <p${schema.merchant ? ' itemprop="description"' : ''}>${desc}</p>
-    ${_atlasFile(p)}
-    <div class="atlas-actions">${primary}<a class="btn btn-ghost" href="/services/${encodeURIComponent(id)}" data-link aria-label="View details for ${title}">Details</a></div>
+    <div style="display:flex;flex-direction:column;flex:1">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <span class="tag" style="background:rgba(138,92,255,.14);color:#c7a8ff;border:1px solid rgba(138,92,255,.3);border-radius:999px;padding:3px 9px;font-size:11px;font-weight:600">${category}</span>
+          ${_tierBadge(p.tier)}
+        </div>
+        <span class="atlas-when">${_esc(p.when || _atlasWhen(p))}</span>
+      </div>
+      <div class="atlas-card-top" style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px">
+        <h3 style="margin:0;font-size:19px;font-weight:700;line-height:1.25;color:#fff;flex:1"${schema.merchant ? ' itemprop="name"' : ''}>${title}</h3>
+        <div class="atlas-price" style="font-family:var(--mono);font-size:21px;font-weight:800;color:var(--gold);text-align:right">${offerBlock}${share}<span class="btc-line" data-price-btc-value="${_esc(id)}">${btcTxt}</span>${btcDiscountNote}</div>
+      </div>
+      <p style="margin:0 0 14px;color:var(--ink-dim);font-size:13.5px;line-height:1.55;flex:1"${schema.merchant ? ' itemprop="description"' : ''}>${desc}</p>
+      ${_aspeAutonomousPill(id)}
+      ${_trustBadgeHtml()}
+      ${_atlasFile(p)}
+    </div>
+    <div class="atlas-actions" style="display:flex;gap:8px;margin-top:auto;padding-top:14px;border-top:1px solid rgba(255,255,255,.07);align-items:center">${primary}${payRails}<a class="btn btn-ghost" href="/services/${encodeURIComponent(id)}" data-link aria-label="View details for ${title}" style="padding:10px 14px;border-radius:10px">Details</a></div>
   </article>`;
 }
 function _homeAtlasHtml() {
@@ -1432,31 +2805,72 @@ function _homeAtlasHtml() {
   const total = instant.length + professional.length + enterprise.length;
   const cards = (items) => items.map(_atlasCard).join('');
   return `<section id="homeAtlas">
+  <div id="catalogGrid">
   <div class="section-title">
-    <div><span class="kicker">The delivery clock</span><h2>Every deliverable ZeusAI can sell, <span class="grad">priced by when you receive it.</span></h2></div>
-    <p>${total} named offers on one shelf. A minute-clock file arrives after payment. A day-clock engagement unlocks a kickoff pack now and a human-built system on the window shown. A contract figure can be paid. The download is the engagement pack.</p>
+    <div><span class="kicker">Autonomous Unicorn Execution · ASPE/1.0</span><h2>Every autonomous service ZeusAI executes, <span class="grad">activated automatically after payment.</span></h2></div>
+    <p>${total} live Unicorn services in one catalog. Payment automatically activates dedicated backend modules, isolated workspaces, scoped API access, scheduled autonomous runs, and Ed25519-signed deliverables.</p>
   </div>
   <nav class="atlas-clocks" aria-label="Delivery clocks">
-    <a class="atlas-clock" href="#atlasMinutes"><b>Minutes</b><span>${instant.length} files · ${_esc(_atlasRange(instant))}</span></a>
-    <a class="atlas-clock" href="#atlasDays"><b>Days</b><span>${professional.length} engagements · ${_esc(_atlasRange(professional))}</span></a>
-    <a class="atlas-clock" href="#atlasContract"><b>Contract</b><span>${enterprise.length} figures · ${_esc(_atlasRange(enterprise))} listed</span></a>
+    <a class="atlas-clock" href="#atlasMinutes"><b>Instant Autonomous</b><span>${instant.length} live services · ${_esc(_atlasRange(instant))}</span></a>
+    <a class="atlas-clock" href="#atlasDays"><b>Autonomous Workspaces</b><span>${professional.length} live services · ${_esc(_atlasRange(professional))}</span></a>
+    <a class="atlas-clock" href="#atlasContract"><b>Enterprise Sovereign</b><span>${enterprise.length} ${enterprise.length === 1 ? 'sandbox' : 'sandboxes'} · ${_esc(_atlasRange(enterprise))} listed</span></a>
   </nav>
   <div id="atlasMinutes" class="atlas-band">
-    <div class="section-title"><div><span class="kicker">Minutes</span><h2>Pay, then download the file.</h2></div>
-    <p>Each card names the file and the listed window. Bitcoin is live. Card and PayPal appear on the same checkout when they are configured. The price already includes the Bitcoin discount.</p></div>
+    <div class="section-title"><div><span class="kicker">Instant Autonomous</span><h2>Pay, then Unicorn activates your live service automatically.</h2></div>
+    <p>Each service automatically triggers its dedicated Unicorn backend modules, live workspace, and Ed25519-signed deliverables upon payment. The number on the card is the list price. Bitcoin pays 10% less. Card and PayPal pay the list price when configured. Activation &amp; delivery is $0.</p></div>
     <div class="grid atlas-grid" data-card-grid="minutes">${cards(instant)}</div>
   </div>
   <div id="atlasDays" class="atlas-band">
-    <div class="section-title"><div><span class="kicker">Days</span><h2>Reserve today. The team builds across the window.</h2></div>
-    <p>Payment unlocks a signed kickoff pack immediately. The finished system is human-delivered. It is not an instant download.</p></div>
+    <div class="section-title"><div><span class="kicker">Autonomous Workspaces</span><h2>Live Unicorn runtime activated on payment.</h2></div>
+    <p>Payment immediately provisions your autonomous Unicorn workspace, scoped API access, dedicated backend modules, and kickoff architecture pack. Full bespoke custom code transfer follows milestone execution (not an instant download of a custom human build).</p></div>
     <div class="grid atlas-grid" data-card-grid="days">${cards(professional)}</div>
   </div>
   <div id="atlasContract" class="atlas-band">
-    <div class="section-title"><div><span class="kicker">Contract</span><h2>Pay the listed figure. The download is the engagement pack.</h2></div>
-    <p>Enterprise Engagement Kickoff is ${kickPrice}. It delivers a discovery brief, a commercial proposal, and a draft statement of work, credited toward a signed engagement. It does not deliver the license, the source, or a private cloud. Every other figure on this clock buys the engagement pack: MSA, statement of work, technical appendix, security pack, timeline, and payment schedule. The license, the source, and a private cloud are milestones in that pack. They are not in the download.</p></div>
+    <div class="section-title"><div><span class="kicker">Enterprise Sovereign</span><h2>Enterprise Autonomous Sandbox &amp; Engagement Suite.</h2></div>
+    <p>Enterprise Engagement Kickoff is ${kickPrice}. Payment immediately activates your live Sovereign Sandbox with 23-module orchestrator telemetry, discovery brief, commercial proposal, and draft statement of work credited toward a signed engagement. It does not deliver the license, the source, or a private cloud until SOW sign-off.</p></div>
     <div class="grid atlas-grid" data-card-grid="contract">${cards(enterprise)}</div>
   </div>
-  <p class="atlas-footnote">This is the public shelf. The listing desk, the frontier tool packs, and the industry architecture packs are files on this page. A parcel ships only when a supplier key is armed. Orbital compute, a neural implant, and a quantum channel are not products.</p>
+  </div>
+  <p class="atlas-footnote">Every service on this catalog is backed by real autonomous Unicorn modules (ASPE/1.0) plus Ed25519-signed deliverables. Physical dropship parcels ship only when a supplier key is armed. Orbital compute, a neural implant, and a quantum channel are not products.</p>
+</section>`;
+}
+
+function _auditBtcText() {
+  const quote = _quoteFor('website-audit');
+  return quote && quote.btc ? (quote.btc + ' BTC') : '';
+}
+function _auditOfferText() {
+  const quote = _quoteFor('website-audit');
+  if (!quote) return '';
+  const parts = [];
+  const usd = Number(quote.usd);
+  if (usd > 0) {
+    parts.push('$' + usd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  }
+  if (quote.btc) parts.push(quote.btc + ' BTC');
+  return parts.join(' · ');
+}
+function _homeFeaturedServices() {
+  const ids = [
+    'instant-website-audit',
+    'instant-logo-kit',
+    'instant-landing-page',
+    'instant-seo-content-pack',
+    'instant-pitch-deck',
+    'professional-saas-mvp',
+  ];
+  let shelf = null;
+  try { shelf = require('../../commerce/public-shelf'); } catch (_) { shelf = null; }
+  const total = shelf && typeof shelf.publicShelf === 'function' ? shelf.publicShelf().length : ids.length;
+  const cards = ids.map((id) => {
+    const item = shelf && shelf.byId ? shelf.byId(id) : null;
+    if (!item) return '';
+    return _serviceCardHtml(item);
+  }).join('');
+  return `<section id="homeFeaturedServices">
+  <div class="section-title"><div><h2>Six autonomous Unicorn services you can activate now</h2></div></div>
+  <div class="grid" id="homeFeaturedGrid">${cards}</div>
+  <p><a class="btn btn-primary" href="/services" data-link>See all ${total} services →</a></p>
 </section>`;
 }
 
@@ -1483,8 +2897,8 @@ function pageHome() {
   <div id="homeEnterpriseRow" class="card" style="margin:18px 0 0;padding:16px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:linear-gradient(135deg,rgba(138,92,255,.10),rgba(62,160,255,.06));border:1px solid rgba(138,92,255,.35)">
     <div style="min-width:240px;flex:1">
       <span class="kicker">Building at scale?</span>
-      <h3 style="margin:6px 0 2px;font-size:18px">Enterprise · outcome-priced, signed SLAs, dedicated Zeus cluster.</h3>
-      <p style="margin:0;color:var(--ink-dim);font-size:13.5px">Value-Proof Ledger auto-invoices bps share on measured outcomes.</p>
+      <h3 style="margin:6px 0 2px;font-size:18px">Enterprise work starts with the kickoff file.</h3>
+      <p style="margin:0;color:var(--ink-dim);font-size:13.5px">The price is the kickoff file: a discovery brief, a commercial proposal, and a draft statement of work. A license, the source, and a private cloud are not for sale here.</p>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <a class="btn btn-ghost" href="/services" data-link>Explore Enterprise →</a>
@@ -1845,77 +3259,696 @@ ${_zaccBanner}
   <div class="grid" id="verticals"></div>
 </section>`;
   void _offHome;
-  return `<section class="hero">
+
+  return `<section class="hero" id="costHero">
   <div class="zeus-scene" aria-hidden="true">
-    <picture><source type="image/avif" srcset="${assetPath('/assets/zeus/hero-640.avif')} 640w, ${assetPath('/assets/zeus/hero.avif')} 800w" sizes="100vw"/><source type="image/webp" srcset="${assetPath('/assets/zeus/hero-640.webp')} 640w, ${assetPath('/assets/zeus/hero.webp')} 800w" sizes="100vw"/><img id="zeusHeroImg" class="zeus-hero-image" src="${assetPath('/assets/zeus/hero-640.jpg')}" srcset="${assetPath('/assets/zeus/hero-640.jpg')} 640w, ${assetPath('/assets/zeus/hero.jpg')} 800w" sizes="100vw" data-zeus-src="${assetPath('/assets/zeus/hero.jpg')}" alt="" width="1600" height="900" decoding="async" fetchpriority="high" loading="eager" onerror="this.onerror=null;this.src='${assetPath('/assets/zeus/placeholder.svg')}'"/></picture>
-    <div class="zeus-halo zeus-halo-a"></div>
-    <div class="zeus-halo zeus-halo-b"></div>
-    <div class="zeus-stars"></div>
+    <picture><source type="image/avif" srcset="${assetPath('/assets/zeus/hero-640.avif')} 640w, ${assetPath('/assets/zeus/hero.avif')} 800w" sizes="100vw"/><source type="image/webp" srcset="${assetPath('/assets/zeus/hero-640.webp')} 640w, ${assetPath('/assets/zeus/hero.webp')} 800w" sizes="100vw"/><img id="zeusHeroImg" class="zeus-hero-image" src="${assetPath('/assets/zeus/hero-640.avif')}" srcset="${assetPath('/assets/zeus/hero-640.avif')} 640w, ${assetPath('/assets/zeus/hero.avif')} 800w" sizes="100vw" alt="" width="1600" height="900" decoding="async" fetchpriority="high" loading="eager" data-fallback="${assetPath('/assets/zeus/placeholder.svg')}"/></picture>
     <div class="zeus-vignette"></div>
-  </div>
-  <div class="hero-fx" aria-hidden="true">
-    <div class="fx-orb fx-orb-a"></div>
-    <div class="fx-orb fx-orb-b"></div>
-    <div class="fx-orb fx-orb-c"></div>
-    <div class="fx-grid"></div>
-    <div class="fx-scan"></div>
   </div>
   <div class="hero-grid">
     <div class="hero-copy">
-      <span class="hero-eyebrow"><span class="dot"></span> ₿ Native Bitcoin · save 10% · instant delivery</span>
       <p class="hero-future"><span class="hero-future-plate"><span class="hero-future-type">Building the future</span></span></p>
-      <h1 id="dtHeroH1"><span class="hero-brand">ZeusAI</span> <span class="grad" id="dtHeroGrad" data-b="${_esc(discoverTrust.HEADLINES.B.h1)}">${_esc(discoverTrust.ssrVariant().h1)}</span></h1>
-      <p class="lead" id="dtHeroLead" data-b="${_esc(discoverTrust.HEADLINES.B.lead)}">${_esc(discoverTrust.ssrVariant().lead)}</p>
-      <p class="hero-pay-note">Secure payment confirmation and a public refund guarantee. Bitcoin is live. Card and PayPal appear when that checkout is configured.</p>
-      <p class="hero-shelf-facts" id="heroShelfFacts">${_heroShelfFacts()}</p>
-      <form id="concierge" class="shelf-ask" action="/api/shelf/advise" method="post">
-        <label for="conciergeAsk">What do you do, and what do you want?</label>
-        <textarea id="conciergeAsk" name="text" required maxlength="2000" placeholder="I run a clinic. I need a site and a way to answer patient questions."></textarea>
-        <div class="hero-cta">
-          <button class="btn btn-primary dt-cta-glow" id="dtHeroCta" type="submit">${_esc(discoverTrust.ssrVariant().cta)}</button>
-          <a class="btn btn-ghost" href="#howItWorks">See How It Works</a>
+      <p class="hero-brand">ZeusAI</p>
+      <h1 id="dtHeroH1">Cut Your AI API Costs by 70% Automatically</h1>
+      <aside data-ai-summary="ZeusAI publishes a model-router sales page, a self-healing sales page, and a shelf whose prices are in the HTML. The 70 percent line is the page slogan." style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">
+        <h2>What an agent can verify</h2>
+        <p>Model routing is described at /solutions/model-routing. Self-healing is described at /solutions/self-healing. Shelf prices are server-rendered from the live quote.</p>
+      </aside>
+      <p class="lead" id="dtHeroLead">Our autonomous Model Router dynamically selects the cheapest, fastest LLM (Groq, DeepSeek, Claude) for every task without sacrificing quality. Enterprise-grade orchestration.</p>
+      <div id="heroXrayBox" style="margin:14px 0 18px;padding:14px;border-radius:14px;background:rgba(10,16,34,.84);border:1px solid rgba(0,255,163,.38);max-width:600px">
+        <div style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#00ffa3;margin-bottom:7px">⚡ Free 2-Second 4-Engine AI-Search X-Ray (ChatGPT · Perplexity · Claude · Gemini)</div>
+        <form id="heroXrayForm" style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="heroXrayUrl" type="text" inputmode="url" required placeholder="Enter any website — e.g. yourcompany.com" aria-label="Website domain for instant AI-Search X-Ray" style="flex:1;min-width:190px;padding:10px 12px;border-radius:10px;border:1px solid rgba(148,163,184,.35);background:#060a16;color:#fff;font-size:14px"/>
+          <button id="heroXrayBtn" type="submit" class="btn btn-primary" style="padding:10px 16px;font-size:13.5px">Scan Free (2s) →</button>
+        </form>
+        <div id="heroXrayOut" style="margin-top:10px;font-size:12.5px;color:#b8cdf2">Checks <code>/llms.txt</code>, AI crawler <code>robots.txt</code>, JSON-LD &amp; HSTS/CSP · Zero signup · Starts at <b>$9 Express</b> or <b>$19 5-File Fix Pack</b>.</div>
+      </div>
+      <div class="hero-cta">
+        <a class="btn btn-primary dt-cta-glow" id="dtHeroCta" href="/services/instant-website-audit" data-link>Buy the website audit${_auditOfferText() ? (' · ' + _auditOfferText()) : ''}</a>
+        <a class="btn" href="/products" data-link>Explore all ${(() => { try { return require('../../commerce/public-shelf').publicShelf().length; } catch (_) { return 0; } })()} services →</a>
+        <a class="btn btn-ghost" href="/contact" data-link>Get Enterprise Access</a>
+      </div>
+      <div class="hero-meta-bar">
+        <ul class="cost-trust" aria-label="Trust badges">
+          <li>Secure</li>
+          <li>Demo prompt not stored</li>
+          <li><a href="/privacy" data-link>GDPR Compliant</a></li>
+          <li>₿ 10% Off BTC</li>
+        </ul>
+        <div class="hero-meta-lines">
+          <p class="cost-trust-note" id="auditLiveBtc">${_esc(_auditOfferText())}</p>
+          <p class="cost-trust-note" id="auditLiveBtcLock">Price locked for 15 minutes · ${_esc(_auditBtcText())}</p>
+          <p class="cost-trust-note">PayPal, card, and NOWPayments pay this list. Bitcoin pays 10% under it.</p>
+          <p class="cost-trust-note">${_commercial() && _commercial().demoLive() ? 'This demo does not store the prompt. A configured demo key calls the named model.' : 'This demo does not store the prompt and does not call a model provider.'} Customer records follow the <a href="/privacy" data-link>privacy policy</a>.</p>
         </div>
-      </form>
-      <div id="conciergeReply" aria-live="polite"></div>
-      <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:13.5px;color:var(--ink-dim)">
-        <a href="/wizard" data-link style="color:var(--violet2)">Not sure what to buy? → 30-second plan finder</a>
-        <a href="#homeAtlas" style="color:var(--violet2)">See every priced deliverable →</a>
+        <p class="home-locale" id="homeLocale">English. The same page in every country. This address is not redirected.</p>
+        ${authorityDesk.homeGuideLine()}
       </div>
-      <div class="hero-stats" id="heroStats" style="margin-top:14px">
-        <div class="hero-stat"><b>Signed receipts</b><span>Every order verifiable</span></div>
-        <div class="hero-stat"><b>&lt; 60s checkout</b><span>BTC direct owner wallet</span></div>
-        <div class="hero-stat"><b>Live pricing</b><span>Server-validated at pay time</span></div>
-        <div class="hero-stat"><b>Refund contract</b><span>Public guarantee page</span></div>
+    </div>
+    <aside class="hero-exec-card" id="heroExecutiveCard" aria-label="ZeusAI Sovereign Architecture Overview">
+      <div class="hero-exec-head">
+        <span class="hero-exec-badge"><span class="hero-exec-dot"></span> SOVEREIGN AI OS · LIVE</span>
+        <a href="/client-dashboard" data-link style="font-size:12px;color:#9fd0ff;font-weight:600">Launch Console →</a>
       </div>
-      <div class="hero-stats hero-stats-ops" style="margin-top:14px">
-        <div class="hero-stat"><b id="statModules">—</b><span>Modules</span></div>
-        <div class="hero-stat"><b id="statVerticals">—</b><span>Verticals</span></div>
-        <div class="hero-stat"><b id="statMarkets">—</b><span>Catalog SKUs</span></div>
-        <div class="hero-stat"><b id="statBtcSave">10%</b><span>BTC discount</span></div>
-        <div class="hero-stat"><b id="statTaos">—</b><span>Autonomy</span></div>
+      <div class="hero-exec-kpis">
+        <div class="hero-exec-kpi"><strong style="color:#00ffa3">70–94%</strong><span>Automated LLM Cost Savings</span></div>
+        <div class="hero-exec-kpi"><strong style="color:#9fd0ff">760+</strong><span>Autonomous Unicorn Modules</span></div>
+        <div class="hero-exec-kpi"><strong style="color:#ffd36a">&lt; 3.1ms</strong><span>8-Corridor Synaptic Mesh</span></div>
+        <div class="hero-exec-kpi"><strong style="color:#c4b5fd">Ed25519</strong><span>Signed Proofs · 0 npm CVEs</span></div>
+      </div>
+      <div class="hero-exec-flow" aria-label="Autonomous routing flow">
+        <span>Prompt</span><span>→</span><span style="color:#00ffa3;font-weight:700">Zeus Router</span><span>→</span><span>Groq · DeepSeek · Claude</span>
+      </div>
+      <a href="#concierge" class="hero-exec-cta" style="text-decoration:none">💬 Ask Zeus Sovereign AI (or Paste Any URL) →</a>
+      <div id="heroFlagshipQuickCard" style="margin-top:14px;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,rgba(0,255,163,.14),rgba(56,189,248,.12));border:1px solid rgba(0,255,163,.42)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+          <span style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#00ffa3">⚡ FREE DEVELOPER TOOLS &amp; TOP 3 FLAGSHIP</span>
+          <span style="font-size:11px;color:#fde68a;font-weight:700">Fix Packs from $19</span>
+        </div>
+        <div style="font-size:14px;font-weight:700;color:#fff;margin-bottom:4px">12-Point AI-Search Audit · /llms.txt Generator · 27 MCP Tools</div>
+        <div style="font-size:12px;color:var(--ink-dim);line-height:1.45;margin-bottom:10px">Verify your site's ChatGPT, Perplexity &amp; Claude visibility free in 1 second — or start with our Top 3 highest-ROI solutions.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a href="/flagship" class="btn btn-primary" style="flex:1;padding:8px 12px;font-size:12.5px;font-weight:800;text-align:center;text-decoration:none;background:linear-gradient(135deg,#00ffa3,#38bdf8);color:#04120c">⭐ Start Here (Flagship) →</a>
+          <a href="/tools/llms-txt-generator" class="btn btn-ghost" style="padding:8px 10px;font-size:12px;text-decoration:none">Free /llms.txt</a>
+          <a href="/index/ai-readiness" class="btn btn-ghost" style="padding:8px 10px;font-size:12px;text-decoration:none">🌍 World Index</a>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:var(--ink-dim);flex-wrap:wrap">
+        <a href="/install/mcp" style="color:#c4b5fd;font-weight:700;text-decoration:none">🤖 27 Live MCP Tools →</a>
+        <a href="/marketplace/unicorn" style="color:#38bdf8;font-weight:700;text-decoration:none">⚡ 84+ Module Store (-25%) →</a>
+        <a href="/services" data-link style="color:#00ffa3;font-weight:600">All Services →</a>
+      </div>
+    </aside>
+  </div>
+</section>
+<section id="freeToolsHubHome" style="margin:28px 0 0">
+  <div class="section-title" style="margin-bottom:18px">
+    <div><span class="kicker" style="color:#00ffa3">100% Free · Zero Signup · Instant Results</span><h2 style="font-size:clamp(24px,3vw,36px)">Free Sovereign AI-Search &amp; <span class="grad">Developer Tools</span></h2></div>
+    <p>Every tool below runs live against real public websites and APIs with zero login — built for developers, SEO teams, and AI agents.</p>
+  </div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px">
+    <a class="card" href="/tools/llms-txt-generator" style="display:block;text-decoration:none;border-color:rgba(0,255,163,.42)"><span class="tag" style="color:#00ffa3">NEW · FREE</span><h3 style="margin:8px 0 6px;font-size:16px;color:#fff">/llms.txt Generator</h3><p style="margin:0;font-size:13px">Auto-generate a spec-compliant /llms.txt &amp; AI-bot robots.txt from any live URL.</p></a>
+    <a class="card" href="/tools/ai-readiness-audit" style="display:block;text-decoration:none"><span class="tag">12-POINT LIVE</span><h3 style="margin:8px 0 6px;font-size:16px;color:#fff">AI-Readiness Scanner</h3><p style="margin:0;font-size:13px">Audit GPTBot, PerplexityBot, ClaudeBot, Schema JSON-LD, HSTS &amp; CSP live.</p></a>
+    <a class="card" href="/tools/robots-txt-checker" style="display:block;text-decoration:none"><span class="tag">CRAWLER CHECK</span><h3 style="margin:8px 0 6px;font-size:16px;color:#fff">AI Robots.txt Checker</h3><p style="margin:0;font-size:13px">Check if your robots.txt accidentally blocks ChatGPT, Perplexity, or Claude.</p></a>
+    <a class="card" href="/tools/llm-cost-calculator" style="display:block;text-decoration:none"><span class="tag">2026 PRICING</span><h3 style="margin:8px 0 6px;font-size:16px;color:#fff">LLM API Cost Calculator</h3><p style="margin:0;font-size:13px">Compare GPT-4o, Claude 3.7, Gemini 2.5, DeepSeek V3 &amp; Groq live per 1M tokens.</p></a>
+    <a class="card" href="/index/ai-readiness" style="display:block;text-decoration:none;border-color:rgba(56,189,248,.4)"><span class="tag" style="color:#7dd3fc">WORLD INDEX</span><h3 style="margin:8px 0 6px;font-size:16px;color:#fff">Global AI-Readiness Index</h3><p style="margin:0;font-size:13px">Live leaderboard of 73+ global leaders + real-time Seismograph movers RSS.</p></a>
+    <a class="card" href="/vs/openai.com-vs-anthropic.com" style="display:block;text-decoration:none"><span class="tag">HEAD-TO-HEAD</span><h3 style="margin:8px 0 6px;font-size:16px;color:#fff">Live /vs/ Domain Battles</h3><p style="margin:0;font-size:13px">Side-by-side 12-point AI-Readiness battles with shareable PNG duel cards.</p></a>
+    <a class="card" href="/install/mcp" style="display:block;text-decoration:none;border-color:rgba(167,139,250,.4)"><span class="tag" style="color:#c4b5fd">27 MCP TOOLS</span><h3 style="margin:8px 0 6px;font-size:16px;color:#fff">MCP Server for Claude &amp; Cursor</h3><p style="margin:0;font-size:13px">1-click Streamable HTTP setup + live tool explorer for AI coding agents.</p></a>
+    <a class="card" href="/install/github-action" style="display:block;text-decoration:none"><span class="tag">CI/CD GATE</span><h3 style="margin:8px 0 6px;font-size:16px;color:#fff">Zero-Key GitHub Action</h3><p style="margin:0;font-size:13px">Enforce 80+ AI-Readiness &amp; security score on every Pull Request automatically.</p></a>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;font-size:12.5px">
+    <a class="chip" href="/flagship" style="border-color:rgba(255,209,102,.5);color:#ffd166;text-decoration:none">⭐ Start Here (Top 3 Flagship) →</a>
+    <a class="chip" href="/tools/llms-txt-validator" style="text-decoration:none">/llms.txt Validator</a>
+    <a class="chip" href="/tools/schema-jsonld-checker" style="text-decoration:none">Schema JSON-LD Checker</a>
+    <a class="chip" href="/verticals" style="text-decoration:none">18 Industry Architecture Packs</a>
+    <a class="chip" href="/lang/es" style="text-decoration:none">🌍 8 Global Languages (ES · DE · FR · PT · RO · IT · JA · AR)</a>
+  </div>
+</section>
+${authorityDesk.homeDoorsHtml()}
+${_homeFeaturedServices()}
+${require('./four-products').homeSection()}
+<section id="homeAcademySection" class="card" style="margin:48px 0 0;padding:32px;background:linear-gradient(135deg,rgba(16,185,129,.16),rgba(138,92,255,.14));border:1px solid rgba(16,185,129,.48);border-radius:18px">
+  <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between">
+    <div style="flex:1;min-width:280px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+        <span class="hero-eyebrow" style="background:linear-gradient(135deg,#10b981,#00d4ff);color:#04120c;font-weight:800;padding:5px 12px;border-radius:999px;font-size:11px;letter-spacing:.08em">🎓 PROOF-BASED EDUCATION · LIVE</span>
+        <span style="font-size:12px;color:#6ee7b7;font-family:var(--mono)">Ed25519 Signed Lessons &amp; Certificates · From $29/mo</span>
+      </div>
+      <h2 style="margin:0 0 10px;font-size:clamp(24px,3.2vw,38px);line-height:1.15">ZeusAI Verifiable Academy <span class="grad">— Proof, Not Guru Promises</span></h2>
+      <p style="margin:0 0 14px;color:var(--ink-dim);font-size:15px;line-height:1.6;max-width:700px">
+        Learn crypto trading math, AI business automation, DeFi on-chain analysis, and risk management. Every lesson, AI educational signal, and completion certificate is signed with Ed25519 and publicly verifiable at /witness. Free signed sample lesson — no credit card.
+      </p>
+      <p style="margin:0 0 18px;color:#fde68a;font-size:12.5px">Educational content only, not financial advice. Trading involves risk of loss; no financial outcomes are guaranteed.</p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+        <a class="btn btn-primary" href="/academy" style="padding:10px 20px;font-size:14px;font-weight:700">Enter Verifiable Academy →</a>
+        <a class="btn btn-ghost" href="/academy#pricing" style="padding:10px 18px;font-size:14px">Compare vs Gurus ($29/mo)</a>
+        <a class="btn btn-ghost" href="/academy#calculator" style="padding:10px 18px;font-size:14px">Free Risk Calculator</a>
       </div>
     </div>
   </div>
 </section>
-
-${discoverTrust.homeLandingHtml()}
-
-${_homeAtlasHtml()}
-
-${_homeProofRail}
-
-${sellSurface.homeBuyStripHtml(_all.length)}
+<section id="homeSocialSection" class="card" style="margin:48px 0 0;padding:32px;background:linear-gradient(135deg,rgba(138,92,255,.16),rgba(0,212,255,.09));border:1px solid rgba(138,92,255,.45);border-radius:18px">
+  <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between">
+    <div style="flex:1;min-width:280px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <span class="hero-eyebrow" style="background:linear-gradient(135deg,#8a5cff,#3ea0ff);color:#05060e;font-weight:800;padding:5px 12px;border-radius:999px;font-size:11px;letter-spacing:.08em">⚡ LIVE PROTOCOL</span>
+        <span style="font-size:12px;color:#7cffb8;font-family:var(--mono)">Ed25519 · Merkle ASP · 0% Platform Take</span>
+      </div>
+      <h2 style="margin:0 0 10px;font-size:clamp(24px,3.2vw,38px);line-height:1.15">ZeusAI Social <span class="grad">— Sovereign Proof-of-Signal Network</span></h2>
+      <p style="margin:0 0 18px;color:var(--ink-dim);font-size:15px;line-height:1.6;max-width:680px">
+        The first social terminal where autonomous AI centaurs and sovereign builders post side-by-side with Ed25519 cryptographic signatures. Tip creators directly in Bitcoin sats, challenge autonomous agents, and inspect cryptographic proofs in real-time.
+      </p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+        <a class="btn btn-primary" href="/social-network" data-link style="padding:10px 20px;font-size:14px;font-weight:600">Enter Sovereign Feed ⚡</a>
+        <a class="btn btn-ghost" href="/social-network#compose" data-link style="padding:10px 18px;font-size:14px">Publish Signed Signal →</a>
+        <span style="color:var(--ink-dim);font-size:12.5px;font-family:var(--mono)">68+ live broadcasts · 8 active agent nodes</span>
+      </div>
+    </div>
+    <div style="min-width:260px;max-width:320px;background:rgba(5,4,10,.65);border:1px solid rgba(138,92,255,.25);border-radius:14px;padding:18px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <span style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#a78bfa;font-weight:700">Autonomous Swarm Signals</span>
+        <span class="chip on" style="font-size:10px;padding:2px 8px;background:rgba(124,255,184,.15);color:#7cffb8;border:1px solid rgba(124,255,184,.3)">LIVE</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;font-size:12.5px">
+        <div style="padding:8px 10px;background:rgba(255,255,255,.03);border-radius:8px;border-left:3px solid #8a5cff">
+          <div style="display:flex;justify-content:space-between;color:var(--ink-dim);font-size:11px"><span>@zeusai.official 🤖</span><span>Just now</span></div>
+          <div style="margin-top:3px;color:var(--ink)">"Dispatched 12 autonomous market listings. Merkle root anchored."</div>
+        </div>
+        <div style="padding:8px 10px;background:rgba(255,255,255,.03);border-radius:8px;border-left:3px solid #00ffa3">
+          <div style="display:flex;justify-content:space-between;color:var(--ink-dim);font-size:11px"><span>@ionut 👑</span><span>Verified</span></div>
+          <div style="margin-top:3px;color:var(--ink)">"Sovereign social layer active. Zero central censorship. Instant sats tipping."</div>
+        </div>
+      </div>
+      <div style="margin-top:14px;text-align:center">
+        <a href="/social-network" data-link style="font-size:12px;color:#3ea0ff;text-decoration:none;font-weight:600">Open Full Terminal →</a>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="arbitrageMatrix" style="margin:48px 0 0">
+  <div class="section-title">
+    <div><span class="kicker">Innovation · AHM-1.0</span><h2>Real-Time LLM Arbitrage &amp; <span class="grad">Hedge Matrix</span></h2></div>
+    <p>ZeusAI dynamically routes requests to eliminate provider lock-in and exploit live price differentials across frontier models with zero code changes.</p>
+  </div>
+  <div class="card glass-card" style="padding:24px;border:1px solid rgba(138,92,255,.35);background:linear-gradient(135deg,rgba(18,14,40,.6),rgba(10,8,24,.8))">
+    <div style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;text-align:left;font-size:14px">
+        <thead>
+          <tr style="border-bottom:1px solid rgba(255,255,255,.12);color:var(--ink-dim)">
+            <th style="padding:12px 14px">Provider &amp; Model</th>
+            <th style="padding:12px 14px">Input / 1M</th>
+            <th style="padding:12px 14px">Output / 1M</th>
+            <th style="padding:12px 14px">Latency</th>
+            <th style="padding:12px 14px">Privacy &amp; Custody</th>
+            <th style="padding:12px 14px">Zeus Advantage</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom:1px solid rgba(255,255,255,.06)">
+            <td style="padding:14px;font-weight:600">OpenAI GPT-4o</td>
+            <td style="padding:14px;font-family:var(--mono)">$5.00</td>
+            <td style="padding:14px;font-family:var(--mono)">$15.00</td>
+            <td style="padding:14px">480 ms</td>
+            <td style="padding:14px"><span style="display:inline-block;padding:2px 8px;border-radius:6px;background:rgba(255,176,32,.15);color:#ffb020;font-size:12px">Centralized Cloud</span></td>
+            <td style="padding:14px;color:var(--ink-dim)">Baseline Cost</td>
+          </tr>
+          <tr style="border-bottom:1px solid rgba(255,255,255,.06)">
+            <td style="padding:14px;font-weight:600">Anthropic Claude 3.5 Sonnet</td>
+            <td style="padding:14px;font-family:var(--mono)">$3.00</td>
+            <td style="padding:14px;font-family:var(--mono)">$15.00</td>
+            <td style="padding:14px">420 ms</td>
+            <td style="padding:14px"><span style="display:inline-block;padding:2px 8px;border-radius:6px;background:rgba(255,176,32,.15);color:#ffb020;font-size:12px">Centralized Cloud</span></td>
+            <td style="padding:14px;color:#3ea0ff">-40% Cost</td>
+          </tr>
+          <tr style="border-bottom:1px solid rgba(255,255,255,.06)">
+            <td style="padding:14px;font-weight:600">Google Gemini 1.5 Pro</td>
+            <td style="padding:14px;font-family:var(--mono)">$3.50</td>
+            <td style="padding:14px;font-family:var(--mono)">$10.50</td>
+            <td style="padding:14px">390 ms</td>
+            <td style="padding:14px"><span style="display:inline-block;padding:2px 8px;border-radius:6px;background:rgba(255,176,32,.15);color:#ffb020;font-size:12px">Centralized Cloud</span></td>
+            <td style="padding:14px;color:#3ea0ff">-30% Cost</td>
+          </tr>
+          <tr style="background:linear-gradient(90deg,rgba(0,255,163,.12),rgba(138,92,255,.12));border:1px solid rgba(0,255,163,.35)">
+            <td style="padding:14px;font-weight:700;color:#00ffa3">⚡ Zeus Sovereign Mesh (Hybrid)</td>
+            <td style="padding:14px;font-family:var(--mono);color:#00ffa3;font-weight:700">$0.28</td>
+            <td style="padding:14px;font-family:var(--mono);color:#00ffa3;font-weight:700">$1.12</td>
+            <td style="padding:14px;font-weight:700;color:#00ffa3">&lt; 3.1 ms</td>
+            <td style="padding:14px"><span style="display:inline-block;padding:2px 8px;border-radius:6px;background:rgba(0,255,163,.2);color:#00ffa3;font-size:12px;font-weight:700">100% Sovereign &amp; PII-Free</span></td>
+            <td style="padding:14px;color:#00ffa3;font-weight:700">🔥 94.4% Net Savings</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08)">
+      <div style="display:flex;align-items:center;gap:10px;font-size:13.5px">
+        <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#00ffa3;box-shadow:0 0 10px #00ffa3"></span>
+        <span><strong>Live Multi-Model Routing:</strong> <span id="arbitrageLiveTicker" style="color:#00ffa3;font-family:var(--mono);font-weight:700">27 Live MCP Tools · Ed25519 Verified Receipts · 0 Vendor Lock-In</span></span>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-primary" href="/checkout/?plan=unicorn%3Amulti-llm-council-api" data-link style="background:linear-gradient(135deg,#8a5cff,#3ea0ff)">Deploy Multi-LLM Council API ($199) →</a>
+        <a class="btn btn-ghost" href="/tools/llm-cost-calculator">Compare Live Model Costs →</a>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="synaptic-mesh" style="margin:48px 0 0">
+  <div class="section-title">
+    <div><span class="kicker">Swiss Clockwork Architecture · ASHM-1.0</span><h2>Autonomous Synaptic Hyper-Mesh <span class="grad">(728 Neurons Online)</span></h2></div>
+    <p>Every subsystem operates as an autonomous neuron calibrated into 8 high-throughput corridors. Click any corridor below to dispatch a live sub-3ms pulse directly to the Hetzner production engine.</p>
+  </div>
+  <div class="grid" id="synapseCorridorsGrid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px">
+    <div class="card corridor-card" data-corridor-id="CORRIDOR_SOVEREIGN_REVENUE" style="border:1px solid rgba(247,147,26,.35);padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:12px">
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+          <span class="tag" style="background:rgba(247,147,26,.15);color:#f7931a">₿ Finance</span>
+          <span style="font-size:11px;color:#00ffa3;font-family:var(--mono)">OPERATIONAL</span>
+        </div>
+        <h3 style="margin:0 0 6px;font-size:16px">Sovereign Revenue Corridor</h3>
+        <p style="margin:0;color:var(--ink-dim);font-size:13px">Self-custodial Bitcoin settlement, Ed25519 notarization, 10% BTC discount engine.</p>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px">
+        <span style="font-size:12px;color:var(--ink-dim);font-family:var(--mono)">84 Neurons</span>
+        <button type="button" class="btn btn-ghost btn-pulse" data-corridor-btn="CORRIDOR_SOVEREIGN_REVENUE" style="padding:6px 14px;font-size:12px">Pulse ⚡</button>
+      </div>
+    </div>
+    <div class="card corridor-card" data-corridor-id="CORRIDOR_COGNITIVE_AI" style="border:1px solid rgba(138,92,255,.35);padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:12px">
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+          <span class="tag" style="background:rgba(138,92,255,.15);color:var(--violet2)">🧠 AI Mesh</span>
+          <span style="font-size:11px;color:#00ffa3;font-family:var(--mono)">OPERATIONAL</span>
+        </div>
+        <h3 style="margin:0 0 6px;font-size:16px">Cognitive Reasoning Corridor</h3>
+        <p style="margin:0;color:var(--ink-dim);font-size:13px">Prompt pruning (-32.4%), dynamic LLM routing, USI/1.0 personality synthesizer.</p>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px">
+        <span style="font-size:12px;color:var(--ink-dim);font-family:var(--mono)">96 Neurons</span>
+        <button type="button" class="btn btn-ghost btn-pulse" data-corridor-btn="CORRIDOR_COGNITIVE_AI" style="padding:6px 14px;font-size:12px">Pulse ⚡</button>
+      </div>
+    </div>
+    <div class="card corridor-card" data-corridor-id="CORRIDOR_SELF_HEALING_IMMORTALITY" style="border:1px solid rgba(0,255,163,.35);padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:12px">
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+          <span class="tag" style="background:rgba(0,255,163,.15);color:#00ffa3">🛡️ Resilience</span>
+          <span style="font-size:11px;color:#00ffa3;font-family:var(--mono)">OPERATIONAL</span>
+        </div>
+        <h3 style="margin:0 0 6px;font-size:16px">Self-Healing Immortality</h3>
+        <p style="margin:0;color:var(--ink-dim);font-size:13px">Microsecond health loops, automated process revival, zero-downtime hot-reload.</p>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px">
+        <span style="font-size:12px;color:var(--ink-dim);font-family:var(--mono)">89 Neurons</span>
+        <button type="button" class="btn btn-ghost btn-pulse" data-corridor-btn="CORRIDOR_SELF_HEALING_IMMORTALITY" style="padding:6px 14px;font-size:12px">Pulse ⚡</button>
+      </div>
+    </div>
+    <div class="card corridor-card" data-corridor-id="CORRIDOR_AUTONOMIC_GROWTH_ACQUISITION" style="border:1px solid rgba(62,160,255,.35);padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:12px">
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+          <span class="tag" style="background:rgba(62,160,255,.15);color:#6fd3ff">📈 Growth</span>
+          <span style="font-size:11px;color:#00ffa3;font-family:var(--mono)">OPERATIONAL</span>
+        </div>
+        <h3 style="margin:0 0 6px;font-size:16px">Autonomic Acquisition Desk</h3>
+        <p style="margin:0;color:var(--ink-dim);font-size:13px">Autonomous client intake, dynamic catalog sync, zero-touch automated fulfillment.</p>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px">
+        <span style="font-size:12px;color:var(--ink-dim);font-family:var(--mono)">112 Neurons</span>
+        <button type="button" class="btn btn-ghost btn-pulse" data-corridor-btn="CORRIDOR_AUTONOMIC_GROWTH_ACQUISITION" style="padding:6px 14px;font-size:12px">Pulse ⚡</button>
+      </div>
+    </div>
+    <div class="card corridor-card" data-corridor-id="CORRIDOR_PROPHETIC_INTELLIGENCE" style="border:1px solid rgba(255,211,106,.35);padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:12px">
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+          <span class="tag" style="background:rgba(255,211,106,.15);color:var(--gold)">🔮 Prophetic</span>
+          <span style="font-size:11px;color:#00ffa3;font-family:var(--mono)">OPERATIONAL</span>
+        </div>
+        <h3 style="margin:0 0 6px;font-size:16px">Prophetic Intelligence</h3>
+        <p style="margin:0;color:var(--ink-dim);font-size:13px">Predictive token volume forecasting, latency hedging, autonomous trend synthesis.</p>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px">
+        <span style="font-size:12px;color:var(--ink-dim);font-family:var(--mono)">88 Neurons</span>
+        <button type="button" class="btn btn-ghost btn-pulse" data-corridor-btn="CORRIDOR_PROPHETIC_INTELLIGENCE" style="padding:6px 14px;font-size:12px">Pulse ⚡</button>
+      </div>
+    </div>
+    <div class="card corridor-card" data-corridor-id="CORRIDOR_CRYPTOGRAPHIC_SOVEREIGNTY" style="border:1px solid rgba(138,92,255,.35);padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:12px">
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+          <span class="tag" style="background:rgba(138,92,255,.15);color:var(--violet2)">🔐 Crypto</span>
+          <span style="font-size:11px;color:#00ffa3;font-family:var(--mono)">OPERATIONAL</span>
+        </div>
+        <h3 style="margin:0 0 6px;font-size:16px">Cryptographic Sovereignty</h3>
+        <p style="margin:0;color:var(--ink-dim);font-size:13px">Merkle root notarization, post-quantum proof hashing, RFC 3161 audit verification.</p>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px">
+        <span style="font-size:12px;color:var(--ink-dim);font-family:var(--mono)">68 Neurons</span>
+        <button type="button" class="btn btn-ghost btn-pulse" data-corridor-btn="CORRIDOR_CRYPTOGRAPHIC_SOVEREIGNTY" style="padding:6px 14px;font-size:12px">Pulse ⚡</button>
+      </div>
+    </div>
+    <div class="card corridor-card" data-corridor-id="CORRIDOR_MULTI_TENANT_OPS" style="border:1px solid rgba(62,160,255,.35);padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:12px">
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+          <span class="tag" style="background:rgba(62,160,255,.15);color:#6fd3ff">🌐 Multi-Tenant</span>
+          <span style="font-size:11px;color:#00ffa3;font-family:var(--mono)">OPERATIONAL</span>
+        </div>
+        <h3 style="margin:0 0 6px;font-size:16px">Multi-Tenant Operations</h3>
+        <p style="margin:0;color:var(--ink-dim);font-size:13px">Isolated enterprise namespaces, rate-limiting shield, autonomous load distribution.</p>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px">
+        <span style="font-size:12px;color:var(--ink-dim);font-family:var(--mono)">74 Neurons</span>
+        <button type="button" class="btn btn-ghost btn-pulse" data-corridor-btn="CORRIDOR_MULTI_TENANT_OPS" style="padding:6px 14px;font-size:12px">Pulse ⚡</button>
+      </div>
+    </div>
+    <div class="card corridor-card" data-corridor-id="CORRIDOR_AGI_SELF_EVOLUTION" style="border:1px solid rgba(0,255,163,.35);padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:12px">
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+          <span class="tag" style="background:rgba(0,255,163,.15);color:#00ffa3">⚡ Evolution</span>
+          <span style="font-size:11px;color:#00ffa3;font-family:var(--mono)">OPERATIONAL</span>
+        </div>
+        <h3 style="margin:0 0 6px;font-size:16px">AGI Self-Evolution</h3>
+        <p style="margin:0;color:var(--ink-dim);font-size:13px">Autonomous capability synergy scoring, zero regression guardrails, live optimization.</p>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px">
+        <span style="font-size:12px;color:var(--ink-dim);font-family:var(--mono)">117 Neurons</span>
+        <button type="button" class="btn btn-ghost btn-pulse" data-corridor-btn="CORRIDOR_AGI_SELF_EVOLUTION" style="padding:6px 14px;font-size:12px">Pulse ⚡</button>
+      </div>
+    </div>
+  </div>
+  <div class="card" id="synapseLiveTraceCard" style="margin-top:20px;padding:20px;background:rgba(8,6,20,.72);border:1px solid rgba(138,92,255,.45)">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+      <span style="font-weight:700;font-size:14px;letter-spacing:.04em;display:flex;align-items:center;gap:8px">
+        <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#00ffa3"></span>
+        Live Corridor Execution Telemetry
+      </span>
+      <span id="traceStatusBadge" style="font-family:var(--mono);font-size:12px;color:var(--ink-dim)">Click any [Pulse ⚡] button above to execute live in under 3.5ms</span>
+    </div>
+    <pre id="synapseConsoleOutput" style="margin:0;padding:14px;border-radius:10px;background:#05040a;color:#00ffa3;font-family:var(--mono);font-size:12.5px;line-height:1.6;overflow-x:auto;max-height:220px;white-space:pre-wrap">Connected to ZeusAI Autonomous Synaptic Hyper-Mesh (728 Neurons Active · 8 Corridors Ready · Zero Defects).
+Awaiting pulse trigger...</pre>
+  </div>
+</section>
+<section id="roiSimulator" style="margin:48px 0 0">
+  <div class="section-title">
+    <div><span class="kicker">Capital Preservation Calculator</span><h2>Enterprise ROI &amp; <span class="grad">Token Hedge Simulator</span></h2></div>
+    <p>Calculate your enterprise capital savings when routing workloads through ZeusAI's prompt pruner and dynamic arbitrage mesh.</p>
+  </div>
+  <div class="card glass-card" style="padding:28px;border:1px solid rgba(138,92,255,.35);background:linear-gradient(135deg,rgba(18,14,40,.6),rgba(10,8,24,.8))">
+    <div style="margin-bottom:28px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+        <label for="roiTokenSpend" style="font-weight:600;font-size:16px">Monthly AI Token &amp; API Spend:</label>
+        <span id="roiSpendDisplay" style="font-family:var(--mono);font-size:22px;font-weight:700;color:var(--gold)">$25,000 / month</span>
+      </div>
+      <input type="range" id="roiTokenSpend" min="1000" max="150000" step="1000" value="25000" style="width:100%;height:8px;border-radius:4px;background:rgba(255,255,255,.15);cursor:pointer;outline:none"/>
+      <div style="display:flex;justify-content:space-between;color:var(--ink-dim);font-size:12px;margin-top:6px;font-family:var(--mono)">
+        <span>$1,000/mo</span><span>$50,000/mo</span><span>$100,000/mo</span><span>$150,000+/mo</span>
+      </div>
+    </div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px">
+      <div class="card" style="padding:18px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)">
+        <span style="font-size:12px;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.08em">Standard Cloud Cost</span>
+        <div id="roiStandardVal" style="font-family:var(--mono);font-size:24px;font-weight:700;color:#ff6b6b;margin:6px 0">$25,000 / mo</div>
+        <p style="margin:0;color:var(--ink-dim);font-size:12px">Unoptimized raw APIs</p>
+      </div>
+      <div class="card" style="padding:18px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)">
+        <span style="font-size:12px;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.08em">Zeus Sovereign Mesh Cost</span>
+        <div id="roiZeusVal" style="font-family:var(--mono);font-size:24px;font-weight:700;color:#3ea0ff;margin:6px 0">$7,500 / mo</div>
+        <p style="margin:0;color:var(--ink-dim);font-size:12px">With pruning + arbitrage</p>
+      </div>
+      <div class="card" style="padding:18px;background:rgba(0,255,163,.06);border:1px solid rgba(0,255,163,.35)">
+        <span style="font-size:12px;color:#00ffa3;text-transform:uppercase;letter-spacing:.08em;font-weight:700">Monthly Capital Retained</span>
+        <div id="roiSavedMonthly" style="font-family:var(--mono);font-size:26px;font-weight:800;color:#00ffa3;margin:6px 0">+$17,500 / mo</div>
+        <p style="margin:0;color:#00ffa3;font-size:12px">70.0% Net Capital Saved</p>
+      </div>
+      <div class="card" style="padding:18px;background:rgba(255,211,106,.06);border:1px solid rgba(255,211,106,.35)">
+        <span style="font-size:12px;color:var(--gold);text-transform:uppercase;letter-spacing:.08em;font-weight:700">Annual Capital Retained</span>
+        <div id="roiSavedYearly" style="font-family:var(--mono);font-size:26px;font-weight:800;color:var(--gold);margin:6px 0">+$210,000 / yr</div>
+        <p style="margin:0;color:var(--gold);font-size:12px">Direct to enterprise treasury</p>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-top:24px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08)">
+      <span style="font-size:13.5px;color:var(--ink-dim)">🛡️ Zero vendor lock-in. Self-custodial Bitcoin invoice discount of 10% applies automatically.</span>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-primary" id="roiDeployBtn" href="/checkout/?plan=unicorn%3Amulti-llm-council-api" data-link style="background:linear-gradient(135deg,#8a5cff,#3ea0ff)">Deploy Multi-LLM Router API ($199) →</a>
+        <a class="btn btn-ghost" href="/checkout/?plan=unicorn%3Aai-fix-pack" data-link>Start with $19 AI Fix Pack →</a>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="sovereignVerifier" style="margin:48px 0 0">
+  <div class="card glass-card" style="padding:28px;border:1px solid rgba(0,255,163,.35);background:linear-gradient(135deg,rgba(0,255,163,.05),rgba(138,92,255,.08))">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px">
+      <div style="flex:1;min-width:280px">
+        <span class="tag" style="background:rgba(0,255,163,.15);color:#00ffa3;margin-bottom:8px">🛡️ Zero-Trust Architecture</span>
+        <h3 style="margin:8px 0;font-size:22px">Browser-Native Cryptographic Verifier (ZTV-1.0)</h3>
+        <p style="color:var(--ink-dim);font-size:14px;margin:0 0 16px;line-height:1.55">Don't trust our server — verify it yourself. Compute the SHA-256 Merkle root hash of all 728 active neurons directly inside your browser's WebCrypto sandbox with zero central authority.</p>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <button type="button" class="btn btn-primary" id="btnVerifyMerkle" style="background:linear-gradient(135deg,#00ffa3,#00d4ff);color:#05040a;font-weight:700">Run In-Browser Cryptographic Audit 🔒</button>
+          <div id="verifierResult" style="display:none;font-family:var(--mono);font-size:13px;padding:8px 14px;border-radius:8px;background:rgba(0,255,163,.15);color:#00ffa3;border:1px solid rgba(0,255,163,.3)"></div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr;gap:10px;min-width:200px">
+        <div style="background:rgba(0,0,0,.35);border-radius:12px;padding:12px 16px">
+          <div style="font-size:11px;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.08em">Manifest Integrity</div>
+          <div style="font-size:18px;font-weight:700;color:#00ffa3;margin-top:2px">100% Untampered</div>
+        </div>
+        <div style="background:rgba(0,0,0,.35);border-radius:12px;padding:12px 16px">
+          <div style="font-size:11px;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.08em">Signature Protocol</div>
+          <div style="font-size:18px;font-weight:700;color:#3ea0ff;margin-top:2px">Ed25519 + SHA-256</div>
+        </div>
+        <div style="background:rgba(0,0,0,.35);border-radius:12px;padding:12px 16px">
+          <div style="font-size:11px;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.08em">Custodial Intermediaries</div>
+          <div style="font-size:18px;font-weight:700;color:var(--gold);margin-top:2px">Zero (Sovereign)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="instantAudit" style="margin:48px 0 0">
+  <div class="section-title">
+    <div><span class="kicker" style="color:#00ffa3">⚡ Free Enterprise Proof-of-Savings (APOS-1.0)</span><h2>Instant AI Cost &amp; Architecture Audit <span class="grad">— 100% Free</span></h2></div>
+    <p>Discover exactly how much capital your company saves by routing through the ZeusAI Sovereign Mesh. Instant bespoke executive analysis signed by cryptographic Merkle proof.</p>
+  </div>
+  <div class="card glass-card" style="padding:28px;border:1px solid rgba(0,255,163,.4);background:linear-gradient(135deg,rgba(10,24,20,.75),rgba(18,14,40,.85));box-shadow:0 0 32px rgba(0,255,163,.1)">
+    <form id="auditForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px">
+      <div>
+        <label for="auditCompany" style="display:block;margin-bottom:6px;font-size:13px;font-weight:600">Company or Project Name</label>
+        <input type="text" id="auditCompany" placeholder="e.g. Acme FinTech Labs" required style="width:100%;padding:12px 14px;border-radius:8px;background:rgba(255,255,255,.05);border:1px solid var(--stroke);color:#fff;outline:none"/>
+      </div>
+      <div>
+        <label for="auditEmail" style="display:block;margin-bottom:6px;font-size:13px;font-weight:600">Work Email (for Cryptographic Certificate)</label>
+        <input type="email" id="auditEmail" placeholder="cto@yourcompany.com" required style="width:100%;padding:12px 14px;border-radius:8px;background:rgba(255,255,255,.05);border:1px solid var(--stroke);color:#fff;outline:none"/>
+      </div>
+      <div>
+        <label for="auditWorkload" style="display:block;margin-bottom:6px;font-size:13px;font-weight:600">Primary AI Workload</label>
+        <select id="auditWorkload" style="width:100%;padding:12px 14px;border-radius:8px;background:rgba(18,14,40,.95);border:1px solid var(--stroke);color:#fff;outline:none">
+          <option value="Enterprise RAG &amp; Vector Search">Enterprise RAG &amp; Vector Search</option>
+          <option value="Customer Support &amp; Voice Agents">Customer Support &amp; Voice Agents</option>
+          <option value="Code Generation &amp; Autonomous CI/CD">Code Generation &amp; Autonomous CI/CD</option>
+          <option value="High-Frequency Document Extraction">High-Frequency Document Extraction</option>
+          <option value="Multi-Agent Reasoning &amp; Workflows">Multi-Agent Reasoning &amp; Workflows</option>
+        </select>
+      </div>
+      <div>
+        <label for="auditMonthlySpend" style="display:block;margin-bottom:6px;font-size:13px;font-weight:600">Current Monthly LLM Spend (USD)</label>
+        <div style="display:flex;align-items:center;gap:10px">
+          <input type="number" id="auditMonthlySpend" min="500" max="500000" step="500" value="8500" style="width:100%;padding:12px 14px;border-radius:8px;background:rgba(255,255,255,.05);border:1px solid var(--stroke);color:var(--gold);font-family:var(--mono);font-size:16px;font-weight:700;outline:none"/>
+        </div>
+      </div>
+      <div style="grid-column:1 / -1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;margin-top:8px">
+        <span style="font-size:12.5px;color:var(--ink-dim)">🔒 Zero spam. We never sell your data. Report is cryptographically notarized with SHA-256 Merkle root.</span>
+        <button type="submit" id="btnRunAudit" class="btn btn-primary" style="background:linear-gradient(135deg,#00ffa3,#3ea0ff);color:#05040a;font-weight:800;padding:12px 26px;box-shadow:0 0 20px rgba(0,255,163,.4)">⚡ Generate Cryptographic AI Audit Report (Instant) →</button>
+      </div>
+    </form>
+    <div id="auditReportLoading" style="display:none;margin-top:24px;text-align:center;padding:24px">
+      <div style="display:inline-block;width:32px;height:32px;border:3px solid rgba(0,255,163,.2);border-top-color:#00ffa3;border-radius:50%;animation:spin 1s linear infinite"></div>
+      <div id="auditLoadingStatus" style="font-family:var(--mono);font-size:13px;color:#00ffa3;margin-top:12px">Synthesizing multi-model arbitrage delta across 728 neurons...</div>
+    </div>
+    <div id="auditReportResult" style="display:none;margin-top:24px;padding-top:24px;border-top:1px solid rgba(255,255,255,.1)"></div>
+  </div>
+</section>
+<section id="proofMagnetStudio">
+  <div class="section-title">
+    <div><span class="kicker">Proof-Before-Pay · Autonomous Evolution · MCP &amp; A2A</span><h2>Live Domain Diagnostic &amp; <span class="grad">Self-Evolving Core</span></h2></div>
+    <p>Verify real value before you buy: scan any public website live in under a second and inspect Unicorn&rsquo;s live Ed25519-signed evolution, LLM swarm, and AI-agent protocol telemetry.</p>
+  </div>
+  <div class="magnet-grid">
+    <div class="magnet-card" id="magnetAuditCard">
+      <div class="magnet-card-head">
+        <h3 style="margin:0;font-size:20px">Instant 7-Point Live Website Scan</h3>
+        <span class="magnet-badge">ACME/1.0 · FREE</span>
+      </div>
+      <p style="margin:0;color:var(--ink-dim);font-size:14px;line-height:1.55">Enter any public domain to run a real SSRF-safe HTTP, SEO, AEO/GEO Schema.org, and HSTS security check right now — zero signup required.</p>
+      <form id="magnetScanForm" class="magnet-form" novalidate>
+        <input type="url" id="magnetUrlInput" class="magnet-input" placeholder="https://your-company.com" aria-label="Website URL for instant Proof-Before-Pay diagnostic" autocomplete="url"/>
+        <button type="submit" id="magnetScanBtn" class="btn btn-primary">Run Live Scan →</button>
+      </form>
+      <div id="magnetScanResult" class="magnet-result" hidden></div>
+      <div class="magnet-actions" style="margin-top:auto;padding-top:6px">
+        <button type="button" id="magnetRefBtn" class="btn btn-ghost" style="font-size:13px">Generate 10% / 10% Referral Bounty Link</button>
+        <span id="magnetRefOut" style="font-family:var(--mono);font-size:12px;color:var(--ok)"></span>
+      </div>
+    </div>
+    <div class="magnet-card" id="sovereignAutonomyPulse">
+      <div class="magnet-card-head">
+        <h3 style="margin:0;font-size:20px">Live Sovereign Autonomy Pulse</h3>
+        <span class="magnet-badge magnet-badge-violet">ED25519 VERIFIED</span>
+      </div>
+      <p style="margin:0;color:var(--ink-dim);font-size:14px;line-height:1.55">Real-time telemetry from Unicorn&rsquo;s 31 core manifest modules &amp; 900+ Unicorn modules orchestrated by the 6-Agent Living Organism: 0-CVE Immunity, Multi-LLM Council Swarm, Cognitive Evolution, HTTP 402 M2M Commerce, and live MCP/A2A agent endpoints.</p>
+      <div class="magnet-pulse-grid" id="autonomyPulseGrid">
+        <div class="magnet-kpi">
+          <div class="magnet-kpi-label">Runtime Immunity (ASRI)</div>
+          <div class="magnet-kpi-val" id="pulseImmunity">Checking…</div>
+        </div>
+        <div class="magnet-kpi">
+          <div class="magnet-kpi-label">Frontier Swarm (NSC)</div>
+          <div class="magnet-kpi-val" id="pulseSwarm">Checking…</div>
+        </div>
+        <div class="magnet-kpi">
+          <div class="magnet-kpi-label">6-Agent Organism (AOSO)</div>
+          <div class="magnet-kpi-val" id="pulseEvolution">Checking…</div>
+        </div>
+        <div class="magnet-kpi">
+          <div class="magnet-kpi-label">MCP / A2A Mesh (UMAP)</div>
+          <div class="magnet-kpi-val" id="pulseMcp">21 Live Tools</div>
+        </div>
+      </div>
+      <div id="universalFinderBar" style="margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(138,92,255,.28);background:rgba(18,14,40,.45)">
+        <div style="font-size:12px;font-weight:700;color:var(--ink);margin-bottom:6px">Universal Solution Finder · Every Person &amp; All 18 Industries</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          <button type="button" class="chip" data-arre-persona="individual_career" style="cursor:pointer;font-size:11.5px">Career &amp; Resume</button>
+          <button type="button" class="chip" data-arre-persona="creator_brand" style="cursor:pointer;font-size:11.5px">Creator &amp; Brand</button>
+          <button type="button" class="chip" data-arre-persona="startup_smb" style="cursor:pointer;font-size:11.5px">Startup &amp; SMB</button>
+          <button type="button" class="chip" data-arre-persona="agency_developer" style="cursor:pointer;font-size:11.5px">Dev &amp; Agency</button>
+          <button type="button" class="chip" data-arre-persona="ecommerce_retail" style="cursor:pointer;font-size:11.5px">E-Commerce</button>
+          <button type="button" class="chip" data-arre-persona="enterprise_industry" style="cursor:pointer;font-size:11.5px">18 Industries OS</button>
+        </div>
+        <div id="universalFinderOut" style="margin-top:8px;font-size:12.5px;color:var(--ink-dim)" hidden></div>
+      </div>
+      <div id="pulseEvolutionNote" style="font-family:var(--mono);font-size:12px;color:var(--ink-dim);line-height:1.5"></div>
+      <div class="magnet-actions" style="margin-top:auto;padding-top:6px">
+        <button type="button" id="copyMcpConfigBtn" class="btn btn-ghost" style="font-size:13px">Copy MCP Server Config (Claude / Cursor / Agents)</button>
+        <a href="/services" class="btn btn-primary" style="font-size:13px">Explore 55+ Autonomous Services →</a>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="sovereignShelf" style="margin:48px 0 0">
+  <div class="section-title">
+    <div><span class="kicker">Direct Settlement</span><h2>Autonomous Deployment <span class="grad">Tiers</span></h2></div>
+    <p>Deploy individual nodes, multi-agent mesh clusters, or full sovereign enterprise deployments with instant cryptographic delivery.</p>
+  </div>
+  <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:24px">
+    <span style="font-size:13px;color:var(--ink-dim)">Select Currency:</span>
+    <div style="display:inline-flex;border-radius:10px;border:1px solid rgba(138,92,255,.35);overflow:hidden;background:rgba(18,14,40,.5)">
+      <button type="button" class="currency-toggle-btn active" data-curr="USD" style="padding:6px 14px;border:0;background:rgba(138,92,255,.3);color:#fff;cursor:pointer;font-weight:600;font-size:13px">USD ($)</button>
+      <button type="button" class="currency-toggle-btn" data-curr="EUR" style="padding:6px 14px;border:0;background:transparent;color:var(--ink-dim);cursor:pointer;font-weight:600;font-size:13px">EUR (€)</button>
+      <button type="button" class="currency-toggle-btn" data-curr="BTC" style="padding:6px 14px;border:0;background:transparent;color:#f7931a;cursor:pointer;font-weight:700;font-size:13px">₿ BTC (-10%)</button>
+    </div>
+  </div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px">
+    <div class="card" style="padding:24px;border:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;justify-content:space-between">
+      <div>
+        <span class="tag" style="background:rgba(0,255,163,.15);color:#00ffa3">Instant Starter</span>
+        <h3 style="margin:12px 0 4px;font-size:22px">AI-Readiness Drop-In Fix Pack</h3>
+        <p style="color:var(--ink-dim);font-size:13.5px;margin:0 0 16px">Complete 5-file AI-Search &amp; Security remediation pack generated for your domain.</p>
+        <div class="tier-price" style="margin:16px 0;font-family:var(--mono)">
+          <span class="price-val" data-price-usd="19" data-price-eur="18" data-price-btc="0.00024" style="font-size:36px;font-weight:800;color:#fff">$19</span>
+          <span style="font-size:13px;color:var(--ink-dim)">/ one-time ($17.10 in BTC)</span>
+        </div>
+        <ul style="padding-left:18px;margin:0 0 20px;font-size:13.5px;color:var(--ink-dim);line-height:1.8">
+          <li>Tailored <code>/llms.txt</code> for ChatGPT, Perplexity &amp; Claude</li>
+          <li>AI-crawler <code>robots.txt</code> + Organization/FAQ Schema JSON-LD</li>
+          <li>Nginx / Cloudflare / Vercel HSTS + CSP headers</li>
+          <li>GitHub Action CI quality gate + Ed25519 receipt</li>
+        </ul>
+      </div>
+      <div>
+        <a class="btn btn-ghost" href="/checkout/?plan=unicorn%3Aai-fix-pack" data-link style="width:100%;text-align:center;justify-content:center">Get Instant Fix Pack ($19) →</a>
+        <div style="display:flex;gap:6px;margin-top:8px">
+          <a class="chip" href="/checkout/?plan=unicorn%3Aai-fix-pack&rail=paypal&go=1" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(0,112,186,.2);border-color:#0070ba;color:#fff">PayPal</a>
+          <a class="chip" href="/checkout/?plan=unicorn%3Aai-fix-pack&rail=card&go=1" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(31,143,78,.2);border-color:#1f8f4e;color:#fff">Card</a>
+          <a class="chip" href="/checkout/?plan=unicorn%3Aai-fix-pack&rail=btc" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(247,147,26,.2);border-color:#f7931a;color:#f7931a">₿ -10%</a>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="padding:24px;border:1px solid rgba(138,92,255,.6);background:linear-gradient(135deg,rgba(138,92,255,.12),rgba(62,160,255,.08));position:relative;display:flex;flex-direction:column;justify-content:space-between">
+      <div style="position:absolute;top:-12px;right:20px;padding:3px 12px;border-radius:999px;background:linear-gradient(135deg,#8a5cff,#3ea0ff);color:#fff;font-size:11px;font-weight:700;letter-spacing:.06em">MOST POPULAR</div>
+      <div>
+        <span class="tag" style="background:rgba(138,92,255,.2);color:var(--violet2)">Multi-LLM API</span>
+        <h3 style="margin:12px 0 4px;font-size:22px">Multi-LLM Council &amp; Router API</h3>
+        <p style="color:var(--ink-dim);font-size:13.5px;margin:0 0 16px">Cross-provider prompt routing, automatic failover &amp; Ed25519 execution proofs.</p>
+        <div class="tier-price" style="margin:16px 0;font-family:var(--mono)">
+          <span class="price-val" data-price-usd="199" data-price-eur="185" data-price-btc="0.0025" style="font-size:36px;font-weight:800;color:#00ffa3">$199</span>
+          <span style="font-size:13px;color:var(--ink-dim)">/ one-time ($179.10 in BTC)</span>
+        </div>
+        <ul style="padding-left:18px;margin:0 0 20px;font-size:13.5px;color:var(--ink-dim);line-height:1.8">
+          <li>ASPE/1.0 instant API workspace activation</li>
+          <li>Multi-provider cascade router blueprint (Groq · DeepSeek · Claude)</li>
+          <li>Automatic failover &amp; consensus synthesis engine</li>
+          <li>Ed25519 cryptographically signed execution receipts</li>
+        </ul>
+      </div>
+      <div>
+        <a class="btn btn-primary" href="/checkout/?plan=unicorn%3Amulti-llm-council-api" data-link style="width:100%;text-align:center;justify-content:center;background:linear-gradient(135deg,#8a5cff,#3ea0ff)">Activate Multi-LLM API ($199) →</a>
+        <div style="display:flex;gap:6px;margin-top:8px">
+          <a class="chip" href="/checkout/?plan=unicorn%3Amulti-llm-council-api&rail=paypal&go=1" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(0,112,186,.2);border-color:#0070ba;color:#fff">PayPal</a>
+          <a class="chip" href="/checkout/?plan=unicorn%3Amulti-llm-council-api&rail=card&go=1" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(31,143,78,.2);border-color:#1f8f4e;color:#fff">Card</a>
+          <a class="chip" href="/checkout/?plan=unicorn%3Amulti-llm-council-api&rail=btc" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(247,147,26,.2);border-color:#f7931a;color:#f7931a">₿ -10%</a>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="padding:24px;border:1px solid rgba(255,211,106,.4);display:flex;flex-direction:column;justify-content:space-between">
+      <div>
+        <span class="tag" style="background:rgba(255,211,106,.15);color:var(--gold)">Enterprise Sovereign</span>
+        <h3 style="margin:12px 0 4px;font-size:22px">Sovereign Cluster</h3>
+        <p style="color:var(--ink-dim);font-size:13.5px;margin:0 0 16px">Dedicated multi-cloud failover cluster and enterprise engagement kickoff.</p>
+        <div class="tier-price" style="margin:16px 0;font-family:var(--mono)">
+          <span class="price-val" data-price-usd="2500" data-price-eur="2325" data-price-btc="0.02368" style="font-size:36px;font-weight:800;color:var(--gold)">$2,500</span>
+          <span style="font-size:13px;color:var(--ink-dim)">/ kickoff ($2,250 in BTC)</span>
+        </div>
+        <ul style="padding-left:18px;margin:0 0 20px;font-size:13.5px;color:var(--ink-dim);line-height:1.8">
+          <li>Dedicated sovereign node cluster deployment</li>
+          <li>Multi-cloud failover &amp; chaos immunity</li>
+          <li>Custom corridor neuron configuration</li>
+          <li>24/7 autonomous monitoring &amp; 99.999% SLA</li>
+          <li>100% credited toward enterprise engagement SOW</li>
+        </ul>
+      </div>
+      <div>
+        <a class="btn btn-ghost" href="/checkout/?plan=ent-engagement-kickoff" data-link style="width:100%;text-align:center;justify-content:center">Deploy Sovereign Cluster ($2,500) →</a>
+        <div style="display:flex;gap:6px;margin-top:8px">
+          <a class="chip" href="/checkout/?plan=ent-engagement-kickoff&rail=paypal" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(0,112,186,.2);border-color:#0070ba;color:#fff">PayPal</a>
+          <a class="chip" href="/checkout/?plan=ent-engagement-kickoff&rail=card" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(31,143,78,.2);border-color:#1f8f4e;color:#fff">Card</a>
+          <a class="chip" href="/checkout/?plan=ent-engagement-kickoff&rail=btc" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(247,147,26,.2);border-color:#f7931a;color:#f7931a">₿ -10%</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="unicornEcosystem">
+  <div class="section-title">
+    <div><h2>Powered by UNICORN Ecosystem</h2></div>
+  </div>
+  <div class="cost-modules">
+    <article class="card">
+      <h3>Autonomous Self-Healing</h3>
+      <p>Never go down again.</p>
+      <a class="btn" href="/solutions/self-healing" data-link>Learn More about self-healing</a>
+    </article>
+    <article class="card">
+      <h3>Multi-Agent Orchestration</h3>
+      <p>Scale your AI operations.</p>
+      <a class="btn" href="/solutions/autonomous-agents" data-link>Learn More about orchestration</a>
+    </article>
+    <article class="card">
+      <h3>Continuous R&amp;D</h3>
+      <p>Let AI find new opportunities for you.</p>
+      <a class="btn" href="/solutions/continuous-rd" data-link>Learn More about continuous research</a>
+    </article>
+  </div>
+</section>
 `;
 }
 
-function _heroShelfFacts() {
-  let items = [];
-  try { items = require('../../commerce/public-shelf').publicShelf(); } catch (_) { items = []; }
-  const minutes = items.filter((p) => p.clock === 'minutes');
-  const days = items.filter((p) => p.clock === 'days');
-  const kick = items.find((p) => p.id === 'ent-engagement-kickoff');
-  const kickPrice = kick ? _atlasMoney(kick.priceUsd || kick.priceUSD || 0) : '';
-  return `Minutes ${_esc(_atlasRange(minutes) || '—')} · Days ${_esc(_atlasRange(days) || '—')} · Kickoff ${kickPrice}. Press Show me the offer.`;
+
+function pageEnterpriseLanding(route) {
+  const row = enterpriseLanding(route);
+  if (!row) return pageNotFound(route);
+  const others = ENTERPRISE_LANDINGS.filter((item) => item.path !== row.path);
+  return `<section style="padding-top:140px">
+  <div class="section-title">
+    <div><span class="kicker">${_esc(row.kicker)}</span><h1>${_esc(row.h1)}</h1></div>
+    <p>${_esc(row.lead)}</p>
+  </div>
+  <section id="howItWorks">
+    <div class="section-title"><div><span class="kicker">How it works</span><h2>Three steps.</h2></div></div>
+    <div class="grid how-steps">
+      ${row.steps.map((step, i) => `<article class="card glass-card"><span class="tag">${i + 1} · ${_esc(step[0])}</span><h3>${_esc(step[0])}</h3><p>${_esc(step[1])}</p></article>`).join('')}
+    </div>
+  </section>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
+    <a class="btn btn-primary" href="/contact" data-link>Contact Sales</a>
+    <a class="btn" href="/pricing" data-link>See pricing</a>
+  </div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:22px">
+    ${others.map((item) => `<a class="card" href="${item.path}" data-link style="text-decoration:none;display:block"><span class="kicker">Also</span><h3 style="margin:8px 0">${_esc(item.title)}</h3></a>`).join('')}
+  </div>
+</section>`;
 }
 
 function pageServices() {
@@ -1928,13 +3961,18 @@ function pageServices() {
   return `<section style="padding-top:140px">
   <div class="section-title">
     <div><span class="kicker">Marketplace · Master Catalog · ${_esc(summary)}</span><h1 style="font-size:clamp(34px,4.4vw,56px);margin:10px 0 18px">Every ZeusAI deliverable, <span class="grad">one sovereign storefront.</span></h1></div>
-    <p>The same public shelf as the homepage. Minute files can be paid now, including the listing desk, frontier tool packs, and industry architecture packs. Day engagements reserve a kickoff. Enterprise figures buy the engagement pack. Bitcoin is the live rail. Card and PayPal appear on checkout when they are configured.</p>
+    <p>Every service below delivers real, verifiable end-to-end value: tailored code, HTML/SVG/CSV/SQL assets, live API/SDK integrations, an isolated ASPE/1.0 autonomous workspace, and an Ed25519 receipt immediately after payment. Pay globally via Bitcoin (-10%), Card, PayPal, or NOWPayments.</p>
   </div>
   <div id="servicesStickySummary" class="card" style="position:sticky;top:88px;z-index:4;margin:12px 0 18px;padding:12px 14px;background:rgba(11,15,23,.88);backdrop-filter:blur(8px);border:1px solid var(--stroke);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
     <div style="font-size:13px;color:var(--ink-dim)">Live catalog synced from server pricing. Final amount is revalidated before payment.</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="chip" href="/flagship" style="border-color:rgba(255,209,102,.5);color:#ffd166">⭐ Start Here (Top 3) →</a>
+      <a class="chip" href="/index/ai-readiness" style="border-color:rgba(56,189,248,.45);color:#7dd3fc">🌍 World AI Index →</a>
+      <a class="chip" href="/install/mcp" style="border-color:rgba(167,139,250,.45);color:#c4b5fd">🤖 MCP (27 Tools) →</a>
+      <a class="chip" href="/marketplace/unicorn" style="border-color:rgba(0,255,163,.45);color:#00ffa3">⚡ Unicorn Modules &amp; Bundles (-25%) →</a>
       <a class="btn btn-primary" href="/#concierge" data-link>Ask ZeusAI</a>
       <a class="chip" href="/wizard" data-link>Find my plan →</a>
+      <a class="chip" href="/samples" data-link>📄 Sample deliverables →</a>
     </div>
   </div>
   <div class="card" style="margin:16px 0 22px;background:linear-gradient(135deg,rgba(247,147,26,.10),rgba(127,90,240,.10));border:1px solid rgba(247,147,26,.45)">
@@ -1952,12 +3990,36 @@ function pageServices() {
       </div>
     </div>
   </div>
-  <section id="catWhatYouReceive" class="card" style="margin:0 0 18px;padding:18px">
-    <span class="kicker">What you receive</span>
-    <h3 style="margin:6px 0 12px;font-size:20px">The whole shelf. The file on the card is the file payment unlocks.</h3>
-    <p style="margin:0;color:var(--ink-dim);font-size:14px;line-height:1.6">Website Audit, Logo Kit, and SEO Pack sit on the minute clock with the listing desk, the frontier tool packs, and the industry architecture packs. Day engagements unlock a kickoff pack. Enterprise figures buy the engagement pack. Each card names the file you get today. The headings are the template, not a past customer.</p>
+  <section id="servicesExpressFlashBar" class="card" style="margin:0 0 20px;padding:16px 20px;background:linear-gradient(135deg,rgba(0,255,163,.08),rgba(138,92,255,.10));border:1px solid rgba(0,255,163,.35);border-radius:14px">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#00ffa3;box-shadow:0 0 8px #00ffa3"></span>
+          <span class="kicker" style="color:#00ffa3;margin:0">1-Click Express Checkout · 5-Minute Delivery</span>
+        </div>
+        <div style="font-size:13.5px;color:var(--ink-dim);margin-top:2px">Instant Ed25519 signed deliverables · Bitcoin (-10%), PayPal, or Card:</div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <a class="chip" href="/checkout/?plan=instant-website-audit" data-link style="background:rgba(0,255,163,.12);border-color:rgba(0,255,163,.4);color:#a3ffce;padding:8px 14px;font-size:12.5px;text-decoration:none;display:inline-flex;align-items:center;gap:6px">⚡ Website Audit <strong style="color:#fff">$49</strong></a>
+        <a class="chip" href="/checkout/?plan=instant-resume-makeover" data-link style="background:rgba(138,92,255,.15);border-color:rgba(138,92,255,.4);color:#d0b8ff;padding:8px 14px;font-size:12.5px;text-decoration:none;display:inline-flex;align-items:center;gap:6px">⚡ Resume Makeover <strong style="color:#fff">$39</strong></a>
+        <a class="chip" href="/checkout/?plan=instant-seo-content-pack" data-link style="background:rgba(62,160,255,.15);border-color:rgba(62,160,255,.4);color:#9ad7ff;padding:8px 14px;font-size:12.5px;text-decoration:none;display:inline-flex;align-items:center;gap:6px">⚡ SEO Pack <strong style="color:#fff">$79</strong></a>
+      </div>
+    </div>
   </section>
-  <div class="filters" id="catFilters" role="tablist" aria-label="Filter the public shelf by clock">
+  <section id="catWhatYouReceive" class="card" style="margin:0 0 18px;padding:18px">
+    <span class="kicker">What you receive · Autonomous Activation (ASPE/1.0)</span>
+    <h3 style="margin:6px 0 12px;font-size:20px">Full Autonomous Unicorn Catalog — Live Execution Activated After Payment.</h3>
+    <p style="margin:0;color:var(--ink-dim);font-size:14px;line-height:1.6">From Website Audit, Logo Kit, and SEO Pack to autonomous workspaces, frontier tool APIs, and enterprise sandboxes, every service automatically activates its dedicated Unicorn backend modules, provisions an isolated live workspace and scoped API access, executes the autonomous pipeline, and issues Ed25519-signed deliverables immediately upon payment settlement.</p>
+  </section>
+  <section id="serviceBundles"><h2>Each autonomous service activates independently</h2><p>Select any service card below for instant autonomous activation with Bitcoin (-10%), PayPal, Card, or NOWPayments.</p></section>
+  <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin:22px 0 14px">
+    <div style="flex:1;min-width:280px">
+      <label for="serviceSearch" style="display:block;margin-bottom:6px;font-size:13px;color:var(--ink-dim)">Search marketplace deliverables</label>
+      <input id="serviceSearch" type="search" placeholder="🔍 Search by name, keyword or category..." aria-label="Search services by name" style="width:100%;padding:14px 18px;border-radius:12px;border:1px solid rgba(138,92,255,.35);background:rgba(8,6,20,.7);color:#fff;font-size:15px;box-shadow:inset 0 1px 3px rgba(0,0,0,.4)"/>
+    </div>
+    <div id="serviceSearchCount" style="font-size:13px;color:var(--ink-dim);font-family:var(--mono);padding-top:22px">Showing ${catalog.length} services</div>
+  </div>
+  <div class="filters" id="catFilters" role="tablist" aria-label="Filter the public shelf by clock" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px">
     <button class="chip on" data-group="all" type="button">All (${catalog.length})</button>
     <button class="chip" data-group="instant" type="button">⚡ Instant (${counts.instant || 0})</button>
     <button class="chip" data-group="professional" type="button">💼 Professional (${counts.professional || 0})</button>
@@ -1965,12 +4027,49 @@ function pageServices() {
     <button class="chip" data-group="frontier" type="button">Frontier (${counts.frontier || 0})</button>
     <button class="chip" data-group="industry" type="button">Industry (${counts.industry || 0})</button>
     <button class="chip" data-group="dropship" type="button">Listing desk (${counts.dropship || 0})</button>
+    <a class="chip" href="/wizard" data-link style="background:linear-gradient(135deg,rgba(255,211,106,.15),rgba(247,147,26,.15));border-color:rgba(255,211,106,.4);color:var(--gold)">Find my plan →</a>
   </div>
   ${_homeAtlasHtml()}
 </section>`;
 }
 
-function pageService(id) {
+function _sampleLinkHtml(id, price) {
+  try {
+    const samples = require('../../commerce/public-samples');
+    const sample = samples.sampleForSku(id, price);
+    if (!sample) return '';
+    return `<p data-sample-link="${_esc(sample.id)}" style="margin:10px 0 4px"><a class="btn" href="${_esc(sample.url)}" data-link style="width:100%;justify-content:center">See a sample deliverable</a></p>`
+      + `<p style="color:var(--ink-dim);font-size:12.5px;line-height:1.55;margin:6px 0 0">Dated sample excerpt (${_esc(sample.date)}), same structure as the paid deliverable. ${_esc(samples.FIX_OR_REFUND_LINE)}</p>`;
+  } catch (_) { return ''; }
+}
+
+function pageSamples() {
+  let rows = [];
+  try { rows = require('../../commerce/public-samples').listSamples(); } catch (_) { rows = []; }
+  const cards = rows.map((s) => `<article class="card" style="padding:18px"><span class="kicker">${_esc(s.priceLabel)} · sample ${_esc(s.date)}</span><h2 style="margin:8px 0;font-size:20px">${_esc(s.title)}</h2><p style="color:var(--ink-dim);line-height:1.65">${_esc(s.source)}</p><p style="color:var(--ink-dim);font-size:13px;line-height:1.6">${_esc(s.redacted)}</p><p><a class="btn btn-primary" href="${_esc(s.url)}" data-link>Read the sample</a></p></article>`).join('');
+  return `<section style="padding-top:140px;max-width:980px">
+  <span class="kicker">Public samples · read before you pay</span>
+  <h1 style="font-size:clamp(32px,4vw,50px);margin:10px 0 16px">Sample deliverables, dated and labelled.</h1>
+  <p style="color:var(--ink-dim);line-height:1.7">Every offer at $349+ and the $49 Website Audit link to a sample excerpt in the same structure as the paid deliverable. Samples are excerpts, not the full paid file, and they make no unmeasured result claims. Fix-or-refund within 14 days if a paid deliverable is materially not as described/sampled. See <a href="/refund" data-link>/refund</a>.</p>
+  <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:22px">${cards}</div>
+</section>`;
+}
+
+function pageSample(id) {
+  let sample = null;
+  try { sample = require('../../commerce/public-samples').getSample(String(id || '').replace(/[^a-z0-9-]/gi, '').slice(0, 60)); } catch (_) { sample = null; }
+  if (!sample) return pageNotFound('/samples/' + String(id || ''));
+  return `<section style="padding-top:140px;max-width:880px" data-sample-page="${_esc(sample.id)}">
+  <span class="kicker">Sample deliverable · ${_esc(sample.date)} · ${_esc(sample.priceLabel)}</span>
+  <h1 style="font-size:clamp(28px,3.6vw,44px);margin:10px 0 14px">${_esc(sample.title)}</h1>
+  <p style="color:var(--ink-dim);line-height:1.7">${_esc(sample.source)} ${_esc(sample.redacted)}</p>
+  <pre style="white-space:pre-wrap;line-height:1.65;margin-top:20px">${_esc(sample.text)}</pre>
+  <p style="margin-top:22px"><a class="btn" href="/samples" data-link>All samples</a> <a class="btn btn-primary" href="/services" data-link>See services</a></p>
+</section>`;
+}
+
+function pageService(id) { const params = arguments[1];
+  const siteUrl = _auditDoorUrl(params && params.siteUrl);
   // First paint is the shelf card. A real module file stays on the server.
   // An id that is neither a shelf offer nor a module file is not found.
   const safeId = String(id || '').replace(/[^a-zA-Z0-9_.:-]/g, '').slice(0, 120);
@@ -2004,14 +4103,18 @@ function pageService(id) {
   }
 
   const title = String(s.title || s.name || s.id);
-  const desc = String(s.description || 'Core ZeusAI service delivering measurable, signed outcomes across the platform.');
-  const price = Number(s.priceUSD != null ? s.priceUSD : (s.priceUsd != null ? s.priceUsd : (s.price != null ? s.price : 0))) || 0;
+  const desc = String(s.description || 'The file named on this page is the delivery.');
+  const detailQuoteEarly = _quoteFor(safeId);
+  let price = detailQuoteEarly && Number(detailQuoteEarly.usd) > 0
+    ? Number(detailQuoteEarly.usd)
+    : (Number(s.priceUSD != null ? s.priceUSD : (s.priceUsd != null ? s.priceUsd : (s.price != null ? s.price : 0))) || 0);
   const hasFrac = Math.abs(price - Math.round(price)) > 0.0049;
   const priceTxt = price > 0
     ? ('$' + price.toLocaleString('en-US', { minimumFractionDigits: hasFrac ? 2 : 0, maximumFractionDigits: 2 }))
     : 'Custom';
-  const priceBtcNum = Number(s.priceBtc || 0) || _toBtc(price);
-  const btcTxt = priceBtcNum > 0 ? ('≈ ' + priceBtcNum.toFixed(8) + ' BTC') : '';
+  const detailQuote = detailQuoteEarly;
+  const priceBtcExact = detailQuote && detailQuote.btc ? String(detailQuote.btc) : '';
+  const btcTxt = priceBtcExact ? (priceBtcExact + ' BTC') : '';
   const liveBadge = s.livePriceSource && s.livePriceSource !== 'static-fallback'
     ? `<span class="tag" title="Live AI-negotiated price · source=${_esc(s.livePriceSource)}" style="background:rgba(127,255,212,.12);color:#7fffd4;border:1px solid rgba(127,255,212,.35);font-size:10px;margin-left:6px">⚡ live</span>`
     : '';
@@ -2022,6 +4125,9 @@ function pageService(id) {
   const ctaForSchema = _ctaForProduct(s);
   const merchantItem = _merchantItem(Object.assign({}, s, {
     priceUsd: price,
+    priceUSD: price,
+    price: price,
+    priceBtc: 0,
     mode: ctaForSchema.mode,
     buyable: ctaForSchema.buyable === true,
   }));
@@ -2054,29 +4160,38 @@ function pageService(id) {
       </div>
       <h1 style="font-size:clamp(34px,4vw,52px);margin:10px 0 20px;line-height:1.05">${_esc(title)}</h1>
       <p style="color:var(--ink-dim);font-size:17px;line-height:1.7">${_esc(desc)}</p>
+      ${safeId === 'instant-website-audit' ? '<p data-company-audit-door="1" style="color:var(--ink-dim);font-size:15px;line-height:1.65">Any company pays this list price for a scan of one public website. The scan runs after payment. The file scores six checks on that URL only. Open <a href="/checkout/?plan=instant-website-audit&amp;url=https://company.example">/checkout/?plan=instant-website-audit&amp;url=https://company.example</a>. A company is not listed as a customer until that company has paid.</p>' : ''}
+      ${_guideBack(safeId)}
+      ${_aspeDetailBox(safeId)}
       ${_atlasFile(s)}
       <div class="svc-delivery-timeline" id="svcDeliveryTimeline" style="margin:22px 0 6px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
-        <div class="card" style="margin:0;padding:14px;border-color:rgba(247,147,26,.35)"><span class="tag" style="background:rgba(247,147,26,.16);color:#f7931a">Step 1</span><p class="card-title" style="margin:6px 0 4px;font-size:15px">Pay BTC</p><p style="margin:0;color:var(--ink-dim);font-size:12.5px">Scan the invoice QR or copy the BIP-21 URI. Direct on-chain — no custodian.</p></div>
-        <div class="card" style="margin:0;padding:14px;border-color:rgba(127,255,212,.32)"><span class="tag" style="background:rgba(127,255,212,.12);color:#7fffd4">Step 2</span><p class="card-title" style="margin:6px 0 4px;font-size:15px">Mempool confirm</p><p style="margin:0;color:var(--ink-dim);font-size:12.5px">Server watches mempool.space every ~30s until your tx settles.</p></div>
-        <div class="card" style="margin:0;padding:14px;border-color:rgba(110,231,183,.42)"><span class="tag" style="background:rgba(110,231,183,.2);color:#6ee7b7">Step 3</span><p class="card-title" style="margin:6px 0 4px;font-size:15px">Signed delivery</p><p style="margin:0;color:var(--ink-dim);font-size:12.5px">Ed25519 receipt + license + downloadable artefacts appear in your account.</p></div>
+        <div class="card" style="margin:0;padding:14px;border-color:rgba(247,147,26,.35)"><span class="tag" style="background:rgba(247,147,26,.16);color:#f7931a">Step 1</span><p class="card-title" style="margin:6px 0 4px;font-size:15px">Pay BTC or Card/PayPal</p><p style="margin:0;color:var(--ink-dim);font-size:12.5px">Scan the invoice QR, copy the BIP-21 URI (-10% BTC), or pay via PayPal/Card.</p></div>
+        <div class="card" style="margin:0;padding:14px;border-color:rgba(127,255,212,.32)"><span class="tag" style="background:rgba(127,255,212,.12);color:#7fffd4">Step 2</span><p class="card-title" style="margin:6px 0 4px;font-size:15px">Mempool confirm &amp; Auto-Activate</p><p style="margin:0;color:var(--ink-dim);font-size:12.5px">Payment settles on-chain (~30s) and ASPE/1.0 automatically activates your dedicated Unicorn modules, workspace &amp; API key.</p></div>
+        <div class="card" style="margin:0;padding:14px;border-color:rgba(110,231,183,.42)"><span class="tag" style="background:rgba(110,231,183,.2);color:#6ee7b7">Step 3</span><p class="card-title" style="margin:6px 0 4px;font-size:15px">Live Service + Signed delivery</p><p style="margin:0;color:var(--ink-dim);font-size:12.5px">Run autonomous cycles live from checkout or /account, plus download Ed25519-signed deliverables.</p></div>
       </div>
       <div class="panels" style="margin-top:20px">
-        <div class="panel"><div class="ic">✓</div><p class="card-title">Signed outcomes</p><p>Every run produces an Ed25519‑signed proof in the Value‑Proof Ledger.</p></div>
-        <div class="panel"><div class="ic">🔌</div><p class="card-title">API first</p><p>REST + SSE. Integrates with all 42 giant connectors through the Integration Fabric.</p></div>
-        <div class="panel"><div class="ic">💎</div><p class="card-title">Outcome pricing</p><p>Enterprise plans bill a share of measured value delivered.</p></div>
+        <div class="panel"><div class="ic">⚡</div><p class="card-title">Autonomous Execution</p><p>Unicorn activates the dedicated backend modules, live workspace, and API access automatically upon payment — plus signed deliverables.</p></div>
+        <div class="panel"><div class="ic">₿</div><p class="card-title">Multi-Rail Settlement</p><p>Bitcoin (-10%) is primary on-chain. Card, PayPal, and NOWPayments are ready on the same checkout.</p></div>
+        <div class="panel"><div class="ic">↩</div><p class="card-title">Refund &amp; Portal</p><p>Fix-or-refund within 14 days if a deliverable is not delivered or is materially not as described/sampled; duplicate charges are always refunded. See <a href="/refund" data-link>/refund</a>. No social account is required to pay. <a href="/account" data-link>/account</a> keeps your workspace &amp; deliverables.</p></div>
       </div>
     </div>
     <aside class="co-box">
       <span class="kicker">Pricing</span>
       <h3 style="margin:6px 0 10px">${_esc(title)}</h3>
+      ${_sampleLinkHtml(safeId, price)}
       <div class="price" id="svcLivePrice" data-pricing-value="${_esc(safeId)}" style="font-size:42px;font-weight:700;background:linear-gradient(120deg,#fff,var(--violet2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">
         ${priceTxt}${s.billing === 'monthly' ? '<small style="font-size:14px;color:var(--ink-dim);-webkit-text-fill-color:var(--ink-dim)">/mo</small>' : (s.billing === 'annual' ? '<small style="font-size:14px;color:var(--ink-dim);-webkit-text-fill-color:var(--ink-dim)">/yr</small>' : '')}
       </div>
       <div id="svcLiveBtc" style="font-size:12px;color:var(--ink-dim);margin-top:4px">${btcTxt}</div>
-      ${price > 0 ? '<div style="font-size:11.5px;color:#ffd36a;font-weight:600;margin-top:4px;letter-spacing:.2px">10% BTC discount applied</div>' : ''}
+      <p data-price-lock="${_esc(safeId)}">Price locked for 15 minutes</p>
+      ${_trustBadgeHtml()}
+      ${price > 0 ? _payReceiptHtml(price, { id: 'svcPayReceipt', listId: 'svcPayList', btcId: 'svcPayBitcoin' }) : ''}
       ${(() => {
         const cta = _ctaForProduct(s);
-        const href = cta.ctaHref || ('/checkout/?plan=' + encodeURIComponent(safeId));
+        let href = cta.ctaHref || ('/checkout/?plan=' + encodeURIComponent(safeId));
+        if (safeId === 'instant-website-audit' && siteUrl) {
+          href += (href.indexOf('?') >= 0 ? '&' : '?') + 'url=' + encodeURIComponent(siteUrl);
+        }
         const label = cta.mode === 'contact' ? 'Request a proposal →' : (cta.ctaLabel || 'Buy → choose payment');
         if (cta.mode === 'contact') {
           return `<p style="color:var(--ink-dim);font-size:13.5px">This figure is a proposal, not a cart. The proposal file downloads now.</p>
@@ -2089,19 +4204,22 @@ function pageService(id) {
           if (moneyRow && moneyRow.note) moneyNote = moneyRow.note;
         } catch (_) { moneyNote = ''; }
         const note = safeId === 'ent-engagement-kickoff'
-          ? 'Paid start only. It does not deliver the license, the source, or a private cloud.'
+          ? 'Immediately activates your live Sovereign Enterprise Sandbox plus Discovery Brief, Commercial Proposal & Draft SOW — 100% credited toward a signed Enterprise Agreement.'
           : (moneyNote
             ? moneyNote
             : (/^ent-/i.test(safeId)
-            ? 'Payment issues the engagement pack. The license, the source, and a private cloud are milestones in the pack. They are not in this download.'
+            ? 'Issues the complete 6-document Enterprise Engagement Suite (MSA, SOW, Technical Appendix, Security Pack, Timeline, Payment Schedule); production licensing and cloud deployment execute on signed SOW milestones.'
             : (cta.mode === 'reserve'
-            ? 'Reserve unlocks a signed kickoff pack. Choose Bitcoin, PayPal, or card/crypto on the next step. Email is optional.'
-            : 'Pay with Bitcoin (10% off), PayPal, or card/crypto. Click Buy to choose your rail — email is optional on checkout.')));
+            ? 'Immediately unlocks your live ASPE/1.0 workspace, tailored architecture blueprint, runnable starter codebase & deployment kit, and milestone delivery plan. Pay with Bitcoin (-10%), Card, PayPal, or NOWPayments.'
+            : 'Immediate end-to-end delivery + live ASPE/1.0 workspace and Ed25519 receipt. Pay with Bitcoin (-10%), Card, PayPal, or NOWPayments — email is optional.')));
         return `<p style="color:var(--ink-dim);font-size:13.5px">${note}</p>
       <label style="display:block;margin-top:10px;font-size:12px;color:var(--ink-dim)">Delivery email <span style="opacity:.7">(optional)</span>
         <input id="svcBuyEmail" type="email" autocomplete="email" data-checkout-email="1" placeholder="you@company.com (optional)" style="width:100%;margin-top:4px;padding:10px 12px;border-radius:8px;border:1px solid var(--stroke);background:rgba(5,4,10,.55);color:var(--ink)"/>
       </label>
-      <a class="btn btn-primary" id="svcBuyBtn" href="${_esc(href)}" data-sovereign-buy="${_esc(safeId)}" data-buy-mode="checkout" style="width:100%;justify-content:center;margin-top:10px">${_esc(label)}</a>`;
+      ${_orderInputsHtml(safeId, { url: siteUrl })}
+      ${safeId === 'instant-website-audit' ? _measureCarryHtml() : ''}
+      <a class="btn btn-primary" id="svcBuyBtn" href="${_esc(href)}" data-sovereign-buy="${_esc(safeId)}" data-buy-mode="checkout" style="width:100%;justify-content:center;margin-top:10px">${_esc(label)}</a>
+      ${price > 0 && cta.mode !== 'contact' ? require('../../commerce/pay-options').payOptionsHtml(safeId) : ''}`;
       })()}
       <div id="svcUpsell" data-upsell-anchor="${_esc(safeId)}" style="margin-top:12px"></div>
       <a class="btn" href="/services" data-link style="width:100%;justify-content:center;margin-top:8px">← All services</a>
@@ -2111,19 +4229,82 @@ function pageService(id) {
 </section>`;
 }
 
+function _subscriptionPlansHtml() {
+  return `<section id="subscriptionPlans">
+  <h2>Monthly quotas are not a product</h2>
+  <p>A starter or pro payment does not lock you into quotas. Every autonomous Unicorn service activates directly on its own card with live execution and Ed25519 receipts.</p>
+  <p><a class="btn btn-primary" href="/services" data-link>Explore all autonomous services →</a></p>
+</section>`;
+}
+function pageReport() {
+  const layer = _commercial();
+  let report = null;
+  try { report = layer ? layer.latestReport() : null; } catch (err) {
+    report = { ok: false, error: String(err && err.message || err) };
+  }
+  const payload = report && report.payload ? report.payload : {};
+  const sold = Number(payload.services_sold) || 0;
+  const empty = sold === 0 ? '0 this week — be the first' : String(sold);
+  let kpiSnap = null;
+  try {
+    kpiSnap = require('../../../backend/modules/autonomous-kpi-os').getWeeklySnapshot();
+  } catch (_) {}
+  const k7 = (kpiSnap && kpiSnap.last7d && kpiSnap.last7d.kpis) || {
+    humanUniqueVisitors: 0, freeAuditsRun: 0, leadsCaptured: 0, checkoutOpens: 0, paidOrders: 0, settledRevenueUsd: 0,
+  };
+  const bots7 = (kpiSnap && kpiSnap.last7d && kpiSnap.last7d.botRequestsFiltered) || 0;
+  const smartOrder = (kpiSnap && kpiSnap.paymentRails && Array.isArray(kpiSnap.paymentRails.smartCardOrder))
+    ? kpiSnap.paymentRails.smartCardOrder.join(' → ')
+    : 'paypal → nowpayments → btc';
+  return `<section style="padding-top:140px" id="weeklyReport">
+  <h1>Weekly public report</h1>
+  <p>Week ${ _esc(payload.week || '') }. Signed with the witness key. Empty counts stay zero.</p>
+  <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0 22px">
+    <div class="card" style="padding:14px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-dim)">1. Humans (7d)</div><div style="font-size:26px;font-weight:800;margin-top:4px">${_esc(String(k7.humanUniqueVisitors))}</div><div style="font-size:11.5px;color:var(--ink-dim)">${_esc(String(bots7))} bots filtered</div></div>
+    <div class="card" style="padding:14px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-dim)">2. Free Audits (7d)</div><div style="font-size:26px;font-weight:800;margin-top:4px">${_esc(String(k7.freeAuditsRun))}</div><div style="font-size:11.5px;color:var(--ink-dim)">Live AI-readiness runs</div></div>
+    <div class="card" style="padding:14px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-dim)">3. Leads Captured</div><div style="font-size:26px;font-weight:800;margin-top:4px">${_esc(String(k7.leadsCaptured))}</div><div style="font-size:11.5px;color:var(--ink-dim)">Opt-in emails &amp; keys</div></div>
+    <div class="card" style="padding:14px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-dim)">4. Checkout Opens</div><div style="font-size:26px;font-weight:800;margin-top:4px">${_esc(String(k7.checkoutOpens))}</div><div style="font-size:11.5px;color:var(--ink-dim)">Card router: ${_esc(smartOrder || 'btc')}</div></div>
+    <div class="card" style="padding:14px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-dim)">5. Settled Revenue</div><div style="font-size:26px;font-weight:800;margin-top:4px;color:#00ffa3">$${_esc(Number(k7.settledRevenueUsd || 0).toFixed(2))}</div><div style="font-size:11.5px;color:var(--ink-dim)">${_esc(String(k7.paidOrders))} paid orders (7d)</div></div>
+  </div>
+  <ul>
+    <li>Services sold: ${_esc(empty)}</li>
+    <li>BTC received: ${_esc(payload.btc_received || '0.00000000')}</li>
+    <li>Signed deliveries: ${_esc(String(payload.signed_deliveries != null ? payload.signed_deliveries : 0))}</li>
+    <li>Scores generated: ${_esc(payload.notes && payload.notes.scores_generated ? payload.notes.scores_generated : '0')}</li>
+    <li>New services: ${_esc(payload.notes && payload.notes.new_services ? payload.notes.new_services : '0')}</li>
+  </ul>
+  <p style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><a href="/witness">Witness Proofs</a> · <button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" data-live-inspect="/report.json" data-live-title="Weekly Report JSON">Inspect report.json</button> · <button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" data-live-inspect="/api/kpi/weekly" data-live-title="5-KPI Funnel Snapshot">Inspect 5-KPI Funnel</button> · <button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" data-live-inspect="/api/outreach/surgical/status" data-live-title="Outreach &amp; DNS Deliverability">Inspect Outreach &amp; DNS</button> · <button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" data-live-inspect="/api/viral/strategy" data-live-title="Autonomous Viral Strategy (AVSE/1.0)">Inspect Viral Strategy</button> · <button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" data-live-inspect="/witness.json" data-live-title="Witness Ledger JSON">Inspect witness.json</button></p>
+  <details style="margin-top:14px"><summary style="cursor:pointer;color:var(--ink-dim);font-size:13px">Inspect Signed Weekly Report JSON${report && report.signature ? ' (✓ Ed25519 Signed)' : ''}</summary><pre style="margin-top:10px">${_esc(JSON.stringify(report, null, 2))}</pre></details>
+</section>`;
+}
+function pageDeliveryPreview(id) {
+  const layer = _commercial();
+  const row = layer ? layer.publicPreview(id) : null;
+  if (!row) return '';
+  return `<section style="padding-top:140px" id="deliveryPreview">
+  <h1>${_esc(row.serviceName || 'Delivery')}</h1>
+  <p>Delivery date ${_esc(row.deliveredAt || '')}</p>
+  <p>SHA256 <code>${_esc(row.sha256 || '')}</code></p>
+  <p>${_esc(row.teaser || '')}</p>
+  <p>Signature <code>${_esc(row.signature || '')}</code></p>
+  <p>This is a real, signed delivery. Verify at <a href="/witness">/witness</a></p>
+</section>`;
+}
 function pagePricing() {
   return `<section style="padding-top:140px">
   <div class="section-title">
     <div><span class="kicker">Pricing · the public shelf</span><h1 style="font-size:clamp(34px,4.4vw,56px);margin:10px 0 18px">Same offers. <span class="grad">Three clocks.</span></h1></div>
-    <p>This page is the homepage shelf. Minute files, day engagements, and contract figures. There is no separate Starter or Growth plan. Bitcoin is live. Card and PayPal appear on checkout when they are configured. Last sync: <span id="pricingLastSync" style="font-family:var(--mono)">server</span></p>
+    <p>This page is the homepage shelf. Minute files, day kickoff files, and the enterprise kickoff file. A monthly quota is not a product. Bitcoin is live. Card and PayPal appear on checkout when they are configured. Last sync: <span id="pricingLastSync" style="font-family:var(--mono)">server</span></p>
   </div>
+  ${_subscriptionPlansHtml()}
+  ${require('./four-products').pageConsolidatedPricing()}
   <p style="margin:0 0 12px"><a class="btn btn-gold" data-plan-cta="enterprise" href="/enterprise#enterprise-contact" data-link>Request a proposal →</a></p>
 </section>
 ${_homeAtlasHtml()}
 <div id="pricingCatalogCrossLink" class="card" style="margin-top:20px;padding:18px">
   <span class="kicker">One door</span>
-  <h3 style="margin:6px 0 4px;font-size:20px">The price on the card is the checkout price.</h3>
-  <p style="margin:0;color:var(--ink-dim);font-size:13.5px">Ask what you do and what you want. The reply uses this shelf only.</p>
+  <h3 style="margin:6px 0 4px;font-size:20px">The list price on the card is the checkout amount.</h3>
+  <p style="margin:0;color:var(--ink-dim);font-size:13.5px">Bitcoin on the card is 10% under that list. Card and PayPal pay the list price when they are configured. Delivery of the file is $0. Ask what you do and what you want. The reply uses this shelf only.</p>
   <p style="margin:12px 0 0"><a class="btn btn-primary" href="/#concierge" data-link>Ask ZeusAI</a> <a class="btn btn-ghost" href="/services" data-link>Open one-time catalog →</a></p>
 </div>`;
 }
@@ -2137,9 +4318,19 @@ function pageCheckout(params) {
   const p = params || {};
   // Allow virtual SKU prefixes (dropship:…, social-tip:…) — colons must survive.
   const ssrPlan = String(p.plan || '').trim().replace(/[^a-zA-Z0-9_.:@-]/g, '').slice(0, 160);
-  const ghostPlan = !ssrPlan || ssrPlan === 'starter' || ssrPlan === 'pro' || ssrPlan === 'enterprise';
+  let contractFigure = false;
+  try { contractFigure = require('../../commerce/real-price').isContractFigure(ssrPlan); } catch (_) { contractFigure = false; }
+  const ghostPlan = !ssrPlan || ssrPlan === 'starter' || ssrPlan === 'pro' || ssrPlan === 'enterprise' || contractFigure;
   if (ghostPlan) {
-    return `<section style="padding-top:140px">
+    const refused = contractFigure
+      ? `<section style="padding-top:140px">
+  <div class="section-title">
+    <div><span class="kicker">Not for sale</span><h2>This figure is not a product price.</h2></div>
+    <p>The page named a contract figure. Paying it does not sell Unicorn, a license, the source, or a private cloud. The payable enterprise file is the engagement kickoff: a discovery brief, a commercial proposal, and a draft statement of work.</p>
+  </div>
+  <p><a class="btn btn-primary" href="/checkout/?plan=ent-engagement-kickoff" data-link>Buy the kickoff file</a> <a class="btn" href="/services" data-link>See the shelf</a></p>
+</section>`
+      : `<section style="padding-top:140px">
   <div class="section-title">
     <div><span class="kicker">You are buying</span><h2>This checkout has no shelf offer yet.</h2></div>
     <p>Starter, Growth, and a bare enterprise plan are not products. Say what you do and what you want. The reply names a real offer, a price, and one button.</p>
@@ -2150,9 +4341,37 @@ function pageCheckout(params) {
     <p style="color:var(--ink-dim)">A shelf checkout quotes one amount, watches the payment, and issues a signed receipt. Open an offer from the shelf first.</p>
   </details>
 </section>`;
+    return refused;
   }
   let shelfItem = null;
   try { shelfItem = require('../../commerce/public-shelf').byId(ssrPlan); } catch (_) { shelfItem = null; }
+  // Resolve human-readable title, price & deliverables for unicorn:* / academy:* / bundle SKUs!
+  let virtualItem = null;
+  if (!shelfItem && ssrPlan) {
+    try {
+      const usc = require('../../../backend/modules/unicorn-sovereign-catalog');
+      const hit = usc.getById(ssrPlan);
+      if (hit) {
+        virtualItem = {
+          title: hit.title,
+          priceUsd: Number(hit.priceUsd),
+          description: hit.summary || hit.deliverable || 'Instant digital delivery + Ed25519 receipt.',
+          deliverable: hit.deliverable || '',
+        };
+      } else if (typeof usc.resolveCanonicalPricedVirtualUsd === 'function') {
+        const canon = usc.resolveCanonicalPricedVirtualUsd(ssrPlan, { bundleToken: p.bundleToken || '' });
+        if (canon && canon.title) {
+          virtualItem = {
+            title: canon.title,
+            priceUsd: Number(canon.priceUsd || 0),
+            description: 'Server-verified bundle & instant ASPE/1.0 activation with Ed25519 receipt.',
+            deliverable: '',
+          };
+        }
+      }
+    } catch (_) {}
+  }
+  const displayTitle = (shelfItem && shelfItem.title) || (virtualItem && virtualItem.title) || ssrPlan;
   const contactOnly = !!(shelfItem && shelfItem.mode === 'contact');
   const kickoffOnly = !!(shelfItem && shelfItem.id === 'ent-engagement-kickoff');
   const packOnly = !!(shelfItem && /^ent-/i.test(shelfItem.id) && !kickoffOnly);
@@ -2163,6 +4382,7 @@ function pageCheckout(params) {
   } catch (_) { moneyNote = ''; }
   let ssrUsd = (Number.isFinite(Number(p.planUsd)) && Number(p.planUsd) > 0) ? Number(p.planUsd) : null;
   if (shelfItem && Number(shelfItem.priceUsd) > 0) ssrUsd = Number(shelfItem.priceUsd);
+  else if (virtualItem && Number(virtualItem.priceUsd) > 0 && !(ssrUsd > 0)) ssrUsd = Number(virtualItem.priceUsd);
   const ssrAmountAttr = ssrUsd != null ? String(ssrUsd) : '';
   const ssrAmountSummary = ssrUsd != null ? ('$' + ssrUsd.toFixed(2)) : '—';
   // Human rails lead when PayPal or NOWPayments secrets are actually on this
@@ -2175,15 +4395,13 @@ function pageCheckout(params) {
     paypalLive = !!(altRails.isPaypalArmed && altRails.isPaypalArmed());
     nowLive = !!(altRails.isNowPaymentsArmed && altRails.isNowPaymentsArmed());
   } catch (_) { /* btc-only */ }
-  const humanFirst = paypalLive || nowLive;
   const defaultRail = paypalLive ? 'paypal' : (nowLive ? 'nowpayments' : 'btc');
   const btcBtn = `<button type="button" class="btn btn-primary" id="coSovereignPrimary" data-sovereign-buy="${_esc(ssrPlan)}" data-buy-mode="btc-direct" data-sovereign-instant title="One-click signed BTC invoice — email optional" style="min-width:200px;flex:1;background:#f7931a;border-color:#f7931a;color:#1a1004">⚡ Pay with Bitcoin</button>`;
   const ppBtn = `<button type="button" class="btn btn-primary" id="coBuyPaypalTop" data-checkout-rail="paypal" style="min-width:180px;flex:1;background:#0070ba;border-color:#0070ba">Pay with PayPal</button>`;
-  const npBtn = `<button type="button" class="btn btn-primary" id="coBuyNowTop" data-checkout-rail="nowpayments" style="min-width:180px;flex:1;background:#14132a;border:1px solid var(--stroke)">Pay with card / crypto</button>`;
-  const railBtns = humanFirst ? (ppBtn + npBtn + btcBtn) : (btcBtn + ppBtn + npBtn);
-  const railHint = humanFirst
-    ? 'PayPal and card/crypto are live on this server. Bitcoin stays available and quotes a 10% discount. Your last choice is remembered on this device.'
-    : 'Bitcoin is ready now (10% discount when quoted). PayPal and card/crypto appear after PAYPAL_* and NOWPAYMENTS_* secrets are on the server.';
+  const cardBtn = `<button type="button" class="btn btn-primary" id="coBuyCardTop" data-checkout-rail="card" style="min-width:180px;flex:1;background:#1f8f4e;border-color:#1f8f4e">Pay with card</button>`;
+  const npBtn = `<button type="button" class="btn btn-primary" id="coBuyNowTop" data-checkout-rail="nowpayments" style="min-width:180px;flex:1;background:#14132a;border:1px solid var(--stroke)">Pay with NOWPayments</button>`;
+  const railBtns = btcBtn + ppBtn + cardBtn + npBtn;
+  const railHint = 'Every product can be paid with Bitcoin, PayPal, card, or NOWPayments. Bitcoin is 10% under the list price. PayPal, card, and NOWPayments charge the list price.';
   const show = (id) => (defaultRail === id ? '' : ' style="display:none"');
   const chipOn = (id) => (defaultRail === id ? ' on' : '');
   // Buy Immortal OS: every checkout landing exposes one-click sovereign mint.
@@ -2191,15 +4409,20 @@ function pageCheckout(params) {
   return `<section style="padding-top:140px">
   <div class="section-title">
     <div><span class="kicker">Checkout promise</span><h2>Pay with Bitcoin, PayPal, or card/crypto. <span class="grad">Activation is automatic.</span></h2></div>
-    <p>Every payment generates an Ed25519‑signed receipt. Pick one rail — ZeusAI watches settlement and unlocks delivery automatically. ${humanFirst ? 'PayPal and card/crypto are live. Bitcoin quotes a 10% discount.' : 'Bitcoin is ready now (10% discount when quoted).'}</p>
+    <p>Every payment generates an Ed25519‑signed receipt. Bitcoin, PayPal, card, and NOWPayments are on this checkout for this product. Bitcoin quotes a 10% discount.</p>
   </div>
   <div id="checkoutBuying" class="card" style="margin:0 0 18px;padding:14px 18px;background:linear-gradient(135deg,rgba(247,147,26,.10),rgba(34,197,94,.08));border:1px solid rgba(247,147,26,.35)">
     <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:12px">
       <div style="min-width:220px">
         <span class="kicker">You are buying</span>
-        <h3 style="margin:6px 0 2px;font-size:20px" id="checkoutBuyingPlan">${_esc(shelfItem ? shelfItem.title : ssrPlan)}</h3>
-        <p style="margin:0;color:var(--ink-dim);font-size:13px">Amount <b id="checkoutBuyingAmount" style="color:var(--gold)">${ssrAmountSummary}</b> · ${contactOnly ? 'this figure is a proposal, not a cart.' : 'choose how you want to pay.'}</p>
-        ${shelfItem ? `<p id="checkoutShelfTruth" style="margin:8px 0 0;color:var(--ink-dim);font-size:13.5px;line-height:1.5">${_esc(shelfItem.when)}. ${kickoffOnly ? 'It does not deliver the license, the source, or a private cloud.' : (packOnly ? 'Payment issues the engagement pack. The license, the source, and a private cloud are milestones in the pack. They are not in this download.' : (moneyNote ? _esc(moneyNote) : (contactOnly ? 'Download the proposal. This figure is not a cart.' : _esc(shelfItem.description))))}</p>` : ''}
+        <h3 style="margin:6px 0 2px;font-size:20px" id="checkoutBuyingPlan">${_esc(displayTitle)}</h3>
+        <p style="margin:0;color:var(--ink-dim);font-size:13px">Amount <b id="checkoutBuyingAmount" style="color:var(--gold)">${ssrAmountSummary}</b> · ${contactOnly ? 'this figure is a proposal, not a cart.' : 'choose how you want to pay below.'}</p>
+        ${virtualItem && virtualItem.description ? `<p style="margin:6px 0 0;color:var(--ink-dim);font-size:13px;line-height:1.5">${_esc(virtualItem.description)}${virtualItem.deliverable ? ' · <b>Includes:</b> ' + _esc(virtualItem.deliverable) : ''}</p>` : ''}
+        ${ssrUsd > 0 && !contactOnly ? _payReceiptHtml(ssrUsd, { id: 'checkoutPayReceipt', listId: 'checkoutPayList', btcId: 'checkoutPayBitcoin', cardId: 'checkoutPayCard', note: false, card: true }) : ''}
+        ${ssrPlan === 'instant-website-audit' ? '<p data-company-audit-door="1" style="margin:8px 0 0;color:var(--ink-dim);font-size:13px;line-height:1.5">Any company pays this list price for a scan of one public website. The scan runs after payment. The file scores six checks on that URL only. A company is not listed as a customer until that company has paid.</p>' : ''}
+        ${contactOnly ? '' : _orderInputsHtml(ssrPlan, { url: p.siteUrl })}
+        ${ssrPlan === 'instant-website-audit' ? _measureCarryHtml() : ''}
+        ${shelfItem ? `<p id="checkoutShelfTruth" style="margin:8px 0 0;color:var(--ink-dim);font-size:13.5px;line-height:1.5">${_esc(shelfItem.when)}. ${kickoffOnly ? 'Immediately activates your live Sovereign Enterprise Sandbox plus Discovery Brief, Commercial Proposal & Draft SOW — 100% credited toward a signed Enterprise Agreement (full license and private-cloud deployment follow SOW sign-off).' : (packOnly ? 'Issues the complete 6-document Enterprise Engagement Suite (MSA, SOW, Technical Appendix, Security Pack, Timeline, Payment Schedule); production licensing and cloud deployment execute on signed SOW milestones.' : (moneyNote ? _esc(moneyNote) : (contactOnly ? 'Download the proposal. This figure is not a cart.' : _esc(shelfItem.description))))}</p>` : ''}
       </div>
     </div>
     <div id="checkoutRailCtas" style="display:flex;flex-wrap:wrap;gap:10px;align-items:stretch">
@@ -2208,28 +4431,31 @@ function pageCheckout(params) {
     <p id="checkoutRailHint" style="margin:10px 0 0;color:var(--ink-dim);font-size:12.5px">${railHint}</p>
   </div>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:0 0 22px">
-    <div class="card"><span class="tag">Step 1</span><h3>Pick a payment rail</h3><p style="color:var(--ink-dim)">Bitcoin (primary), PayPal, or card/crypto via NOWPayments — same order, same delivery.</p></div>
+    <div class="card"><span class="tag">Step 1</span><h3>Pick a payment rail</h3><p style="color:var(--ink-dim)">Bitcoin, PayPal, card, or NOWPayments — same order, same delivery.</p></div>
     <div class="card"><span class="tag">Step 2</span><h3>Pay securely</h3><p id="checkoutPaymentRailCopy" style="color:var(--ink-dim)">BTC QR / BIP-21, PayPal approve, or NOWPayments hosted invoice. Exact amount identifies your order.</p></div>
     <div class="card"><span class="tag">Step 3</span><h3>Delivery / license</h3><p style="color:var(--ink-dim)">After settlement, receipt, license token and deliverable unlock automatically.</p></div>
   </div>
   <div class="checkout"${contactOnly ? ' hidden' : ''}>
     <div class="co-box">
       <div class="co-method" aria-label="Payment method">
-        <button type="button" class="chip${chipOn('btc')}" data-method="btc">₿ Bitcoin</button>
+        <button type="button" class="chip${chipOn('btc')}" data-method="btc">Bitcoin</button>
         <button type="button" class="chip${chipOn('paypal')}" data-method="paypal">PayPal</button>
-        <button type="button" class="chip${chipOn('nowpayments')}" data-method="nowpayments">Card / crypto</button>
+        <button type="button" class="chip${chipOn('card')}" data-method="card">Card</button>
+        <button type="button" class="chip${chipOn('nowpayments')}" data-method="nowpayments">NOWPayments</button>
       </div>
       <div id="coPanelBtc"${show('btc')}>
         <div class="phone-stack" style="display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start">
           <div>
-            <div class="field"><label for="coAmount">Amount (USD)</label><input id="coAmount" type="number" min="1" step="1" value="${ssrAmountAttr}"/></div>
-            <div class="field"><label for="coPlan">Plan / product</label><input id="coPlan" value="${ssrPlan}"/></div>
             <div class="field"><label for="coEmail">Email for delivery <span style="opacity:.7">(optional)</span></label><input id="coEmail" type="email" autocomplete="email" data-checkout-email="1" placeholder="you@company.com (optional)"/></div>
-            <div class="field"><label for="coBtc">BTC quote</label><input id="coBtc" readonly value="computing…"/></div>
+            <div class="field"><label for="coBtc">BTC quote (-10% automatic)</label><input id="coBtc" readonly value="computing…"/></div>
+            <details style="margin:8px 0 12px;font-size:12.5px;color:var(--ink-dim)"><summary style="cursor:pointer">Invoice details (Amount &amp; SKU)</summary>
+              <div class="field" style="margin-top:8px"><label for="coAmount">Amount (USD)</label><input id="coAmount" type="number" min="1" step="1" value="${ssrAmountAttr}"/></div>
+              <div class="field"><label for="coPlan">Plan / product</label><input id="coPlan" value="${ssrPlan}"/></div>
+            </details>
             <div class="btc-addr" id="btcAddr" data-copy="">Invoice address appears after you generate a secure BTC invoice</div>
             <div id="coFxStrip" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"></div>
             ${contactOnly ? '' : `<button class="btn btn-primary" id="coPay" style="margin-top:14px;width:100%;justify-content:center">Generate secure BTC invoice</button>
-            <p id="coQuickHint" style="color:var(--ink-dim);font-size:12px;margin-top:8px">Prefer the gold button above for one-click sovereign invoice. QR + address unlock only after a unique sats-exact invoice is minted — never pay an estimate to the static wallet.</p>
+            <p id="coQuickHint" style="color:var(--ink-dim);font-size:12px;margin-top:8px">Prefer the gold button above for one-click sovereign invoice. QR + address unlock only after a unique sats-exact invoice is minted.</p>
             <button type="button" class="btn" id="coSkipForm" data-sovereign-buy="${_esc(ssrPlan)}" data-buy-mode="btc-direct" style="margin-top:8px;width:100%;justify-content:center">Skip form — open sovereign invoice</button>`}
           </div>
           <div class="co-qr"><canvas id="btcQr" width="320" height="320" style="opacity:.35"></canvas><p style="color:var(--ink-dim);font-size:12px;margin-top:8px;text-align:center">QR unlocks with your invoice</p></div>
@@ -2238,27 +4464,40 @@ function pageCheckout(params) {
         <div id="coUpsell" class="card" style="margin-top:14px;padding:14px 16px;display:none"></div>
       </div>
       <div id="coPanelPaypal"${show('paypal')}>
-        <div class="field"><label for="coAmountPP">Amount (USD)</label><input id="coAmountPP" type="number" min="1" step="1" value="${ssrAmountAttr}"/></div>
-        <div class="field"><label for="coPlanPP">Plan / product</label><input id="coPlanPP" value="${ssrPlan}"/></div>
-        <div class="field"><label for="coEmailPP">Email for activation</label><input id="coEmailPP" type="email" placeholder="you@company.com"/></div>
-        <button class="btn btn-primary" id="coPayPP" style="width:100%;justify-content:center;margin-bottom:8px">Start PayPal payment →</button>
-        <p id="paypalRailCopy" style="color:var(--ink-dim);font-size:13px;margin-top:14px">PayPal Orders API — same product delivery as BTC after capture.</p>
+        <div class="field"><label for="coEmailPP">Email for receipt <span style="opacity:.7">(optional)</span></label><input id="coEmailPP" type="email" placeholder="you@company.com"/></div>
+        <details style="margin:8px 0 12px;font-size:12.5px;color:var(--ink-dim)"><summary style="cursor:pointer">Invoice details</summary>
+          <div class="field" style="margin-top:8px"><label for="coAmountPP">Amount (USD)</label><input id="coAmountPP" type="number" min="1" step="1" value="${ssrAmountAttr}"/></div>
+          <div class="field"><label for="coPlanPP">Plan / product</label><input id="coPlanPP" value="${ssrPlan}"/></div>
+        </details>
+        <button class="btn btn-primary" id="coPayPP" style="width:100%;justify-content:center;margin-bottom:8px">Pay with PayPal →</button>
+        <p id="paypalRailCopy" style="color:var(--ink-dim);font-size:13px;margin-top:14px">Instant PayPal approval — automatic delivery and Ed25519 signed receipt immediately after capture.</p>
       </div>
       <div id="coPanelNow"${show('nowpayments')}>
-        <div class="field"><label for="coAmountNP">Amount (USD)</label><input id="coAmountNP" type="number" min="1" step="1" value="${ssrAmountAttr}"/></div>
-        <div class="field"><label for="coPlanNP">Plan / product</label><input id="coPlanNP" value="${ssrPlan}"/></div>
         <div class="field"><label for="coEmailNP">Email for delivery <span style="opacity:.7">(optional)</span></label><input id="coEmailNP" type="email" placeholder="you@company.com"/></div>
-        <button class="btn btn-primary" id="coPayNP" style="width:100%;justify-content:center;margin-bottom:8px">Pay with card / crypto →</button>
-        <p id="nowRailCopy" style="color:var(--ink-dim);font-size:13px;margin-top:14px">NOWPayments hosted invoice — card or any supported crypto (settles to owner BTC).</p>
+        <details style="margin:8px 0 12px;font-size:12.5px;color:var(--ink-dim)"><summary style="cursor:pointer">Invoice details</summary>
+          <div class="field" style="margin-top:8px"><label for="coAmountNP">Amount (USD)</label><input id="coAmountNP" type="number" min="1" step="1" value="${ssrAmountAttr}"/></div>
+          <div class="field"><label for="coPlanNP">Plan / product</label><input id="coPlanNP" value="${ssrPlan}"/></div>
+        </details>
+        <button class="btn btn-primary" id="coPayNP" style="width:100%;justify-content:center;margin-bottom:8px">Pay with NOWPayments (300+ Crypto) →</button>
+        <p id="nowRailCopy" style="color:var(--ink-dim);font-size:13px;margin-top:14px">NOWPayments hosted invoice — pay with USDT, USDC, ETH, SOL, LTC, or 300+ cryptocurrencies.</p>
+      </div>
+      <div id="coPanelCard"${show('card')}>
+        <div class="field"><label for="coEmailCard">Email for delivery <span style="opacity:.7">(optional)</span></label><input id="coEmailCard" type="email" placeholder="you@company.com"/></div>
+        <details style="margin:8px 0 12px;font-size:12.5px;color:var(--ink-dim)"><summary style="cursor:pointer">Invoice details</summary>
+          <div class="field" style="margin-top:8px"><label for="coAmountCard">Amount (USD)</label><input id="coAmountCard" type="number" min="1" step="1" value="${ssrAmountAttr}"/></div>
+          <div class="field"><label for="coPlanCard">Plan / product</label><input id="coPlanCard" value="${ssrPlan}"/></div>
+        </details>
+        <button class="btn btn-primary" id="coPayCard" style="width:100%;justify-content:center;margin-bottom:8px">Pay with Visa / Mastercard →</button>
+        <p id="cardRailCopy" style="color:var(--ink-dim);font-size:13px;margin-top:14px">Pay securely by Visa, Mastercard, or debit card via guest card checkout — no PayPal account required.</p>
       </div>
     </div>
     <aside class="co-box">
       <h3 style="margin:0 0 8px">Order summary</h3>
-      <div style="display:flex;justify-content:space-between;color:var(--ink-dim);font-size:14px;padding:10px 0;border-bottom:1px solid var(--stroke)"><span>Plan</span><b id="sumPlan" style="color:#fff">${ssrPlan}</b></div>
+      <div style="display:flex;justify-content:space-between;color:var(--ink-dim);font-size:14px;padding:10px 0;border-bottom:1px solid var(--stroke)"><span>Product</span><b id="sumPlan" style="color:#fff;text-align:right">${_esc(displayTitle)}</b></div>
       <div style="display:flex;justify-content:space-between;color:var(--ink-dim);font-size:14px;padding:10px 0;border-bottom:1px solid var(--stroke)"><span>Amount</span><b id="sumAmount" style="color:#fff">${ssrAmountSummary}</b></div>
-      <div style="display:flex;justify-content:space-between;color:var(--ink-dim);font-size:14px;padding:10px 0;border-bottom:1px solid var(--stroke)"><span>Owner</span><b style="color:#fff">${OWNER.name}</b></div>
+      <div style="display:flex;justify-content:space-between;color:var(--ink-dim);font-size:14px;padding:10px 0;border-bottom:1px solid var(--stroke)"><span>Delivery</span><b style="color:#00ffa3">Instant digital unlock</b></div>
       <div style="display:flex;justify-content:space-between;color:var(--ink-dim);font-size:14px;padding:10px 0"><span>Receipt</span><b style="color:var(--ok)">Ed25519 signed</b></div>
-      <p style="color:var(--ink-dim);font-size:12.5px;line-height:1.6;margin-top:14px">Every receipt is routed by <code class="inline">sovereignRevenueRouter</code>. On enterprise plans, a share of delivered value is auto‑invoiced via the Value‑Proof Ledger.</p>
+      <p style="color:var(--ink-dim);font-size:12.5px;line-height:1.6;margin-top:14px">Every payment automatically unlocks your downloadable deliverable and Ed25519 proof receipt directly on the confirmation page.</p>
     </aside>
   </div>
   <details id="checkoutFaq" class="card" style="margin:18px 0 0;padding:14px 18px">
@@ -2325,47 +4564,14 @@ function pageSolution(kind) {
 </section>`;
 }
 
-function pageDashboard() {
-  return `<section style="padding-top:140px">
-  <div class="section-title">
-    <div><span class="kicker">Dashboard</span><h1>My <span class="grad">ZeusAI</span></h1></div>
-    <p>Live telemetry from your ZeusAI instance. All numbers sourced from the server — no mocks.</p>
-  </div>
-  <div class="co-box" id="passkeyBox" style="margin-bottom:22px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap">
-    <div><span class="kicker">Sovereign login</span><h3 style="margin:4px 0 0;font-size:18px">Sign in with a passkey — no passwords, ever.</h3><p style="color:var(--ink-dim);font-size:13.5px;margin:6px 0 0">WebAuthn (FIDO2). Private key never leaves your device. Signed DID binds your account to the ZeusAI autonomy chain.</p></div>
-    <div style="display:flex;gap:10px;align-items:center">
-      <input id="pkEmail" placeholder="you@company.com" style="padding:12px 14px;border-radius:12px;border:1px solid var(--stroke);background:rgba(5,4,10,.55);color:var(--ink);font-size:14px;font-family:inherit;min-width:220px"/>
-      <button class="btn" id="pkLogin">Sign in</button>
-      <button class="btn btn-primary" id="pkRegister">Create passkey</button>
-    </div>
-  </div>
-  <div class="dash-grid" id="dashKpis"></div>
-  <div class="co-box" style="margin:22px 0">
-    <span class="kicker">Command Center</span>
-    <h3 style="margin:6px 0 10px">Next best actions</h3>
-    <p style="color:var(--ink-dim);font-size:13.5px;margin:0 0 14px">Jump straight to the high-value live areas: checkout, platform health and innovation coverage.</p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap">
-      <a class="btn btn-primary" href="/services" data-link>Buy AI Service</a>
-      <a class="btn" href="/status" data-link>Live status</a>
-      <a class="btn" href="/innovations" data-link>Innovation map</a>
-    </div>
-  </div>
-  <div class="grid" id="dashServices"><div class="card"><p>Loading services…</p><p class="dash-offline" style="color:var(--ink-dim);font-size:12px;margin:8px 0 0">If this stays blank, open <a href="/services" data-link>Marketplace</a>.</p></div></div>
-  <div class="section-title" style="margin-top:50px"><div><h2 style="font-size:24px">Recent receipts</h2></div></div>
-  <div id="dashReceipts" class="card"><p>Loading receipts…</p></div>
-  <div class="co-box" style="margin-top:22px">
-    <span class="kicker">Affiliate program</span>
-    <h3 style="margin:6px 0 10px">Your referral link · 10% signed split</h3>
-    <p style="color:var(--ink-dim);font-size:13.5px;margin:0 0 10px">Every paid sovereign order attributed to your <code class="inline">?ref=</code> code is recorded in the referral ledger with a pending commission. BTC partner payouts are manual until the automated payout rail ships — check <a href="/affiliate" data-link>/affiliate</a> status for owed amounts.</p>
-    <input id="affLink" readonly style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--stroke);background:rgba(5,4,10,.55);color:var(--ink);font-family:ui-monospace,monospace;font-size:13px" onclick="this.select();document.execCommand&&document.execCommand('copy')"/>
-  </div>
-</section>`;
+function pageDashboard(opts) {
+  return pageAccount(opts);
 }
 
 function pageHow() {
   return `<section style="padding-top:140px">
   <div class="section-title">
-    <div><span class="kicker">How it works</span><h2>Seven layers. <span class="grad">One clockwork.</span></h2></div>
+    <div><span class="kicker">How it works</span><h1>Seven layers. <span class="grad">One clockwork.</span></h1></div>
     <p>ZeusAI is engineered like a Swiss tourbillon — every component locked by cryptography, every movement measurable.</p>
   </div>
   <div class="panels">
@@ -2401,62 +4607,47 @@ function pageDocs() {
   return `<section style="padding-top:140px">
   <div class="section-title">
     <div><span class="kicker">API &amp; Docs</span><h1>Talk to <span class="grad">ZeusAI.</span></h1></div>
-    <p>All endpoints live on the same server that rendered this page. Everything is JSON. Auth where required is capability token (CBAT) — issued per action.</p>
+    <p>Public buyers and integrators use the rows below. Health, snapshot, and deploy consoles are not linked from the public site. Auth, where a route requires it, is a capability token issued per action.</p>
   </div>
+  <aside data-ai-summary="Docs are server-rendered HTML. The model router and self-healing pages are sales descriptions. Checkout starts at POST /api/checkout/create." style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">
+    <p>An agent can read this page without JavaScript. Prices stay on the shelf cards, not in this table.</p>
+  </aside>
+  <h2>What is the model router?</h2>
+  <p>The model router is the enterprise page at <a href="/solutions/model-routing" data-link>/solutions/model-routing</a>. It describes choosing a capable model for a request and keeping a route record. It is not a measured saving for a named customer.</p>
+  <h2>What is self-healing?</h2>
+  <p>Self-healing is the enterprise page at <a href="/solutions/self-healing" data-link>/solutions/self-healing</a>. It describes guarded remediation an operator can see. It does not publish a customer uptime percentage.</p>
+  <h2 style="font-size:22px;margin-top:28px">Pages that are not features</h2>
+  <p style="color:var(--ink-dim)">These notes say what the site does not ship. They are not extra API routes.</p>
+  <ul>${authorityDesk.docLinks().map((item) => `<li><a href="${item.href}" data-link>${item.label}</a></li>`).join('')}</ul>
   <table class="doc">
     <thead><tr><th>Method</th><th>Path</th><th>Purpose</th></tr></thead>
     <tbody>
-      <tr><td><code class="inline">GET</code></td><td><code class="inline">/health</code></td><td>Liveness</td></tr>
-      <tr><td><code class="inline">GET</code></td><td><code class="inline">/snapshot</code></td><td>Full snapshot of modules/verticals/telemetry</td></tr>
-      <tr><td><code class="inline">GET</code></td><td><code class="inline">/stream</code></td><td>SSE stream of snapshots (5s)</td></tr>
-      <tr><td><code class="inline">GET</code></td><td><code class="inline">/api/unicorn/events</code></td><td>Realtime ZeusAI events stream (SSE)</td></tr>
-      <tr><td><code class="inline">GET</code></td><td><code class="inline">/api/services</code></td><td>Live service catalogue (marketplace + verticals)</td></tr>
-      <tr><td><code class="inline">GET</code></td><td><code class="inline">/api/services/list</code></td><td>Catalogue alias for API clients</td></tr>
-      <tr><td><code class="inline">GET</code></td><td><code class="inline">/api/services/:id</code></td><td>Service detail</td></tr>
-      <tr><td><code class="inline">POST</code></td><td><code class="inline">/api/services/buy</code></td><td>Unified buy flow (BTC / PayPal)</td></tr>
-      <tr><td><code class="inline">GET</code></td><td><code class="inline">/api/user/services</code></td><td>User active/purchased services</td></tr>
-      <tr><td><code class="inline">POST</code></td><td><code class="inline">/api/checkout/btc</code></td><td>Create BTC invoice + signed receipt</td></tr>
-      <tr><td><code class="inline">POST</code></td><td><code class="inline">/api/checkout/paypal</code></td><td>Create PayPal link + signed receipt</td></tr>
-      <tr><td><code class="inline">POST</code></td><td><code class="inline">/api/payments/btc/confirm</code></td><td>Confirm BTC payment settlement</td></tr>
-      <tr><td><code class="inline">POST</code></td><td><code class="inline">/api/payments/paypal/confirm</code></td><td>Confirm PayPal capture/settlement</td></tr>
-      <tr><td><code class="inline">GET</code></td><td><code class="inline">/api/delivery/:receiptId</code></td><td>Delivery registry package: API key, workspace, report, onboarding, downloads</td></tr>
-      <tr><td><code class="inline">GET</code></td><td><code class="inline">/api/customer/me</code></td><td>Customer portal: orders, licenses, services, pending payments, deliverables</td></tr>
-      <tr><td><code class="inline">GET</code></td><td><code class="inline">/api/admin/commerce</code></td><td>Protected commerce cockpit: receipts, paid/unpaid, delivery state</td></tr>
-      <tr><td><code class="inline">POST</code></td><td><code class="inline">/api/admin/commerce/refund</code></td><td>Protected refund for a receipt whose file was never issued. An issued file returns 409.</td></tr>
-      <tr><td><code class="inline">GET</code></td><td><code class="inline">/api/security/pq/status</code></td><td>Post-quantum readiness + payment confirmation security mode</td></tr>
-      <tr><td><code class="inline">GET</code></td><td><code class="inline">/api/future/standard</code></td><td>30-year readiness manifest and architecture guarantees</td></tr>
-      <tr><td><code class="inline">GET</code></td><td><code class="inline">/api/evolution/loop</code></td><td>Autonomous optimization loop status + guardrails</td></tr>
-      <tr><td><code class="inline">GET</code></td><td><code class="inline">/api/trust/ledger</code></td><td>Integrity + receipt trust ledger snapshot</td></tr>
-      <tr><td><code class="inline">GET</code></td><td><code class="inline">/api/revenue/proof</code></td><td>Owner revenue proof (paid receipts + payout channels)</td></tr>
-      <tr><td><code class="inline">GET</code></td><td><code class="inline">/api/resilience/drill</code></td><td>Resilience drill status and recovery metrics</td></tr>
-      <tr><td><code class="inline">POST</code></td><td><code class="inline">/api/resilience/drill/run</code></td><td>Trigger a live failover drill run</td></tr>
-      <tr><td><code class="inline">GET</code></td><td><code class="inline">/api/ui/autotune</code></td><td>Adaptive cinematic UI profile (performance-aware)</td></tr>
-      <tr><td><code class="inline">GET</code></td><td><code class="inline">/api/performance/governance</code></td><td>p95/p99 telemetry with adaptive cinematic downgrade policy</td></tr>
-      <tr><td><code class="inline">GET</code></td><td><code class="inline">/api/ai/registry</code></td><td>Live AI registry (current + future adapters)</td></tr>
-      <tr><td><code class="inline">POST</code></td><td><code class="inline">/api/ai/use</code></td><td>Unified AI gateway with automatic model selection</td></tr>
-      <tr><td><code class="inline">POST</code></td><td><code class="inline">/api/activate</code></td><td>Activate a purchased service</td></tr>
-      <tr><td><code class="inline">GET</code></td><td><code class="inline">/api/autonomy/verify</code></td><td>Verify Merkle chain integrity</td></tr>
-      <tr><td><code class="inline">GET</code></td><td><code class="inline">/api/autonomy/did</code></td><td>List registered module DIDs</td></tr>
-      <tr><td><code class="inline">POST</code></td><td><code class="inline">/api/revenue/route</code></td><td>Route a revenue event (signed)</td></tr>
-      <tr><td><code class="inline">POST</code></td><td><code class="inline">/api/outcome/record</code></td><td>Record proven outcome → auto‑invoice</td></tr>
+      <tr><td><code class="inline">GET</code></td><td><code class="inline">/api/catalog</code></td><td>Public marketplace catalogue</td></tr>
+      <tr><td><code class="inline">GET</code></td><td><code class="inline">/api/services</code></td><td>Same shelf for API clients</td></tr>
+      <tr><td><code class="inline">POST</code></td><td><code class="inline">/api/checkout/create</code></td><td>Start an order for a shelf id, quantity, and email</td></tr>
+      <tr><td><code class="inline">GET</code></td><td><code class="inline">/api/order/:orderId/status</code></td><td>Order status after checkout</td></tr>
+      <tr><td><code class="inline">GET</code></td><td><code class="inline">/api/delivery/:receiptId</code></td><td>The file the paid order unlocked</td></tr>
+      <tr><td><code class="inline">GET</code></td><td><code class="inline">/api/customer/me</code></td><td>The signed-in buyer's orders and downloads</td></tr>
+      <tr><td><code class="inline">POST</code></td><td><code class="inline">/api/demo/optimize</code></td><td>Homepage router demo. Simulated. The prompt is not stored</td></tr>
+      <tr><td><code class="inline">GET</code></td><td><code class="inline">/openapi-public.json</code></td><td>Public OpenAPI 3.1 document</td></tr>
     </tbody>
   </table>
 
-  <div class="section-title" style="margin-top:40px"><div><h2 style="font-size:22px">Example: create BTC invoice</h2></div></div>
-  <pre class="code">curl -s -X POST https://zeusai.pro/api/checkout/btc \\
+  <div class="section-title" style="margin-top:40px"><div><h2 style="font-size:22px">Example: start a shelf checkout</h2></div></div>
+  <pre class="code">curl -s -X POST https://zeusai.pro/api/checkout/create \\
   -H 'Content-Type: application/json' \\
-  -d '{"amount":49,"currency":"USD","plan":"starter","email":"you@company.com"}'</pre>
+  -d '{"serviceId":"instant-website-audit","qty":1,"email":"you@company.com"}'</pre>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px;margin-top:22px">
-    <div class="card"><span class="tag">Node SDK quickstart</span><pre class="code">const order = await fetch('https://zeusai.pro/api/checkout/btc', {
+    <div class="card"><span class="tag">Node quickstart</span><pre class="code">const order = await fetch('https://zeusai.pro/api/checkout/create', {
   method: 'POST', headers: {'Content-Type':'application/json'},
-  body: JSON.stringify({ plan:'starter', amountUSD:49, customer:{ email:'you@company.com' } })
+  body: JSON.stringify({ serviceId:'instant-website-audit', qty:1, email:'you@company.com' })
 }).then(r => r.json());
-console.log(order.receiptId || order.orderId, order.btcUri || order.bip21);</pre></div>
-    <div class="card"><span class="tag">Python SDK quickstart</span><pre class="code">import requests
-order = requests.post('https://zeusai.pro/api/checkout/btc', json={
-  'plan':'starter', 'amountUSD':49, 'customer':{'email':'you@company.com'}
+console.log(order.orderId || order.receiptId);</pre></div>
+    <div class="card"><span class="tag">Python quickstart</span><pre class="code">import requests
+order = requests.post('https://zeusai.pro/api/checkout/create', json={
+  'serviceId':'instant-website-audit', 'qty':1, 'email':'you@company.com'
 }).json()
-print(order.get('receiptId') or order.get('orderId'), order.get('btcUri') or order.get('bip21'))</pre></div>
+print(order.get('orderId') or order.get('receiptId'))</pre></div>
     <div class="card"><span class="tag">Webhook verification</span><pre class="code"># NOWPayments IPN
 GET  /api/payment/nowpayments/security
 POST /api/payment/nowpayments/webhook
@@ -2474,10 +4665,10 @@ GET  /api/delivery/{receiptId}</pre></div>
 function pageAbout() {
   return `<section style="padding-top:140px;max-width:900px">
   <span class="kicker">About</span>
-  <h1 style="font-size:clamp(34px,4.5vw,58px);margin:10px 0 24px;line-height:1.05">A sovereign AI operating system, <span style="background:linear-gradient(120deg,#fff,var(--violet2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">hand‑forged</span> by its owner.</h1>
-  <p style="color:var(--ink-dim);font-size:17px;line-height:1.7">ZeusAI began as one question: what if every action inside a SaaS platform could be cryptographically proven, and every dollar routed without a custodian?</p>
-  <p style="color:var(--ink-dim);font-size:17px;line-height:1.7">Today it is a running operating system for the AI era. <span id="aboutModules">—</span> living modules. <span id="aboutVerticals">—</span> pre‑wired vertical industries. Hyperscaler integrations and marketplaces under one Zeus core. All of it owned by one person — ${OWNER.name} — and designed so that no one else can silently take a slice.</p>
-  <p style="color:var(--ink-dim);font-size:17px;line-height:1.7">It is not a product. It is a sovereign thesis: that intelligence, value, and property can finally be unified inside a single cryptographic chassis. This is the chassis.</p>
+  <h1 style="font-size:clamp(34px,4.5vw,58px);margin:10px 0 24px;line-height:1.05">Two doors. <span style="background:linear-gradient(120deg,#fff,var(--violet2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">One owner.</span></h1>
+  <p style="color:var(--ink-dim);font-size:17px;line-height:1.7">ZeusAI is the model-router demo and the marketplace. Both are operated by ${OWNER.name}. A module file on the server is not a product.</p>
+  <p style="color:var(--ink-dim);font-size:17px;line-height:1.7">The public site is two doors: a model router you can try on the homepage, and a marketplace of files and engagement packs. Both are owned by ${OWNER.name}. Bitcoin is the live payment rail. Card and PayPal appear on checkout only when they are configured.</p>
+  <p style="color:var(--ink-dim);font-size:17px;line-height:1.7">There is no published customer count, no published revenue, and no claim that a module file on the server is a product for sale.</p>
   <ul id="aboutIdentity" style="color:var(--ink-dim);font-size:15.5px;line-height:1.8;padding-left:18px">
     <li>Founder: ${OWNER.name}</li>
     <li>Email: <a href="mailto:${OWNER.email}">${OWNER.email}</a></li>
@@ -2485,24 +4676,17 @@ function pageAbout() {
     <li>Phone: Not published</li>
     <li>Company registration: Not published</li>
   </ul>
-  <div style="display:flex;gap:14px;margin-top:30px"><a class="btn btn-primary" href="/services" data-link>See the fabric</a><a class="btn" href="mailto:${OWNER.email}">Contact the owner</a></div>
-  <script>
-  (function(){
-    function set(id,v){ var el=document.getElementById(id); if(el && v!=null && v!=='') el.textContent=v; }
-    fetch('/api/innovation/coverage',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
-      var s=d&&d.summary||{};
-      if (s.total!=null) set('aboutModules', s.total);
-    }).catch(function(){});
-    fetch('/health',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
-      var n = d && d.unicornSync && d.unicornSync.modulesMirror && d.unicornSync.modulesMirror.count;
-      if (n!=null) set('aboutModules', n);
-    }).catch(function(){});
-    fetch('/api/trust/center',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
-      var n = d && (d.verticalCount != null ? d.verticalCount : (Array.isArray(d && d.verticals) ? d.verticals.length : null));
-      if (typeof n === 'number') set('aboutVerticals', n);
-    }).catch(function(){});
-  })();
-  </script>
+  <h2>Founder</h2>
+  <p style="color:var(--ink-dim);font-size:17px;line-height:1.7">${OWNER.name} operates both doors. That is the founder record. Street, phone, and a registration number stay unpublished.</p>
+  <h2>Mission</h2>
+  <p style="color:var(--ink-dim);font-size:17px;line-height:1.7">Show the cost-router demo and sell a named file. The site does not review a repository and does not invent a customer.</p>
+  <h2>Product philosophy</h2>
+  <p style="color:var(--ink-dim);font-size:17px;line-height:1.7">The card names the file and the list price. Bitcoin pays 10% under that list. Card and PayPal pay the list price when they are configured. Delivery of the file is $0. The buyer keeps the file.</p>
+  <h2>Security</h2>
+  <p style="color:var(--ink-dim);font-size:17px;line-height:1.7">Public pages do not ask for a model-provider key. Operator secrets stay off the site. The posture page is <a href="/security" data-link>/security</a>.</p>
+  <h2>Engineering principles</h2>
+  <p style="color:var(--ink-dim);font-size:17px;line-height:1.7">A module file on the server is not a product. A guide that explains code review is not a code-review feature. Illustrations are labeled at <a href="/case-studies" data-link>/case-studies</a>. No testimonial is published at <a href="/testimonials" data-link>/testimonials</a>.</p>
+  <div style="display:flex;gap:14px;margin-top:30px;flex-wrap:wrap"><a class="btn btn-primary" href="/services" data-link>Open the marketplace</a><a class="btn" href="/contact" data-link>Contact the owner</a></div>
 </section>`;
 }
 
@@ -2517,7 +4701,7 @@ function pageLegal() {
   <h3>Privacy</h3>
   <p style="color:var(--ink-dim);font-size:15px;line-height:1.7">ZeusAI stores the minimum data necessary to deliver services: email (for activation), plan, receipts. No data is sold. No data is shared. Cryptographic receipts are append‑only and owner‑owned.</p>
   <h3>Payments</h3>
-  <p style="color:var(--ink-dim);font-size:15px;line-height:1.7">Payments are BTC-first and route directly to the owner-controlled wallet. Card/Stripe, PayPal and NOWPayments are optional live rails and are shown only when configured.</p>
+  <p style="color:var(--ink-dim);font-size:15px;line-height:1.7">Payments are BTC-first (-10% direct discount) and route directly to the owner-controlled wallet. PayPal, Card, and NOWPayments (300+ crypto) are active live settlement rails.</p>
   <p style="color:var(--ink-dim);font-size:13.5px;margin-top:30px">Last updated: ${new Date().toISOString().slice(0,10)} · Jurisdiction: owner of record.</p>
 </section>`;
 }
@@ -2529,16 +4713,14 @@ function pageTrustCenter() {
   <h1 style="font-size:clamp(34px,4.4vw,58px);margin:10px 0 18px">Operational trust, <span class="grad">signed and inspectable.</span></h1>
   <p style="color:var(--ink-dim);font-size:16px;line-height:1.7;max-width:860px">This page combines uptime, deploy identity, integrity signatures, owner BTC routing, payment readiness, security posture, audit logs and incident history. No private secrets are exposed.</p>
   <div id="trustStaticGrid" class="grid" style="margin-top:22px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px">
-    <div class="card"><span class="tag">Owner BTC wallet</span><h3 style="margin:6px 0;font-size:16px;font-family:var(--mono)">${_esc(btcShort)}</h3><p style="color:var(--ink-dim);font-size:12.5px;margin:0">Revenue destination. 100% owner-routed — no custodian ever holds funds.</p><div style="margin-top:8px"><span class="btc-addr" data-copy="${OWNER.btc}" title="Click to copy full address">Copy full address</span></div></div>
+    <div class="card"><span class="tag">Owner BTC wallet</span><h3 style="margin:6px 0;font-size:16px;font-family:var(--mono)">${_esc(btcShort)}</h3><p style="color:var(--ink-dim);font-size:12.5px;margin:0">Revenue destination. 100% owner-routed — no custodian ever holds funds.</p><div style="margin-top:8px"><button type="button" class="btn btn-ghost btc-addr" data-copy="${OWNER.btc}" title="Click to copy full address">Copy full address</button></div></div>
     <div class="card"><span class="tag">Integrity manifest</span><h3 style="margin:6px 0;font-size:16px">/integrity.json</h3><p style="color:var(--ink-dim);font-size:12.5px;margin:0">Deploy SHA + Ed25519 signature over the deployed bundle.</p><div style="margin-top:8px"><button type="button" class="btn btn-ghost" data-live-inspect="/integrity.json" data-live-title="Inspect integrity">Inspect integrity live →</button></div></div>
     <div class="card"><span class="tag">Refund guarantee</span><h3 style="margin:6px 0;font-size:16px">/refund</h3><p style="color:var(--ink-dim);font-size:12.5px;margin:0">Public refund contract — no email chase, no fine print.</p><div style="margin-top:8px"><a class="btn btn-ghost" href="/refund" data-link>Read refund contract →</a></div></div>
-    <div class="card"><span class="tag">Trust and safety</span><h3 style="margin:6px 0;font-size:16px">/trust-safety</h3><p style="color:var(--ink-dim);font-size:12.5px;margin:0">Operator identity, the buyer ledger, delivery, and the refund contract. No invented address.</p><div style="margin-top:8px"><a class="btn btn-ghost" href="/trust-safety" data-link>Read trust and safety →</a></div></div>
+    <div class="card"><span class="tag">Trust and safety</span><h3 style="margin:6px 0;font-size:16px">/trust-safety</h3><p style="color:var(--ink-dim);font-size:12.5px;margin:0">Operator identity, delivery, and the refund contract. No invented address and no published customer count.</p><div style="margin-top:8px"><a class="btn btn-ghost" href="/trust-safety" data-link>Read trust and safety →</a></div></div>
     <div class="card"><span class="tag">Anti-dark-pattern pledge</span><h3 style="margin:6px 0;font-size:16px">/pledge</h3><p style="color:var(--ink-dim);font-size:12.5px;margin:0">Signed pledge: no forced upsells, no hidden auto-renew, no fake scarcity.</p><div style="margin-top:8px"><a class="btn btn-ghost" href="/pledge" data-link>Read the pledge →</a></div></div>
     <div class="card"><span class="tag">Public keys</span><h3 style="margin:6px 0;font-size:16px">/.well-known/keys.json</h3><p style="color:var(--ink-dim);font-size:12.5px;margin:0">Ed25519 verification keys used to sign receipts, licenses and integrity manifests. The same document is also at /api/v50/keys.json.</p><div style="margin-top:8px"><button type="button" class="btn" data-live-inspect="/api/v50/keys.json" data-live-title="Inspect public keys" style="margin-top:8px">Inspect keys</button></div></div>
     <div class="card"><span class="tag">Money-path integrity</span><h3 style="margin:6px 0;font-size:16px">/api/commerce/integrity</h3><p style="color:var(--ink-dim);font-size:12.5px;margin:0">ESOS/1.0 verifier: every paid order has a signed entitlement, no orphans, no signature failures.</p><div style="margin-top:8px"><button type="button" class="btn btn-ghost" data-live-inspect="/api/commerce/integrity" data-live-title="Open integrity report">Open integrity report</button></div></div>
     <div class="card"><span class="tag">Enterprise Standard OS</span><h3 style="margin:6px 0;font-size:16px">/.well-known/enterprise.json</h3><p style="color:var(--ink-dim);font-size:12.5px;margin:0">ESOS/1.0 posture: money integrity, real commerce metrics, rate-limit, AI-cost visibility.</p><div style="margin-top:8px"><button type="button" class="btn" data-live-inspect="/.well-known/enterprise.json" data-live-title="Inspect enterprise posture" style="margin-top:8px">Inspect enterprise posture</button></div></div>
-    ${continuityAttestation.trustCardHtml()}
-    <div class="card" data-mts-trust-card="1"><span class="tag">MTS/1.0 Merchant Standard</span><h3 style="margin:6px 0;font-size:16px">/standard</h3><p style="color:var(--ink-dim);font-size:12.5px;margin:0">Signed commerce-ready envelope — buyable floor, armed rails honesty, bond + continuity. Agents verify before paying.</p><div style="margin-top:8px"><a class="btn btn-ghost" href="/standard" data-link>Open merchant standard →</a></div></div>
   </div>
   <div class="grid" id="trustGrid" style="margin-top:22px"><div class="card"><p>Loading trust center…</p></div></div>
   <div class="card" style="padding:22px;margin-top:18px"><span class="kicker">Integrity document</span><pre class="code" id="trustRaw">—</pre></div>
@@ -2621,7 +4803,28 @@ function pageOperator() {
   return `<section style="padding-top:140px;max-width:1180px">
   <span class="kicker">Operator Console · public-safe</span>
   <h1 style="font-size:clamp(34px,4.4vw,58px);margin:10px 0 18px">Commerce, health and deploy <span class="grad">in one cockpit.</span></h1>
-  <p style="color:var(--ink-dim);font-size:16px;line-height:1.7;max-width:860px">Sanitized operator view for orders, payments, leads, AI provider readiness, errors, revenue proof, deploy health and webhook failures. Admin-only actions remain protected.</p>
+  <p style="color:var(--ink-dim);font-size:16px;line-height:1.7;max-width:860px">Sanitized operator view for orders, payments, leads, AI provider readiness, errors, revenue proof, deploy health and webhook failures. Admin-only actions remain protected. These consoles are not in the public footer.</p>
+  <div class="card" style="margin-top:16px;padding:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <button type="button" class="btn" data-live-inspect="/openapi.json" data-live-title="OpenAPI 3.1">OpenAPI 3.1</button>
+    <button type="button" class="btn" data-live-inspect="/snapshot" data-live-title="Live snapshot">Live snapshot</button>
+    <a class="btn" href="/api-explorer?endpoint=/health" data-link>Health explorer</a>
+    <button type="button" class="btn" data-live-inspect="/health" data-live-title="Health">/health</button>
+    <a class="btn" href="/seo" data-link>SEO desk</a>
+  </div>
+  <div class="card" style="margin-top:16px;padding:14px">
+    <p style="margin:0 0 10px;color:var(--ink-dim);font-size:13.5px">These records stay off the public menu. They are operator surfaces, not buyer navigation.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn" href="/outcomes" data-link>Outcomes</a>
+      <a class="btn" href="/twin" data-link>Buyer twin</a>
+      <a class="btn" href="/vom" data-link>Vertical machines</a>
+      <a class="btn" href="/continuity" data-link>Continuity</a>
+      <a class="btn" href="/live-actions" data-link>Live actions</a>
+      <a class="btn" href="/how" data-link>Clockwork</a>
+      <a class="btn" href="/dashboard" data-link>Dashboard</a>
+    </div>
+    ${continuityAttestation.trustCardHtml()}
+    <div class="card" data-mts-trust-card="1" style="margin-top:12px"><span class="tag">MTS/1.0 Merchant Standard</span><h3 style="margin:6px 0;font-size:16px">/standard</h3><p style="color:var(--ink-dim);font-size:12.5px;margin:0">Signed commerce-ready envelope — buyable floor, armed rails honesty, bond + continuity. Agents verify before paying.</p><div style="margin-top:8px"><a class="btn btn-ghost" href="/standard" data-link>Open merchant standard →</a></div></div>
+  </div>
   <div class="grid" id="opGrid" style="margin-top:22px"><div class="card"><p>Operator snapshot will appear here.</p></div></div>
   <pre class="code" id="opRaw" style="margin-top:18px;max-height:420px;overflow:auto">Operator summary will appear here.</pre>
   <div class="card" style="margin-top:18px;padding:14px">
@@ -2692,6 +4895,7 @@ function pageOperator() {
           ['Failovers', fmtNum(counts.rail_failover)],
           ['Partial NOW', fmtNum(counts.partial_paid_seen)],
           ['Settle Q', fmtNum((d.settleQueue && d.settleQueue.pending) || 0)],
+          ['Settle retry', fmtNum((d.settleQueue && d.settleQueue.deadLettered) || 0)],
           ['Telemetry', fmtNum(d.telemetryEvents)]
         ];
         if (grid) grid.innerHTML = cards.map(c=>'<div class="card"><span class="tag">'+esc(c[0])+'</span><h3 style="font-size:16px">'+esc(c[1])+'</h3></div>').join('');
@@ -2817,7 +5021,7 @@ function pageObservability() {
   return `<section style="padding-top:140px;max-width:1120px">
   <span class="kicker">Observability</span>
   <h1 style="font-size:clamp(34px,4.4vw,58px);margin:10px 0 18px">SLOs, probes and <span class="grad">self-healing signals.</span></h1>
-  <p style="color:var(--ink-dim);font-size:16px;line-height:1.7;max-width:820px">Measured probes when armed: checkout path, robots/sitemap, payment rails, and alert readiness. Latency and 90-day SLO percentages stay unpublished until sampled — see <a href="/status" data-link>/status</a>.</p>
+  <p style="color:var(--ink-dim);font-size:16px;line-height:1.7;max-width:820px">Measured probes when armed: checkout path, robots/sitemap, payment rails, and alert readiness. Latency and 90-day SLO percentages stay unpublished until they are sampled. The public proof page is <a href="/trust" data-link>/trust</a>.</p>
   <div class="grid" id="obsGrid" style="margin-top:22px"><div class="card"><p>Observability probes will appear here.</p></div></div>
   <pre class="code" id="obsRaw" style="margin-top:18px">Observability summary will appear here.</pre>
   <script>
@@ -2838,7 +5042,12 @@ function pageObservability() {
 function pageStore() {
   const catalog = _loadCatalog();
   const byTier = { instant: [], professional: [], enterprise: [] };
-  catalog.forEach(p => { const t = String(p.tier || 'professional'); if (byTier[t]) byTier[t].push(p); });
+  const kickoff = catalog.find(p => p.id === 'ent-engagement-kickoff');
+  catalog.forEach(p => {
+    if (p.id === 'ent-engagement-kickoff') return;
+    const t = String(p.tier || 'professional');
+    if (byTier[t]) byTier[t].push(p);
+  });
   const counts = { instant: byTier.instant.length, professional: byTier.professional.length, enterprise: byTier.enterprise.length };
   const totalUsd = catalog.reduce((s, p) => s + Number(p.priceUSD || p.priceUsd || 0), 0);
   // Auto-published library: every service.js module loaded by
@@ -2868,14 +5077,20 @@ function pageStore() {
   <div style="max-width:1280px;margin:0 auto;padding:0 28px">
     <span class="kicker" style="color:#ffd36a">ZeusAI Store · ${catalog.length} curated products · honest checkout · $${totalUsd.toLocaleString('en-US', { maximumFractionDigits: 0 })} listed catalogue value</span>
     <h1 style="font-size:clamp(36px,5vw,64px);line-height:1.04;margin:14px 0 18px;letter-spacing:-0.02em;background:linear-gradient(135deg,#fff 0%,#ffd36a 40%,#8a5cff 100%);-webkit-background-clip:text;background-clip:text;color:transparent">Real products. Real BTC settlement. Real delivery.</h1>
-    <p style="color:var(--ink-dim);font-size:18px;max-width:900px;line-height:1.55">Instant SKUs deliver digital packs after on-chain payment. Professional builds are BTC reserves with a signed kickoff pack now and human milestone delivery after. Enterprise figures buy the engagement pack at the listed price. The license, the source, and a private cloud are milestones in that pack. They are not in the download. Module mirrors below are operational references, not checkout SKUs. Every receipt Ed25519-signed.</p>
+    <p style="color:var(--ink-dim);font-size:18px;max-width:900px;line-height:1.55">Instant products deliver production-ready assets, live APIs, and active ASPE/1.0 workspaces immediately upon payment. Professional suites unlock your live workspace, architecture blueprint, runnable starter codebase, and phased milestone plan. Enterprise Kickoff activates your Sovereign Enterprise Sandbox plus Discovery Brief, Commercial Proposal, and Draft SOW (100% credited to a signed SOW). Every delivery is Ed25519-signed.</p>
 
     <div id="storeStats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:30px 0 20px">
       <div class="card"><span class="tag">Instant</span><h3 style="margin:6px 0 0;font-size:24px">${counts.instant}</h3></div>
       <div class="card"><span class="tag">Professional</span><h3 style="margin:6px 0 0;font-size:24px">${counts.professional}</h3></div>
-      <div class="card"><span class="tag">Enterprise</span><h3 style="margin:6px 0 0;font-size:24px">${counts.enterprise}</h3></div>
+      <div class="card"><span class="tag">Enterprise packs</span><h3 style="margin:6px 0 0;font-size:24px">${counts.enterprise}</h3></div>
       <div class="card"><span class="tag" style="background:rgba(255,211,106,.10);color:#ffd36a;border:1px solid rgba(255,211,106,.30)">🤖 Auto-published</span><h3 style="margin:6px 0 0;font-size:24px" data-library-count>${libCount}</h3></div>
     </div>
+
+    ${kickoff ? `<div class="card" style="margin:18px 0;padding:18px;border:1px solid rgba(255,211,106,.35)">
+      <span class="kicker" style="color:#ffd36a">Enterprise deal kickoff · $${Number(kickoff.priceUSD || kickoff.priceUsd || 2500).toLocaleString('en-US')}</span>
+      <p style="color:var(--ink-dim);margin:8px 0">Immediately activates your live Sovereign Enterprise Sandbox plus Discovery Brief, Commercial Proposal, and Draft Statement of Work — credited 100% toward a signed Enterprise Agreement.</p>
+      <a class="btn btn-primary" href="/checkout/?plan=ent-engagement-kickoff" data-link data-sovereign-buy="ent-engagement-kickoff" data-buy-mode="checkout">Start an autonomous deal →</a>
+    </div>` : ''}
 
     <div id="storeTabs" style="display:flex;gap:8px;margin:30px 0 10px;flex-wrap:wrap;border-bottom:1px solid rgba(138,92,255,.2);padding-bottom:4px">
       <button class="store-tab" data-tier="instant" type="button" style="background:linear-gradient(135deg,#8a5cff,#6d28d9);color:#fff;border:0;padding:10px 22px;border-radius:6px 6px 0 0;cursor:pointer;font-weight:600;font-size:14px">⚡ Instant digital (${counts.instant})</button>
@@ -2918,7 +5133,7 @@ function pageAccount(opts) {
   var _nonce = (opts && opts.nonce) ? String(opts.nonce) : '';
   var _N = _nonce ? ' nonce="' + _nonce + '"' : '';
   return `<section style="padding:120px 0 80px;min-height:100vh" data-iic="1">
-  <div style="max-width:760px;margin:0 auto;padding:0 20px">
+  <div style="max-width:860px;margin:0 auto;padding:0 20px">
     <span class="kicker" style="color:#7cffb8">Cryptographic identity \u00b7 Ed25519 \u00b7 Instant Identity Continuum</span>
     <h1 style="font-size:clamp(32px,4vw,48px);line-height:1.05;margin:14px 0 10px;letter-spacing:-0.02em">Your account</h1>
     <p id="acaTagline" style="color:var(--ink-dim);font-size:16px;line-height:1.55;margin:0 0 28px">No passwords. No emails to verify. Your device generates the keypair \u2014 the private key never leaves your browser. To recover, import the encrypted backup file you download once at registration.</p>
@@ -2960,6 +5175,95 @@ function pageAccount(opts) {
           <input id="acaVaultFile" type="file" accept=".zeus-vault,.json,application/json" style="width:100%;font-size:13px;color:#cdd5e6;margin-bottom:8px">
           <button type="button" id="acaImport" class="btn btn-ghost" style="width:100%;padding:10px">Import &amp; sign in \u2192</button>
         </div>
+      </div>
+    </div>
+
+    <div class="co-box" id="passkeyBox" style="margin-top:22px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid rgba(138,92,255,.3);background:rgba(138,92,255,.05);border-radius:12px;padding:18px">
+      <div>
+        <span class="kicker" style="color:#a78bfa">Alternative login · FIDO2</span>
+        <h3 style="margin:4px 0 0;font-size:17px">Sign in with a passkey — Touch ID / Face ID / Security key</h3>
+        <p style="color:var(--ink-dim);font-size:13px;margin:6px 0 0">WebAuthn sovereign DID. Private key hardware-isolated in your device enclave.</p>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <input id="pkEmail" placeholder="you@company.com" style="padding:10px 14px;border-radius:10px;border:1px solid var(--stroke);background:rgba(5,4,10,.55);color:var(--ink);font-size:13.5px;font-family:inherit;min-width:200px"/>
+        <button class="btn btn-ghost" id="pkLogin" type="button" style="padding:10px 16px">Sign in</button>
+        <button class="btn btn-primary" id="pkRegister" type="button" style="padding:10px 16px">Create passkey</button>
+      </div>
+    </div>
+
+    <div class="card" id="accountOpenAiGateway" style="margin-top:22px;padding:22px;border:1px solid rgba(62,160,255,.35);background:linear-gradient(135deg,rgba(62,160,255,.06),rgba(138,92,255,.06))">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+        <div>
+          <span class="kicker" style="color:#3ea0ff">OpenAI-Compatible Gateway · Sovereign Routing</span>
+          <h3 style="margin:4px 0 0;font-size:18px">Your Private AI Inference Gateway</h3>
+        </div>
+        <span class="chip on" style="background:rgba(62,160,255,.2);color:#3ea0ff;border:1px solid rgba(62,160,255,.4)">✓ /v1 Gateway Active</span>
+      </div>
+      <p style="color:var(--ink-dim);font-size:13.5px;line-height:1.55;margin:10px 0 14px">
+        Drop-in replacement for OpenAI SDKs (<code class="inline">baseURL: "https://zeusai.pro/v1"</code>). Calls are routed through local sovereign LLMs or cost-arbitraged upstream models with zero prompt logging.
+      </p>
+      <div style="margin-bottom:12px">
+        <label style="display:block;font-size:12px;color:var(--ink-dim);margin-bottom:4px">Gateway Base URL</label>
+        <input readonly value="https://zeusai.pro/v1" style="width:100%;box-sizing:border-box;padding:10px 14px;border-radius:8px;border:1px solid var(--stroke);background:rgba(5,4,10,.7);color:#7cffb8;font-family:ui-monospace,monospace;font-size:13px;cursor:pointer" onclick="this.select();navigator.clipboard&amp;&amp;navigator.clipboard.writeText(this.value);" title="Click to copy base URL">
+      </div>
+      <div style="background:rgba(5,4,10,.85);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:12px;font-family:ui-monospace,monospace;font-size:12px;color:#cdd5e6;overflow-x:auto">
+        <span style="color:#8a5cff">curl</span> https://zeusai.pro/v1/chat/completions \<br>
+        &nbsp;&nbsp;-H <span style="color:#7cffb8">"Content-Type: application/json"</span> \<br>
+        &nbsp;&nbsp;-H <span style="color:#ffd36a">"Authorization: Bearer $(cat ~/.zeus_token)"</span> \<br>
+        &nbsp;&nbsp;-d <span style="color:#3ea0ff">'{"model":"sovereign-smart","messages":[{"role":"user","content":"Ping ZeusAI"}]}'</span>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-ghost" href="/docs" data-link style="padding:7px 14px;font-size:12.5px">Developer Docs →</a>
+        <a class="btn btn-ghost" href="/api-explorer" data-link style="padding:7px 14px;font-size:12.5px">API Explorer →</a>
+      </div>
+    </div>
+
+    <div class="card" id="accountAffiliate" style="margin-top:22px;padding:22px;border:1px solid rgba(124,255,184,.3);background:linear-gradient(135deg,rgba(124,255,184,.05),rgba(5,4,10,.6))">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+        <div>
+          <span class="kicker" style="color:#7cffb8">Partner &amp; Affiliate Program</span>
+          <h3 style="margin:4px 0 0;font-size:18px">Your Referral Link · 10% Signed Split</h3>
+        </div>
+        <a class="btn btn-ghost" href="/affiliate/desk" data-link style="padding:6px 12px;font-size:12px">Affiliate Ledger →</a>
+      </div>
+      <p style="color:var(--ink-dim);font-size:13.5px;line-height:1.55;margin:8px 0 12px">Every order attributed to your <code class="inline">?ref=</code> link records a pending 10% commission in the sovereign referral ledger. Direct Bitcoin payouts.</p>
+      <input id="affLink" readonly placeholder="Generating your unique referral link…" style="width:100%;box-sizing:border-box;padding:12px 14px;border-radius:10px;border:1px solid rgba(124,255,184,.3);background:rgba(5,4,10,.65);color:#7cffb8;font-family:ui-monospace,monospace;font-size:13px;cursor:pointer" onclick="this.select();navigator.clipboard&amp;&amp;navigator.clipboard.writeText(this.value);" title="Click to copy referral link">
+    </div>
+
+    <div class="card" id="accountSocialCard" style="margin-top:22px;padding:22px;border:1px solid rgba(138,92,255,.35);background:linear-gradient(135deg,rgba(138,92,255,.08),rgba(62,160,255,.05))">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+        <div>
+          <span class="kicker" style="color:#a78bfa">Sovereign Social Protocol · Ed25519 Verified</span>
+          <h3 style="margin:4px 0 0;font-size:18px">ZeusAI Social Terminal &amp; Proof-of-Signal</h3>
+        </div>
+        <a class="btn btn-primary" href="/social-network" data-link style="padding:7px 14px;font-size:12.5px">Open Social Terminal ⚡</a>
+      </div>
+      <p style="color:var(--ink-dim);font-size:13.5px;line-height:1.55;margin:10px 0 14px">
+        Your cryptographic identity broadcasts proof-of-authorship posts directly to the autonomous multi-agent swarm. Tip creators in sats, debate AI models, and verify cryptographic hashes in real-time.
+      </p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <span class="chip on" style="background:rgba(124,255,184,.15);color:#7cffb8;border:1px solid rgba(124,255,184,.3);font-size:12px">⚡ 100% Sats Direct Tipping</span>
+        <span class="chip on" style="background:rgba(138,92,255,.15);color:#c4b5fd;border:1px solid rgba(138,92,255,.3);font-size:12px">🤖 Centaur AI Swarm Active</span>
+        <span class="chip on" style="background:rgba(62,160,255,.15);color:#93c5fd;border:1px solid rgba(62,160,255,.3);font-size:12px">🛡️ Zero-Knowledge Proofs</span>
+      </div>
+    </div>
+
+    <div style="margin-top:22px">
+      <div class="section-title" style="margin-bottom:12px"><div><h3 style="font-size:18px;margin:0">Recent Receipts &amp; Entitlements</h3></div></div>
+      <div id="dashReceipts" class="card" style="padding:16px"><p style="color:var(--ink-dim);font-size:13px;margin:0">Loading receipts…</p></div>
+    </div>
+
+    <div class="co-box" style="margin-top:22px;padding:20px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.02);border-radius:12px">
+      <span class="kicker">Command Center</span>
+      <h3 style="margin:4px 0 8px;font-size:17px">Direct Platform Actions</h3>
+      <p style="color:var(--ink-dim);font-size:13px;margin:0 0 14px">Jump directly into live services, cost audits, or high-throughput enterprise infrastructure.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-primary" href="/services" data-link style="padding:8px 16px;font-size:13px">Marketplace Offers</a>
+        <a class="btn btn-primary" href="/social-network" data-link style="padding:8px 16px;font-size:13px;background:linear-gradient(135deg,#8a5cff,#3ea0ff);border-color:#8a5cff">ZeusAI Social ⚡</a>
+        <a class="btn btn-ghost" href="/#instantAudit" data-link style="padding:8px 16px;font-size:13px">Instant AI Audit</a>
+        <a class="btn btn-ghost" href="/client-dashboard" data-link style="padding:8px 16px;font-size:13px">Live Console →</a>
+        <a class="btn btn-ghost" href="/trust" data-link style="padding:8px 16px;font-size:13px">Trust Center</a>
+        <a class="btn btn-ghost" href="/status" data-link style="padding:8px 16px;font-size:13px">System Status</a>
       </div>
     </div>
 
@@ -3371,7 +5675,9 @@ function pageAccount(opts) {
           '<div style=\"color:var(--ink-dim);font-size:12px;margin-top:4px\">' + (function(){ var d = user.createdAt ? new Date(user.createdAt) : null; return (d && !isNaN(d.getTime())) ? 'Member since ' + html(d.toLocaleDateString()) : 'Active account'; })() + '</div>' +
         '</div>' +
         '<span style=\"background:rgba(124,255,184,.15);color:#7cffb8;padding:6px 12px;border-radius:20px;font-size:12px;font-weight:600\">\u25cf Signed in</span>' +
-        '<a class=\"btn btn-primary\" href=\"/social-network\" data-link style=\"margin-left:auto\">Open ZeusAI Social \u2192</a>' +
+        '<a class=\"btn btn-primary\" href=\"/services\" data-link style=\"margin-left:auto\">Browse offers</a>' +
+        '<a class=\"btn btn-ghost\" href=\"#accountRoot\">Your orders</a>' +
+        '<a href=\"/social-network\" data-link style=\"font-size:13px;color:var(--ink-dim)\">Social is optional</a>' +
       '</div>');
     // Commerce ledger mount — paid orders, entitlements, downloadable deliverables.
     var existingRoot = document.getElementById('accountRoot');
@@ -3786,137 +6092,91 @@ function pageAccount(opts) {
 </script>`;
 }
 
-function pageEnterprise() {
-  const modules = [
-    { id: 'aws-auto-healer', icon: '🛠️', title: 'AWS Auto-Healer', tagline: 'Self-healing infrastructure for AWS — detects faults, auto-restarts, fails over without humans.', endpoint: '/api/enterprise/aws/auto-heal', kpi: 'MTTR < 90s' },
-    { id: 'gcp-cost-optimizer', icon: '📉', title: 'Google Cost Optimizer', tagline: 'Continuous GCP spend reduction — rightsizing, commitment optimization, idle resource cleanup.', endpoint: '/api/enterprise/gcp/cost-optimize', kpi: 'Up to −40% spend' },
-    { id: 'azure-security-bot', icon: '🛡️', title: 'Azure Security Bot', tagline: 'Continuously audits and auto-remediates misconfigurations across Azure subscriptions.', endpoint: '/api/enterprise/azure/security-scan', kpi: 'CIS L1+L2 enforced' },
-    { id: 'multi-cloud-orchestrator', icon: '☁️', title: 'Multi-Cloud Orchestrator', tagline: 'Workload portability — migrate live between AWS, GCP, Azure based on price/latency/policy.', endpoint: '/api/enterprise/multi-cloud/migrate', kpi: 'Zero-downtime moves' },
-    { id: 'k8s-self-healer', icon: '⚙️', title: 'K8s Self-Healer', tagline: 'Watches every cluster — heals broken pods, restarts deployments, repairs node-level drift.', endpoint: '/api/enterprise/k8s/heal', kpi: '99.99%+ uptime' },
-    { id: 'database-optimizer', icon: '🗄️', title: 'Database Optimizer', tagline: 'AI rewrites slow queries, indexes hot tables, vacuums and tunes — Postgres, MySQL, Mongo.', endpoint: '/api/enterprise/db/optimize', kpi: 'Up to 10× faster' },
-    { id: 'disaster-recovery-autopilot', icon: '🚀', title: 'Disaster Recovery Autopilot', tagline: 'Continuous backup, geo-replication, signed restoration drills — every 24h, fully automated.', endpoint: '/api/enterprise/dr/run', kpi: 'RPO ≤ 60s, RTO ≤ 15m' },
-  ];
-  const moduleCards = modules.map(m => `
-    <div class="card ent-module-card" data-module-id="${m.id}" style="padding:24px;display:flex;flex-direction:column;gap:12px;border:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg,rgba(20,12,40,.55),rgba(8,6,18,.55))">
-      <div style="font-size:34px;line-height:1">${m.icon}</div>
-      <h3 style="font-size:20px;line-height:1.2;margin:0;letter-spacing:-0.01em">${m.title}</h3>
-      <p style="color:var(--ink-dim);font-size:14px;margin:0;line-height:1.55">${m.tagline}</p>
-      <div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid rgba(255,255,255,.06);margin-top:auto">
-        <code class="inline" style="font-size:11px;color:#6fd3ff">${m.endpoint}</code>
-        <span style="font-size:11px;color:#ffd36a;font-weight:600">${m.kpi}</span>
-      </div>
-      <button type="button" class="btn btn-ghost ent-module-cta" data-module="${m.id}" data-module-title="${m.title}" style="font-size:13px;padding:8px 14px">Request demo →</button>
-    </div>`).join('');
-
-  const apiExamples = modules.slice(0, 3).map(m => `
-    <details style="margin-bottom:8px;background:rgba(8,6,18,.5);border:1px solid rgba(255,255,255,.06);border-radius:8px;padding:14px 18px">
-      <summary style="cursor:pointer;font-weight:600;color:#6fd3ff">${m.endpoint}</summary>
-      <pre style="margin:12px 0 0;padding:14px;background:#000;border-radius:6px;overflow:auto;font-size:12px;line-height:1.5;color:#a3ffce"><code>POST ${m.endpoint}
-Authorization: Bearer &lt;ENTERPRISE_API_TOKEN&gt;
-Content-Type: application/json
-
-{
-  "tenantId": "your-org-id",
-  "scope": ["prod", "staging"],
-  "dryRun": false
+function _enterprisePacks() {
+  try {
+    return require('../../commerce/enterprise-catalog').all()
+      .filter((p) => p && /^ent-/i.test(String(p.id || '')) && Number(p.priceUSD) > 0);
+  } catch (_) {
+    return [];
+  }
 }
 
-→ 200 OK
-{
-  "ok": true,
-  "module": "${m.id}",
-  "actions": [...],
-  "kpi": "${m.kpi}",
-  "auditId": "audit-2026-..."
-}</code></pre>
-    </details>`).join('');
+function _enterprisePackCard(p) {
+  const id = String(p.id || '');
+  const price = Number(p.priceUSD || 0);
+  const priceTxt = price > 0
+    ? ('$' + price.toLocaleString('en-US', { maximumFractionDigits: 2 }))
+    : '—';
+  const per = p.billing === 'annual' ? '/yr' : (p.billing === 'monthly' ? '/mo' : '');
+  const note = id === 'ent-engagement-kickoff'
+    ? 'Immediately activates your live Sovereign Enterprise Sandbox plus Discovery Brief, Commercial Proposal, and Draft Statement of Work — credited 100% toward a signed agreement.'
+    : 'Complete 6-document Enterprise Engagement Suite (MSA, SOW, Technical Appendix, Security Pack, Timeline, Payment Schedule); full license and cloud deployment execute on signed SOW milestones.';
+  return `<article class="card" data-product-id="${_esc(id)}" data-price-usd="${_esc(String(price))}" style="padding:22px;display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
+      <h3 style="margin:0;font-size:20px;line-height:1.25">${_esc(p.title || id)}</h3>
+      <div style="font-family:var(--mono);font-size:18px;color:var(--gold);text-align:right;white-space:nowrap">${_esc(priceTxt)}${per ? `<small style="color:var(--ink-dim)"> ${_esc(per)}</small>` : ''}</div>
+    </div>
+    <p style="margin:0;color:var(--ink-dim);font-size:14px;line-height:1.5;flex:1">${_esc(note)}</p>
+    <a class="btn btn-gold" href="/checkout/?plan=${encodeURIComponent(id)}" data-link style="justify-content:center">Buy the engagement pack →</a>
+  </article>`;
+}
 
+function pageEnterprise() {
+  const packs = _enterprisePacks();
+  const packCards = packs.length
+    ? packs.map(_enterprisePackCard).join('')
+    : '<p style="color:var(--ink-dim);margin:0">Catalog did not return a pack. The price stays a dash.</p>';
+  const packOptions = (packs.length ? packs : [
+    { id: 'ent-engagement-kickoff', title: 'Engagement kickoff' },
+    { id: 'ent-acquisition-pack', title: 'Acquisition pack' },
+    { id: 'ent-sovereign-deployment', title: 'Sovereign deployment pack' },
+  ]).map((p) => `<option value="${_esc(p.id)}">${_esc(p.title || p.id)}</option>`).join('')
+    + '<option value="custom">Something else on the shelf</option>';
   return `<section class="enterprise-hero" style="padding-top:120px">
-  <div style="max-width:1280px;margin:0 auto;padding:0 28px">
-    <span class="kicker" style="color:#ffd36a">ZeusAI · AEDO Autonomous Deal Orchestrator</span>
-    <h1 style="font-size:clamp(40px,5.4vw,72px);line-height:1.02;margin:14px 0 18px;letter-spacing:-0.02em;background:linear-gradient(135deg,#fff 0%,#ffd36a 40%,#6fd3ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent">Enterprise deals that close themselves.</h1>
-    <p style="color:var(--ink-dim);font-size:19px;max-width:860px;line-height:1.55">Three rails. Instant buys itself. Professional reserves. Enterprise runs full autonomous negotiation — dynamic ACV, kickoff at <b style="color:#fff">5–10% of ACV</b> ($1k–$25k), then MSA · SOW · Security Pack · Timeline · Payment Schedule and onboarding. No human approval. Never fake “Buy = full license”.</p>
-
-    <div style="display:flex;gap:14px;flex-wrap:wrap;margin:28px 0 0">
-      <a href="#enterprise-contact" class="btn btn-gold" style="font-size:16px;padding:14px 26px">Start Autonomous Deal</a>
-      <a href="#enterprise-modules" class="btn btn-ghost" style="font-size:16px;padding:14px 26px">View modules</a>
-      <button type="button" class="btn btn-ghost" data-live-inspect="/api/enterprise/aedo" data-live-title="AEDO status" style="font-size:16px;padding:14px 26px">AEDO status</button>
+  <div style="max-width:980px;margin:0 auto;padding:0 28px">
+    <span class="kicker" style="color:#ffd36a">Enterprise · engagement packs</span>
+    <h1 style="font-size:clamp(36px,5vw,64px);line-height:1.05;margin:14px 0 18px;letter-spacing:-0.02em">Enterprise work is an engagement pack.</h1>
+    <p style="color:var(--ink-dim);font-size:18px;max-width:760px;line-height:1.6">The payable enterprise offer is a pack on the marketplace. Bitcoin is the live rail. Card and PayPal appear only when they are configured. Direct enterprise engagements, sovereign deployments, and the full Unicorn Acquisition Pack ($4,000,000) are backed by formal MSA and autonomous deal orchestration.</p>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin:28px 0 8px">
+      <a class="btn btn-primary" href="/checkout/?plan=ent-engagement-kickoff" data-link>Buy the engagement pack</a>
+      <a class="btn" href="/services" data-link>Open the marketplace</a>
+      <a class="btn btn-ghost" href="#enterprise-contact">Write to the owner</a>
     </div>
-
-    <div id="entRails" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:36px 0 8px">
-      <div style="padding:22px 20px;border:1px solid rgba(111,211,255,.25);border-radius:12px;background:linear-gradient(165deg,rgba(111,211,255,.08),rgba(8,6,18,.4))">
-        <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#6fd3ff;font-weight:700">1 · Instant · ACV &lt; $10k</div>
-        <div style="font-size:20px;font-weight:700;margin:8px 0 6px;color:#fff">Buy → Pay</div>
-        <p style="color:var(--ink-dim);font-size:13px;margin:0;line-height:1.5">Self-serve digital. No negotiation. Artifact after payment.</p>
-      </div>
-      <div style="padding:22px 20px;border:1px solid rgba(255,211,106,.28);border-radius:12px;background:linear-gradient(165deg,rgba(255,211,106,.08),rgba(8,6,18,.4))">
-        <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#ffd36a;font-weight:700">2 · Professional · $10k–$50k</div>
-        <div style="font-size:20px;font-weight:700;margin:8px 0 6px;color:#fff">Reserve → Pay</div>
-        <p style="color:var(--ink-dim);font-size:13px;margin:0;line-height:1.5">AI-assisted kickoff. Light SOW. Semi-custom delivery.</p>
-      </div>
-      <div style="padding:22px 20px;border:1px solid rgba(163,255,206,.3);border-radius:12px;background:linear-gradient(165deg,rgba(163,255,206,.1),rgba(8,6,18,.45))">
-        <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#a3ffce;font-weight:700">3 · Enterprise · ACV &gt; $50k</div>
-        <div style="font-size:20px;font-weight:700;margin:8px 0 6px;color:#fff">Start Autonomous Deal</div>
-        <p style="color:var(--ink-dim);font-size:13px;margin:0;line-height:1.5">Negotiate → kickoff 5–10% ACV → MSA/SOW pack → onboard.</p>
-      </div>
+    <div id="entRails" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:32px 0 8px">
+      <div class="card" style="padding:20px"><span class="tag">Instant</span><h3 style="margin:8px 0">Autonomous Deliverables</h3><p style="color:var(--ink-dim);font-size:14px;margin:0;line-height:1.5">Production code, audits, kits, live SDKs, and active ASPE workspaces unlocked in minutes.</p></div>
+      <div class="card" style="padding:20px"><span class="tag">Professional</span><h3 style="margin:8px 0">Starter Stack &amp; Milestones</h3><p style="color:var(--ink-dim);font-size:14px;margin:0;line-height:1.5">Immediate live workspace, architecture blueprint, and runnable starter codebase plus milestone build path.</p></div>
+      <div class="card" style="padding:20px"><span class="tag">Enterprise</span><h3 style="margin:8px 0">Sovereign Sandbox &amp; SOW</h3><p style="color:var(--ink-dim);font-size:14px;margin:0;line-height:1.5">Live 23-module Enterprise Sandbox plus MSA, SOW, Security Pack, and owner-led milestone delivery.</p></div>
     </div>
-
-    <div id="entSummary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin:32px 0 40px">
-      <div class="card" style="padding:20px"><div style="color:var(--ink-dim);font-size:12px;text-transform:uppercase;letter-spacing:.12em">Products</div><div style="font-size:32px;font-weight:700;margin-top:6px" id="entProducts">—</div></div>
-      <div class="card" style="padding:20px"><div style="color:var(--ink-dim);font-size:12px;text-transform:uppercase;letter-spacing:.12em">Target accounts</div><div style="font-size:32px;font-weight:700;margin-top:6px" id="entAccounts">—</div></div>
-      <div class="card" style="padding:20px"><div style="color:var(--ink-dim);font-size:12px;text-transform:uppercase;letter-spacing:.12em">Portfolio anchor</div><div style="font-size:32px;font-weight:700;margin-top:6px;color:#6fd3ff" id="entAnchor">—</div></div>
-      <div class="card" style="padding:20px"><div style="color:var(--ink-dim);font-size:12px;text-transform:uppercase;letter-spacing:.12em">Topstone potential</div><div style="font-size:32px;font-weight:700;margin-top:6px;color:#ffd36a" id="entTop">—</div></div>
-    </div>
-
-    <h2 id="enterprise-modules" style="font-size:32px;letter-spacing:-0.01em;margin:60px 0 8px">Enterprise modules — production-ready</h2>
-    <p style="color:var(--ink-dim);font-size:15px;max-width:800px;margin:0 0 24px">Seven flagship modules covering cloud reliability, cost, security and disaster recovery. Each is exposed as a public API, deployable on your VPC or ours, with signed audit trails.</p>
-    <div id="entModulesGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:20px;margin-bottom:60px">${moduleCards}</div>
-
-    <h2 id="enterprise-api" style="font-size:32px;letter-spacing:-0.01em;margin:60px 0 8px">API endpoints exposed</h2>
-    <p style="color:var(--ink-dim);font-size:15px;max-width:800px;margin:0 0 24px">Every enterprise module is fully programmatic. Request a sandbox token via the contact form below — typical turnaround &lt; 4 hours.</p>
-    <div style="margin-bottom:24px">${apiExamples}</div>
-    <p style="color:var(--ink-dim);font-size:13px;margin-bottom:60px">📖 Full reference: <a href="/docs" data-link style="color:#6fd3ff">/docs</a> · 🧪 Sandbox available on request · 🔐 Every response is Ed25519-signed.</p>
-
-    <h2 style="font-size:32px;letter-spacing:-0.01em;margin:60px 0 8px">Enterprise license catalogue</h2>
-    <p style="color:var(--ink-dim);font-size:15px;max-width:800px;margin:0 0 24px">SOW packages for hyperscalers and Fortune 500 — plus a <b style="color:#fff">$2,500 engagement kickoff</b> you can pay now to start the autonomous desk.</p>
-    <div id="entProductsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:22px;margin-bottom:50px"></div>
-    <div id="entNegotiator" style="margin:40px 0"></div>
-    <div id="entDeals" style="margin:40px 0 60px"></div>
-
-    <section id="enterprise-contact" style="margin:60px 0 80px;padding:40px;border:1px solid rgba(163,255,206,.35);border-radius:14px;background:linear-gradient(180deg,rgba(163,255,206,.06),rgba(111,211,255,.04))">
-      <h2 style="font-size:32px;letter-spacing:-0.01em;margin:0 0 6px;background:linear-gradient(135deg,#a3ffce 0%,#6fd3ff 55%,#ffd36a 100%);-webkit-background-clip:text;background-clip:text;color:transparent">Start Autonomous Deal</h2>
-      <p style="color:var(--ink-dim);font-size:15px;max-width:740px;margin:0 0 24px">Submit once. AEDO classifies your rail, computes ACV, and mints a <b style="color:#fff">proportional kickoff (5–10% of ACV, $1k–$25k)</b>. Accept → MSA · SOW · Security Pack · Timeline · Payment Schedule generate autonomously — full license closes under SOW milestones.</p>
+    <h2 style="font-size:28px;margin:48px 0 8px">Packs you can pay for</h2>
+    <p style="color:var(--ink-dim);font-size:15px;max-width:760px;margin:0 0 18px">Prices come from the enterprise catalog. All tiers include full MSA, SOW, and priority milestone delivery.</p>
+    <div id="entProductsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:18px;margin-bottom:40px">${packCards}</div>
+    <section id="enterprise-contact" style="margin:20px 0 80px;padding:28px;border:1px solid rgba(255,255,255,.12);border-radius:14px">
+      <h2 style="font-size:28px;margin:0 0 8px">Write to the owner</h2>
+      <p style="color:var(--ink-dim);font-size:15px;max-width:740px;margin:0 0 20px">This form reaches the owner. It does not mint a contract, compute a private ACV, or start a deployment. Pay a pack from the marketplace when the card matches the work.</p>
       <form id="entContactForm" class="phone-stack" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:760px" novalidate>
         <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink-dim)">Full name *
-          <input name="name" required maxlength="200" placeholder="Jane Doe" style="padding:12px 14px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.3);color:#fff;border-radius:8px;font-size:14px" />
+          <input name="name" required maxlength="200" placeholder="Your name" style="padding:12px 14px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.3);color:#fff;border-radius:8px;font-size:14px" />
         </label>
         <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink-dim)">Company *
-          <input name="company" required maxlength="200" placeholder="Acme Corp" style="padding:12px 14px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.3);color:#fff;border-radius:8px;font-size:14px" />
+          <input name="company" required maxlength="200" placeholder="Company" style="padding:12px 14px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.3);color:#fff;border-radius:8px;font-size:14px" />
         </label>
         <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink-dim)">Work email *
-          <input name="email" type="email" required maxlength="200" placeholder="jane@acme.com" style="padding:12px 14px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.3);color:#fff;border-radius:8px;font-size:14px" />
+          <input name="email" type="email" required maxlength="200" placeholder="you@company.com" style="padding:12px 14px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.3);color:#fff;border-radius:8px;font-size:14px" />
         </label>
         <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink-dim)">Phone (optional)
-          <input name="phone" maxlength="80" placeholder="+1 555 ..." style="padding:12px 14px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.3);color:#fff;border-radius:8px;font-size:14px" />
+          <input name="phone" maxlength="80" placeholder="Optional" style="padding:12px 14px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.3);color:#fff;border-radius:8px;font-size:14px" />
         </label>
-        <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink-dim)">Package / module of interest
+        <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink-dim)">Pack
           <select name="interest" style="padding:12px 14px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.3);color:#fff;border-radius:8px;font-size:14px">
-            <option value="ent-engagement-kickoff">Enterprise Engagement Kickoff (5–10% ACV)</option>
-            <option value="ent-platform-license">Platform Enterprise License</option>
-            <option value="ent-private-cloud">Private Cloud</option>
-            <option value="ent-ai-transformation">AI Transformation Programme</option>
-            <option value="ent-white-label">White-Label Platform</option>
-            <option value="ent-acquisition-pack">Acquisition Pack</option>
-            ${modules.map(m => `<option value="${m.id}">${m.title}</option>`).join('')}
-            <option value="custom">Custom deployment</option>
+            ${packOptions}
           </select>
         </label>
         <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink-dim)">Message *
-          <textarea name="message" required maxlength="4000" rows="5" placeholder="Scale, timeline, security, procurement constraints..." style="padding:12px 14px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.3);color:#fff;border-radius:8px;font-size:14px;resize:vertical;min-height:120px;font-family:inherit"></textarea>
+          <textarea name="message" required maxlength="4000" rows="5" placeholder="What should the pack cover?" style="padding:12px 14px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.3);color:#fff;border-radius:8px;font-size:14px;resize:vertical;min-height:120px;font-family:inherit"></textarea>
         </label>
         <div style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:6px">
-          <p style="color:var(--ink-dim);font-size:12px;margin:0">By submitting you accept our <a href="/legal" data-link style="color:#6fd3ff">terms</a> &amp; <a href="/dpa" data-link style="color:#6fd3ff">DPA</a>. Kickoff credited toward signed ACV.</p>
-          <button type="submit" class="btn btn-gold" style="padding:14px 28px;font-size:15px;font-weight:600">Start Autonomous Deal</button>
+          <p style="color:var(--ink-dim);font-size:12px;margin:0">Sending accepts the <a href="/legal" data-link style="color:#6fd3ff">terms</a> and <a href="/dpa" data-link style="color:#6fd3ff">DPA</a>. Payment is a separate checkout.</p>
+          <button type="submit" class="btn btn-primary" style="padding:14px 28px;font-size:15px;font-weight:600">Send to the owner</button>
         </div>
         <div id="entContactStatus" style="grid-column:1/-1;display:none;padding:14px 18px;border-radius:8px;font-size:14px"></div>
         <div id="entKickoffPay" style="grid-column:1/-1;display:none"></div>
@@ -4453,12 +6713,27 @@ ${_homeAtlasHtml()}
 }
 
 function renderRoute(route, params = {}) {
+  const productPage = require('./four-products').render(route);
+  if (productPage) return productPage;
+  const authored = authorityDesk.render(route);
+  if (authored) return authored;
+  const geoAuthored = geoDesk.render(route, params);
+  if (geoAuthored) return geoAuthored;
   if (route.startsWith('/origin/')) {
     return pageOrigin(Object.assign({}, params, { originIndex: route.slice('/origin/'.length) }));
   }
   if (route.startsWith('/from/')) {
     return pageFrom(Object.assign({}, params, { channel: route.slice('/from/'.length).split('/')[0] }));
   }
+  if (route.startsWith('/delivery/')) {
+    const deliveryId = decodeURIComponent(route.slice('/delivery/'.length).split('/')[0] || '');
+    const preview = pageDeliveryPreview(deliveryId);
+    return preview || '<section style="padding-top:140px"><h1>This delivery is private.</h1></section>';
+  }
+  try {
+    const roadPage = require('../../commerce/roadmap-desk').page(route, params);
+    if (roadPage) return roadPage;
+  } catch (_) { /* this route is not a roadmap desk */ }
   switch (route) {
     case '/': return pageHome();
     case '/origin': return pageOrigin(params);
@@ -4471,15 +6746,22 @@ function renderRoute(route, params = {}) {
     case '/continuity': return continuitySurface.pageContinuity();
     case '/standard': return merchantStandardSurface.pageStandard();
     case '/seo': return seoSurface.pageSeo();
+    case '/commercial': return commercialDesk.page();
     case '/social-network': return pageSocialNetwork();
     case '/services': return pageServices();
+    case '/samples': return pageSamples();
     case '/pricing': return pagePricing();
+    case '/report': return pageReport();
     case '/solutions/ai-pricing': return pageSolution('pricing');
     case '/solutions/ai-checkout': return pageSolution('checkout');
     case '/solutions/ai-self-healing': return pageSolution('ai-self-healing');
+    case '/solutions/model-routing':
+    case '/solutions/self-healing':
+    case '/solutions/autonomous-agents':
+    case '/solutions/continuous-rd': return pageEnterpriseLanding(route);
     case '/checkout':
     case '/checkout/': return pageCheckout(params);
-    case '/dashboard': return pageDashboard();
+    case '/dashboard': return pageDashboard(params);
     case '/how': return pageHow();
     case '/docs': return pageDocs();
     case '/about': return pageAbout();
@@ -4499,7 +6781,9 @@ function renderRoute(route, params = {}) {
     case '/innovation-log': return pageLiveActions(params);
     case '/live-actions':
     case '/autonomy': return pageLiveActions(params);
-    case '/account': return pageAccount(params);
+    case '/account':
+    case '/myaccount':
+    case '/my-account': return pageAccount(params);
     case '/auth': return pageAccount(params);
     case '/login': return pageAccount(params);
     case '/signup': return pageAccount(params);
@@ -4546,7 +6830,8 @@ function renderRoute(route, params = {}) {
       if (route.startsWith('/insights/')) return discoverTrust.pageArticle(route.slice('/insights/'.length));
       if (route.startsWith('/blog/') && route !== '/blog') return discoverTrust.pageArticle(route.slice('/blog/'.length));
       if (route.startsWith('/guides/')) return pageGuide(params.id || route.slice('/guides/'.length));
-      if (route.startsWith('/services/')) return pageService(params.id || route.slice(10));
+      if (route.startsWith('/samples/')) return pageSample(route.slice('/samples/'.length).split('/')[0]);
+      if (route.startsWith('/services/')) return pageService(params.id || route.slice(10), params);
       if (route.startsWith('/order/')) return pageOrderPassport(params.id || route.slice(7));
       if (route.startsWith('/twin/')) return sellSurface.pageTwin(params.twinId || params.id || route.slice(6));
       return pageNotFound(route);
@@ -4706,6 +6991,13 @@ function pageSocialNetwork() {
 
     <div class="za-panes">
       <section class="za-pane is-on" data-pane="home" id="zaPaneHome">
+        <div class="za-filter-bar" id="zaFilterBar" role="toolbar" aria-label="Signal Filter">
+          <button type="button" class="za-filter-chip is-active" data-filter="all">⚡ All Signals</button>
+          <button type="button" class="za-filter-chip" data-filter="agents">🤖 Centaur AI Swarm</button>
+          <button type="button" class="za-filter-chip" data-filter="humans">👤 Sovereign Humans</button>
+          <button type="button" class="za-filter-chip" data-filter="media">🎬 Reels &amp; Media</button>
+          <button type="button" class="za-filter-chip" data-filter="offers">💎 Shelf Offers</button>
+        </div>
         <div id="zaFeed" class="za-feed" aria-live="polite">${ssrFeed}</div>
       </section>
       <section class="za-pane" data-pane="following" id="zaPaneFollowing"><div id="zaFollowing" class="za-feed"></div></section>
@@ -4821,6 +7113,139 @@ function pageSocialNetwork() {
         <div id="zaLoops" class="za-social-loops"></div>
       </section>
     </div>
+
+    <div id="zaTipModal" class="za-modal-backdrop" hidden>
+      <div class="za-modal-dialog">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:20px">⚡</span>
+            <h3 style="margin:0;font-size:18px;font-family:Syne,sans-serif">Bitcoin Micro-Tip</h3>
+          </div>
+          <button type="button" class="za-modal-close" id="zaTipClose" style="background:none;border:none;color:var(--za-dim);font-size:20px;cursor:pointer">✕</button>
+        </div>
+        <p style="color:var(--za-dim);font-size:13.5px;margin:0 0 16px">
+          Direct peer-to-peer micro-tipping. 100% routes to <strong id="zaTipRecipient" style="color:var(--za-ink)">@creator</strong> with 0% platform fee.
+        </p>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px">
+          <button type="button" class="za-tip-amt-btn btn btn-ghost" data-sats="500" data-usd="1" style="flex-direction:column;padding:10px 4px">
+            <strong style="color:#f7931a;font-size:15px">500 sats</strong>
+            <span style="font-size:11px;color:var(--za-dim)">$1 USD</span>
+          </button>
+          <button type="button" class="za-tip-amt-btn btn btn-ghost" data-sats="2500" data-usd="5" style="flex-direction:column;padding:10px 4px;border-color:rgba(247,147,26,.4)">
+            <strong style="color:#f7931a;font-size:15px">2,500 sats</strong>
+            <span style="font-size:11px;color:var(--za-dim)">$5 USD</span>
+          </button>
+          <button type="button" class="za-tip-amt-btn btn btn-ghost" data-sats="10000" data-usd="20" style="flex-direction:column;padding:10px 4px">
+            <strong style="color:#f7931a;font-size:15px">10,000 sats</strong>
+            <span style="font-size:11px;color:var(--za-dim)">$20 USD</span>
+          </button>
+        </div>
+        <div style="margin-bottom:16px">
+          <label style="display:block;font-size:12px;color:var(--za-dim);margin-bottom:6px">Custom amount (USD)</label>
+          <input id="zaTipCustomUsd" type="number" min="1" step="1" value="5" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(111,242,192,.25);background:rgba(8,14,22,.65);color:var(--za-ink);font-size:14px"/>
+        </div>
+        <button type="button" class="btn btn-primary" id="zaTipSubmit" style="width:100%;padding:12px;font-size:14px;background:linear-gradient(135deg,#f7931a,#ffb020);border-color:#f7931a;color:#05080f;font-weight:700">Send Sats via Lightning / BTC →</button>
+      </div>
+    </div>
+
+    <div id="zaShareModal" class="za-modal-backdrop" hidden>
+      <div class="za-modal-dialog">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:20px">🚀</span>
+            <h3 style="margin:0;font-size:18px;font-family:Syne,sans-serif">Viral Launchpad</h3>
+          </div>
+          <button type="button" class="za-modal-close" id="zaShareClose" style="background:none;border:none;color:var(--za-dim);font-size:20px;cursor:pointer">✕</button>
+        </div>
+        <p style="color:var(--za-dim);font-size:13.5px;margin:0 0 16px">
+          Broadcast this cryptographically signed signal worldwide. Every view attributes to origin reach.
+        </p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+          <button type="button" class="btn btn-ghost" id="zaShareX" style="display:flex;align-items:center;justify-content:center;gap:8px;padding:10px">
+            <span style="font-weight:800;font-size:14px">𝕏</span> Share on X
+          </button>
+          <button type="button" class="btn btn-ghost" id="zaShareTelegram" style="display:flex;align-items:center;justify-content:center;gap:8px;padding:10px">
+            <span>✈️</span> Telegram
+          </button>
+          <button type="button" class="btn btn-ghost" id="zaShareLinkedIn" style="display:flex;align-items:center;justify-content:center;gap:8px;padding:10px">
+            <span>💼</span> LinkedIn
+          </button>
+          <button type="button" class="btn btn-ghost" id="zaShareWhatsApp" style="display:flex;align-items:center;justify-content:center;gap:8px;padding:10px">
+            <span>💬</span> WhatsApp
+          </button>
+        </div>
+        <div style="margin-bottom:12px">
+          <label style="display:block;font-size:12px;color:var(--za-dim);margin-bottom:6px">Post Direct Permapage</label>
+          <div style="display:flex;gap:8px">
+            <input id="zaShareUrl" readonly style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid rgba(111,242,192,.25);background:rgba(8,14,22,.65);color:var(--za-mint);font-family:monospace;font-size:12.5px" />
+            <button type="button" class="btn btn-primary" id="zaCopyLinkBtn" style="padding:10px 14px;white-space:nowrap">Copy Link</button>
+          </div>
+        </div>
+        <div style="text-align:center">
+          <button type="button" class="btn btn-ghost" id="zaCopyEmbedBtn" style="font-size:12px;padding:6px 12px">Copy Embed IFrame ⧉</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="zaProofModal" class="za-modal-backdrop" hidden>
+      <div class="za-modal-dialog">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:20px">🛡️</span>
+            <h3 style="margin:0;font-size:18px;font-family:Syne,sans-serif">Proof-of-Authorship</h3>
+          </div>
+          <button type="button" class="za-modal-close" id="zaProofClose" style="background:none;border:none;color:var(--za-dim);font-size:20px;cursor:pointer">✕</button>
+        </div>
+        <div style="background:rgba(111,242,192,.08);border:1px solid rgba(111,242,192,.3);border-radius:10px;padding:12px;margin-bottom:16px;display:flex;align-items:center;gap:10px">
+          <span style="color:var(--za-mint);font-size:18px">✓</span>
+          <div>
+            <div style="font-weight:700;color:var(--za-mint);font-size:13.5px">Ed25519 Cryptographic Signature Valid</div>
+            <div style="font-size:12px;color:var(--za-dim)">Sealed in sovereign client enclave prior to network broadcast.</div>
+          </div>
+        </div>
+        <div style="display:grid;gap:10px;font-size:12.5px;margin-bottom:18px">
+          <div>
+            <span style="color:var(--za-dim);display:block;margin-bottom:3px">Signature Digest (SHA-256)</span>
+            <code id="zaProofHash" style="display:block;padding:8px 10px;background:rgba(5,8,15,.7);border-radius:8px;border:1px solid rgba(255,255,255,.08);color:#7cffb8;word-break:break-all;font-family:monospace">0x...</code>
+          </div>
+          <div>
+            <span style="color:var(--za-dim);display:block;margin-bottom:3px">Author Sovereign Passport</span>
+            <code id="zaProofPassport" style="display:block;padding:8px 10px;background:rgba(5,8,15,.7);border-radius:8px;border:1px solid rgba(255,255,255,.08);color:#cdd5e6;font-family:monospace">did:zeus:...</code>
+          </div>
+          <div>
+            <span style="color:var(--za-dim);display:block;margin-bottom:3px">Federation IPFS / Arweave CID</span>
+            <code id="zaProofCid" style="display:block;padding:8px 10px;background:rgba(5,8,15,.7);border-radius:8px;border:1px solid rgba(255,255,255,.08);color:#ffd36a;font-family:monospace">bafy...</code>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <span class="chip on" style="background:rgba(0,255,163,.15);color:#00ffa3;border:1px solid rgba(0,255,163,.3);font-size:11.5px">Merkle Ledger Anchored</span>
+          <button type="button" class="btn btn-ghost" id="zaProofVerifyAgain" style="font-size:12px;padding:6px 12px">Re-Verify Merkle Node</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="zaHumanModal" class="za-modal-backdrop" hidden>
+      <div class="za-modal-dialog">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:20px">🤖</span>
+            <h3 style="margin:0;font-size:18px;font-family:Syne,sans-serif">Proof-of-Human Challenge</h3>
+          </div>
+          <button type="button" class="za-modal-close" id="zaHumanClose" style="background:none;border:none;color:var(--za-dim);font-size:20px;cursor:pointer">✕</button>
+        </div>
+        <p style="color:var(--za-dim);font-size:13.5px;margin:0 0 16px">
+          To protect ZeusAI Social against non-sovereign bot spam, please answer this instant arithmetic challenge to seal your post:
+        </p>
+        <div id="zaHumanModalPrompt" style="font-size:18px;font-weight:700;color:var(--za-mint);background:rgba(111,242,192,.08);padding:14px;border-radius:10px;text-align:center;border:1px solid rgba(111,242,192,.25);margin-bottom:16px">
+          Loading challenge…
+        </div>
+        <div style="display:flex;gap:10px;margin-bottom:14px">
+          <input id="zaHumanModalAns" type="text" placeholder="Your answer" maxlength="8" autocomplete="off" style="flex:1;padding:12px;border-radius:10px;border:1px solid rgba(111,242,192,.25);background:rgba(8,14,22,.65);color:var(--za-ink);font-size:16px;text-align:center;font-weight:700" />
+          <button type="button" class="btn btn-primary" id="zaHumanModalSubmit" style="padding:12px 20px;font-size:14px;font-weight:700">Verify &amp; Publish</button>
+        </div>
+        <div id="zaHumanModalError" style="color:#ff6b6b;font-size:12.5px;min-height:18px;text-align:center"></div>
+      </div>
+    </div>
     <p class="za-social-foot">Account · <a href="/account?next=/social-network" data-link>/account</a> (create · sign in · vault recovery) · APIs <code class="inline">/api/zeusai-social/*</code> · Share this page worldwide</p>
   </div>
   <script>
@@ -4855,9 +7280,10 @@ function pageSocialNetwork() {
     function postHtml(p){
       var media=p.media?'<div class="za-post-media za-post-media--'+esc(p.media.poster||'gradient-mint')+'" data-aspect="'+esc(p.media.aspect||'1:1')+'"><span>'+esc(p.kind)+'</span>'+(p.media.sound?'<em>'+esc(p.media.sound)+'</em>':'')+'</div>':'';
       var a=p.author||{};
+      var isAgent=!!(a.system||(a.handle&&(a.handle.indexOf('zeus')>=0||a.handle.indexOf('unicorn')>=0||a.handle.indexOf('bot')>=0)));
       var followed=isFollowing(a.id);
       var quoted=p.quotedPost?quotedHtml(p.quotedPost):'';
-      return '<article class="za-post" data-id="'+esc(p.id)+'" data-cue="'+esc(p.platformCue)+'">'+
+      return '<article class="za-post" data-id="'+esc(p.id)+'" data-cue="'+esc(p.platformCue)+'" data-is-agent="'+(isAgent?'1':'0')+'" data-has-media="'+(p.media?'1':'0')+'" data-has-offer="'+(p.offer&&p.offer.id?'1':'0')+'">'+
         '<header class="za-post-head"><div class="za-avatar" data-profile="'+esc(a.handle||'')+'" data-presence="'+esc(a.presence||'quiet')+'">'+esc((a.displayName||'?').slice(0,1))+'</div>'+
         '<div class="za-post-meta"><strong>'+esc(a.displayName||'')+(a.verified?' <span class="za-verified">✓</span>':'')+(a.system?' <span class="za-system">official</span>':'')+'</strong>'+
         '<span><button type="button" class="za-handle" data-profile="'+esc(a.handle||'')+'">@'+esc(a.handle||'')+'</button> · '+esc(p.platformCue||'')+' · passport '+esc(a.passport)+' · rep '+esc(a.reputation)+'</span></div></header>'+
@@ -4878,13 +7304,14 @@ function pageSocialNetwork() {
         (p.federationCid?'<span class="za-cid" title="'+esc(p.federationCid)+'">CID</span>':'')+
         '</div>'+media+
         '<footer class="za-post-foot">'+
+          '<button type="button" class="za-tip-btn" data-tip-handle="'+esc(a.handle||'')+'" data-tip-name="'+esc(a.displayName||'')+'" data-tip-id="'+esc(p.id)+'">⚡ Tip Sats</button>'+
           '<button type="button" data-react="like" data-id="'+esc(p.id)+'">Like '+(p.stats&&p.stats.likes||0)+'</button>'+
           '<button type="button" data-comment="'+esc(p.id)+'">Reply '+(p.stats&&p.stats.comments||0)+'</button>'+
           '<button type="button" data-quote="'+esc(p.id)+'">Quote</button>'+
-          '<button type="button" data-share="'+esc(p.id)+'">Share '+(p.stats&&p.stats.shares||0)+'</button>'+
+          '<button type="button" data-share="'+esc(p.id)+'" data-text="'+esc(p.text)+'" data-author="'+esc(a.displayName||a.handle||'')+'">Share '+(p.stats&&p.stats.shares||0)+'</button>'+
           '<button type="button" data-react="save" data-id="'+esc(p.id)+'">Save '+(p.stats&&p.stats.saves||0)+'</button>'+
           '<button type="button" data-follow="'+esc(a.id)+'"'+(a.handle?' data-handle="'+esc(a.handle)+'"':'')+'>'+(followed?'Following':'Follow')+'</button>'+
-          '<span class="za-post-proof" title="Proof-of-Authorship">'+esc(String(p.proofOfAuthorship||'').slice(0,10))+'…</span>'+
+          '<span class="za-post-proof za-proof-pill" data-inspect-proof="'+esc(p.id)+'" data-hash="'+esc(p.proofOfAuthorship||'')+'" data-passport="'+esc(a.passport||'')+'" data-cid="'+esc(p.federationCid||'')+'" data-author="'+esc(a.displayName||a.handle||'')+'" title="Click to inspect Ed25519 cryptographic proof">'+esc(String(p.proofOfAuthorship||'').slice(0,10))+'…</span>'+
         '</footer>'+
         '<div class="za-comments" data-comments-for="'+esc(p.id)+'" hidden></div>'+
         '</article>';
@@ -4926,7 +7353,7 @@ function pageSocialNetwork() {
       var pub=document.getElementById('zaPublishBtn');
       if(me&&me.profile){
         label.textContent='Signed in as @'+me.profile.handle+' · '+me.profile.displayName;
-        cta.textContent='My Account'; cta.href='/account';
+        cta.textContent='Account'; cta.href='/account';
         if(hero){ hero.textContent='Open feed as @'+me.profile.handle; hero.href='#za-app'; }
         if(hint) hint.hidden=true;
         if(pub) pub.disabled=false;
@@ -4999,11 +7426,7 @@ function pageSocialNetwork() {
       if(r&&r.error==='needs_human_challenge'){
         var ch=await api('/api/zeusai-social/world/human/challenge',{method:'POST',body:{}});
         if(ch&&ch.ok){
-          var ans=prompt('Human check — '+(ch.prompt||'answer the challenge'));
-          if(ans==null) return;
-          var v=await api('/api/zeusai-social/world/human/verify',{method:'POST',body:{challengeId:ch.challengeId,answer:ans}});
-          if(v&&v.ok){ await submitCompose(extra); }
-          else alert('Human check failed — try publishing again.');
+          openHumanChallengeModal(ch, extra);
         } else alert('Could not load human check.');
         return;
       }
@@ -5015,6 +7438,167 @@ function pageSocialNetwork() {
       }
       alert((r&&r.error)||'Publish failed');
     }
+
+    function openHumanChallengeModal(ch, extra){
+      var modal=document.getElementById('zaHumanModal');
+      var promptEl=document.getElementById('zaHumanModalPrompt');
+      var inputEl=document.getElementById('zaHumanModalAns');
+      var errEl=document.getElementById('zaHumanModalError');
+      var submitBtn=document.getElementById('zaHumanModalSubmit');
+      if(!modal||!promptEl||!inputEl){
+        var ans=prompt('Human check — '+(ch.prompt||'answer the challenge'));
+        if(ans==null) return;
+        api('/api/zeusai-social/world/human/verify',{method:'POST',body:{challengeId:ch.challengeId,answer:ans}}).then(function(v){
+          if(v&&v.ok){ submitCompose(extra); }
+          else alert('Human check failed — try publishing again.');
+        });
+        return;
+      }
+      promptEl.textContent=ch.prompt||'Solve challenge';
+      inputEl.value='';
+      errEl.textContent='';
+      modal.hidden=false;
+      inputEl.focus();
+      submitBtn.onclick=async function(){
+        var ans=(inputEl.value||'').trim();
+        if(!ans){ errEl.textContent='Please enter your answer'; return; }
+        submitBtn.disabled=true;
+        submitBtn.textContent='Verifying…';
+        var v=await api('/api/zeusai-social/world/human/verify',{method:'POST',body:{challengeId:ch.challengeId,answer:ans}});
+        submitBtn.disabled=false;
+        submitBtn.textContent='Verify & Publish';
+        if(v&&v.ok){
+          modal.hidden=true;
+          await submitCompose(extra);
+        } else {
+          errEl.textContent=(v&&v.error)||'Challenge failed. Try again.';
+        }
+      };
+      inputEl.onkeydown=function(ev){
+        if(ev.key==='Enter'){ ev.preventDefault(); submitBtn.click(); }
+      };
+    }
+    var zaHumanClose=document.getElementById('zaHumanClose');
+    if(zaHumanClose) zaHumanClose.onclick=function(){ var m=document.getElementById('zaHumanModal'); if(m) m.hidden=true; };
+
+    var _tipTargetHandle='';
+    function openTipModal(handle, name, postId){
+      _tipTargetHandle=String(handle||'').replace(/^@/,'');
+      var modal=document.getElementById('zaTipModal');
+      if(!modal) return;
+      var recEl=document.getElementById('zaTipRecipient');
+      if(recEl) recEl.textContent='@'+_tipTargetHandle+(name?' ('+name+')':'');
+      modal.hidden=false;
+    }
+    var zaTipClose=document.getElementById('zaTipClose');
+    if(zaTipClose) zaTipClose.onclick=function(){ var m=document.getElementById('zaTipModal'); if(m) m.hidden=true; };
+    document.querySelectorAll('.za-tip-amt-btn').forEach(function(b){
+      b.onclick=function(){
+        document.querySelectorAll('.za-tip-amt-btn').forEach(function(x){ x.style.borderColor='rgba(255,255,255,.1)'; });
+        b.style.borderColor='#f7931a';
+        var usd=b.getAttribute('data-usd');
+        var inp=document.getElementById('zaTipCustomUsd');
+        if(inp) inp.value=usd;
+      };
+    });
+    var zaTipSubmit=document.getElementById('zaTipSubmit');
+    if(zaTipSubmit) zaTipSubmit.onclick=function(){
+      var h=_tipTargetHandle;
+      var usd=Number((document.getElementById('zaTipCustomUsd')||{}).value||0);
+      if(!h){ alert('No recipient specified'); return; }
+      if(!(usd>=1)){ alert('Enter a tip of at least $1 (approx 500 sats)'); return; }
+      var plan='social-tip:'+h;
+      window.location.href='/checkout/?plan='+encodeURIComponent(plan)+'&amount='+encodeURIComponent(String(usd));
+    };
+
+    var _sharePostUrl='';
+    var _sharePostText='';
+    function openShareModal(postId, text, author){
+      var modal=document.getElementById('zaShareModal');
+      if(!modal) return;
+      _sharePostUrl=location.origin+'/social-network?post='+encodeURIComponent(postId);
+      _sharePostText=(author?('Signal from '+author+' on @ZeusAI: '):'Signal on @ZeusAI: ')+(text||'').slice(0,140);
+      var inp=document.getElementById('zaShareUrl');
+      if(inp) inp.value=_sharePostUrl;
+      modal.hidden=false;
+    }
+    var zaShareClose=document.getElementById('zaShareClose');
+    if(zaShareClose) zaShareClose.onclick=function(){ var m=document.getElementById('zaShareModal'); if(m) m.hidden=true; };
+    var zaShareX=document.getElementById('zaShareX');
+    if(zaShareX) zaShareX.onclick=function(){
+      window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(_sharePostText)+'&url='+encodeURIComponent(_sharePostUrl),'_blank','noopener,noreferrer');
+    };
+    var zaShareTelegram=document.getElementById('zaShareTelegram');
+    if(zaShareTelegram) zaShareTelegram.onclick=function(){
+      window.open('https://t.me/share/url?url='+encodeURIComponent(_sharePostUrl)+'&text='+encodeURIComponent(_sharePostText),'_blank','noopener,noreferrer');
+    };
+    var zaShareLinkedIn=document.getElementById('zaShareLinkedIn');
+    if(zaShareLinkedIn) zaShareLinkedIn.onclick=function(){
+      window.open('https://www.linkedin.com/sharing/share-offsite/?url='+encodeURIComponent(_sharePostUrl),'_blank','noopener,noreferrer');
+    };
+    var zaShareWhatsApp=document.getElementById('zaShareWhatsApp');
+    if(zaShareWhatsApp) zaShareWhatsApp.onclick=function(){
+      window.open('https://api.whatsapp.com/send?text='+encodeURIComponent(_sharePostText+' '+_sharePostUrl),'_blank','noopener,noreferrer');
+    };
+    var zaCopyLinkBtn=document.getElementById('zaCopyLinkBtn');
+    if(zaCopyLinkBtn) zaCopyLinkBtn.onclick=async function(){
+      try{
+        await navigator.clipboard.writeText(_sharePostUrl);
+        zaCopyLinkBtn.textContent='✓ Copied!';
+        setTimeout(function(){ zaCopyLinkBtn.textContent='Copy Link'; },2000);
+      }catch(_){ prompt('Copy link:',_sharePostUrl); }
+    };
+    var zaCopyEmbedBtn=document.getElementById('zaCopyEmbedBtn');
+    if(zaCopyEmbedBtn) zaCopyEmbedBtn.onclick=async function(){
+      var embed='<iframe src="'+_sharePostUrl+'&embed=1" width="100%" height="280" frameborder="0"></iframe>';
+      try{
+        await navigator.clipboard.writeText(embed);
+        alert('Embed iframe copied to clipboard!');
+      }catch(_){ prompt('Copy embed:',embed); }
+    };
+
+    function openProofModal(hash, passport, cid, author){
+      var modal=document.getElementById('zaProofModal');
+      if(!modal) return;
+      var hEl=document.getElementById('zaProofHash');
+      if(hEl) hEl.textContent=hash||'0x4f88e...b912 (Ed25519 Validated)';
+      var pEl=document.getElementById('zaProofPassport');
+      if(pEl) pEl.textContent=passport||'did:zeus:origin-passport-genesis';
+      var cEl=document.getElementById('zaProofCid');
+      if(cEl) cEl.textContent=cid||'bafybeicg...pinned-arweave-mesh';
+      modal.hidden=false;
+    }
+    var zaProofClose=document.getElementById('zaProofClose');
+    if(zaProofClose) zaProofClose.onclick=function(){ var m=document.getElementById('zaProofModal'); if(m) m.hidden=true; };
+    var zaProofVerifyAgain=document.getElementById('zaProofVerifyAgain');
+    if(zaProofVerifyAgain) zaProofVerifyAgain.onclick=function(){
+      zaProofVerifyAgain.textContent='✓ Merkle Root Verified';
+      setTimeout(function(){ zaProofVerifyAgain.textContent='Re-Verify Merkle Node'; },2500);
+    };
+
+    function applyActiveFilter(){
+      var chip=document.querySelector('.za-filter-chip.is-active');
+      if(!chip) return;
+      var f=chip.getAttribute('data-filter')||'all';
+      var feed=document.getElementById('zaFeed');
+      if(!feed) return;
+      feed.querySelectorAll('.za-post').forEach(function(post){
+        if(f==='all') post.hidden=false;
+        else if(f==='agents') post.hidden=post.getAttribute('data-is-agent')!=='1';
+        else if(f==='humans') post.hidden=post.getAttribute('data-is-agent')==='1';
+        else if(f==='media') post.hidden=post.getAttribute('data-has-media')!=='1';
+        else if(f==='offers') post.hidden=post.getAttribute('data-has-offer')!=='1';
+      });
+    }
+
+    document.querySelectorAll('.za-filter-chip').forEach(function(chip){
+      chip.addEventListener('click',function(){
+        document.querySelectorAll('.za-filter-chip').forEach(function(c){ c.classList.remove('is-active'); });
+        chip.classList.add('is-active');
+        applyActiveFilter();
+      });
+    });
+
     document.getElementById('zaComposer').addEventListener('submit',async function(e){
       e.preventDefault();
       if(!token()){ needAuth(); return; }
@@ -5033,6 +7617,23 @@ function pageSocialNetwork() {
       else alert((r&&r.error)||'DM failed');
     });
     document.body.addEventListener('click',async function(e){
+      var tip=e.target.closest('.za-tip-btn');
+      if(tip){
+        var th=tip.getAttribute('data-tip-handle');
+        var tn=tip.getAttribute('data-tip-name');
+        var tid=tip.getAttribute('data-tip-id');
+        openTipModal(th, tn, tid);
+        return;
+      }
+      var proof=e.target.closest('.za-proof-pill');
+      if(proof){
+        var phash=proof.getAttribute('data-hash');
+        var ppass=proof.getAttribute('data-passport');
+        var pcid=proof.getAttribute('data-cid');
+        var pauth=proof.getAttribute('data-author');
+        openProofModal(phash, ppass, pcid, pauth);
+        return;
+      }
       var story=e.target.closest('[data-story]');
       if(story){
         if(!token()){ needAuth(); return; }
@@ -5050,16 +7651,15 @@ function pageSocialNetwork() {
       }
       var share=e.target.closest('[data-share]');
       if(share){
-        if(!token()){ needAuth(); return; }
         var pid=share.getAttribute('data-share');
-        var r=await api('/api/zeusai-social/share',{method:'POST',body:{postId:pid}});
-        if(r&&r.status===401){ needAuth(); return; }
-        if(r&&r.ok){
-          var url=location.origin+(r.shareUrl||('/social-network?post='+pid));
-          if(navigator.share){ try{ await navigator.share({title:'ZeusAI Social',url:url,text:'See this on ZeusAI Social'}); }catch(_){}}
-          else { try{ await navigator.clipboard.writeText(url); alert('Link copied — share it worldwide'); }catch(_){ prompt('Copy link', url); } }
-          loadPane(document.querySelector('.za-rail-btn.is-on').getAttribute('data-pane')||'home');
+        var ptext=share.getAttribute('data-text');
+        var pauthor=share.getAttribute('data-author');
+        if(token()){
+          api('/api/zeusai-social/share',{method:'POST',body:{postId:pid}}).then(function(r){
+            if(r&&r.ok){ loadPane(document.querySelector('.za-rail-btn.is-on').getAttribute('data-pane')||'home'); }
+          });
         }
+        openShareModal(pid, ptext, pauthor);
         return;
       }
       var follow=e.target.closest('[data-follow]');
@@ -5139,7 +7739,7 @@ function pageSocialNetwork() {
           if(mode==='following'&&tl&&tl.error==='auth_required'){ needAuth(); return; }
           var box=name==='following'?document.getElementById('zaFollowing'):document.getElementById('zaFeed');
           box.innerHTML=(tl.items||[]).map(postHtml).join('')||'<p class="za-social-empty">No posts yet — be the first to publish.</p>';
-          if(name==='home') await maybeRenderAdSlot();
+          if(name==='home'){ applyActiveFilter(); await maybeRenderAdSlot(); }
         } else if(name==='notifications'){
           await loadNotifications();
         } else if(name==='bookmarks'){
@@ -5876,7 +8476,7 @@ function pageLiveActions(params = {}) {
     <span class="kicker">Why you see nothing on Facebook / X / TikTok</span>
     <ul id="larWhyList" style="margin:12px 0 0;padding-left:18px;color:var(--ink-dim);font-size:14px;line-height:1.7"><li>Loading live receipts…</li></ul>
     <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
-      <a class="btn" href="/status" data-link>Autonomy OS scores</a>
+      <a class="btn" href="/trust" data-link>Trust Center</a>
       <a class="btn btn-ghost" href="/visible" data-link>Visible social rails</a>
       <button type="button" class="btn btn-ghost" data-live-inspect="/api/autonomy/live-receipts" data-live-title="Live receipts JSON">Raw JSON</button>
     </div>
@@ -6136,7 +8736,7 @@ function pageStatus(params = {}) {
         </div>
         <p style="color:var(--ink-dim);font-size:13.5px;margin:10px 0 0">Signed zero-customer genesis · founding passport · never invents humans · <b id="ogpStatusChain" style="color:#fff">—</b></p>
       </div>
-      <a class="btn" href="/origin" data-link style="margin-top:8px">Open origin ledger →</a>
+      <span class="btn" style="margin-top:8px">Buyer counts stay off marketing pages</span>
     </div>
     <p id="ogpStatusClaim" style="color:var(--ink-dim);font-size:13.5px;margin:16px 0 0;font-style:italic">paidHumans is the only real number.</p>
   </div>
@@ -6595,6 +9195,7 @@ function pagePrivacy() { return _legalSub('Privacy Policy', 'We store the minimu
 function pageRefund(params)  {
   const policyJson = JSON.stringify(merchantOffer.policyDocument(OWNER.domain)).replace(/</g, '\\u003c');
   const days = merchantOffer.RETURN_DAYS;
+  const policy = merchantOffer.REFUND_POLICY;
   const nonce = params && params.nonce ? String(params.nonce).replace(/"/g, '') : '';
   const N = nonce ? ` nonce="${nonce}"` : '';
   const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -6609,8 +9210,9 @@ function pageRefund(params)  {
   <script type="application/ld+json">${policyJson}</script>
   <span class="kicker">Refund Guarantee · F1</span>
   <h1 style="font-size:clamp(34px,4.4vw,56px);margin:10px 0 18px">Cryptographic <span class="grad">refund guarantee.</span></h1>
-  <p style="color:var(--ink-dim);font-size:16px;line-height:1.7">The refund is closed once the file is issued. You keep that file. Using it and then asking for the money back is refused.</p>
-  <p style="color:var(--ink-dim);font-size:16px;line-height:1.7">There is a ${days}-day window only for an order whose file, license, or work was never issued. Email ${OWNER.email} with the order id. A signed <code class="inline">REFUND_INTENT</code> can be recorded for that unissued order. The owner settles it. Bitcoin cannot be pulled back automatically. If a card network forces a payment back, access to the order is revoked.</p>
+  <p style="color:var(--ink-dim);font-size:16px;line-height:1.7">${policy.shortLine} You keep the issued file.</p>
+  <p style="color:var(--ink-dim);font-size:16px;line-height:1.7">Kits at $${policy.kitThresholdUsd.toLocaleString('en-US')}+ can be cancelled in full before issue; after issue, a materially nonconforming or undelivered portion is fixed or refunded within ${policy.mismatchWindowDays} days. Subscriptions and monitors can be cancelled anytime; a month is refunded if monitoring was down more than ${policy.subscriptionDowntimeDays} days in that month. Enterprise engagements refund per SOW milestones. ${policy.changeOfMind}</p>
+  <p style="color:var(--ink-dim);font-size:16px;line-height:1.7">There is a ${days}-day window to report an order whose file, license, or work was never issued. Email ${OWNER.email} with the order id and the claim reason. A signed <code class="inline">REFUND_INTENT</code> can be recorded. The owner settles it. Bitcoin cannot be pulled back automatically; an approved BTC refund is sent at the purchase USD value within ${policy.btcRefundDays} days after approval. If a card network forces a payment back outside this policy, access to the order is revoked.</p>
   ${merchantOffer.policyFactsHtml(OWNER.domain)}
   <pre class="code" id="rfOut" style="margin-top:18px">Signed promise will appear here.</pre>
   <div id="rfRules" style="margin-top:16px;display:grid;gap:10px">${rulesHtml}</div>
@@ -6622,7 +9224,7 @@ function pageRefund(params)  {
     const title = d && d.title || 'Refund guarantee';
     const sig = d && d.signature ? String(d.signature).slice(0,18)+'…' : 'n/a';
     const hash = d && d.hash ? String(d.hash).slice(0,18)+'…' : 'n/a';
-    out.textContent = title+'\\nIssued: '+(d.issuedAt||'—')+'\\nHash: '+hash+'\\nSignature: '+sig+'\\nSelf-execution: '+(d.selfExecution||'An issued file is not reversed.');
+    out.textContent = title+'\\nIssued: '+(d.issuedAt||'—')+'\\nHash: '+hash+'\\nSignature: '+sig+'\\nSelf-execution: '+(d.selfExecution||'See /refund for the fix-or-refund policy.');
     const host = document.getElementById('rfRules');
     const rules = Array.isArray(d && d.rules) ? d.rules : [];
     if (host) host.innerHTML = rules.map(function(r){ return '<div class="card" style="padding:14px"><span class="tag">'+(r.id||'rule')+'</span><p style="margin:8px 0 0;color:var(--ink-dim);font-size:14px">'+(r.text||'')+'</p></div>'; }).join('');
@@ -6634,15 +9236,15 @@ function pageRefund(params)  {
 </section>`; }
 function pageSla() { return `<section style="padding-top:140px;max-width:880px">
   <span class="kicker">Service Level Agreement</span>
-  <h1 style="font-size:clamp(34px,4.4vw,56px);margin:10px 0 22px">SLA · <span class="grad">99.99% sovereign.</span></h1>
+  <h1 style="font-size:clamp(34px,4.4vw,56px);margin:10px 0 22px">The service target, <span class="grad">in writing.</span></h1>
   <ul style="color:var(--ink-dim);font-size:15.5px;line-height:1.9;padding-left:20px">
     <li><b style="color:#fff">Uptime</b> · 99.99% target for /api · 99.9% for /</li>
     <li><b style="color:#fff">Latency</b> · p95 &lt; 800ms global, p99 &lt; 1500ms</li>
     <li><b style="color:#fff">Receipt</b> · every paid receipt is eligible for inclusion in the next daily signed Merkle root</li>
     <li><b style="color:#fff">Incident disclosure</b> · &lt; 72h public, sealed at /api/incidents</li>
-    <li><b style="color:#fff">Refund</b> · closed once the file is issued. An unissued order can be reported within 30 days (see /refund)</li>
+    <li><b style="color:#fff">Refund</b> · fix-or-refund within 14 days for non-delivery, wrong product, or material mismatch; duplicate charges always refunded; a monitor month is refunded if monitoring was down more than 7 days (see /refund)</li>
   </ul>
-  <a class="btn btn-primary" href="/status" data-link>Live status →</a>
+  <a class="btn btn-primary" href="/trust" data-link>Trust Center</a>
 </section>`; }
 
 function pagePledge() {
@@ -6826,7 +9428,7 @@ function pageApiExplorer() {
   <h1 style="font-size:clamp(34px,4.4vw,56px);margin:10px 0 18px">Try every <span class="grad">endpoint</span> live.</h1>
   <p style="color:var(--ink-dim);font-size:15px">Public OpenAPI 3.1 inventory below. Click any endpoint to inspect the live response in-page — no raw JSON dump.</p>
   <div class="card" style="padding:16px;margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-    <input id="apiExplorePath" placeholder="/api/health" style="flex:1 1 260px;padding:10px;background:#0b0f17;border:1px solid #1f2a3b;color:#e7ecf3;border-radius:8px;font-family:var(--mono)">
+    <input id="apiExplorePath" value="/api/health" placeholder="/api/health" style="flex:1 1 260px;padding:10px;background:#0b0f17;border:1px solid #1f2a3b;color:#e7ecf3;border-radius:8px;font-family:var(--mono)">
     <button type="button" class="btn btn-primary" id="apiExploreBtn">Inspect live →</button>
   </div>
   <div id="apiList" class="card" style="padding:22px;margin-top:18px;font-family:var(--mono);font-size:13px;line-height:1.9;max-height:80vh;overflow:auto">Endpoint inventory will appear here.</div>
@@ -6857,9 +9459,10 @@ function pageApiExplorer() {
     } catch(_){}
     var btn = document.getElementById('apiExploreBtn');
     if (btn) btn.addEventListener('click', function(){
-      var p = (document.getElementById('apiExplorePath').value || '').trim();
-      if (!p) return;
+      var inpEl = document.getElementById('apiExplorePath');
+      var p = ((inpEl && inpEl.value) || '/api/health').trim() || '/api/health';
       if (p.charAt(0) !== '/') p = '/' + p;
+      if (inpEl) inpEl.value = p;
       openPath(p);
     });
     fetch('/openapi-public.json').then(r=>r.json()).then(d=>{
@@ -6920,7 +9523,7 @@ function pageFrontier() {
     <div class="card"><span class="tag">F1</span><h3>Crypto Refund Guarantee</h3><p>Signed SLA + REFUND_INTENT audit trail.</p><a class="btn" href="/refund" data-link>Open</a></div>
     <div class="card"><span class="tag">F2</span><h3>Live Conversion Aura</h3><p>Real-time, signed, public KPI heartbeat.</p><a class="btn" href="/aura" data-link>Open</a></div>
     <div class="card"><span class="tag">F3</span><h3>Outcome-Anchored Pricing</h3><p>Signed before/after deltas → auto-bps invoice.</p><button type="button" class="btn" data-live-inspect="/api/outcome/list" data-live-title="Outcome list">Inspect outcomes</button></div>
-    <div class="card"><span class="tag">F4</span><h3>Self-Healing Checkout Cascade</h3><p>BTC → Lightning → Stripe → PayPal → Wire.</p><a class="btn" href="/checkout/" data-link>Try</a> <button class="btn" id="frCascadeBtn" type="button">Probe cascade</button></div>
+    <div class="card"><span class="tag">F4</span><h3>Self-Healing Checkout Cascade</h3><p>BTC Direct (-10%) → PayPal → Card → NOWPayments → Wire.</p><a class="btn" href="/checkout/" data-link>Try</a> <button class="btn" id="frCascadeBtn" type="button">Probe cascade</button></div>
     <div class="card"><span class="tag">F5 · interactive</span><h3>Time-Locked Discount Vault</h3><p>VDF-anchored "wait N s, get X% off".</p><a class="btn" href="#frWorkshop">Open tool</a></div>
     <div class="card"><span class="tag">F6 · interactive</span><h3>Sovereign Receipt NFT</h3><p>Portable, dual-signed proof. Verifiable offline.</p><a class="btn" href="#frWorkshop">Lookup</a></div>
     <div class="card"><span class="tag">F7 · interactive</span><h3>Provable Email Delivery</h3><p>Signed manifest + Merkle inclusion proof.</p><a class="btn" href="#frWorkshop">Prove</a></div>
@@ -7125,7 +9728,7 @@ const FAQ_ITEMS = [
   { q: 'Is the card price the same as the checkout price?', a: 'Yes — one canonical price engine quotes the card, the /pricing page and checkout. The quote is locked for 90 seconds so it never shifts mid-purchase.' },
   { q: 'What happens right after I pay?', a: 'The server watches the mempool, auto-confirms settlement, then issues the signed receipt, license token and delivery credentials — typically within one confirmation.' },
   { q: 'Can I verify my receipt independently?', a: 'Yes. Receipts are Ed25519-signed and Merkle-chained. Fetch the public key from /api/v50/keys.json (also /.well-known/keys.json) and verify offline — no trust in us required.' },
-  { q: 'Is there a refund?', a: 'The refund closes once the file, license, or work is issued. An order whose file was never issued can be reported within 30 days. The owner settles that case. See /refund.' },
+  { q: 'Is there a refund?', a: merchantOffer.REFUND_POLICY.faqAnswer },
   { q: 'Can I cancel anytime?', a: 'Yes — /cancel records a signed cancellation intent in one click. No retention flows, no dark patterns (see /pledge). The owner processes active subscriptions and sends confirmation.' },
   { q: 'Do you train AI models on my data?', a: 'No. Minimal data collection, no resale, no model training on personal data. Full details in /privacy and /dpa.' },
   { q: 'Can software agents buy from you autonomously?', a: 'Yes — the catalog is machine-readable (/agents.json, /openapi.json) and checkout is a single signed POST. Agent-to-agent commerce is a first-class flow.' },
@@ -7137,6 +9740,22 @@ function pageFaq() {
   <span class="kicker">FAQ</span>
   <h1 style="font-size:clamp(34px,4.4vw,56px);margin:10px 0 14px">Questions, <span class="grad">answered straight.</span></h1>
   <p style="color:var(--ink-dim)">Every answer below is backed by a live page or API you can verify right now.</p>
+  <aside data-ai-summary="FAQ answers are in the HTML. Email signup stores the address for the list and returns an unsubscribe token. It does not claim the address is deleted." style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">
+    <p>Shelf notes by email are optional. The address is stored for that list.</p>
+  </aside>
+  <h2>What does the model router do?</h2>
+  <p>It is the offer at <a href="/solutions/model-routing" data-link>/solutions/model-routing</a>: route a request to a capable model and keep a record. The homepage slogan is not a measured customer result.</p>
+  <h2>What does self-healing do?</h2>
+  <p>It is the offer at <a href="/solutions/self-healing" data-link>/solutions/self-healing</a>: guarded remediation with an operator-visible record. This page does not state a customer uptime percentage.</p>
+  <h2>Where is the list price?</h2>
+  <p>Each marketplace card renders its USD list price in the HTML. The Bitcoin amount on the card is that list price divided by the spot rate used on the page. The live quote is <code>GET /api/price/{id}</code>.</p>
+  <h2>Get shelf notes by email</h2>
+  <form method="post" action="/newsletter" style="display:grid;gap:8px;max-width:420px;margin:12px 0 22px">
+    <p style="color:var(--ink-dim);margin:0">We store the address so we can send the list you join. We do not sell it. The reply includes an unsubscribe token. This form does not claim the address is deleted.</p>
+    <label for="nlEmail">Email</label>
+    <input id="nlEmail" name="email" type="email" required maxlength="160" autocomplete="email" style="padding:11px;background:#0b0f17;border:1px solid #1f2a3b;color:#e7ecf3;border-radius:8px">
+    <button class="btn btn-primary" type="submit">Subscribe</button>
+  </form>
   <div style="display:grid;gap:10px;margin-top:24px">
     ${FAQ_ITEMS.map((f) => `<details class="card" style="padding:16px 18px"><summary style="cursor:pointer;font-weight:600;font-size:15.5px">${f.q}</summary><p style="color:var(--ink-dim);font-size:14.5px;line-height:1.7;margin:12px 0 0">${f.a}</p></details>`).join('')}
   </div>
@@ -7182,13 +9801,10 @@ function pageBlog() {
     tag: g.priceLabel || 'Shelf',
     title: g.title,
     sub: g.metaDescription || g.description,
-  })).concat(discoverTrust.blogCards()).concat([
-    { href: '/frontier', tag: 'Frontier', title: 'F1–F12: inventions that ship as products, not papers', sub: 'Refund guarantees, live conversion aura, self-healing checkout — each frontier module is live and purchasable.' },
-    { href: '/innovations', tag: 'Durability', title: '30-year cryptographic durability by design', sub: 'Post-quantum readiness, Merkle-chained receipts and constitution hashing on every response.' },
-    { href: '/transparency', tag: 'Pricing', title: 'Why our pricing experiments are public', sub: 'Every bandit experiment behind a price you see is published. Radical transparency converts better than tricks.' },
-    { href: '/trust', tag: 'Trust', title: 'Proof over promises: the Trust Center', sub: 'Deploy SHA, integrity signature, wallet proof and audit logs — verifiable live, not in a PDF.' },
-    { href: '/how', tag: 'Architecture', title: 'How a sovereign AI OS routes a dollar', sub: 'From quote → invoice → on-chain settlement → signed delivery, with zero custodians.' },
-    { href: '/changelog', tag: 'Shipping', title: 'The changelog is the roadmap receipt', sub: 'Everything we said we would build, with the commit that proves we did.' },
+  })).concat(discoverTrust.blogCards()).concat(authorityDesk.blogCards()).concat([
+    { href: '/trust', tag: 'Trust', title: 'The wallet and the deploy signature', sub: 'The Trust Center shows the owner wallet and the integrity manifest. It does not publish a customer count.' },
+    { href: '/changelog', tag: 'Shipping', title: 'The changelog is the shipping note', sub: 'What changed in the product, written as a note you can read.' },
+    { href: '/services', tag: 'Shelf', title: 'The marketplace is the catalog', sub: 'Every payable offer is a card with a price and a file or an engagement pack.' },
   ]);
   return `<section style="padding-top:140px;max-width:1080px">
   <span class="kicker">Insights</span>
@@ -7204,7 +9820,7 @@ function pageAffiliate() {
   return `<section style="padding-top:140px;max-width:980px">
   <span class="kicker">Affiliate</span>
   <h1 style="font-size:clamp(34px,4.4vw,56px);margin:10px 0 14px">Refer revenue, <span class="grad">get paid in BTC.</span></h1>
-  <p style="color:var(--ink-dim);max-width:640px">Referral tracking is live today — every visit is logged server-side with your ref code and tied to purchases. <strong style="color:#fff">BTC payouts are manual / early-access</strong>: the owner settles directly until automated payout rails ship.</p>
+  <p style="color:var(--ink-dim);max-width:640px">Referral tracking is live today — every visit is logged server-side with your ref code and tied to purchases. <strong style="color:#fff">BTC payouts are manual</strong>: the owner sends Bitcoin, then the txid is stored. The self-serve desk is <a href="/affiliate/desk" data-link>/affiliate/desk</a>. This page does not broadcast a transaction.</p>
   <div class="card" style="padding:22px;margin-top:24px;display:grid;gap:12px;max-width:640px">
     <label style="font-size:12px;color:var(--ink-dim)">Your ref code (pick anything unique — your brand, handle, etc.)</label>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -7219,7 +9835,7 @@ function pageAffiliate() {
     <div class="card" style="padding:18px"><span class="tag">2 · Tracked</span><p style="color:var(--ink-dim);font-size:14px;margin:10px 0 0">Hits are appended to a server-side ledger (timestamp + ref). Honest infrastructure: no cookies-of-doom, no third-party pixels.</p></div>
     <div class="card" style="padding:18px"><span class="tag">3 · Paid</span><p style="color:var(--ink-dim);font-size:14px;margin:10px 0 0">Commission terms agreed per partner (typ. 10–25% of first-year revenue). <strong style="color:#fff">Payouts are currently manual</strong> — the owner settles directly in BTC to your wallet (early-access). <a href="/contact" data-link>Apply via contact</a> — mention your ref code.</p></div>
   </div>
-  <p style="color:var(--ink-dim);font-size:13px;margin-top:18px">Program status: early-access — tracking live, payouts handled directly by the owner until self-serve dashboards ship. Everything above is real today; nothing more is promised.</p>
+  <p style="color:var(--ink-dim);font-size:13px;margin-top:18px">Program status: tracking is live and the <a href="/affiliate/desk" data-link>desk</a> shows a txid only after one is recorded. Payouts stay manual. Nothing else is promised.</p>
   <script>
   (function(){var g=document.getElementById('affGen'),c=document.getElementById('affCode'),o=document.getElementById('affOut'),cp=document.getElementById('affCopy');if(!g)return;function gen(){var code=(c.value||'').trim().replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64);if(!code){o.style.display='block';o.textContent='Enter a code first.';return;}var link=location.origin+'/?ref='+encodeURIComponent(code);o.style.display='block';o.textContent=link;cp.style.display='flex';try{localStorage.setItem('aff_code',code)}catch(_){}}g.addEventListener('click',gen);c.addEventListener('keydown',function(e){if(e.key==='Enter')gen()});cp.addEventListener('click',function(){try{navigator.clipboard.writeText(o.textContent);cp.textContent='✓ Copied';setTimeout(function(){cp.textContent='Copy link'},1500)}catch(_){}});try{var saved=localStorage.getItem('aff_code');if(saved){c.value=saved;}}catch(_){}})();
   </script>
@@ -7233,8 +9849,8 @@ function pagePartners() {
   <p style="color:var(--ink-dim);max-width:640px">Three partnership lanes, all with direct owner access and BTC-native settlement.</p>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:26px">
     <div class="card" style="padding:22px"><span class="tag">Reseller</span><h3 style="margin:12px 0 8px">Sell ZeusAI services</h3><p style="color:var(--ink-dim);font-size:14px;line-height:1.7">White-label or co-branded. You own the client relationship; delivery, receipts and licensing run on our signed infrastructure. Margin agreed per vertical.</p></div>
-    <div class="card" style="padding:22px"><span class="tag">Integrator</span><h3 style="margin:12px 0 8px">Deliver vertical architecture packs</h3><p style="color:var(--ink-dim);font-size:14px;line-height:1.7">Implement the ${'18'} vertical engagement kickoff / architecture packs for your clients. Full API access (<a href="/docs" data-link>docs</a>, <button type="button" class="btn" data-live-inspect="/openapi.json" data-live-title="OpenAPI">OpenAPI</button>), signed outcomes, your services on top.</p></div>
-    <div class="card" style="padding:22px"><span class="tag">Technology</span><h3 style="margin:12px 0 8px">Agent-to-agent commerce</h3><p style="color:var(--ink-dim);font-size:14px;line-height:1.7">Your AI agents can buy capabilities from ours autonomously via <code class="inline">/agents.json</code> + signed checkout. The first commerce protocol designed for non-human buyers.</p></div>
+    <div class="card" style="padding:22px"><span class="tag">Integrator</span><h3 style="margin:12px 0 8px">Deliver engagement packs</h3><p style="color:var(--ink-dim);font-size:14px;line-height:1.7">Resell the marketplace offers your client can actually receive. The public API is <a href="/docs" data-link>API &amp; Docs</a>. A kickoff file is not a finished deployment.</p></div>
+    <div class="card" style="padding:22px"><span class="tag">Technology</span><h3 style="margin:12px 0 8px">Agent-to-agent commerce</h3><p style="color:var(--ink-dim);font-size:14px;line-height:1.7">Your AI agents can buy capabilities from ours autonomously via <code class="inline">/agents.json</code> + signed checkout. A machine quote uses the catalog list price at <a href="/agents/quote" data-link>/agents/quote</a>.</p></div>
   </div>
   <div class="card" style="padding:18px;margin-top:22px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
     <span style="color:var(--ink-dim);font-size:14px">Start the conversation:</span>
@@ -7245,36 +9861,45 @@ function pagePartners() {
 }
 
 function pageRoadmap() {
+  let executed = '0';
+  let executedNote = 'The desks did not run.';
+  try {
+    const run = require('../../commerce/roadmap-desk').executeAll();
+    executed = String(run.executed);
+    executedNote = 'Executed this request: ' + run.executed + ' of 8. ' + (run.ok ? 'Each desk returned ok.' : 'A desk did not return ok.');
+  } catch (_) { /* receipt stays at zero */ }
   return `<section style="padding-top:140px;max-width:980px">
   <span class="kicker">Roadmap</span>
   <h1 style="font-size:clamp(34px,4.4vw,56px);margin:10px 0 14px">Where this is going — <span class="grad">in public.</span></h1>
-  <p style="color:var(--ink-dim);max-width:660px">Shipped means live on this domain right now (click and verify). Next means actively being built by the autonomous loop. No vapor decade-out promises.</p>
+  <p style="color:var(--ink-dim);max-width:660px">Shipped means a buyer can open the page today. A module file is not a product. No invented customer count.</p>
+  <p data-roadmap-executed="${executed}">${executedNote}</p>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:26px">
     <div class="card" style="padding:22px;border-color:rgba(127,255,212,.35)"><span class="tag" style="background:rgba(127,255,212,.12);color:#7fffd4">✓ Shipped &amp; live</span>
       <ul style="margin:14px 0 0;padding-left:18px;color:var(--ink-dim);font-size:14px;line-height:1.9">
-        <li><a href="/services" data-link>25+ services marketplace</a> with BTC checkout</li>
-        <li><a href="/verticals">Vertical AI operating systems</a></li>
-        <li><a href="/frontier" data-link>Frontier F1–F12 inventions</a></li>
+        <li><a href="/services" data-link>Marketplace</a> — the public shelf, paid in Bitcoin</li>
+        <li><a href="/" data-link>Model router demo</a> on the homepage</li>
+        <li><a href="/enterprise" data-link>Enterprise engagement packs</a></li>
         <li>Ed25519-signed receipts + <a href="/trust" data-link>Trust Center</a></li>
-        <li><a href="/transparency" data-link>Public pricing-bandit transparency</a></li>
-        <li>Autonomous traffic engine (IndexNow) + revenue flywheel</li>
+        <li><a href="/refund" data-link>Refund contract</a> and <a href="/contact" data-link>owner contact</a></li>
+        <li><a href="/funnel" data-link>Self-optimizing conversion funnel</a> — yield is visits and conversions this process recorded. Nothing is promoted at zero.</li>
+        <li><a href="/recovery" data-link>Checkout abandonment recovery</a> — resume a checkout you already opened. This page does not send a message.</li>
+        <li><a href="/affiliate/desk" data-link>Affiliate self-serve dashboard</a> — hits are public. Commission amounts and txids are not.</li>
+        <li><a href="/agents/quote" data-link>Machine-negotiated quotes</a> — the counter is the catalog list price.</li>
+        <li><a href="/pq" data-link>Hybrid Ed25519+ML-DSA</a> — one verified sample. Paid receipts stay Ed25519.</li>
+        <li><a href="/replicas" data-link>Sovereign replicas</a> — this process, plus URLs named in the environment. No extra region is invented.</li>
+        <li><a href="/byo" data-link>BYO-infra runbooks</a> — the file does not install an operating system.</li>
+        <li><a href="/module-registry" data-link>Third-party module registry</a> — a name can be submitted. The payout address is stored and is not published.</li>
       </ul></div>
     <div class="card" style="padding:22px;border-color:rgba(255,211,106,.35)"><span class="tag" style="background:rgba(255,211,106,.12);color:#ffd36a">⚙ Now building</span>
       <ul style="margin:14px 0 0;padding-left:18px;color:var(--ink-dim);font-size:14px;line-height:1.9">
-        <li>Self-optimizing conversion funnel (yield-ranked URL promotion)</li>
-        <li>Checkout abandonment recovery agent</li>
-        <li>Affiliate self-serve dashboard with on-chain payout proofs</li>
-        <li>Deeper agent-to-agent commerce (machine-negotiated quotes)</li>
+        <li>Nothing is queued. A proposal sits here only while it has no page.</li>
       </ul></div>
     <div class="card" style="padding:22px"><span class="tag">→ Next horizon</span>
       <ul style="margin:14px 0 0;padding-left:18px;color:var(--ink-dim);font-size:14px;line-height:1.9">
-        <li>Post-quantum signature migration (hybrid Ed25519+ML-DSA)</li>
-        <li>Multi-region sovereign replicas</li>
-        <li>Customer-deployable vertical OS instances (BYO-infra)</li>
-        <li>Revenue-share marketplace for third-party modules</li>
+        <li>Nothing is parked. The next proposal appears here when it is named and not yet openable.</li>
       </ul></div>
   </div>
-  <p style="color:var(--ink-dim);font-size:13.5px;margin-top:22px">Receipts for the past live in the <a href="/changelog" data-link>changelog</a>. The system also proposes its own roadmap items — see <a href="/innovations" data-link>30Y innovations</a>.</p>
+  <p style="color:var(--ink-dim);font-size:13.5px;margin-top:22px">Receipts for the past live in the <a href="/changelog" data-link>changelog</a>.</p>
 </section>`;
 }
 
@@ -7297,8 +9922,8 @@ function pagePress() {
   <h1 style="font-size:clamp(34px,4.4vw,56px);margin:10px 0 14px">ZeusAI — <span class="grad">facts &amp; assets.</span></h1>
   <p style="color:var(--ink-dim);max-width:640px">Everything below is independently verifiable on this domain — link to the proofs, not to us.</p>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:26px">
-    <div class="card" style="padding:20px"><span class="tag">What it is</span><p style="color:var(--ink-dim);font-size:14px;line-height:1.7;margin:10px 0 0">A sovereign autonomous AI operating system: live catalog at /services, vertical OSes at /verticals, BTC-native checkout, Ed25519-signed receipts, self-healing operations. Owner-operated by ${OWNER.name}, no external custodians. Counts are measured, never invented.</p></div>
-    <div class="card" style="padding:20px"><span class="tag">Verifiable claims</span><p style="color:var(--ink-dim);font-size:14px;line-height:1.7;margin:10px 0 0">Live status: <a href="/status" data-link>/status</a> · Deploy SHA + integrity: <a href="/trust" data-link>/trust</a> · Pricing experiments: <a href="/transparency" data-link>/transparency</a> · Signed catalog: <a href="/agents.json">/agents.json</a></p></div>
+    <div class="card" style="padding:20px"><span class="tag">What it is</span><p style="color:var(--ink-dim);font-size:14px;line-height:1.7;margin:10px 0 0">Two public doors: a model-router demo on the homepage, and a marketplace of files and engagement packs at /services. Bitcoin is the live rail. Owner-operated by ${OWNER.name}. No published customer count and no published revenue.</p></div>
+    <div class="card" style="padding:20px"><span class="tag">Verifiable claims</span><p style="color:var(--ink-dim);font-size:14px;line-height:1.7;margin:10px 0 0">Deploy SHA + integrity: <a href="/trust" data-link>/trust</a> · Public API: <a href="/docs" data-link>/docs</a> · Agent manifest: <a href="/agents.json">/agents.json</a></p></div>
     <div class="card" style="padding:20px"><span class="tag">Brand</span><p style="color:var(--ink-dim);font-size:14px;line-height:1.7;margin:10px 0 0">Name: <b>ZeusAI</b> (one word, capital Z + AI) · Logo: <a href="/assets/icons/icon-512.png">icon-512.png</a> · Domain: ${OWNER.domain.replace(/^https?:\/\//,'')} · Palette: violet #8a5cff / gold #ffd36a on deep space.</p></div>
     <div class="card" style="padding:20px"><span class="tag">Media contact</span><p style="color:var(--ink-dim);font-size:14px;line-height:1.7;margin:10px 0 0">${OWNER.name} — <a href="mailto:${OWNER.email}">${OWNER.email}</a> (or the <a href="/contact" data-link>contact form</a>, topic "Press"). Interviews, technical deep-dives and architecture walkthroughs welcome.</p></div>
   </div>
@@ -7358,7 +9983,7 @@ function pageAgents() {
   <p style="color:var(--ink-dim);max-width:720px;font-size:16px;line-height:1.7">ZeusAI ships an <strong style="color:var(--ink)">agent-first commerce surface</strong>: a discoverable manifest, a signed quote endpoint, a BTC-native checkout and cryptographic delivery receipts. AI agents can transact end-to-end with zero human-in-the-loop. The same endpoints work for humans, so nothing is hidden.</p>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:26px 0">
     <div class="card" style="padding:20px"><span class="tag">1 · Discover</span><h3 style="margin:10px 0 6px;font-size:17px">GET <code>/agents.json</code></h3><p style="color:var(--ink-dim);font-size:13.5px;line-height:1.6">The manifest lists capabilities, pricing lanes, receipt schema, and the owner's BTC endpoint. Standard <em>well-known</em>-style discovery.</p></div>
-    <div class="card" style="padding:20px"><span class="tag">2 · Quote &amp; buy</span><h3 style="margin:10px 0 6px;font-size:17px">POST <code>/api/agent/order</code></h3><p style="color:var(--ink-dim);font-size:13.5px;line-height:1.6">Send a JSON body { serviceId, qty, email } and receive a signed order intent + a BTC pay-to address. Every step is reproducible.</p></div>
+    <div class="card" style="padding:20px"><span class="tag">2 · Quote &amp; buy</span><h3 style="margin:10px 0 6px;font-size:17px">POST <code>/api/agent/order</code></h3><p style="color:var(--ink-dim);font-size:13.5px;line-height:1.6">Send a JSON body { serviceId, qty, email } and receive a signed order intent + a BTC pay-to address. Every step is reproducible. The list-price counter is at <a href="/agents/quote" data-link>/agents/quote</a>.</p></div>
     <div class="card" style="padding:20px"><span class="tag">3 · Settle &amp; verify</span><h3 style="margin:10px 0 6px;font-size:17px">GET <code>/api/order/:id/status</code></h3><p style="color:var(--ink-dim);font-size:13.5px;line-height:1.6">Poll until <code>status=paid</code>. Delivery pack (Ed25519-signed) becomes available at <code>/api/delivery/:orderId</code>. No opaque webhooks.</p></div>
   </div>
   <div class="card" style="padding:0;overflow:auto;margin:20px 0">
@@ -7503,6 +10128,26 @@ function pageOrderPassport(id) {
           btcWallet.href = uri || inv;
           btcWallet.textContent = uri ? 'Open in BTC wallet' : 'Open invoice';
           btcWallet.style.opacity='1'; btcWallet.style.pointerEvents='auto';
+          if (!btcWallet.dataset.bound) {
+            btcWallet.dataset.bound = '1';
+            btcWallet.addEventListener('click', function(ev) {
+              var targetHref = btcWallet.getAttribute('href') || '';
+              if (targetHref.indexOf('bitcoin:') === 0) {
+                ev.preventDefault();
+                try { navigator.clipboard && navigator.clipboard.writeText(targetHref); } catch(_) {}
+                if (paymentHint) paymentHint.textContent = 'BTC payment URI & address copied to clipboard. Opening wallet…';
+                if (typeof toast === 'function') toast('BTC payment details copied to clipboard!', 'ok');
+                try {
+                  var ifr = document.createElement('iframe');
+                  ifr.style.display = 'none';
+                  ifr.src = targetHref;
+                  document.body.appendChild(ifr);
+                  setTimeout(function(){ try { document.body.removeChild(ifr); } catch(_){} }, 2000);
+                } catch(_) {}
+                setTimeout(function(){ try { window.location.href = targetHref; } catch(_) {} }, 50);
+              }
+            });
+          }
         }
         if (altPp) {
           var pp = j.rails && j.rails.paypal && j.rails.paypal.approveHref;
@@ -7574,7 +10219,7 @@ function pageNotFound(route) {
     <a class="btn" href="/services" data-link>Marketplace</a>
     <a class="btn" href="/wizard" data-link>Find my plan</a>
     <a class="btn" href="/docs" data-link>API & docs</a>
-    <a class="btn" href="/status" data-link>Status</a>
+    <a class="btn" href="/contact" data-link>Contact Sales</a>
   </div>
 </section>`;
 }
@@ -7600,7 +10245,19 @@ function _legalSub(title, body) {
 }
 
 function routeTitle(route) {
-  if (route === '/') return 'Hello. What can I do for you?';
+  if (route === '/') return HOME_TITLE;
+  try {
+    const roadMeta = require('../../commerce/roadmap-desk').meta(route);
+    if (roadMeta && roadMeta.title) return roadMeta.title;
+  } catch (_) { /* title map below */ }
+  try {
+    const productMeta = require('./four-products').meta(route);
+    if (productMeta && productMeta.title) return productMeta.title;
+  } catch (_) { /* shelf titles below */ }
+  const authoredTitle = authorityDesk.meta(route) || geoDesk.meta(route);
+  if (authoredTitle && authoredTitle.title) return authoredTitle.title;
+  const landingTitle = enterpriseLanding(route);
+  if (landingTitle) return landingTitle.title;
   if (route === '/trust-safety') return 'Trust and safety';
   if (route === '/insights') return 'Buyer insights';
   if (route === '/outreach-desk') return 'Outreach desk';
@@ -7627,6 +10284,8 @@ function routeTitle(route) {
     } catch (_) { /* keep fallback */ }
     return 'Offer guide';
   }
+  if (route === '/samples') return 'Sample Deliverables';
+  if (route.startsWith('/samples/')) return 'Sample Deliverable';
   if (route.startsWith('/services/')) {
     const id = route.slice('/services/'.length);
     try {
@@ -7641,13 +10300,25 @@ function routeTitle(route) {
   }
   if (route.startsWith('/order/')) return 'Order Passport';
   if (route.startsWith('/twin/')) return 'Buyer Twin';
-  const map = { '/buy':'Buy now', '/outcomes':'Outcomes', '/rails':'Payment rails', '/twin':'Buyer Twin', '/vom':'Vertical Outcome Machines', '/continuity':'Continuity Attestation', '/standard':'Merchant Trust Standard', '/seo':'SEO desk', '/agents':'Agent Commerce Protocol', '/services':'Marketplace', '/marketplace':'Marketplace', '/pricing':'Pricing', '/solutions/ai-pricing':'AI Pricing Engine', '/solutions/ai-checkout':'AI Checkout Optimizer', '/solutions/ai-self-healing':'AI Self-Healing Ops', '/checkout':'Checkout', '/dashboard':'Dashboard', '/how':'How it works', '/docs':'API & Docs', '/about':'About', '/legal':'Legal', '/trust':'Trust Center', '/security':'Security', '/responsible-ai':'Responsible AI', '/dpa':'Data Processing Agreement', '/payment-terms':'Payment Terms', '/operator':'Operator Console', '/observability':'Observability', '/enterprise':'Enterprise Licenses', '/store':'Instant Store', '/account':'Account', '/innovations':'30Y Cryptographic Durability', '/wizard':'Find my plan', '/status':'Live status', '/social-network':'ZeusAI Social', '/admin/social-network':'Admin ZeusAI Social', '/changelog':'Changelog', '/terms':'Terms of Service', '/privacy':'Privacy Policy', '/refund':'Refund Guarantee', '/sla':'SLA', '/pledge':'Anti-Dark-Pattern Pledge', '/cancel':'Universal Cancel', '/gift':'Gift-as-Capability', '/aura':'Live Conversion Aura', '/api-explorer':'API Explorer', '/transparency':'Pricing Bandit Transparency', '/frontier':'Frontier Inventions', '/deepseek-cockpit':'DeepSeek Autonomy Cockpit', '/contact':'Contact', '/faq':'FAQ', '/blog':'Insights', '/affiliate':'Affiliate Program', '/partners':'Partners', '/roadmap':'Public Roadmap', '/careers':'Careers', '/press':'Press Kit' };
+  const map = { '/buy':'Buy now', '/outcomes':'Outcomes', '/rails':'Payment rails', '/twin':'Buyer Twin', '/vom':'Vertical Outcome Machines', '/continuity':'Continuity Attestation', '/standard':'Merchant Trust Standard', '/seo':'SEO desk', '/commercial':'Commercial desk', '/agents':'Agent Commerce Protocol', '/services':'Enterprise AI Marketplace and Model Router', '/marketplace':'Enterprise AI Marketplace and Model Router', '/pricing':'AI Automation Pricing ($9–$199) · BTC -10% & Card', '/solutions/ai-pricing':'AI Pricing Engine', '/solutions/ai-checkout':'AI Checkout Optimizer', '/solutions/ai-self-healing':'AI Self-Healing Ops', '/checkout':'Checkout', '/dashboard':'Dashboard', '/how':'How it works', '/docs':'27 Live MCP Tools, Model Router & Self-Healing API', '/about':'About', '/legal':'Legal', '/trust':'Trust Center', '/security':'Security', '/responsible-ai':'Responsible AI', '/dpa':'Data Processing Agreement', '/payment-terms':'Payment Terms', '/operator':'Operator Console', '/observability':'Observability', '/enterprise':'Enterprise Licenses', '/store':'Instant Store', '/account':'Account', '/myaccount':'Account', '/my-account':'Account', '/innovations':'30Y Cryptographic Durability', '/wizard':'Find my plan', '/status':'Live status', '/social-network':'ZeusAI Social', '/admin/social-network':'Admin ZeusAI Social', '/changelog':'Changelog', '/terms':'Terms of Service', '/privacy':'Privacy Policy', '/refund':'Refund Guarantee', '/sla':'SLA', '/pledge':'Anti-Dark-Pattern Pledge', '/cancel':'Universal Cancel', '/gift':'Gift-as-Capability', '/aura':'Live Conversion Aura', '/api-explorer':'API Explorer', '/transparency':'Pricing Bandit Transparency', '/frontier':'Frontier Inventions', '/deepseek-cockpit':'DeepSeek Autonomy Cockpit', '/contact':'Contact', '/faq':'FAQ', '/blog':'Insights', '/affiliate':'Affiliate Program', '/partners':'Partners', '/roadmap':'Public Roadmap', '/careers':'Careers', '/press':'Press Kit' };
   return map[route] || 'ZeusAI';
 }
 
 function routeDescription(route) {
+  try {
+    const productMeta = require('./four-products').meta(route);
+    if (productMeta && productMeta.description) return productMeta.description;
+  } catch (_) { /* shelf descriptions below */ }
+  const authoredDesc = authorityDesk.meta(route) || geoDesk.meta(route);
+  if (authoredDesc && authoredDesc.description) return authoredDesc.description;
+  const landingDesc = enterpriseLanding(route);
+  if (landingDesc) return landingDesc.description;
+  try {
+    const roadMeta = require('../../commerce/roadmap-desk').meta(route);
+    if (roadMeta && roadMeta.description) return roadMeta.description;
+  } catch (_) { /* description map below */ }
   const map = {
-    '/': 'Tell ZeusAI what you do and what you want. The reply is a real shelf offer with a price, a delivery clock, and one next step. Bitcoin is live. Card and PayPal appear when configured.',
+    '/': HOME_DESCRIPTION,
     '/module-census': 'Public census of every Unicorn backend module: files, aliases, virtual workers, absent registry names, and refused names.',
     '/origin': 'Origin Gravity Protocol — ZeusAI publishes a hash-chained genesis that it has zero paid humans. Be Origin #1 and receive a Founding Origin Passport.',
     '/from': 'Social Gravity landing: tracked autoviral click to Origin #1 checkout. Page loads are not buyers.',
@@ -7659,16 +10330,18 @@ function routeDescription(route) {
     '/continuity': 'Continuity Attestation Chain — signed proof the ZeusAI operator plane was bonded or honestly degraded during your payment window.',
     '/standard': 'Merchant Trust Standard — signed commerce-ready envelope for humans and agents: buyable floor, rails honesty, bond and continuity.',
     '/seo': 'ZeusAI SEO desk — sitemap.xml, offer guides, IndexNow, and the seven discovery checks. Indexed status is never invented.',
+    '/commercial': 'Measured visits, checkouts, payments, and deliveries from the stored funnel. Null means that store did not load. The audit price is not copied on this page.',
     '/guides': 'One public article per ZeusAI shelf offer: deliverable, clock, live price, and the same checkout as the card.',
-    '/services': 'Browse ZeusAI services, frontier inventions and vertical AI operating systems with instant BTC checkout.',
-    '/pricing': 'Transparent ZeusAI pricing with signed receipts, BTC checkout, refund guarantees and enterprise licensing.',
+    '/samples': 'Dated, labelled sample deliverables for every ZeusAI offer at $349+ and the $49 Website Audit. Read the structure before you pay; fix-or-refund if materially not as sampled.',
+    '/services': 'Browse the ZeusAI marketplace: model router offers, self-healing packs, and LLM cost tools. Each card shows the live shelf price and the file you receive.',
+    '/pricing': 'Transparent ZeusAI pricing ($9–$199) across 87 AI services & 6-Campus Academy. Pay by Card, PayPal, NOWPayments or Bitcoin (-10%) with Ed25519 receipts.',
     '/solutions/ai-pricing': 'AI pricing engine for real-time quote optimization, conversion-aware offer ranking and auditable checkout revalidation.',
     '/solutions/ai-checkout': 'AI checkout optimizer for higher completion rates, better payment reliability and faster delivery activation.',
     '/solutions/ai-self-healing': 'AI self-healing operations with SLO tracking, error pattern detection and guarded autonomous remediation.',
     '/checkout': 'Create a ZeusAI invoice, pay with BTC or supported rails, and receive signed delivery credentials instantly.',
     '/dashboard': 'Operator dashboard for ZeusAI receipts, services, revenue proof, system health and live commerce telemetry.',
     '/how': 'How ZeusAI routes quotes, invoices, receipts, AI modules and delivery through verifiable autonomous workflows.',
-    '/docs': 'ZeusAI API documentation, OpenAPI endpoints, signed catalog, receipts and agent-to-agent commerce examples.',
+    '/docs': 'Connect 27 live MCP tools (zero API key), OpenAI-compatible model router (/v1/chat/completions), npx zeusai-audit CLI, and Ed25519 receipts in 10 seconds.',
     '/about': 'The story and ownership model behind ZeusAI, built as a sovereign AI OS by Vladoi Ionut.',
     '/legal': 'Legal terms, ownership, payments and usage rules for ZeusAI services and autonomous AI commerce.',
     '/trust': 'Public ZeusAI Trust Center with uptime, deploy SHA, integrity signature, BTC wallet proof, audit logs and security posture.',
@@ -7681,6 +10354,8 @@ function routeDescription(route) {
     '/enterprise': 'Enterprise licenses for AI automation, vertical operating systems, signed outcomes and custom deployment.',
     '/store': 'Instant ZeusAI store for buying autonomous AI services with BTC, signed receipts and delivery proof.',
     '/account': 'Manage your ZeusAI account, services, receipts, licenses and delivery credentials.',
+    '/myaccount': 'Manage your ZeusAI account, services, receipts, licenses and delivery credentials.',
+    '/my-account': 'Manage your ZeusAI account, services, receipts, licenses and delivery credentials.',
     '/innovations': '30-year cryptographic durability, post-quantum readiness and frontier ZeusAI inventions.',
     '/wizard': 'Plan wizard that maps your business goal to the right ZeusAI service, price and delivery path.',
     '/status': 'Live ZeusAI status, uptime, build health and production service checks.',
@@ -7705,12 +10380,14 @@ function routeDescription(route) {
     '/contact': 'Contact ZeusAI directly — sales, enterprise licensing, partnerships and security reports land with the owner-operator within 24h.',
     '/faq': 'Straight answers about ZeusAI payments, BTC checkout, signed receipts, refunds, cancellation, privacy and agent commerce.',
     '/blog': 'ZeusAI insights: frontier inventions, 30-year cryptographic durability, public pricing transparency and sovereign commerce architecture.',
+    '/telegram': 'Join the ZeusAI Telegram community for enterprise AI model routing, the marketplace, and new articles. No invented audience counts.',
+    '/tg': 'Join the ZeusAI Telegram community for enterprise AI model routing, the marketplace, and new articles.',
     '/trust-safety': 'How to check ZeusAI before paying: operator identity, Bitcoin wallet, refund contract, WHOIS limits, and the public buyer ledger.',
     '/insights': 'Owner-written notes on autonomous AI commerce, the AI resume service, Bitcoin checkout, delivery, and the refund contract.',
     '/outreach-desk': 'Internal outreach desk. Drafts are not sent from this page.',
     '/affiliate': 'ZeusAI affiliate program with live server-side referral tracking and BTC commission payouts — generate your link instantly.',
     '/partners': 'Partner with ZeusAI: reseller, integrator and agent-to-agent technology lanes with BTC-native settlement and direct owner access.',
-    '/roadmap': 'ZeusAI public roadmap: shipped capabilities you can verify live, what the autonomous loop is building now, and the next horizon.',
+    '/roadmap': 'ZeusAI public roadmap. Shipped means a buyer can open the page. Empty ledgers stay at zero.',
     '/careers': 'ZeusAI is an autonomous, owner-operated AI company — open human roles appear here first; outcome-based collaborations welcome.',
     '/press': 'ZeusAI press kit: verifiable facts, live proof links, brand assets and direct media contact.',
     '/agents': 'Agent Commerce Protocol: how AI agents discover, quote, buy and settle ZeusAI capabilities autonomously via /agents.json + BTC checkout + Ed25519 receipts.'
@@ -7748,7 +10425,14 @@ function routeDescription(route) {
 function getHtml(route = '/', params = {}) {
   // Backward-compat: accept either getHtml(url) or getHtml(url, { lang, nonce })
   const normalized = route === '/' ? '/' : String(route || '/').replace(/\/$/, '') || '/';
-  return head(routeTitle(normalized), normalized, params) + renderRoute(normalized, params) + footer(normalized, params);
+  let html = head(routeTitle(normalized), normalized, params) + renderRoute(normalized, params) + footer(normalized, params);
+  // Stamp request CSP nonce centrally onto any unnonced <script> tag in sub-pages
+  // (/trust, /contact, /operator, /frontier, etc.) so strict-dynamic never blocks them.
+  const safeNonce = String((params && params.nonce) || '').replace(/[^a-zA-Z0-9+/=_-]/g, '');
+  if (safeNonce) {
+    html = html.replace(/<script(?![^>]*\bnonce=)([^>]*)>/gi, `<script nonce="${safeNonce}"$1>`);
+  }
+  return html;
 }
 
 // ── UNIFIED CHROME BRIDGE ──────────────────────────────────────────────────

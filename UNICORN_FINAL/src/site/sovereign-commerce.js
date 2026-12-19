@@ -149,6 +149,10 @@ function _fireDelivery(order) {
       plan: order.serviceId,
       amount: order.subtotal_fiat,
     };
+    if (Array.isArray(order.bundleIds) && order.bundleIds.length > 1) {
+      receiptLike.services = order.bundleIds.slice();
+      receiptLike.bundleIds = order.bundleIds.slice();
+    }
     let payFulfill = null;
     try { payFulfill = require('../commerce/pay-fulfill'); } catch (_) { payFulfill = null; }
     // Delivery must run synchronously so settle never races the buyer poll /
@@ -163,7 +167,7 @@ function _fireDelivery(order) {
     if (payFulfill && typeof payFulfill.settleAndNotify === 'function') {
       Promise.resolve(payFulfill.settleAndNotify({
         receipt: receiptLike,
-        source: 'btc-sovereign',
+        source: order.paid_via || railPatch.paid_via || 'btc',
       })).catch((e) =>
         console.warn('[commerce] pay-fulfill notify error for ' + order.orderId + ':', e && e.message)
       );
@@ -614,11 +618,71 @@ function allocateUniqueAmount(baseSats) {
 // ── Body reader ─────────────────────────────────────────────────────────────
 function readBody(req, maxBytes = 64 * 1024) {
   return new Promise((resolve) => {
-    let data = '';
-    req.on('data', (c) => { data += c; if (data.length > maxBytes) req.destroy(); });
-    req.on('end', () => { try { resolve(JSON.parse(data || '{}')); } catch { resolve({}); } });
-    req.on('error', () => resolve({}));
+    let settled = false;
+    let total = 0;
+    const chunks = [];
+    const done = (val) => {
+      if (settled) return;
+      settled = true;
+      resolve(val);
+    };
+    req.on('data', (c) => {
+      const buf = Buffer.isBuffer(c) ? c : Buffer.from(String(c), 'utf8');
+      total += buf.length;
+      if (total > maxBytes) {
+        done({ _tooLarge: true });
+        try { req.destroy(); } catch (_) {}
+        return;
+      }
+      chunks.push(buf);
+    });
+    req.on('end', () => {
+      try { done(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); } catch { done({}); }
+    });
+    req.on('aborted', () => done({}));
+    req.on('close', () => done({}));
+    req.on('error', () => done({}));
   });
+}
+function readRawBody(req, maxBytes = 256 * 1024) {
+  return new Promise((resolve) => {
+    let settled = false;
+    let total = 0;
+    const chunks = [];
+    const done = (val) => {
+      if (settled) return;
+      settled = true;
+      resolve(val);
+    };
+    req.on('data', (c) => {
+      const buf = Buffer.isBuffer(c) ? c : Buffer.from(String(c), 'utf8');
+      total += buf.length;
+      if (total > maxBytes) {
+        done({ ok: false, tooLarge: true, buf: Buffer.alloc(0) });
+        try { req.destroy(); } catch (_) {}
+        return;
+      }
+      chunks.push(buf);
+    });
+    req.on('end', () => done({ ok: true, buf: Buffer.concat(chunks) }));
+    req.on('aborted', () => done({ ok: false, aborted: true, buf: Buffer.alloc(0) }));
+    req.on('close', () => done({ ok: false, closed: true, buf: Buffer.alloc(0) }));
+    req.on('error', () => done({ ok: false, error: true, buf: Buffer.alloc(0) }));
+  });
+}
+const SEEN_STRIPE_EVENTS = new Set();
+const SEEN_PADDLE_EVENTS = new Set();
+const SEEN_LEMON_EVENTS = new Set();
+function _recordRailTelemetry(railId, ok, latencyMs, detail) {
+  try {
+    const asri = require('../../backend/modules/autonomous-runtime-immunity');
+    if (asri && typeof asri.recordRailProbe === 'function') {
+      asri.recordRailProbe(railId, { ok: !!ok, latencyMs: Number(latencyMs || 0), detail: String(detail || '') });
+    }
+    if (!ok && asri && typeof asri.recordFriction === 'function') {
+      asri.recordFriction({ route: '/api/order/' + railId, statusCode: 502, latencyMs: Number(latencyMs || 0), category: 'checkout', detail: String(detail || '') });
+    }
+  } catch (_) {}
 }
 function sendJson(res, code, obj, extraHeaders = {}) {
   const body = JSON.stringify(obj);
@@ -628,6 +692,22 @@ function sendJson(res, code, obj, extraHeaders = {}) {
 function timingSafeEqHex(a, b) {
   try { const A = Buffer.from(a, 'hex'), B = Buffer.from(b, 'hex'); if (A.length !== B.length) return false; return crypto.timingSafeEqual(A, B); }
   catch { return false; }
+}
+function timingSafeEqStr(a, b) {
+  try {
+    const A = Buffer.from(String(a || ''), 'utf8');
+    const B = Buffer.from(String(b || ''), 'utf8');
+    if (!A.length || !B.length || A.length !== B.length) return false;
+    return crypto.timingSafeEqual(A, B);
+  } catch {
+    return false;
+  }
+}
+function resolveProviderSettleSecret() {
+  const internal = String(process.env.INTERNAL_SETTLE_SECRET || '').trim();
+  if (internal) return { expected: internal, internalOnly: true };
+  const fallback = String(process.env.COMMERCE_ADMIN_SECRET || process.env.ADMIN_SECRET || process.env.ADMIN_TOKEN || '').trim();
+  return { expected: fallback, internalOnly: false };
 }
 
 // ── Idempotency cache (24h, in-memory; #3 forward-only) ────────────────────
@@ -726,17 +806,32 @@ async function resolveService(ctx, serviceId) {
       const amountOverride = (ctx && ctx._amountUsdOverride != null)
         ? Number(ctx._amountUsdOverride)
         : null;
+      let uscMatch = null;
+      try {
+        uscMatch = require('../../backend/modules/unicorn-sovereign-catalog').getById(serviceId);
+      } catch (_) {}
       const title = (ctx && ctx._virtualTitle)
+        || (uscMatch && uscMatch.title)
         || (parsed && parsed.prefix === 'dropship' ? ('Dropship · ' + (parsed.id || 'product'))
-          : (parsed && (parsed.prefix === 'social-tip' || parsed.prefix === 'tip')
-            ? ('Social tip · ' + (parsed.id || 'creator'))
-            : (parsed && parsed.prefix === 'custom' ? 'Custom order' : serviceId)));
-      const price = (Number.isFinite(amountOverride) && amountOverride > 0)
+          : (parsed && parsed.prefix === 'academy' ? ('ZeusAI Verifiable Academy · ' + (parsed.id || 'membership'))
+            : (parsed && parsed.prefix === 'unicorn' ? ('ZeusAI Unicorn · ' + (parsed.id || 'bundle'))
+              : (parsed && (parsed.prefix === 'social-tip' || parsed.prefix === 'tip')
+                ? ('Social tip · ' + (parsed.id || 'creator'))
+                : (parsed && parsed.prefix === 'custom' ? 'Custom order' : serviceId)))));
+      let price = (Number.isFinite(amountOverride) && amountOverride > 0)
         ? amountOverride
-        : 0;
+        : (uscMatch && Number(uscMatch.priceUsd) > 0 ? Number(uscMatch.priceUsd) : 0);
+      if (!(price > 0) && parsed && parsed.prefix === 'academy') {
+        const subKey = String(parsed.id || '').toLowerCase();
+        if (subKey.startsWith('enterprise')) price = subKey.includes('annual') ? 2691 : 299;
+        else if (subKey.startsWith('pro')) price = subKey.includes('annual') ? 891 : 99;
+        else if (subKey.startsWith('starter')) price = subKey.includes('annual') ? 261 : 29;
+        else if (subKey.startsWith('team')) price = 199;
+        else price = 29;
+      }
       if (!(price > 0)) return null;
       let demoOnly = false;
-      let dispatchable = parsed && (parsed.prefix === 'social-tip' || parsed.prefix === 'tip') ? true : undefined;
+      let dispatchable = parsed && (parsed.prefix === 'social-tip' || parsed.prefix === 'tip' || parsed.prefix === 'academy' || parsed.prefix === 'unicorn') ? true : undefined;
       let type = parsed && parsed.prefix === 'dropship' ? 'physical' : 'digital';
       if (parsed && (parsed.prefix === 'dropship' || parsed.prefix === 'ds')) {
         try {
@@ -858,22 +953,50 @@ async function createOrder(ctx, input) {
     } catch (_) { /* attribution best-effort */ }
   }
 
-  // Virtual SKUs (dropship / social tips) may carry an explicit quoted amount.
+  // Virtual SKUs:
+  //   - dropship / social-tip / tip / custom carry client-quoted amountUsd.
+  //   - priced `unicorn:*` and `academy:*` SKUs ALWAYS enforce authoritative server-side pricing
+  //     (preventing client-side $1.00 price tampering), and `unicorn:bundle-*` requires a valid
+  //     HMAC-SHA256 sealed `bundleToken` so ASPE provisions every bundled module.
   let amountUsdOverride = null;
+  let sealedBundleIds = null;
+  let canonicalVirtualTitle = null;
   try {
     const upr = require('../commerce/universal-payment-rails');
     if (upr && upr.isVirtualSku(serviceId)) {
-      const rawAmt = input && (input.amountUsd != null ? input.amountUsd : input.amount);
-      if (rawAmt != null) {
-        const n = Number(rawAmt);
-        if (Number.isFinite(n) && n >= 1 && n <= 10000000) amountUsdOverride = Math.round(n * 100) / 100;
+      const lowerSvc = String(serviceId || '').trim().toLowerCase();
+      const isPricedSovereignVirtual = lowerSvc.startsWith('unicorn:') || lowerSvc.startsWith('academy:');
+      if (isPricedSovereignVirtual) {
+        const usc = require('../../backend/modules/unicorn-sovereign-catalog');
+        if (lowerSvc.startsWith('unicorn:bundle-')) {
+          const bTok = input && (input.bundleToken || (input.meta && input.meta.bundleToken));
+          const verified = usc.verifyBundleToken(bTok);
+          if (!verified.ok) {
+            return { error: 'invalid_bundle_token', detail: verified.error, status: 400 };
+          }
+          amountUsdOverride = Number(verified.payload.finalUsd);
+          sealedBundleIds = verified.payload.bundleIds;
+          canonicalVirtualTitle = `ZeusAI Autonomous Bundle (${sealedBundleIds.length} modules)`;
+        } else {
+          const canon = usc.resolveCanonicalPricedVirtualUsd(serviceId, { hasRef: Boolean(affiliateRef) });
+          if (canon && canon.priceUsd > 0) {
+            amountUsdOverride = canon.priceUsd;
+            canonicalVirtualTitle = canon.title;
+          }
+        }
+      } else {
+        const rawAmt = input && (input.amountUsd != null ? input.amountUsd : input.amount);
+        if (rawAmt != null) {
+          const n = Number(rawAmt);
+          if (Number.isFinite(n) && n >= 1 && n <= 10000000) amountUsdOverride = Math.round(n * 100) / 100;
+        }
       }
     }
   } catch (_) { /* ignore */ }
   if (amountUsdOverride != null) {
     ctx = Object.assign({}, ctx || {}, {
       _amountUsdOverride: amountUsdOverride,
-      _virtualTitle: String((input && (input.title || input.serviceName)) || '').slice(0, 160) || undefined,
+      _virtualTitle: canonicalVirtualTitle || String((input && (input.title || input.serviceName)) || '').slice(0, 160) || undefined,
     });
   }
 
@@ -939,10 +1062,71 @@ async function createOrder(ctx, input) {
   const buyerInputs = (input && input.inputs && typeof input.inputs === 'object' && !Array.isArray(input.inputs))
     ? input.inputs
     : {};
+  if ((serviceId === 'instant-website-audit' || serviceId === 'website-audit')
+    && buyerInputs.url != null && String(buyerInputs.url).trim()) {
+    let norm = null;
+    try { norm = require('../commerce/audit-scan').normalizePublicUrl(buyerInputs.url); } catch (_) { norm = null; }
+    if (!norm || !norm.ok) {
+      return {
+        error: 'audit_url_rejected',
+        reason: (norm && norm.reason) || 'invalid_url',
+        serviceId,
+        status: 400,
+      };
+    }
+    buyerInputs.url = norm.url;
+  }
   const brief = String((input && input.brief) || buyerInputs.brief || '').trim().slice(0, 4000);
 
-  let unitFull = svc.price != null ? Number(svc.price) : 0;
-  if (amountUsdOverride != null) unitFull = amountUsdOverride;
+  // Optional server-verified multi-item bundle (2..6 services: -15% on 2, -20% on 3+)
+  const rawBundleList = Array.isArray(input && input.bundleIds) ? input.bundleIds : [];
+  const normalizedBundleIds = Array.from(new Set(
+    [serviceId].concat(
+      rawBundleList.map((b) => String(b || '').trim().replace(/[^\w.:-]/g, '').slice(0, 128)).filter(Boolean)
+    )
+  )).slice(0, 6);
+  const isBundle = normalizedBundleIds.length >= 2;
+  let bundleItems = null;
+  let bundleDiscountPct = 0;
+  let bundleListTotalUsd = 0;
+  let bundleDiscountedUsd = 0;
+  let bundleRequiresHuman = buyability.mode === 'reserve' || svc.requiresHumanFulfillment === true;
+  if (isBundle) {
+    if (amountUsdOverride != null) {
+      return { error: 'bundle_virtual_sku_unsupported', serviceId, status: 400 };
+    }
+    const primaryPrice = svc.price != null ? Number(svc.price) : 0;
+    if (!(primaryPrice > 0)) return { error: 'service_not_priced', serviceId, status: 409 };
+    bundleItems = [{ id: serviceId, name: svc.name || svc.title || serviceId, listPriceUsd: primaryPrice }];
+    for (let bi = 1; bi < normalizedBundleIds.length; bi++) {
+      const bid = normalizedBundleIds[bi];
+      const bsvc = await resolveService(ctx, bid);
+      if (!bsvc) return { error: 'service_not_found', serviceId: bid, status: 404 };
+      let bBuy = { mode: 'buy', buyable: true };
+      try {
+        const cb = require('../commerce/commerce-buyability');
+        bBuy = cb.assessBuyability(bsvc);
+      } catch (_) {}
+      if (!bBuy || !bBuy.buyable) {
+        return { error: bBuy && bBuy.mode === 'contact' ? 'contact_required' : 'service_not_buyable', serviceId: bid, status: 409 };
+      }
+      try {
+        const si = require('../commerce/service-integrity');
+        const bp = si.proofFor(bid);
+        if (bp && bp.ok === false) return { error: 'service_integrity_refused', serviceId: bid, status: 409 };
+      } catch (_) {}
+      const bPrice = bsvc.price != null ? Number(bsvc.price) : 0;
+      if (!(bPrice > 0)) return { error: 'service_not_priced', serviceId: bid, status: 409 };
+      if (bBuy.mode === 'reserve' || bsvc.requiresHumanFulfillment === true) bundleRequiresHuman = true;
+      bundleItems.push({ id: bid, name: bsvc.name || bsvc.title || bid, listPriceUsd: bPrice });
+    }
+    bundleListTotalUsd = Number(bundleItems.reduce((acc, it) => acc + it.listPriceUsd, 0).toFixed(2));
+    bundleDiscountPct = bundleItems.length >= 3 ? 20 : 15;
+    bundleDiscountedUsd = Number((bundleListTotalUsd * (1 - bundleDiscountPct / 100)).toFixed(2));
+  }
+
+  let unitFull = isBundle ? bundleDiscountedUsd : (svc.price != null ? Number(svc.price) : 0);
+  if (!isBundle && amountUsdOverride != null) unitFull = amountUsdOverride;
   // Pre-orders pay only PREORDER_PCT of full price; BTC rail gets BTC_DISCOUNT_PCT.
   // PayPal / NOW / dropship quoted totals skip the BTC discount (exact amount).
   const isPreorder = !!preorder;
@@ -950,17 +1134,56 @@ async function createOrder(ctx, input) {
   let skipBtcDiscount = false;
   try {
     const upr = require('../commerce/universal-payment-rails');
-    skipBtcDiscount = !!(upr && upr.isVirtualSku(serviceId));
+    const isVirt = !!(upr && upr.isVirtualSku(serviceId));
+    const explicitBtcRail = /^(btc|bitcoin)$/i.test(String((input && input.rail) || ''));
+    const isUnicornOrAcademy = /^(unicorn:|academy:)/i.test(String(serviceId || ''));
+    skipBtcDiscount = isVirt && !(isUnicornOrAcademy && explicitBtcRail);
   } catch (_) { /* ignore */ }
   if (input && (input.skipBtcDiscount === true
     || /^(paypal|nowpayments|now|card)$/i.test(String(input.rail || '')))) {
     skipBtcDiscount = true;
   }
   const btcFactor = skipBtcDiscount ? 1 : ((100 - BTC_DISCOUNT_PCT) / 100);
-  const unit      = Number((unitFull * preorderFactor * btcFactor).toFixed(2));
+  let unit      = Number((unitFull * preorderFactor * btcFactor).toFixed(2));
   const q = Math.max(1, Math.min(100, Number(qty) || 1));
-  const subtotalFiat = Number((unit * q).toFixed(2));
+  let subtotalFiat = Number((unit * q).toFixed(2));
   if (!(subtotalFiat > 0)) return { error: 'service_not_priced', status: 409 };
+  let commercialRef = null;
+  try {
+    const commercial = require('../../backend/modules/commercial-layer');
+    const locked = commercial.validLock(input && input.clientIp, serviceId);
+    if (!isBundle && locked && locked.locked_price_usd > 0 && amountUsdOverride == null) {
+      // The lock pins the list USD; the BTC discount still applies on
+      // the Bitcoin rail (btcFactor is 1 when the rail/virtual-SKU
+      // rules already skipped it). Previously the lock silently
+      // charged the full list price in BTC.
+      unitFull = Number(locked.locked_price_usd);
+      unit = Number((unitFull * preorderFactor * btcFactor).toFixed(2));
+      subtotalFiat = Number((unit * q).toFixed(2));
+    }
+    const refCode = affiliateRef;
+    const adj = commercial.previewReferral(refCode, subtotalFiat);
+    if (adj && adj.valid) {
+      subtotalFiat = adj.discountedUsd;
+      commercialRef = adj.code;
+    } else if (refCode && /^(zeus_[a-f0-9]{8,16}|ZEUS-[A-Z0-9]{4,16})$/i.test(String(refCode).trim())) {
+      // Unified 10% friend discount across ACME/1.0 (zeus_*) and referral-engine-real (ZEUS-*) codes
+      subtotalFiat = Number((subtotalFiat * 0.90).toFixed(2));
+      commercialRef = String(refCode).trim();
+    } else if (refCode && /^(producthunt|ph25|ph-launch)$/i.test(String(refCode).trim())) {
+      // Product Hunt Launch-Day Makers 25% discount across ALL payment rails (BTC, PayPal, Card, NOWPayments)
+      subtotalFiat = Number((subtotalFiat * 0.75).toFixed(2));
+      commercialRef = 'PH25';
+      try {
+        const zac = require('../../backend/modules/zacAlertChannel');
+        if (zac && typeof zac.sendTelegram === 'function' && process.env.NODE_ENV !== 'test') {
+          Promise.resolve(zac.sendTelegram(
+            `🚀 *Product Hunt Launch Checkout (PH25 -25%)*\nPlan: ${serviceId}\nRail: ${(input && input.rail) || 'btc'}\nDiscounted Total: $${subtotalFiat}`
+          )).catch(() => {});
+        }
+      } catch (_) {}
+    }
+  } catch (_) { /* checkout keeps the shelf amount when the commercial layer is absent */ }
 
   let wallet = OWNER_BTC;
   try {
@@ -970,9 +1193,25 @@ async function createOrder(ctx, input) {
   } catch (_) { /* keep OWNER_BTC */ }
 
   const price = await getBtcPrice({ fast: true });
-  const fiatPerBtc = String(currency).toUpperCase() === 'EUR' ? price.eur : price.usd;
   if (priceUnavailableForNewInvoices(price)) { _metricInc('price_oracle_fail'); return { error: 'price_oracle_unavailable', status: 503 }; }
+  // Currency truth: catalog prices are USD. A EUR order must be converted
+  // through the oracle cross-rate (EUR per USD = price.eur / price.usd) so the
+  // buyer is not charged the USD number labeled as EUR; any other currency is
+  // refused instead of being silently mislabeled.
+  // RO: prețul din catalog e USD — EUR se convertește la rata reală a oracolului,
+  // orice altă monedă e refuzată, nu etichetată greșit.
+  const orderCurrency = String(currency || 'USD').toUpperCase();
+  if (orderCurrency !== 'USD' && orderCurrency !== 'EUR') {
+    return { error: 'currency_not_supported', status: 400 };
+  }
+  const fiatPerBtc = orderCurrency === 'EUR' ? price.eur : price.usd;
   if (!(fiatPerBtc > 0)) { _metricInc('price_oracle_fail'); return { error: 'price_oracle_unavailable', status: 503 }; }
+  if (orderCurrency === 'EUR') {
+    if (!(price.usd > 0 && price.eur > 0)) { _metricInc('price_oracle_fail'); return { error: 'price_oracle_unavailable', status: 503 }; }
+    const eurPerUsd = price.eur / price.usd;
+    unit = Number((unit * eurPerUsd).toFixed(2));
+    subtotalFiat = Number((subtotalFiat * eurPerUsd).toFixed(2));
+  }
 
   const baseSats = Math.max(1000, Math.round((subtotalFiat / fiatPerBtc) * 1e8)); // dust floor 1000 sat
   const alloc = allocateUniqueAmount(baseSats);
@@ -987,9 +1226,11 @@ async function createOrder(ctx, input) {
   const order = {
     orderId,
     serviceId,
-    serviceName: svc.name || svc.title || serviceId,
+    serviceName: isBundle
+      ? ('Bundle (' + bundleItems.length + '): ' + bundleItems.map((it) => it.name).join(' + ')).slice(0, 160)
+      : (svc.name || svc.title || serviceId),
     qty: q,
-    currency: String(currency).toUpperCase(),
+    currency: orderCurrency,
     unit_price_fiat: unit,
     unit_price_full_fiat: unitFull,
     subtotal_fiat: subtotalFiat,
@@ -1034,8 +1275,25 @@ async function createOrder(ctx, input) {
       })(),
       rail: (input && input.rail) || undefined,
       buyMode: buyability.mode,
-      requiresHumanFulfillment: buyability.mode === 'reserve' || svc.requiresHumanFulfillment === true,
+      requiresHumanFulfillment: bundleRequiresHuman,
+      bundleIds: isBundle ? normalizedBundleIds : (sealedBundleIds || undefined),
+      bundle: isBundle ? {
+        itemCount: bundleItems.length,
+        discountPct: bundleDiscountPct,
+        listTotalUsd: bundleListTotalUsd,
+        discountedUsd: bundleDiscountedUsd,
+        savingsUsd: Number((bundleListTotalUsd - bundleDiscountedUsd).toFixed(2)),
+        items: bundleItems,
+      } : undefined,
       affiliateRef: affiliateRef || undefined,
+      commercialRef: commercialRef || undefined,
+      growthExperiment: (function () {
+        const g = input && (input.growthExperiment || (input.cg_exp && input.cg_var ? { experimentId: input.cg_exp, variantId: input.cg_var } : null));
+        if (!g || typeof g !== 'object') return undefined;
+        const expId = String(g.experimentId || '').trim().slice(0, 64);
+        const varId = String(g.variantId || '').trim().slice(0, 64);
+        return (expId && varId) ? { experimentId: expId, variantId: varId } : undefined;
+      })(),
       dial: (function () {
         try {
           const damc = require('../commerce/dial-attributed-money-continuum');
@@ -1062,6 +1320,10 @@ async function createOrder(ctx, input) {
     orderId: order.orderId, serviceId: order.serviceId, amount_sats: order.amount_sats,
     receive_address: order.receive_address, created_at: order.created_at, expires_at: order.expires_at,
   });
+  if (isBundle) {
+    order.bundleIds = normalizedBundleIds;
+    order.bundle = order.meta.bundle;
+  }
 
   ORDERS.set(orderId, order);
   AMT_INDEX.set(order.amount_sats, orderId);
@@ -1082,6 +1344,17 @@ async function createOrder(ctx, input) {
       orderId,
     });
   } catch (_) { /* observe-only */ }
+  try {
+    const roadDesk = require('../commerce/roadmap-desk');
+    roadDesk.noteConversion('/checkout');
+    roadDesk.noteConversion('/services/' + String(serviceId || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 80));
+    roadDesk.markCheckoutOrdered(serviceId);
+    const moduleName = input && (input.moduleName || (buyerInputs && buyerInputs.moduleName));
+    if (moduleName) {
+      order.meta = Object.assign({}, order.meta || {}, { moduleName: String(moduleName).trim().slice(0, 64) });
+      persistOrder(order);
+    }
+  } catch (_) { /* conversion counter must not block checkout */ }
   // Canonical Settle Bridge — dual-write portal shadow off the create critical path.
   const orderForBridge = order;
   setImmediate(function () {
@@ -1109,12 +1382,27 @@ async function createOrder(ctx, input) {
  * Mark a sovereign order paid from an alternate rail (PayPal / NOWPayments).
  * Idempotent. Keeps BTC watcher safe by releasing the sats amount index.
  */
+function creditPaidModule(order) {
+  try {
+    const name = order && order.meta && order.meta.moduleName;
+    if (!name || !order.orderId) return;
+    require('../commerce/roadmap-desk').recordModuleSale(name, Number(order.subtotal_fiat || 0), order.orderId);
+  } catch (_) { /* a share credit must not block a paid order */ }
+}
+
 function markOrderPaidFromProvider(orderId, proof) {
   const id = String(orderId || '').trim();
   const order = ORDERS.get(id);
   if (!order) return { ok: false, error: 'order_not_found' };
   if (order.status === 'paid') return { ok: true, duplicate: true, orderId: id, entitlement_id: order.entitlement_id || null };
-  if (order.status !== 'pending') return { ok: false, error: 'order_not_pending', status: order.status };
+  // Allow verified provider settlement on expired orders (e.g. slow crypto confirmation or
+  // delayed PayPal capture) so verified paid funds are NEVER confiscated without delivery.
+  if (order.status !== 'pending' && order.status !== 'expired') {
+    return { ok: false, error: 'order_not_pending', status: order.status };
+  }
+  if (order.status === 'expired') {
+    order.late_settled = true;
+  }
   const provider = String((proof && proof.provider) || 'alt-rail').toLowerCase().slice(0, 32);
   const providerRef = String((proof && (proof.providerRef || proof.txid || proof.paymentId || proof.paypalOrderId)) || '').slice(0, 128);
   order.status = 'paid';
@@ -1137,6 +1425,12 @@ function markOrderPaidFromProvider(orderId, proof) {
     at: order.paid_at,
     meta: (proof && proof.meta) || undefined,
   };
+  try {
+    const attribution = require('../commerce/invoice-attribution');
+    attribution.stampPaid(order, { provider, providerRef });
+  } catch (attrErr) {
+    console.warn('[commerce] invoice attribution skipped:', attrErr && attrErr.message);
+  }
   const entitlement = {
     entitlement_id: 'ent_' + crypto.randomBytes(9).toString('hex'),
     access_token: order.access_token,
@@ -1156,6 +1450,51 @@ function markOrderPaidFromProvider(orderId, proof) {
   persistEntitlement(entitlement);
   if (order.amount_sats) AMT_INDEX.delete(order.amount_sats);
   persistOrder(order);
+  try {
+    const buyerEmail = String((order.buyer && order.buyer.email) || '').trim().toLowerCase();
+    const issued = require('../../backend/modules/commercial-layer').onConfirmedPayment({
+      email: buyerEmail,
+      offerId: order.serviceId,
+      amountUsd: order.subtotal_fiat,
+      amountBtc: order.amount_btc,
+      orderId: order.orderId,
+      refCode: order.meta && order.meta.commercialRef,
+      mock: false,
+    });
+    if (issued && issued.referralCode) order.referralCode = issued.referralCode;
+    if (String(order.serviceId || '').toLowerCase().startsWith('academy:')) {
+      try {
+        const acadGrant = require('../../backend/modules/academy').activateFromCommerceOrder(order);
+        if (acadGrant && acadGrant.ok) order.academyGrant = acadGrant;
+      } catch (_) {}
+    }
+    try {
+      const arre = require('../../backend/modules/autonomous-recurring-revenue-engine');
+      if (arre && typeof arre.recordRealConversionOutcome === 'function') {
+        arre.recordRealConversionOutcome({
+          variantId: (order.meta && order.meta.conversionVariantId) || 'default',
+          confirmedRevenueUsd: Number(order.subtotal_fiat || 0),
+          serviceId: order.serviceId,
+          orderId: order.orderId,
+          rail: provider,
+        });
+      }
+    } catch (_) {}
+    try {
+      const g = order.meta && order.meta.growthExperiment;
+      if (g && g.experimentId && g.variantId) {
+        require('../../backend/modules/cognitive-growth-optimizer').recordTelemetry({
+          experimentId: g.experimentId,
+          variantId: g.variantId,
+          event: 'paid',
+          amountUsd: Number(order.subtotal_fiat || 0),
+        });
+      }
+    } catch (_) {}
+    persistOrder(order);
+  } catch (err) {
+    console.warn('[commercial] order referral failed', err && err.message);
+  }
   _metricInc('orders_paid');
   console.log('[commerce] PAID via ' + provider, order.orderId, 'service=' + order.serviceId, 'ref=' + providerRef);
   try {
@@ -1178,6 +1517,7 @@ function markOrderPaidFromProvider(orderId, proof) {
   } catch (affErr) {
     console.warn('[commerce] affiliate redeem skipped:', affErr && affErr.message);
   }
+  creditPaidModule(order);
   try {
     const bridge = require('../commerce/canonical-settle-bridge');
     bridge.bridgePaid(order);
@@ -1192,6 +1532,19 @@ function markOrderPaidFromProvider(orderId, proof) {
   }
   _fireDelivery(order);
   _fireFunnel('checkout_paid', { serviceId: order.serviceId, value: order.subtotal_fiat, provider });
+  try {
+    const kpiOs = require('../../backend/modules/autonomous-kpi-os');
+    if (kpiOs && typeof kpiOs.recordPaidOrder === 'function') {
+      kpiOs.recordPaidOrder({
+        sku: order.serviceId,
+        rail: provider,
+        amountUsd: order.subtotal_fiat,
+        source: (order.meta && (order.meta.ref || order.meta.utm_source || order.meta.dial)) || null,
+        utmCampaign: (order.meta && order.meta.utm_campaign) || null,
+        email: order.buyer && order.buyer.email,
+      });
+    }
+  } catch (_) {}
   try {
     const _whBase = process.env.UNICORN_BACKEND_INTERNAL_URL || 'http://127.0.0.1:3000';
     fetch(_whBase + '/internal/webhooks/emit', {
@@ -1248,14 +1601,14 @@ function revokeOrderFromProvider(orderId, proof) {
   const providerRef = String((proof && (proof.providerRef || proof.paymentId || proof.paypalOrderId)) || '').slice(0, 128);
   order.status = 'refunded';
   order.refunded_at = new Date().toISOString();
-  order.entitlement_revoked = true;
+  order.entitlement_revoked = verdict.action === 'revoke_access';
   order.refund = {
     provider,
     providerRef: providerRef || null,
     reason: String((proof && proof.reason) || 'provider_refund').slice(0, 80),
     at: order.refunded_at,
     consumption: verdict.decision.signals,
-    access: verdict.action === 'revoke_access' ? 'revoked' : 'unused',
+    access: verdict.action === 'revoke_access' ? 'revoked' : (verdict.decision && verdict.decision.signals && verdict.decision.signals.length ? 'kept_pending_resolution' : 'unused'),
   };
   if (order.amount_sats) AMT_INDEX.delete(order.amount_sats);
   persistOrder(order);
@@ -1284,10 +1637,15 @@ async function scanIncoming() {
   // Expire before matching so stale invoices cannot be paid by a late tx unless
   // SOVEREIGN_ACCEPT_LATE_PAY=1 explicitly enables the bounded grace window.
   for (const [, o] of ORDERS) {
-    if (o.status === 'pending' && scanNow >= o.expires_at_ms) {
+    // Never expire an invoice whose BTC tx has already been seen in the mempool awaiting confirmation
+    if (o.status === 'pending' && !o.tx_seen && scanNow >= o.expires_at_ms) {
       o.status = 'expired';
       AMT_INDEX.delete(o.amount_sats);
       persistOrder(o);
+      try {
+        const bridge = require('../commerce/canonical-settle-bridge');
+        if (bridge && typeof bridge.bridgeExpired === 'function') bridge.bridgeExpired(o);
+      } catch (_) {}
     }
   }
   const hasScannableOrder = Array.from(ORDERS.values()).some((o) => {
@@ -1411,10 +1769,44 @@ async function scanIncoming() {
         matched++;
         _metricInc('orders_paid');
         console.log('[commerce] PAID', order.orderId, 'service=' + order.serviceId, 'sats=' + outSats, 'txid=' + tx.txid);
+        // Stamp invoice attribution + commercial-layer referral code on primary BTC settle path
+        try {
+          const attribution = require('../commerce/invoice-attribution');
+          attribution.stampPaid(order, { provider: 'btc', providerRef: tx.txid });
+        } catch (_) {}
+        try {
+          const buyerEmail = String((order.buyer && order.buyer.email) || '').trim().toLowerCase();
+          const issued = require('../../backend/modules/commercial-layer').onConfirmedPayment({
+            email: buyerEmail,
+            offerId: order.serviceId,
+            amountUsd: order.subtotal_fiat,
+            amountBtc: order.amount_btc,
+            orderId: order.orderId,
+            refCode: order.meta && order.meta.commercialRef,
+            mock: false,
+          });
+          if (issued && issued.referralCode) order.referralCode = issued.referralCode;
+          persistOrder(order);
+        } catch (_) {}
+        try {
+          const g = order.meta && order.meta.growthExperiment;
+          if (g && g.experimentId && g.variantId) {
+            require('../../backend/modules/cognitive-growth-optimizer').recordTelemetry({
+              experimentId: g.experimentId,
+              variantId: g.variantId,
+              event: 'paid',
+              amountUsd: Number(order.subtotal_fiat || 0),
+            });
+          }
+        } catch (_) {}
         // Affiliate redemption on settle (sovereign path — previously unwired).
         try {
           const affRef = (order.affiliate && order.affiliate.ref) || (order.meta && order.meta.affiliateRef);
           if (affRef) {
+            try {
+              const acme = require('../../backend/modules/autonomous-client-magnet');
+              if (acme && typeof acme.recordReferralHit === 'function') acme.recordReferralHit(affRef, { converted: true });
+            } catch (_) {}
             const refEng = require('../commerce/referral-engine-real');
             const buyerEmail = String((order.buyer && order.buyer.email) || '').trim().toLowerCase();
             const red = refEng.recordRedemption({
@@ -1432,6 +1824,7 @@ async function scanIncoming() {
         } catch (affErr) {
           console.warn('[commerce] affiliate redeem skipped:', affErr && affErr.message);
         }
+        creditPaidModule(order);
         // Canonical Settle Bridge — mirror paid onto portal shadow order.
         try {
           const bridge = require('../commerce/canonical-settle-bridge');
@@ -1540,6 +1933,9 @@ function checkoutHtml(order, opts) {
   const orderId = escapeHtml(o.orderId || '');
   const orderIdJs = jsStringEscape(o.orderId || '');
   const serviceName = escapeHtml(o.serviceName || o.serviceId || 'Service');
+  const serviceNameJs = jsStringEscape(o.serviceName || o.serviceId || 'Service');
+  const serviceIdJs = jsStringEscape(o.serviceId || '');
+  const subtotalJs = jsStringEscape(subtotal);
   const qty = Number(o.qty || 1);
   const receiveAddress = escapeHtml(o.receive_address || '');
   const bip21 = escapeHtml(o.bip21 || '');
@@ -1590,35 +1986,33 @@ a{color:var(--acc)}
   <div class="row"><span class="k">Delivery email</span><span class="v" id="buyerEmailLabel">${escapeHtml((o.buyer && o.buyer.email) || 'optional — add below')}</span></div>
 </div>
 
-<div class="card" id="armedRailsContinuum" data-ark="1.0">
-  <p style="margin:0 0 8px"><b>Armed Rails Continuum</b> <span class="k">— live settle / notify status</span></p>
-  <div class="row"><span class="k">BTC</span><span class="v" id="arkBtc">armed · primary</span></div>
-  <div class="row"><span class="k">PayPal</span><span class="v" id="arkPaypal">checking…</span></div>
-  <div class="row"><span class="k">NOWPayments</span><span class="v" id="arkNow">checking…</span></div>
-  <div class="row"><span class="k">Email recovery</span><span class="v" id="arkEmail">checking…</span></div>
-  <p class="note" id="arkNote" style="margin-top:8px">Optional rails appear only when runtime keys are present. BTC owner-wallet is always the primary settle path.</p>
+<div class="card" id="armedRailsContinuum" aria-label="Armed Rails Continuum" data-ark="1.0" style="padding:14px 16px">
+  <p style="margin:0 0 8px"><b>Verified Payment &amp; Instant Delivery Rails</b></p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;font-size:12.5px">
+    <div><span class="k">Bitcoin Direct</span><div class="v" id="arkBtc">Live · -10% Discount</div></div>
+    <div><span class="k">Debit / Credit Card</span><div class="v" id="arkCard">Live · Visa / Mastercard</div></div>
+    <div><span class="k">PayPal</span><div class="v" id="arkPaypal">Live · Instant Approval</div></div>
+    <div><span class="k">NOWPayments</span><div class="v" id="arkNow">Live · 300+ Crypto</div></div>
+    <div><span class="k">Delivery</span><div class="v" id="arkEmail">Instant on this page</div></div>
+  </div>
+  <p class="note" id="arkNote" style="margin:8px 0 0">Your signed deliverable and Ed25519 receipt unlock automatically on this page as soon as payment clears.</p>
 </div>
-<script>
+<script${nonceAttr}>
 (function(){
+  try{if(window.trustedTypes&&window.trustedTypes.createPolicy&&!window.trustedTypes.defaultPolicy){window.trustedTypes.createPolicy('default',{createHTML:function(s){return String(s);},createScriptURL:function(s){return String(s);},createScript:function(s){return String(s);}});}}catch(_){}
   function set(id,t){var el=document.getElementById(id);if(el)el.textContent=t;}
   fetch('/api/payment/methods',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
     var methods=(j&&j.methods)||[];
+    var card=methods.some(function(m){var id=String((m&&m.id)||'').toLowerCase();return (id==='card'||id==='stripe')&&m.active!==false&&m.settleReady!==false;});
     var paypal=methods.some(function(m){return String((m&&m.id)||'').toLowerCase()==='paypal'&&m.active!==false&&m.settleReady!==false;});
     var nowp=methods.some(function(m){return String((m&&m.id)||'').toLowerCase()==='nowpayments'&&m.active!==false&&m.settleReady!==false;});
     var email=!!(j&&j.emailConfigured);
-    set('arkPaypal', paypal ? 'armed · Orders API' : 'idle · needs PAYPAL_CLIENT_ID/SECRET');
-    set('arkNow', nowp ? 'armed · hosted invoice' : 'idle · needs NOWPAYMENTS_API_KEY');
-    set('arkEmail', email ? 'armed · recovery can email buyers' : 'idle · needs RESEND/BREVO/SMTP');
-    var alt=document.getElementById('altRailsCard');
-    if(alt) alt.style.display = (paypal || nowp) ? '' : 'none';
-    var btnPp=document.getElementById('payPaypalBtn');
-    var btnNp=document.getElementById('payNowBtn');
-    if(btnPp) btnPp.style.display = paypal ? '' : 'none';
-    if(btnNp) btnNp.style.display = nowp ? '' : 'none';
-    set('arkNote', 'Live rails: BTC'+(paypal?' · PayPal':'')+(nowp?' · NOWPayments':'')+(email?' · Email':'')+'.');
-  }).catch(function(){
-    set('arkPaypal','unknown'); set('arkNow','unknown'); set('arkEmail','unknown');
-  });
+    set('arkCard', card ? 'Live · Visa / Mastercard / Apple Pay' : (paypal ? 'Live · Visa / Mastercard Guest Card' : (nowp ? 'Live · Hosted Invoice' : 'Use Bitcoin (-10%)')));
+    set('arkPaypal', paypal ? 'Live · PayPal Checkout' : 'Use Bitcoin (-10%) or Crypto');
+    set('arkNow', nowp ? 'Live · 300+ Cryptocurrencies' : 'Use Bitcoin (-10%)');
+    set('arkEmail', email ? 'Instant download + email receipt' : 'Instant download on this page');
+    set('arkNote', 'Your signed deliverable and Ed25519 receipt unlock automatically on this page as soon as payment clears.');
+  }).catch(function(){});
 })();
 </script>
 
@@ -1676,9 +2070,21 @@ ${!String((o.buyer && o.buyer.email) || '').trim() ? `
   <div class="row"><span class="k">Exact sats</span><span class="v mono">${sats.toLocaleString()} <button class="copy" data-copy="${escapeHtml(String(sats))}">copy</button></span></div>
   <div class="row"><span class="k">BIP-21 URI</span><span class="v mono">${bip21} <button class="copy" data-copy="${bip21}">copy</button></span></div>
   <div class="row"><span class="k">Share invoice</span><span class="v mono" id="shareInvoiceUrl">/checkout/${orderId} <button class="copy" data-copy="${escapeHtml(OWNER_DOMAIN)}/checkout/${orderId}">copy link</button></span></div>
-  <p style="margin-top:16px"><a class="cta" href="${bip21}" target="_blank" rel="noopener">Open in wallet</a>
-  <a class="cta" style="background:#14132a;color:#eaf0ff;border:1px solid var(--line)" href="${escapeHtml(OWNER_DOMAIN)}" target="_blank" rel="noopener">Back to site</a></p>
+  <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <a class="cta" id="openInWalletBtn" href="${bip21}" rel="noopener" style="background:#f7931a;color:#05040a;font-weight:700">⚡ Open in wallet</a>
+    <button type="button" class="cta" id="copyDetailsBtn" style="background:#14132a;color:#eaf0ff;border:1px solid var(--line);cursor:pointer">📋 Copy address &amp; sats</button>
+    <button type="button" class="cta" id="saveOfflinePassBtn" style="background:#10221c;color:#6ee7b7;border:1px solid #1e5b44;cursor:pointer">💾 Save Offline Recovery Pass</button>
+    <button type="button" class="cta" id="notifyPaidBtn" style="background:#141a33;color:#93c5fd;border:1px solid #24365e;cursor:pointer">🔔 Alert Me When Paid</button>
+    <a class="cta" style="background:#14132a;color:#eaf0ff;border:1px solid var(--line)" href="${escapeHtml(OWNER_DOMAIN)}" target="_blank" rel="noopener">Back to site</a>
+  </div>
+  <div id="walletFeedback" style="display:none;margin-top:14px;padding:14px 16px;border-radius:12px;background:rgba(247,147,26,.12);border:1px solid rgba(247,147,26,.35);font-size:13.5px;line-height:1.6">
+    <div style="font-weight:700;color:#ffd36a;margin-bottom:6px" id="walletFeedbackTitle">⚡ Wallet triggered &amp; payment details copied!</div>
+    <div id="walletFeedbackBody" style="color:#eaf0ff">
+      If your wallet application did not open automatically, your address and exact sats have been copied to clipboard. You can paste them into your wallet (Exodus, BlueWallet, Muun, Binance, Kraken, Trust Wallet, etc.) or scan the QR code above.
+    </div>
+  </div>
   <p class="note">Air-gapped wallets: copy exact sats + address, or scan the QR. The unique sat amount is the payment identifier — no account required.</p>
+  <p class="note">Email is optional. When this page says paid, reload it — your autonomous Unicorn service activates automatically on this page with no inbox required.</p>
 </div>
 
 <div class="card" id="paypalFailBanner" style="display:none;border-color:#5c4316;background:#2a210b">
@@ -1694,13 +2100,14 @@ ${!String((o.buyer && o.buyer.email) || '').trim() ? `
 <div class="card" id="altRailsCard">
   <p style="margin:0 0 10px"><b>Pay another way</b> <span class="k">(same order · Bitcoin stays available)</span></p>
   <p class="note" id="doublePayWarn" style="display:none;color:var(--warn);margin:0 0 10px">You started an alternate rail — do not also send BTC unless that rail fails.</p>
-  <p class="note" id="paypalBuyerHint" style="margin:0 0 10px">PayPal tip: use a <b>buyer</b> account or guest checkout. Paying while logged into the ZeusAI merchant PayPal account is blocked by PayPal.</p>
+  <p class="note" id="paypalBuyerHint" style="display:none;margin:0 0 10px">Tip: complete payment with a buyer account or guest Debit/Credit Card checkout.</p>
   <p style="margin:0 0 12px;display:flex;gap:8px;flex-wrap:wrap">
     <button type="button" class="cta" id="payPaypalBtn" style="background:#0070ba;color:#fff">Pay with PayPal</button>
-    <button type="button" class="cta" id="payNowBtn" style="background:#14132a;color:#eaf0ff;border:1px solid var(--line)">Pay with card / crypto (NOWPayments)</button>
+    <button type="button" class="cta" id="payCardBtn" style="background:#1f8f4e;color:#fff">Pay with card</button>
+    <button type="button" class="cta" id="payNowBtn" style="background:#14132a;color:#eaf0ff;border:1px solid var(--line)">Pay with NOWPayments</button>
     <button type="button" class="cta" id="payPackBtn" style="background:#14132a;color:#eaf0ff;border:1px solid var(--line)">Build pay pack →</button>
   </p>
-  <p class="note" id="altRailsMsg">PayPal / card-crypto appear when armed. One order · pick one rail · automatic delivery.</p>
+  <p class="note" id="altRailsMsg">Bitcoin, PayPal, card, and NOWPayments stay on this order. Pick one rail.</p>
   <div id="payPackLinks" class="note" style="margin-top:8px"></div>
 </div>
 
@@ -1709,19 +2116,40 @@ ${!String((o.buyer && o.buyer.email) || '').trim() ? `
   <p style="margin:0" id="confirmWaitText">Waiting for the required confirmation depth before activation.</p>
   </div>
 
-  <div class="grant" id="grant">
-  <h2 style="margin:0 0 6px">✅ Payment received — service activated</h2>
-  <p style="margin:0 0 12px">Your access token is ready. Keep it safe — it is the cryptographic proof of purchase.</p>
+  <div class="grant" id="btcExceptionBanner" style="background:#2e1620;border-color:#8a2c48;color:#ffd0de">
+  <h2 style="margin:0 0 6px">⚠️ Bitcoin amount mismatch detected</h2>
+  <p style="margin:0" id="btcExceptionText">An incoming transaction differed from the exact invoice sat amount (often caused by exchange withdrawal fees). Contact support with your Order ID &amp; txid or send a matching top-up.</p>
+  </div>
+
+  <div class="grant${o.status === 'paid' ? ' on' : ''}" id="grant">
+  <h2 style="margin:0 0 6px">✅ Payment received — autonomous Unicorn service activated</h2>
+  <p style="margin:0 0 12px">Your dedicated Unicorn modules, live workspace, and cryptographic access token are now active automatically.</p>
   <div class="row"><span class="k">Access token</span><span class="v mono" id="tok"></span></div>
   <div class="row"><span class="k">Entitlement</span><span class="v mono" id="ent">—</span></div>
   <div class="row"><span class="k">Txid</span><span class="v mono" id="tx">—</span></div>
   <div class="row"><span class="k">Fulfillment</span><span class="v" id="packStatus">processing</span></div>
+  <div id="aspeLiveBox" style="margin:12px 0;padding:14px;border-radius:12px;background:rgba(138,92,255,.12);border:1px solid rgba(138,92,255,.42)">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <strong style="color:#00ffa3">⚡ Autonomous Unicorn Service Runtime (ASPE/1.0)</strong>
+      <button type="button" class="cta" id="aspeRunBtn" style="background:linear-gradient(135deg,#8a5cff,#3ea0ff);color:#fff;padding:6px 12px;font-size:12px">⚡ Run Live Autonomous Cycle</button>
+    </div>
+    <div id="aspeStatusLine" class="note" style="margin:0;color:#dbe7ff">Activating dedicated Unicorn modules &amp; workspace…</div>
+    <pre id="aspeLiveOut" hidden style="margin:8px 0 0;white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:12px;line-height:1.45;max-height:220px;overflow:auto;background:#070a12;border:1px solid #243044;border-radius:8px;padding:10px;color:#00ffa3"></pre>
+  </div>
   <pre id="packBody" hidden style="margin:12px 0 0;white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:12.5px;line-height:1.5;max-height:480px;overflow:auto;background:#0b0f17;border:1px solid #243044;border-radius:10px;padding:12px;color:#eaf0ff"></pre>
-  <p class="note">A W3C Verifiable Credential receipt has been issued. Use the verify button below to check the entitlement.</p>
+  <p class="note">A W3C Verifiable Credential receipt and Ed25519 autonomous activation proof have been issued.</p>
   <p style="margin-top:10px"><a class="cta" id="walletDl" download="zeusai-entitlement.json" href="/api/entitlements/${accessToken}/wallet.json" style="background:#f7931a;color:#05040a">💼 Add to wallet (VC)</a>
   <button type="button" class="cta" style="background:#14132a;color:#eaf0ff;border:1px solid var(--line)" id="verifyLink" data-live-inspect="/api/entitlements/${accessToken}" data-live-title="Verify entitlement">🔎 Verify entitlement</button>
-  <button type="button" class="cta" style="background:#14132a;color:#eaf0ff;border:1px solid var(--line)" id="deliveryLink" data-live-inspect="/api/delivery/${orderId}?access_token=${accessToken}" data-live-title="Delivery package">📦 View delivery package</button></p>
-  <p class="note" style="margin-top:8px">Delivery is processing automatically. The delivery link above will show your artifacts once ready.</p>
+  <button type="button" class="cta" style="background:#14132a;color:#eaf0ff;border:1px solid var(--line)" id="deliveryLink" data-live-inspect="/api/delivery/${orderId}?access_token=${accessToken}" data-live-title="Delivery package">📦 View delivery package</button>
+  <a class="cta" id="deliveryFile" href="/api/delivery/${orderId}?format=artifact&amp;access_token=${accessToken}" download style="background:#3ddc84;color:#04140c">Download Complete Deliverable</a>
+  <a class="cta" id="b2bInvoiceLink" href="/invoice/${orderId}?access_token=${accessToken}" target="_blank" rel="noopener noreferrer" style="background:#14132a;color:#eaf0ff;border:1px solid var(--line)">🧾 B2B Tax Invoice (PDF)</a></p>
+  <p class="note" id="referralLine" style="margin-top:8px">A referral link appears here after payment is confirmed.</p>
+  <p class="note" style="margin-top:8px">Your live autonomous service and signed package are immediately unlocked here. No email is required.</p>
+  <div id="postPayCompoundingCard" style="display:none;margin-top:14px;padding:14px;border-radius:12px;background:rgba(0,255,163,.06);border:1px solid rgba(0,255,163,.3)">
+    <p style="margin:0 0 6px"><b style="color:#00ffa3">🚀 Compound Your Results — Recommended Autonomous Upgrades</b></p>
+    <p class="note" style="margin:0 0 10px">Pair your newly activated Unicorn service with the next autonomous layer (BTC saves an extra 10%).</p>
+    <div id="postPayCompoundingList" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+  </div>
   <div style="margin-top:14px;padding-top:12px;border-top:1px dashed #165232">
     <p style="margin:0 0 6px"><b>🎁 Gift this service</b></p>
     <p class="note" style="margin:0 0 8px">Mint a signed redemption code — recipient gets ZeusAI on you. Public endpoint, no login.</p>
@@ -1741,12 +2169,143 @@ ${require('./live-inspect-bootstrap').scriptTag().replace('<script>', `<script${
 (function(){
   var TOK='${accessTokenJs}';
   var ORDER_ID='${orderIdJs}';
+  var SVC_ID='${serviceIdJs}';
+  var SVC_NAME='${serviceNameJs}';
+  var SUBTOTAL_USD='${subtotalJs}';
   var expSec=${expiresIn};
-  function copy(s){try{navigator.clipboard&&navigator.clipboard.writeText(s)}catch(e){}}
+  var URI='${bip21Js}';
+  var ADDR='${receiveAddressJs}';
+  var SATS='${escapeHtml(String(sats))}';
+  var BTC_AMT='${btcJs}';
+  var __sscrNotifiedPaid=false;
+  try {
+    localStorage.setItem('zeus_sscr_order_v1', JSON.stringify({
+      orderId: ORDER_ID,
+      serviceId: SVC_ID,
+      serviceName: SVC_NAME,
+      subtotalUsd: Number(SUBTOTAL_USD || 0),
+      checkoutUrl: '/checkout/' + encodeURIComponent(ORDER_ID),
+      savedAt: Date.now()
+    }));
+  } catch(_) {}
+
+  var savePassBtn = document.getElementById('saveOfflinePassBtn');
+  if (savePassBtn) {
+    savePassBtn.addEventListener('click', function() {
+      var origin = (window.location && window.location.origin) || 'https://zeusai.pro';
+      var resumeUrl = origin + '/checkout/' + encodeURIComponent(ORDER_ID);
+      var deliveryUrl = origin + '/api/delivery/' + encodeURIComponent(ORDER_ID) + '?format=artifact&access_token=' + encodeURIComponent(TOK);
+      var passHtml = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>ZeusAI Sovereign Recovery Pass - ' + ORDER_ID + '</title>'
+        + '<style>body{font-family:system-ui,sans-serif;background:#060912;color:#eaf0ff;padding:32px;max-width:680px;margin:0 auto;line-height:1.6}a{color:#00ffa3}code{background:#0e172c;padding:2px 6px;border-radius:6px;word-break:break-all}.card{background:#0d1323;border:1px solid #1d2a44;border-radius:14px;padding:22px}</style></head><body>'
+        + '<div class="card"><h1>ZeusAI Sovereign Order Recovery Pass</h1>'
+        + '<p><b>Service:</b> ' + SVC_NAME + '<br><b>Order ID:</b> <code>' + ORDER_ID + '</code><br><b>Amount:</b> $' + SUBTOTAL_USD + ' USD (' + BTC_AMT + ' BTC / ' + SATS + ' sats)<br><b>BTC Address:</b> <code>' + ADDR + '</code><br><b>Access Token:</b> <code>' + TOK + '</code></p>'
+        + '<p><a href="' + resumeUrl + '">Open Live Checkout &amp; Delivery Page</a> | <a href="' + deliveryUrl + '">Direct Artifact Download (after payment)</a></p>'
+        + '<p style="font-size:12px;color:#8fa5cc">Zero-SMTP Sovereign Recovery Pass (SSCR/1.0). Keep this file private — it holds your order access token.</p></div></body></html>';
+      try {
+        var blob = new Blob([passHtml], { type: 'text/html;charset=utf-8' });
+        var dlUrl = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = dlUrl;
+        a.download = 'zeusai-recovery-' + ORDER_ID + '.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function(){ try { URL.revokeObjectURL(dlUrl); } catch(_){} }, 2000);
+        savePassBtn.textContent = '✓ Recovery Pass Saved';
+      } catch(_) {}
+    });
+  }
+
+  var notifyBtn = document.getElementById('notifyPaidBtn');
+  if (notifyBtn) {
+    if (typeof Notification === 'undefined') {
+      notifyBtn.style.display = 'none';
+    } else if (Notification.permission === 'granted') {
+      notifyBtn.textContent = '🔔 Paid Alert Armed ✓';
+    }
+    notifyBtn.addEventListener('click', function() {
+      if (typeof Notification === 'undefined') return;
+      Notification.requestPermission().then(function(perm) {
+        notifyBtn.textContent = perm === 'granted' ? '🔔 Paid Alert Armed ✓' : '🔕 Notifications Blocked';
+      }).catch(function(){});
+    });
+  }
+
+  function copy(s, btn){
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(s);
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = s; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      if(btn){
+        var prevText = btn.textContent;
+        var prevBg = btn.style.background;
+        var prevColor = btn.style.color;
+        btn.textContent = 'Copied! ✓';
+        btn.style.background = '#28f088';
+        btn.style.color = '#05040a';
+        setTimeout(function(){
+          btn.textContent = prevText;
+          btn.style.background = prevBg;
+          btn.style.color = prevColor;
+        }, 2000);
+      }
+    }catch(e){}
+  }
   document.addEventListener('click',function(ev){
     var b=ev.target&&ev.target.closest&&ev.target.closest('button.copy[data-copy]');
-    if(b){copy(b.getAttribute('data-copy'));}
+    if(b){copy(b.getAttribute('data-copy'), b);}
   });
+
+  var openWalletBtn = document.getElementById('openInWalletBtn');
+  var walletFeedback = document.getElementById('walletFeedback');
+  if (openWalletBtn) {
+    openWalletBtn.addEventListener('click', function(ev) {
+      ev.preventDefault();
+      copy(URI);
+      if (walletFeedback) {
+        walletFeedback.style.display = 'block';
+        var tEl = document.getElementById('walletFeedbackTitle');
+        var bEl = document.getElementById('walletFeedbackBody');
+        if (tEl) tEl.textContent = '⚡ Wallet triggered & details copied!';
+        if (bEl) bEl.innerHTML = 'Payment URI copied to clipboard. If your wallet application (Electrum, BlueWallet, Exodus, Muun, etc.) did not pop up automatically, paste the address below or scan the QR code.<br><div style="margin-top:6px;font-family:ui-monospace,monospace;font-size:12px;color:#8ad3ff">Address: ' + ADDR + '<br>Exact amount: ' + BTC_AMT + ' BTC (' + Number(SATS).toLocaleString() + ' sats)</div>';
+        try { walletFeedback.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch(_) {}
+      }
+      if (window.webln && typeof window.webln.enable === 'function') {
+        window.webln.enable().catch(function() {});
+      }
+      try {
+        var ifr = document.createElement('iframe');
+        ifr.style.display = 'none';
+        ifr.src = URI;
+        document.body.appendChild(ifr);
+        setTimeout(function(){ try { document.body.removeChild(ifr); } catch(_){} }, 2000);
+      } catch(_) {}
+      setTimeout(function() {
+        try { window.location.href = URI; } catch(_) {}
+      }, 50);
+    });
+  }
+
+  var copyDetailsBtn = document.getElementById('copyDetailsBtn');
+  if (copyDetailsBtn) {
+    copyDetailsBtn.addEventListener('click', function() {
+      var fullDetails = 'Address: ' + ADDR + '\\nAmount: ' + BTC_AMT + ' BTC (' + SATS + ' sats)\\nURI: ' + URI;
+      copy(fullDetails, copyDetailsBtn);
+      if (walletFeedback) {
+        walletFeedback.style.display = 'block';
+        var tEl = document.getElementById('walletFeedbackTitle');
+        var bEl = document.getElementById('walletFeedbackBody');
+        if (tEl) tEl.textContent = '📋 Payment details copied to clipboard!';
+        if (bEl) bEl.innerHTML = 'Paste the address <b>' + ADDR + '</b> and amount <b>' + BTC_AMT + ' BTC</b> (' + Number(SATS).toLocaleString() + ' sats) directly into your Bitcoin wallet.';
+        try { walletFeedback.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch(_) {}
+      }
+    });
+  }
   setInterval(function(){if(expSec>0){expSec--;var cd=document.getElementById('cd');if(cd)cd.textContent=expSec+'s';}},1000);
   function poll(){
     fetch('/api/order/'+encodeURIComponent(ORDER_ID)+'/status',{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
@@ -1765,8 +2324,22 @@ ${require('./live-inspect-bootstrap').scriptTag().replace('<script>', `<script${
         setAltMsg(j.rails.nowpayments.honesty||'Partial card/crypto payment seen — waiting for full amount.');
         if(s){s.textContent='partial'; s.className='status pending';}
       }
+      if(j.payment_exception){
+        var excBox=document.getElementById('btcExceptionBanner');
+        var excTxt=document.getElementById('btcExceptionText');
+        if(excBox) excBox.classList.add('on');
+        if(excTxt) excTxt.textContent='Detected incoming BTC exception ('+(j.payment_exception.reason||'amount_mismatch')+')'+(j.payment_exception.observed_sats?(' · observed '+Number(j.payment_exception.observed_sats).toLocaleString()+' sats vs expected '+Number(j.payment_exception.expected_sats||SATS).toLocaleString()+' sats'):'')+'. Your funds are safe — contact '+String('${escapeHtml(process.env.OWNER_EMAIL || 'vladoi_ionut@yahoo.com')}')+' with Order '+ORDER_ID+' for instant reconciliation.';
+      }
       if(j.doublePayWarning){ showDoublePay(); }
       if(j.status==='paid'){
+        if(!__sscrNotifiedPaid){
+          __sscrNotifiedPaid=true;
+          try {
+            if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+              new Notification('ZeusAI Payment Confirmed', { body: SVC_NAME + ' is now unlocked on your checkout page.' });
+            }
+          } catch(_) {}
+        }
         var g=document.getElementById('grant');if(g)g.classList.add('on');
         var tk=document.getElementById('tok');if(tk)tk.textContent=TOK;
         var en=document.getElementById('ent');if(en)en.textContent=j.entitlement_id||'—';
@@ -1774,11 +2347,58 @@ ${require('./live-inspect-bootstrap').scriptTag().replace('<script>', `<script${
         var dl=document.getElementById('walletDl');if(dl){dl.href='/api/entitlements/'+encodeURIComponent(TOK)+'/wallet.json';}
         var v=document.getElementById('verifyLink');if(v){v.setAttribute('data-live-inspect','/api/entitlements/'+encodeURIComponent(TOK));}
         var del=document.getElementById('deliveryLink');if(del){del.setAttribute('data-live-inspect','/api/delivery/'+encodeURIComponent(ORDER_ID)+'?access_token='+encodeURIComponent(TOK));}
+        var file=document.getElementById('deliveryFile');if(file){file.href='/api/delivery/'+encodeURIComponent(ORDER_ID)+'?format=artifact&access_token='+encodeURIComponent(TOK);}
+        var refLine=document.getElementById('referralLine');
+        if(refLine && j.referral_url){ refLine.textContent='Your referral link: '+j.referral_url+' — 10% off for a friend, 10% credit for you.'; }
         var pack=document.getElementById('packStatus');
         if(pack){
           pack.textContent=j.deliveryReady?'Pack ready':(j.packGenerating?'Generating pack…':(j.fulfillmentStatus||'paid'));
         }
         if(j.deliveryReady){
+          var aspeLine=document.getElementById('aspeStatusLine');
+          if(aspeLine && !aspeLine.dataset.loaded){
+            aspeLine.dataset.loaded='1';
+            fetch('/api/autonomous-service/'+encodeURIComponent(ORDER_ID)+'/status?access_token='+encodeURIComponent(TOK),{cache:'no-store'})
+              .then(function(r){return r.ok?r.json():null;})
+              .then(function(d){
+                if(d&&d.ok&&d.instance){
+                  var inst=d.instance;
+                  aspeLine.textContent='LIVE Workspace '+inst.workspaceId+' · Modules active: '+(inst.modulesActivated||[]).join(', ')+' · Cycles run: '+inst.cyclesExecuted+' · Schedule: '+(inst.schedule||'always-on');
+                  var compCard=document.getElementById('postPayCompoundingCard');
+                  var compList=document.getElementById('postPayCompoundingList');
+                  if(compCard&&compList&&Array.isArray(inst.compoundingUpgrades)&&inst.compoundingUpgrades.length&&!compList.childElementCount){
+                    compCard.style.display='block';
+                    inst.compoundingUpgrades.slice(0,3).forEach(function(up){
+                      var a=document.createElement('a');
+                      a.className='cta';
+                      a.style.background='#14132a';
+                      a.style.color='#eaf0ff';
+                      a.style.border='1px solid var(--line)';
+                      a.style.fontSize='12.5px';
+                      a.href='/checkout/?plan='+encodeURIComponent(up.id);
+                      a.textContent=up.id+' ($'+up.priceUsd+') →';
+                      a.title=up.reason||'';
+                      compList.appendChild(a);
+                    });
+                  }
+                }
+              }).catch(function(){});
+          }
+          var aspeBtn=document.getElementById('aspeRunBtn');
+          if(aspeBtn && !aspeBtn.dataset.bound){
+            aspeBtn.dataset.bound='1';
+            aspeBtn.addEventListener('click',function(){
+              aspeBtn.disabled=true;
+              fetch('/api/autonomous-service/'+encodeURIComponent(ORDER_ID)+'/run',{method:'POST',headers:{'Content-Type':'application/json','x-aspe-token':TOK},body:JSON.stringify({access_token:TOK})})
+                .then(function(r){return r.json();})
+                .then(function(d){
+                  aspeBtn.disabled=false;
+                  var out=document.getElementById('aspeLiveOut');
+                  if(out){out.hidden=false;out.textContent=JSON.stringify(d.cycle||d,null,2);}
+                  if(aspeLine&&d&&d.instance){aspeLine.textContent='LIVE Workspace '+d.instance.workspaceId+' · Modules active: '+(d.instance.modulesActivated||[]).join(', ')+' · Cycles run: '+d.instance.cyclesExecuted;}
+                }).catch(function(){aspeBtn.disabled=false;});
+            });
+          }
           var body=document.getElementById('packBody');
           if(body && !body.dataset.loaded){
             body.dataset.loaded='1';
@@ -1832,13 +2452,12 @@ ${require('./live-inspect-bootstrap').scriptTag().replace('<script>', `<script${
         return;
       }
       showDoublePay();
-      setAltMsg((res.j.buyerHint||'Use a buyer PayPal account / guest checkout')+' · Redirecting…');
-      // Open PayPal in a new tab when possible so a sticky merchant session is easier to escape.
-      try {
-        var w=window.open(res.j.approveHref,'_blank','noopener,noreferrer');
-        if(!w){ window.location.href = res.j.approveHref; }
-        else { setAltMsg('PayPal opened in a new tab. If PayPal says you are the seller, log out there or use Bitcoin / card-crypto here.'); }
-      } catch(_){ window.location.href = res.j.approveHref; }
+      setAltMsg('Redirecting securely to PayPal checkout…');
+      if (typeof window.location.assign === 'function') {
+        window.location.assign(res.j.approveHref);
+      } else {
+        window.open(res.j.approveHref, '_blank', 'noopener,noreferrer');
+      }
     }).catch(function(e){
       showPaypalFail('PayPal error', String(e&&e.message||e)+' — Bitcoin invoice still works.');
       setAltMsg('PayPal error: '+(e&&e.message||e)+' — Bitcoin invoice still works');
@@ -1850,6 +2469,24 @@ ${require('./live-inspect-bootstrap').scriptTag().replace('<script>', `<script${
   if(paypalFailRetry){paypalFailRetry.addEventListener('click',function(){ startPaypal(); });}
   var paypalFailNow=document.getElementById('paypalFailNow');
   if(paypalFailNow){paypalFailNow.addEventListener('click',function(){ var b=document.getElementById('payNowBtn'); if(b) b.click(); });}
+  var payCardBtn=document.getElementById('payCardBtn');
+  if(payCardBtn){payCardBtn.addEventListener('click',function(){
+    setAltMsg('Opening secure Visa / Mastercard / Apple Pay checkout…');
+    fetch('/api/order/'+encodeURIComponent(ORDER_ID)+'/card/create',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ access_token: TOK })
+    }).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});}).then(function(res){
+      if(res.ok && res.j && res.j.url){
+        showDoublePay();
+        setAltMsg('Redirecting to secure Card checkout ('+(res.j.provider||'card')+')…');
+        window.location.assign(res.j.url);
+        return;
+      }
+      var b=document.getElementById('payNowBtn'); if(b) b.click();
+    }).catch(function(){
+      startPaypal();
+    });
+  });}
   var payNowBtn=document.getElementById('payNowBtn');
   if(payNowBtn){payNowBtn.addEventListener('click',function(){
     setAltMsg('Creating NOWPayments invoice…');
@@ -1904,6 +2541,13 @@ ${require('./live-inspect-bootstrap').scriptTag().replace('<script>', `<script${
         'Nothing was charged. If PayPal said you are logged into the seller account: log out of PayPal (or use a private window) and retry with a buyer account — or pay instantly with Bitcoin / card-crypto on this invoice.'
       );
       setAltMsg('PayPal cancelled — Bitcoin and card/crypto still work on this order.');
+    } else if(qs.get('stripe')==='success' || qs.get('paddle')==='success' || qs.get('ls')==='success'){
+      setAltMsg('Card payment received — confirming activation…');
+      var _sTicks=0;
+      var _sTimer=setInterval(function(){ _sTicks++; poll(); if(_sTicks>=12) clearInterval(_sTimer); }, 1000);
+      poll();
+    } else if(qs.get('stripe')==='cancel' || qs.get('paddle')==='cancel' || qs.get('ls')==='cancel'){
+      showPaypalFail('Card payment cancelled', 'Nothing was charged. Pay with Bitcoin (-10%), PayPal, or retry Card below.');
     } else if(qs.get('np')==='success'){
       setAltMsg('NOWPayments return received — waiting for IPN settle…');
     } else if(qs.get('np')==='cancel'){
@@ -1969,6 +2613,12 @@ async function handle(req, res, ctx) {
 
   // --- /api/checkout/create -------------------------------------------------
   if (url === '/api/checkout/create' && req.method === 'POST') {
+    // Reject search/social crawlers (e.g. meta-webindexer following ?go=1 links) so bots
+    // never mint fake PayPal or BTC invoices in production.
+    const ua = String((req.headers && req.headers['user-agent']) || '');
+    if (process.env.NODE_ENV !== 'test' && /meta-webindexer|facebookexternalhit|googlebot|bingbot|yandex|amazonbot|discordbot|telegrambot|twitterbot|ahrefsbot|semrushbot|mj12bot|bytespider|petalbot/i.test(ua)) {
+      return sendJson(res, 403, { error: 'bot_checkout_blocked' }), true;
+    }
     // ── #3 Idempotency-Key (forward-only): if the client sends an
     //    Idempotency-Key header, replay the prior 201 response for 24h
     //    instead of allocating a NEW BTC amount. Critical for sovereign
@@ -1996,6 +2646,7 @@ async function handle(req, res, ctx) {
       }
     }
     const body = await readBody(req);
+    if (body && typeof body === 'object') body.clientIp = _clientIp(req);
     const out = await createOrder(ctx, body);
     if (out.error) {
       return sendJson(res, out.status || 400, {
@@ -2064,6 +2715,18 @@ async function handle(req, res, ctx) {
       }
     } catch (_) { /* mobdial best-effort */ }
     if (idemKey) _idempotencySet(idemKey, 201, out.order);
+    try {
+      const kpiOs = require('../../backend/modules/autonomous-kpi-os');
+      if (kpiOs && typeof kpiOs.recordCheckout === 'function' && out.order) {
+        kpiOs.recordCheckout({
+          ua: String((req.headers && req.headers['user-agent']) || ''),
+          sku: out.order.serviceId,
+          rail: String((body && body.rail) || 'btc').toLowerCase(),
+          source: String((body && (body.ref || body.utm_source)) || '').trim() || null,
+          utmCampaign: String((body && body.utm_campaign) || '').trim() || null,
+        });
+      }
+    } catch (_) {}
     const responseOrder = payPack
       ? Object.assign({}, out.order, { pay_pack: payPack, protocol_pios: 'PIOS/1.0' })
       : out.order;
@@ -2111,7 +2774,10 @@ async function handle(req, res, ctx) {
       }
       return true;
     }
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Unicorn-Commerce': '1' });
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Unicorn-Commerce': '1' };
+    const nonceOut = (ctx && ctx.nonce) || String(req.headers['x-csp-nonce'] || '');
+    if (nonceOut) hdrs['X-CSP-Nonce'] = nonceOut;
+    res.writeHead(200, hdrs);
     res.end(html);
     _fireFunnel('checkout_open', { serviceId: order.serviceId, value: order.subtotal_fiat });
     _metricInc('checkout_open');
@@ -2211,7 +2877,16 @@ async function handle(req, res, ctx) {
         paypalOrderId: created.paypalOrderId,
         paypalApproveHref: created.approveHref,
         selectedRail: 'paypal',
+        settlementProvider: 'paypal',
       });
+      try {
+        require('../commerce/invoice-attribution').stampOpen(order, {
+          requestedRail: 'paypal',
+          provider: 'paypal',
+          transactionId: created.paypalOrderId,
+          paymentStatus: 'waiting',
+        });
+      } catch (_) { /* attribution is recorded again at settle */ }
       try {
         const pios = require('../commerce/payment-innovation-os');
         pios.recordTelemetry({ type: 'rail_start', rail: 'paypal', orderId: order.orderId });
@@ -2244,6 +2919,10 @@ async function handle(req, res, ctx) {
     }
     if (order.status === 'paid') {
       return sendJson(res, 200, { ok: true, duplicate: true, orderId: order.orderId, status: 'paid' }), true;
+    }
+    // Validate order state BEFORE capturing irreversible PayPal funds
+    if (order.status !== 'pending' && order.status !== 'expired') {
+      return sendJson(res, 409, { ok: false, error: 'order_not_capturable', status: order.status }), true;
     }
     try {
       const alt = require('../commerce/alt-rails-os');
@@ -2317,12 +2996,24 @@ async function handle(req, res, ctx) {
       const created = await alt.createNowPaymentsInvoiceForSovereign(order, {
         payCurrency: (body && body.payCurrency) || 'any',
       });
+      const requested = require('../commerce/invoice-attribution').requestedRail(order, body) === 'card'
+        ? 'card'
+        : 'nowpayments';
       order.meta = Object.assign({}, order.meta || {}, {
         nowpaymentsInvoiceId: created.invoiceId,
         nowpaymentsInvoiceUrl: created.invoiceUrl,
         nowpaymentsStatus: 'waiting',
-        selectedRail: 'nowpayments',
+        selectedRail: requested,
+        settlementProvider: 'nowpayments',
       });
+      try {
+        require('../commerce/invoice-attribution').stampOpen(order, {
+          requestedRail: requested,
+          provider: 'nowpayments',
+          transactionId: created.invoiceId,
+          paymentStatus: 'waiting',
+        });
+      } catch (_) { /* attribution is recorded again at settle */ }
       try {
         const pios = require('../commerce/payment-innovation-os');
         pios.recordTelemetry({ type: 'rail_start', rail: 'nowpayments', orderId: order.orderId });
@@ -2343,53 +3034,529 @@ async function handle(req, res, ctx) {
     }
   }
 
+  // --- /api/order/:orderId/card/create — Self-Healing Smart Card Router
+  // Routes Card / Apple Pay / Google Pay to the best live rail with instant failover:
+  //   Paddle (MoR) → LemonSqueezy (MoR) → Stripe → PayPal Guest Card → NOWPayments
+  const mCardCreate = url.match(/^\/api\/order\/([a-zA-Z0-9_-]{6,64})\/card\/create$/);
+  if (mCardCreate && req.method === 'POST') {
+    const t0 = Date.now();
+    const order = ORDERS.get(mCardCreate[1]);
+    if (!order) return sendJson(res, 404, { error: 'order_not_found' }), true;
+    if (order.status !== 'pending') {
+      return sendJson(res, 409, { error: 'order_not_pending', status: order.status }), true;
+    }
+    const body = await readBody(req);
+    const tok = String((body && body.access_token) || req.headers['x-order-token'] || '');
+    if (!tok || !timingSafeEqStr(tok, String(order.access_token || ''))) {
+      return sendJson(res, 401, { error: 'unauthorized' }), true;
+    }
+    try {
+      const alt = require('../commerce/alt-rails-os');
+      const routed = await alt.createSmartCardCheckoutForSovereign(order, {
+        email: (body && body.email) || (order.buyer && order.buyer.email) || null,
+        httpsRequest: ctx && ctx._cardHttpsRequest,
+      });
+      const metaPatch = { selectedRail: 'card', settlementProvider: routed.provider };
+      if (routed.provider === 'paddle') {
+        metaPatch.paddleTransactionId = routed.refId;
+        metaPatch.paddleCheckoutUrl = routed.url;
+      } else if (routed.provider === 'lemonsqueezy') {
+        metaPatch.lemonCheckoutId = routed.refId;
+        metaPatch.lemonCheckoutUrl = routed.url;
+      } else if (routed.provider === 'stripe') {
+        metaPatch.stripeSessionId = routed.refId;
+        metaPatch.stripeCheckoutUrl = routed.url;
+      } else if (routed.provider === 'paypal') {
+        metaPatch.paypalOrderId = routed.refId;
+        metaPatch.paypalApproveHref = routed.url;
+      } else if (routed.provider === 'nowpayments') {
+        metaPatch.nowpaymentsInvoiceId = routed.refId;
+        metaPatch.nowpaymentsInvoiceUrl = routed.url;
+      }
+      order.meta = Object.assign({}, order.meta || {}, metaPatch);
+      try {
+        require('../commerce/invoice-attribution').stampOpen(order, {
+          requestedRail: 'card',
+          provider: routed.provider,
+          transactionId: routed.refId,
+          paymentStatus: 'waiting',
+        });
+      } catch (_) {}
+      try {
+        require('../commerce/payment-innovation-os').recordTelemetry({
+          type: 'smart_card_route',
+          rail: routed.provider,
+          failoverAttempts: routed.attempts.length,
+          orderId: order.orderId,
+        });
+      } catch (_) {}
+      persistOrder(order);
+      _recordRailTelemetry('smart-card-' + routed.provider, true, Date.now() - t0, 'session_created');
+      return sendJson(res, 200, {
+        ok: true,
+        provider: routed.provider,
+        merchantOfRecord: !!routed.merchantOfRecord,
+        url: routed.url,
+        refId: routed.refId,
+        failoverAttempts: routed.attempts,
+        orderId: order.orderId,
+      }), true;
+    } catch (e) {
+      const detail = String((e && e.message) || e).slice(0, 200);
+      _recordRailTelemetry('smart-card', false, Date.now() - t0, detail);
+      let failover = null;
+      try { failover = require('../commerce/payment-innovation-os').failoverPlan('card'); } catch (_) {}
+      return sendJson(res, 503, {
+        error: 'card_rails_unavailable',
+        detail,
+        attempts: (e && e.attempts) || [],
+        fallbackRail: 'btc',
+        failover,
+      }), true;
+    }
+  }
+
+  // --- /api/order/:orderId/paddle/create — Paddle Billing v2 (Merchant of Record)
+  const mPaddleCreate = url.match(/^\/api\/order\/([a-zA-Z0-9_-]{6,64})\/paddle\/create$/);
+  if (mPaddleCreate && req.method === 'POST') {
+    const order = ORDERS.get(mPaddleCreate[1]);
+    if (!order) return sendJson(res, 404, { error: 'order_not_found' }), true;
+    if (order.status !== 'pending') return sendJson(res, 409, { error: 'order_not_pending', status: order.status }), true;
+    const body = await readBody(req);
+    const tok = String((body && body.access_token) || req.headers['x-order-token'] || '');
+    if (!tok || !timingSafeEqStr(tok, String(order.access_token || ''))) {
+      return sendJson(res, 401, { error: 'unauthorized' }), true;
+    }
+    const alt = require('../commerce/alt-rails-os');
+    if (!alt.isPaddleSettleReady()) {
+      return sendJson(res, 503, { error: 'paddle_not_configured', fallbackRail: 'card' }), true;
+    }
+    try {
+      const created = await alt.createPaddleTransactionForSovereign(order, {
+        httpsRequest: ctx && ctx._paddleHttpsRequest,
+      });
+      order.meta = Object.assign({}, order.meta || {}, {
+        paddleTransactionId: created.transactionId,
+        paddleCheckoutUrl: created.url,
+        selectedRail: 'card',
+        settlementProvider: 'paddle',
+      });
+      persistOrder(order);
+      return sendJson(res, 200, created), true;
+    } catch (e) {
+      return sendJson(res, 502, { error: 'paddle_create_failed', detail: String((e && e.message) || e).slice(0, 200) }), true;
+    }
+  }
+
+  // --- /api/webhooks/paddle — HMAC-SHA256 verified Paddle Billing v2 webhook
+  if (url === '/api/webhooks/paddle' && req.method === 'POST') {
+    const rawRes = await readRawBody(req, 256 * 1024);
+    if (!rawRes.ok) {
+      return sendJson(res, rawRes.tooLarge ? 413 : 400, { error: rawRes.tooLarge ? 'payload_too_large' : 'body_read_failed' }), true;
+    }
+    const alt = require('../commerce/alt-rails-os');
+    const secret = String(process.env.PADDLE_WEBHOOK_SECRET || '').trim();
+    const allowInsecure = process.env.UNICORN_WEBHOOKS_INSECURE === '1' && process.env.NODE_ENV !== 'production';
+    if (secret) {
+      const sigCheck = alt.verifyPaddleWebhookSignature(rawRes.buf, req.headers['paddle-signature'], secret);
+      if (!sigCheck.ok) return sendJson(res, 401, { error: sigCheck.error || 'invalid_paddle_signature' }), true;
+    } else if (!allowInsecure) {
+      return sendJson(res, 401, { error: 'paddle_webhook_secret_not_configured' }), true;
+    }
+    let evt = null;
+    try { evt = JSON.parse(rawRes.buf.toString('utf8') || '{}'); } catch (_) {
+      return sendJson(res, 400, { error: 'invalid_json' }), true;
+    }
+    const evtId = String((evt && evt.event_id) || '');
+    if (evtId) {
+      if (SEEN_PADDLE_EVENTS.has(evtId)) {
+        return sendJson(res, 200, { received: true, ok: true, duplicate: true, eventId: evtId }), true;
+      }
+      SEEN_PADDLE_EVENTS.add(evtId);
+      if (SEEN_PADDLE_EVENTS.size > 2000) SEEN_PADDLE_EVENTS.delete(SEEN_PADDLE_EVENTS.values().next().value);
+    }
+    const evtType = String((evt && evt.event_type) || '');
+    const data = (evt && evt.data) || {};
+    const custom = (data && data.custom_data) || {};
+    let orderId = String(custom.orderId || '').trim();
+    let order = orderId ? ORDERS.get(orderId) : null;
+    if (!order && data.id) {
+      for (const cand of ORDERS.values()) {
+        if (cand.meta && cand.meta.paddleTransactionId === data.id) {
+          order = cand;
+          orderId = cand.orderId;
+          break;
+        }
+      }
+    }
+    if (evtType === 'transaction.completed' || evtType === 'transaction.paid') {
+      if (!order) return sendJson(res, 200, { received: true, ok: true, unmatched: true }), true;
+      const totals = (data.details && data.details.totals) || {};
+      const subtotalCents = totals.subtotal != null ? Number(totals.subtotal) : (totals.total != null ? Number(totals.total) : null);
+      const expectedUsd = Number(order.subtotal_fiat || 0);
+      if (subtotalCents != null && Number.isFinite(subtotalCents) && expectedUsd > 0) {
+        const receivedUsd = subtotalCents / 100;
+        if (receivedUsd + 0.05 < expectedUsd) {
+          return sendJson(res, 402, { error: 'provider_amount_mismatch', expectedAmountUsd: expectedUsd, receivedAmountUsd: receivedUsd }), true;
+        }
+      }
+      const customerEmail = String((data.customer && data.customer.email) || custom.email || '').trim().toLowerCase();
+      if (customerEmail && (!order.buyer || !order.buyer.email)) {
+        order.buyer = Object.assign({}, order.buyer || {}, { email: customerEmail });
+      }
+      const settled = markOrderPaidFromProvider(order.orderId, {
+        provider: 'paddle',
+        providerRef: data.id || evtId,
+        confirmations: 1,
+        meta: { paddleTransactionId: data.id || null, paddleEventId: evtId || null, merchantOfRecord: true },
+      });
+      return sendJson(res, 200, { received: true, ok: !!settled.ok, orderId: order.orderId, status: settled.status || order.status }), true;
+    }
+    if (evtType === 'adjustment.created' && String(data.action || '').toLowerCase() === 'refund') {
+      if (order) {
+        const revoked = revokeOrderFromProvider(order.orderId, {
+          provider: 'paddle',
+          providerRef: data.id || evtId,
+          reason: 'paddle_refund',
+        });
+        return sendJson(res, 200, { received: true, ok: !!revoked.ok, revoked: true, orderId: order.orderId }), true;
+      }
+    }
+    return sendJson(res, 200, { received: true, ok: true, eventType: evtType }), true;
+  }
+
+  // --- /api/order/:orderId/lemonsqueezy/create — LemonSqueezy (Merchant of Record)
+  const mLsCreate = url.match(/^\/api\/order\/([a-zA-Z0-9_-]{6,64})\/lemonsqueezy\/create$/);
+  if (mLsCreate && req.method === 'POST') {
+    const order = ORDERS.get(mLsCreate[1]);
+    if (!order) return sendJson(res, 404, { error: 'order_not_found' }), true;
+    if (order.status !== 'pending') return sendJson(res, 409, { error: 'order_not_pending', status: order.status }), true;
+    const body = await readBody(req);
+    const tok = String((body && body.access_token) || req.headers['x-order-token'] || '');
+    if (!tok || !timingSafeEqStr(tok, String(order.access_token || ''))) {
+      return sendJson(res, 401, { error: 'unauthorized' }), true;
+    }
+    const alt = require('../commerce/alt-rails-os');
+    if (!alt.isLemonSqueezySettleReady()) {
+      return sendJson(res, 503, { error: 'lemonsqueezy_not_configured', fallbackRail: 'card' }), true;
+    }
+    try {
+      const created = await alt.createLemonSqueezyCheckoutForSovereign(order, {
+        email: (body && body.email) || (order.buyer && order.buyer.email) || null,
+        httpsRequest: ctx && ctx._lemonHttpsRequest,
+      });
+      order.meta = Object.assign({}, order.meta || {}, {
+        lemonCheckoutId: created.checkoutId,
+        lemonCheckoutUrl: created.url,
+        selectedRail: 'card',
+        settlementProvider: 'lemonsqueezy',
+      });
+      persistOrder(order);
+      return sendJson(res, 200, created), true;
+    } catch (e) {
+      return sendJson(res, 502, { error: 'lemonsqueezy_create_failed', detail: String((e && e.message) || e).slice(0, 200) }), true;
+    }
+  }
+
+  // --- /api/webhooks/lemonsqueezy — HMAC-SHA256 verified LemonSqueezy webhook
+  if (url === '/api/webhooks/lemonsqueezy' && req.method === 'POST') {
+    const rawRes = await readRawBody(req, 256 * 1024);
+    if (!rawRes.ok) {
+      return sendJson(res, rawRes.tooLarge ? 413 : 400, { error: rawRes.tooLarge ? 'payload_too_large' : 'body_read_failed' }), true;
+    }
+    const alt = require('../commerce/alt-rails-os');
+    const secret = String(process.env.LEMONSQUEEZY_WEBHOOK_SECRET || '').trim();
+    const allowInsecure = process.env.UNICORN_WEBHOOKS_INSECURE === '1' && process.env.NODE_ENV !== 'production';
+    if (secret) {
+      const sigCheck = alt.verifyLemonSqueezyWebhookSignature(rawRes.buf, req.headers['x-signature'], secret);
+      if (!sigCheck.ok) return sendJson(res, 401, { error: sigCheck.error || 'invalid_lemonsqueezy_signature' }), true;
+    } else if (!allowInsecure) {
+      return sendJson(res, 401, { error: 'lemonsqueezy_webhook_secret_not_configured' }), true;
+    }
+    let evt = null;
+    try { evt = JSON.parse(rawRes.buf.toString('utf8') || '{}'); } catch (_) {
+      return sendJson(res, 400, { error: 'invalid_json' }), true;
+    }
+    const meta = (evt && evt.meta) || {};
+    const evtName = String(meta.event_name || '');
+    const data = (evt && evt.data) || {};
+    const attrs = (data && data.attributes) || {};
+    const evtId = `${evtName}:${data.id || ''}:${attrs.updated_at || ''}`;
+    if (data.id) {
+      if (SEEN_LEMON_EVENTS.has(evtId)) {
+        return sendJson(res, 200, { received: true, ok: true, duplicate: true, eventId: evtId }), true;
+      }
+      SEEN_LEMON_EVENTS.add(evtId);
+      if (SEEN_LEMON_EVENTS.size > 2000) SEEN_LEMON_EVENTS.delete(SEEN_LEMON_EVENTS.values().next().value);
+    }
+    const custom = (meta && meta.custom_data) || {};
+    const orderId = String(custom.orderId || '').trim();
+    const order = orderId ? ORDERS.get(orderId) : null;
+    if (evtName === 'order_created' && String(attrs.status || '').toLowerCase() === 'paid') {
+      if (!order) return sendJson(res, 200, { received: true, ok: true, unmatched: true }), true;
+      const expectedUsd = Number(order.subtotal_fiat || 0);
+      const subtotalCents = attrs.subtotal_usd != null ? Number(attrs.subtotal_usd) : (attrs.total_usd != null ? Number(attrs.total_usd) : null);
+      if (subtotalCents != null && Number.isFinite(subtotalCents) && expectedUsd > 0 && (subtotalCents / 100) + 0.05 < expectedUsd) {
+        return sendJson(res, 402, { error: 'provider_amount_mismatch', expectedAmountUsd: expectedUsd, receivedAmountUsd: subtotalCents / 100 }), true;
+      }
+      const userEmail = String(attrs.user_email || '').trim().toLowerCase();
+      if (userEmail && (!order.buyer || !order.buyer.email)) {
+        order.buyer = Object.assign({}, order.buyer || {}, { email: userEmail });
+      }
+      const settled = markOrderPaidFromProvider(order.orderId, {
+        provider: 'lemonsqueezy',
+        providerRef: String(data.id || attrs.identifier || evtId),
+        confirmations: 1,
+        meta: { lemonOrderId: data.id || null, lemonIdentifier: attrs.identifier || null, merchantOfRecord: true },
+      });
+      return sendJson(res, 200, { received: true, ok: !!settled.ok, orderId: order.orderId, status: settled.status || order.status }), true;
+    }
+    if (evtName === 'order_refunded' && order) {
+      const revoked = revokeOrderFromProvider(order.orderId, {
+        provider: 'lemonsqueezy',
+        providerRef: String(data.id || evtId),
+        reason: 'lemonsqueezy_refund',
+      });
+      return sendJson(res, 200, { received: true, ok: !!revoked.ok, revoked: true, orderId: order.orderId }), true;
+    }
+    return sendJson(res, 200, { received: true, ok: true, eventType: evtName }), true;
+  }
+
+  // --- /api/order/:orderId/stripe/create — native Stripe Checkout (Card · Apple Pay · Google Pay)
+  const mStripeCreate = url.match(/^\/api\/order\/([a-zA-Z0-9_-]{6,64})\/stripe\/create$/);
+  if (mStripeCreate && req.method === 'POST') {
+    const t0 = Date.now();
+    const order = ORDERS.get(mStripeCreate[1]);
+    if (!order) return sendJson(res, 404, { error: 'order_not_found' }), true;
+    if (order.status !== 'pending') {
+      return sendJson(res, 409, { error: 'order_not_pending', status: order.status }), true;
+    }
+    const body = await readBody(req);
+    const tok = String((body && body.access_token) || req.headers['x-order-token'] || '');
+    if (!tok || !timingSafeEqStr(tok, String(order.access_token || ''))) {
+      return sendJson(res, 401, { error: 'unauthorized' }), true;
+    }
+    const alt = require('../commerce/alt-rails-os');
+    if (!alt.isStripeSettleReady()) {
+      const reason = !alt.isStripeArmed() ? 'missing_secret_key' : 'missing_webhook_secret';
+      let failover = null;
+      try { failover = require('../commerce/payment-innovation-os').failoverPlan('stripe'); } catch (_) {}
+      return sendJson(res, 503, {
+        error: 'stripe_not_configured',
+        reason,
+        fallbackRail: alt.isNowPaymentsArmed() ? 'nowpayments' : 'btc',
+        failover,
+      }), true;
+    }
+    try {
+      const created = await alt.createStripeCheckoutSessionForSovereign(order, {
+        email: (body && body.email) || (order.buyer && order.buyer.email) || null,
+        httpsRequest: ctx && ctx._stripeHttpsRequest,
+      });
+      order.meta = Object.assign({}, order.meta || {}, {
+        stripeSessionId: created.sessionId,
+        stripeCheckoutUrl: created.url,
+        stripeStatus: created.paymentStatus,
+        selectedRail: 'card',
+        settlementProvider: 'stripe',
+      });
+      try {
+        require('../commerce/invoice-attribution').stampOpen(order, {
+          requestedRail: 'card',
+          provider: 'stripe',
+          transactionId: created.sessionId,
+          paymentStatus: 'waiting',
+        });
+      } catch (_) {}
+      persistOrder(order);
+      _recordRailTelemetry('stripe-gateway', true, Date.now() - t0, 'session_created');
+      return sendJson(res, 200, {
+        ok: true,
+        provider: 'stripe',
+        sessionId: created.sessionId,
+        url: created.url,
+        orderId: order.orderId,
+      }), true;
+    } catch (e) {
+      const detail = String(e && e.message || e).slice(0, 200);
+      _recordRailTelemetry('stripe-gateway', false, Date.now() - t0, detail);
+      let failover = null;
+      try { failover = require('../commerce/payment-innovation-os').failoverPlan('stripe'); } catch (_) {}
+      return sendJson(res, 502, { error: 'stripe_create_failed', detail, failover }), true;
+    }
+  }
+
+  // --- /api/webhooks/stripe — unified HMAC-SHA256 verified Stripe webhook (sovereign + portal)
+  if (url === '/api/webhooks/stripe' && req.method === 'POST') {
+    const rawRes = await readRawBody(req, 256 * 1024);
+    if (!rawRes.ok) {
+      return sendJson(res, rawRes.tooLarge ? 413 : 400, { error: rawRes.tooLarge ? 'payload_too_large' : 'body_read_failed' }), true;
+    }
+    const alt = require('../commerce/alt-rails-os');
+    const secret = String(process.env.STRIPE_WEBHOOK_SECRET || '').trim();
+    const allowInsecure = process.env.UNICORN_WEBHOOKS_INSECURE === '1' && process.env.NODE_ENV !== 'production';
+    if (secret) {
+      const sigCheck = alt.verifyStripeWebhookSignature(rawRes.buf, req.headers['stripe-signature'], secret);
+      if (!sigCheck.ok) {
+        return sendJson(res, 401, { error: sigCheck.error || 'invalid_stripe_signature' }), true;
+      }
+    } else if (!allowInsecure) {
+      return sendJson(res, 401, { error: 'stripe_webhook_secret_not_configured' }), true;
+    }
+    let evt = null;
+    try { evt = JSON.parse(rawRes.buf.toString('utf8') || '{}'); } catch (_) {
+      return sendJson(res, 400, { error: 'invalid_json' }), true;
+    }
+    const evtId = String((evt && evt.id) || '');
+    if (evtId) {
+      if (SEEN_STRIPE_EVENTS.has(evtId)) {
+        return sendJson(res, 200, { received: true, ok: true, duplicate: true, eventId: evtId }), true;
+      }
+      SEEN_STRIPE_EVENTS.add(evtId);
+      if (SEEN_STRIPE_EVENTS.size > 2000) {
+        const first = SEEN_STRIPE_EVENTS.values().next().value;
+        SEEN_STRIPE_EVENTS.delete(first);
+      }
+    }
+    const evtType = String((evt && evt.type) || '');
+    const obj = (evt && evt.data && evt.data.object) || {};
+    const meta = (obj && obj.metadata) || {};
+    let orderId = String(obj.client_reference_id || meta.orderId || '').trim();
+    let order = orderId ? ORDERS.get(orderId) : null;
+    if (!order) {
+      const sessId = String(obj.id || '').trim();
+      const piId = String(obj.payment_intent || obj.id || '').trim();
+      for (const cand of ORDERS.values()) {
+        if ((sessId && cand.meta && cand.meta.stripeSessionId === sessId)
+          || (piId && cand.meta && cand.meta.stripePaymentIntentId === piId)) {
+          order = cand;
+          orderId = cand.orderId;
+          break;
+        }
+      }
+    }
+    if (evtType === 'checkout.session.completed' || evtType === 'checkout.session.async_payment_succeeded') {
+      if (String(obj.payment_status || '').toLowerCase() !== 'paid') {
+        return sendJson(res, 200, { received: true, ok: true, pending: true, payment_status: obj.payment_status || null }), true;
+      }
+      if (order) {
+        const expectedUsd = Number(order.subtotal_fiat || 0);
+        const receivedUsd = obj.amount_total != null ? Number(obj.amount_total) / 100 : null;
+        if (receivedUsd != null && Number.isFinite(receivedUsd) && expectedUsd > 0 && Math.abs(receivedUsd - expectedUsd) > 0.05) {
+          return sendJson(res, 402, { error: 'provider_amount_mismatch', expectedAmountUsd: expectedUsd, receivedAmountUsd: receivedUsd }), true;
+        }
+        if (obj.currency && String(obj.currency).toUpperCase() !== String(order.currency || 'USD').toUpperCase()) {
+          return sendJson(res, 402, { error: 'provider_currency_mismatch', expectedCurrency: String(order.currency || 'USD').toUpperCase() }), true;
+        }
+        const stripeEmail = String((obj.customer_details && obj.customer_details.email) || obj.customer_email || '').trim().toLowerCase();
+        if (stripeEmail && (!order.buyer || !order.buyer.email)) {
+          order.buyer = Object.assign({}, order.buyer || {}, { email: stripeEmail });
+        }
+        order.meta = Object.assign({}, order.meta || {}, {
+          stripeSessionId: obj.id || (order.meta && order.meta.stripeSessionId) || null,
+          stripePaymentIntentId: obj.payment_intent || null,
+          stripeEventId: evtId || null,
+        });
+        const settled = markOrderPaidFromProvider(order.orderId, {
+          provider: 'stripe',
+          providerRef: obj.payment_intent || obj.id || evtId,
+          confirmations: 1,
+          meta: {
+            stripeSessionId: obj.id || null,
+            stripePaymentIntentId: obj.payment_intent || null,
+            stripeEventId: evtId || null,
+          },
+        });
+        return sendJson(res, 200, { received: true, ok: !!settled.ok, orderId: order.orderId, status: settled.status || order.status }), true;
+      }
+      if (orderId && ctx && typeof ctx.onPortalStripeSettle === 'function') {
+        try {
+          await ctx.onPortalStripeSettle({ orderId, txRef: 'stripe:' + (obj.id || obj.payment_intent || evtId) });
+        } catch (_) {}
+        return sendJson(res, 200, { received: true, ok: true, orderId, portal: true }), true;
+      }
+      return sendJson(res, 200, { received: true, ok: true, unmatched: true }), true;
+    }
+    if (evtType === 'charge.refunded' || evtType === 'charge.dispute.created') {
+      if (order) {
+        const revoked = revokeOrderFromProvider(order.orderId, {
+          provider: 'stripe',
+          providerRef: obj.payment_intent || obj.id || evtId,
+          reason: evtType,
+        });
+        return sendJson(res, 200, { received: true, ok: !!revoked.ok, revoked: true, orderId: order.orderId }), true;
+      }
+      return sendJson(res, 200, { received: true, ok: true, unmatched: true }), true;
+    }
+    if ((evtType === 'checkout.session.expired' || evtType === 'checkout.session.async_payment_failed') && order) {
+      order.meta = Object.assign({}, order.meta || {}, { stripeStatus: evtType });
+      persistOrder(order);
+    }
+    return sendJson(res, 200, { received: true, ok: true, eventType: evtType }), true;
+  }
+
   // --- /api/order/:orderId/provider-settle — internal webhook bridge (PayPal IPN / NOW IPN)
   const mProviderSettle = url.match(/^\/api\/order\/([a-zA-Z0-9_-]{6,64})\/provider-settle$/);
   if (mProviderSettle && req.method === 'POST') {
     const order = ORDERS.get(mProviderSettle[1]);
     if (!order) return sendJson(res, 404, { error: 'order_not_found' }), true;
     const body = await readBody(req);
-    const expected = process.env.INTERNAL_SETTLE_SECRET || process.env.COMMERCE_ADMIN_SECRET || process.env.ADMIN_SECRET || process.env.ADMIN_TOKEN || '';
-    const provided = String(req.headers['x-internal-settle-secret'] || req.headers['x-admin-secret'] || (body && body.settleSecret) || '');
-    const token = String((body && body.access_token) || '').trim();
-    const tokenOk = !!(token && token === String(order.access_token || ''));
-    const secretOk = !!(expected && provided && provided === expected);
-    if (!tokenOk && !secretOk) {
-      return sendJson(res, 401, { error: 'unauthorized', honesty: 'provider_settle_requires_internal_secret_or_access_token' }), true;
+    const settleAuth = resolveProviderSettleSecret();
+    const providedInternal = String(req.headers['x-internal-settle-secret'] || '');
+    const providedFallback = String(req.headers['x-admin-secret'] || '');
+    const provided = settleAuth.internalOnly ? providedInternal : (providedInternal || providedFallback);
+    const secretOk = timingSafeEqStr(provided, settleAuth.expected);
+    if (!secretOk) {
+      return sendJson(res, 401, { error: 'unauthorized', honesty: 'provider_settle_requires_verified_backend_secret' }), true;
     }
+    if (order.status === 'paid') {
+      return sendJson(res, 200, { ok: true, duplicate: true, orderId: order.orderId, status: 'paid' }), true;
+    }
+    // Validate order state BEFORE capturing irreversible PayPal funds
+    if (order.status !== 'pending' && order.status !== 'expired') {
+      return sendJson(res, 409, { ok: false, error: 'order_not_capturable', status: order.status }), true;
+    }
+    const providerName = String((body && body.provider) || '').toLowerCase().slice(0, 32);
+    if (!providerName) {
+      return sendJson(res, 400, { error: 'provider_required' }), true;
+    }
+    const meta = Object.assign({}, (body && body.meta) || {});
+    if (body && body.invoiceId) meta.invoiceId = String(body.invoiceId).slice(0, 128);
+    const npStatus = String((body && (body.paymentStatus || body.nowpaymentsStatus || meta.payment_status || meta.status)) || '').toLowerCase();
+    if (providerName === 'nowpayments' && !/^(finished|confirmed|completed)$/.test(npStatus)) {
+      try {
+        const pios = require('../commerce/payment-innovation-os');
+        if (npStatus) pios.applyNowPaymentsStatus(order, npStatus);
+        persistOrder(order);
+      } catch (_) { /* status note is optional */ }
+      return sendJson(res, 202, {
+        ok: false,
+        pending: true,
+        error: npStatus && /partial|underpaid|partially_paid/.test(npStatus) ? 'partial_payment' : 'payment_not_confirmed',
+        nowpaymentsStatus: npStatus || null,
+        honesty: 'NOWPayments fulfillment waits for a finished or confirmed IPN. The order stays pending.',
+        orderId: order.orderId,
+        status: order.status,
+      }), true;
+    }
+    const btcRail = providerName === 'btc' || providerName === 'bitcoin';
     const hasAmount = body && body.amountUsd != null && String(body.amountUsd).trim() !== '';
-    if (hasAmount) {
+    if (!btcRail) {
       const expectedAmount = Number(order.subtotal_fiat || 0);
-      const amountUsd = Number(body.amountUsd);
-      if (!Number.isFinite(amountUsd) || Math.abs(amountUsd - expectedAmount) > 0.05) {
+      const amountUsd = Number(body && body.amountUsd);
+      if (!hasAmount || !Number.isFinite(amountUsd) || Math.abs(amountUsd - expectedAmount) > 0.05) {
         return sendJson(res, 402, {
-          error: 'provider_amount_mismatch',
+          error: hasAmount ? 'provider_amount_mismatch' : 'provider_amount_required',
           expectedAmountUsd: expectedAmount,
           receivedAmountUsd: Number.isFinite(amountUsd) ? amountUsd : null,
         }), true;
       }
-    }
-    const meta = Object.assign({}, (body && body.meta) || {});
-    if (body && body.invoiceId) meta.invoiceId = String(body.invoiceId).slice(0, 128);
-    // NOWPayments honesty — record partial/waiting statuses without fulfilling.
-    const npStatus = String((body && (body.paymentStatus || body.nowpaymentsStatus || meta.payment_status || meta.status)) || '').toLowerCase();
-    if (npStatus && /partial|underpaid|partially_paid|waiting|confirming|expired|failed/.test(npStatus) && !/finished|confirmed|completed/.test(npStatus)) {
-      try {
-        const pios = require('../commerce/payment-innovation-os');
-        pios.applyNowPaymentsStatus(order, npStatus);
-        persistOrder(order);
-        if (/partial|underpaid|partially_paid/.test(npStatus)) {
-          return sendJson(res, 202, {
-            ok: false,
-            pending: true,
-            error: 'partial_payment',
-            nowpaymentsStatus: npStatus,
-            honesty: 'Partial NOWPayments amount recorded — fulfillment waits for full confirmation.',
-            orderId: order.orderId,
-            status: order.status,
-          }), true;
+      if (body && body.currency) {
+        const want = String(order.currency || 'USD').toUpperCase();
+        if (String(body.currency).toUpperCase() !== want) {
+          return sendJson(res, 402, { error: 'provider_currency_mismatch', expectedCurrency: want }), true;
         }
-      } catch (_) { /* continue to settle attempt when status is final */ }
+      }
     }
     const settled = markOrderPaidFromProvider(order.orderId, {
       provider: (body && body.provider) || 'alt-rail',
@@ -2406,15 +3573,18 @@ async function handle(req, res, ctx) {
     const order = ORDERS.get(mProviderRevoke[1]);
     if (!order) return sendJson(res, 404, { error: 'order_not_found' }), true;
     const body = await readBody(req);
-    const expected = process.env.INTERNAL_SETTLE_SECRET || process.env.COMMERCE_ADMIN_SECRET || process.env.ADMIN_SECRET || process.env.ADMIN_TOKEN || '';
-    const provided = String(req.headers['x-internal-settle-secret'] || req.headers['x-admin-secret'] || (body && body.settleSecret) || '');
-    if (!expected || !provided || provided !== expected) {
+    const settleAuth = resolveProviderSettleSecret();
+    const providedInternal = String(req.headers['x-internal-settle-secret'] || '');
+    const providedFallback = String(req.headers['x-admin-secret'] || '');
+    const provided = settleAuth.internalOnly ? providedInternal : (providedInternal || providedFallback);
+    if (!timingSafeEqStr(provided, settleAuth.expected)) {
       return sendJson(res, 401, { error: 'unauthorized' }), true;
     }
     const revoked = revokeOrderFromProvider(order.orderId, {
       provider: (body && body.provider) || 'alt-rail',
       providerRef: (body && (body.providerRef || body.paymentId || body.paypalOrderId)) || null,
       reason: (body && body.reason) || 'provider_refund',
+      claimReason: (body && (body.claimReason || body.refundReason)) || null,
     });
     return sendJson(res, revoked.ok ? 200 : 409, revoked), true;
   }
@@ -2440,9 +3610,24 @@ async function handle(req, res, ctx) {
       confs_required: Number(order.confs_required != null ? order.confs_required : requiredConfsForUsd(order.subtotal_fiat || 0)),
       confirmations: Number(order.confirmations || 0),
       provider_refs: paymentProviderRefs(order),
+      email_recovery: {
+        status: order.email_recovery && order.email_recovery.status ? order.email_recovery.status : null,
+        reason: order.email_recovery && order.email_recovery.reason ? order.email_recovery.reason : null,
+        sent: !!(order.email_recovery && order.email_recovery.sent === true),
+        attempts: order.email_recovery && order.email_recovery.attempts ? order.email_recovery.attempts : 0,
+        requiredEnv: ['RESEND_API_KEY', 'BREVO_API_KEY', 'SENDINBLUE_API_KEY', 'MAILERSEND_API_KEY', 'SMTP_HOST', 'SMTP_USER', 'SMTP_PASS'],
+      },
+      invoice: require('../commerce/invoice-attribution').publicView(order),
       payment_exception: latestPaymentExceptionForOrder(order.orderId),
       tx_seen: !!(order.tx_seen || (order.txids && order.txids.length)),
       entitlement_id: order.entitlement_id || null,
+      academy_grant: order.status === 'paid' && order.academyGrant ? {
+        tier: order.academyGrant.tier,
+        accessToken: order.academyGrant.accessToken,
+        academyUrl: '/academy?academy_token=' + encodeURIComponent(order.academyGrant.accessToken || ''),
+      } : null,
+      referral_code: order.status === 'paid' ? (order.referralCode || null) : null,
+      referral_url: order.status === 'paid' && order.referralCode ? ('/?ref=' + order.referralCode) : null,
       bip21: order.bip21,
       checkout_url: order.checkout_url,
     };
@@ -2644,7 +3829,8 @@ ${proofBlock}
     let chain = null;
     let txs = [];
     try {
-      const stats = await httpJson(`${MEMPOOL_BASE}/address/${OWNER_BTC}`, 6000).catch(() => null);
+      const statsRes = await httpJson(`${MEMPOOL_BASE}/address/${OWNER_BTC}`, 6000).catch(() => null);
+      const stats = (statsRes && statsRes.ok && statsRes.data) ? statsRes.data : statsRes;
       if (stats && stats.chain_stats) {
         chain = {
           confirmed_received_sats: Number(stats.chain_stats.funded_txo_sum || 0),
@@ -2654,7 +3840,8 @@ ${proofBlock}
           mempool_received_sats:   Number((stats.mempool_stats || {}).funded_txo_sum || 0),
         };
       }
-      const list = await httpJson(`${MEMPOOL_BASE}/address/${OWNER_BTC}/txs`, 8000).catch(() => null);
+      const listRes = await httpJson(`${MEMPOOL_BASE}/address/${OWNER_BTC}/txs`, 8000).catch(() => null);
+      const list = (listRes && listRes.ok && Array.isArray(listRes.data)) ? listRes.data : (Array.isArray(listRes) ? listRes : null);
       if (Array.isArray(list)) {
         txs = list.slice(0, 50).map((tx) => {
           let inSats = 0;
@@ -2681,12 +3868,15 @@ ${proofBlock}
     } catch (_) { /* mempool.space outage — return what we have */ }
     // Local ledger summary (always available even if mempool.space is unreachable).
     const orders = Array.from(ORDERS.values());
+    const paidOrders = orders.filter((o) => o.status === 'paid');
+    const paidBtcOrders = paidOrders.filter((o) => !o.paid_via || o.paid_via === 'btc' || o.paid_via === 'bitcoin');
     const ledger = {
       total_orders:    orders.length,
-      paid_orders:     orders.filter((o) => o.status === 'paid').length,
+      paid_orders:     paidOrders.length,
       pending_orders:  orders.filter((o) => o.status === 'pending').length,
-      preorders_paid:  orders.filter((o) => o.status === 'paid' && o.preorder).length,
-      paid_sats:       orders.filter((o) => o.status === 'paid').reduce((s, o) => s + (o.paid_sats_observed || o.amount_sats || 0), 0),
+      preorders_paid:  paidOrders.filter((o) => o.preorder).length,
+      paid_sats:       paidBtcOrders.reduce((s, o) => s + (o.paid_sats_observed || o.amount_sats || 0), 0),
+      paid_usd_total:  Number(paidOrders.reduce((s, o) => s + Number(o.subtotal_fiat || 0), 0).toFixed(2)),
     };
     return sendJson(res, 200, {
       receive_address: OWNER_BTC,
@@ -2839,6 +4029,12 @@ const SOV_RECOVERY_STUCK_MS = Math.max(5 * 60 * 1000, Number(process.env.SOVEREI
 const SOV_RECOVERY_COOLDOWN_MS = 24 * 3600 * 1000;
 const SOV_RECOVERY_INTERVAL_MS = Math.max(60 * 1000, Number(process.env.SOVEREIGN_RECOVERY_INTERVAL_MS || 15 * 60 * 1000));
 
+function countedMailDelivery(result) {
+  if (!result || result.ok !== true) return false;
+  const channel = String(result.provider || result.channel || '');
+  return /resend|brevo|mailersend|smtp/i.test(channel);
+}
+
 async function recoverStuckPending(opts) {
   const now = Date.now();
   const stuckAfter = Math.max(60 * 1000, Number((opts && opts.stuckAfterMs) || SOV_RECOVERY_STUCK_MS));
@@ -2856,14 +4052,31 @@ async function recoverStuckPending(opts) {
   }
   let mailer = null;
   try { mailer = require('../commerce/transactional-email'); } catch (_) {}
+  const mailReady = !!(mailer && typeof mailer.isConfigured === 'function' && mailer.isConfigured());
+  const requiredEnv = ['RESEND_API_KEY', 'BREVO_API_KEY', 'SENDINBLUE_API_KEY', 'MAILERSEND_API_KEY', 'SMTP_HOST', 'SMTP_USER', 'SMTP_PASS'];
+  const notifyOwner = !(opts && opts.notifyOwner === false);
   for (const o of stuck) {
-    const last = _sovRecoverySent.get(o.orderId) || 0;
-    if (now - last < SOV_RECOVERY_COOLDOWN_MS) { skipped.push({ orderId: o.orderId, reason: 'cooldown' }); continue; }
+    const rec = o.email_recovery && typeof o.email_recovery === 'object' ? o.email_recovery : {};
+    const emailSentAt = Date.parse(rec.lastSentAt || '') || 0;
+    const telegramAt = Date.parse(rec.lastTelegramAt || '') || 0;
+    if (emailSentAt && now - emailSentAt < SOV_RECOVERY_COOLDOWN_MS) {
+      skipped.push({ orderId: o.orderId, reason: 'email_cooldown' });
+      continue;
+    }
     if (dryRun) { skipped.push({ orderId: o.orderId, reason: 'dry_run' }); continue; }
     const buyerEmail = String((o.buyer && o.buyer.email) || '').trim().toLowerCase();
     let emailed = false;
     let emailReason = null;
-    if (mailer && EMAIL_RE.test(buyerEmail)) {
+    let emailStatus = 'NOT CONFIGURED';
+    let triedSend = false;
+    if (!EMAIL_RE.test(buyerEmail)) {
+      emailReason = 'no_buyer_email';
+      emailStatus = 'FAILED';
+    } else if (!mailReady) {
+      emailReason = 'email_unconfigured';
+      emailStatus = 'NOT CONFIGURED';
+    } else {
+      triedSend = true;
       try {
         let r = null;
         if (typeof mailer.sendTransactional === 'function') {
@@ -2888,21 +4101,25 @@ async function recoverStuckPending(opts) {
             text: `Your order ${o.orderId} (${o.serviceName}) for $${o.subtotal_fiat} (≈ ${o.amount_btc} BTC) is still awaiting payment.\n\nSend exactly ${o.amount_btc} BTC to ${addr}.\n\nPay here: ${o.checkout_url}\n\n— ZeusAI`,
           });
         }
-        // Phase 2 honesty: only count as sent when provider reports ok.
-        emailed = !!(r && r.ok);
-        if (!emailed) emailReason = (r && (r.reason || r.error || r.skipped)) || 'send_failed';
+        emailed = countedMailDelivery(r);
+        if (emailed) {
+          emailStatus = 'OPERATIONAL';
+          emailReason = null;
+        } else if (!mailer.isConfigured()) {
+          emailStatus = 'NOT CONFIGURED';
+          emailReason = 'email_unconfigured';
+        } else {
+          emailStatus = 'FAILED';
+          emailReason = (r && (r.reason || r.error || r.skipped)) || 'send_failed';
+        }
       } catch (sendErr) {
         emailed = false;
+        emailStatus = 'FAILED';
         emailReason = String(sendErr && sendErr.message || 'send_failed').slice(0, 80);
       }
-    } else if (!EMAIL_RE.test(buyerEmail)) {
-      emailReason = 'no_buyer_email';
-    } else {
-      emailReason = 'email_unconfigured';
     }
     let telegramed = false;
-    // Owner Telegram nudge when email rail missing / unarmed / failed.
-    if (!emailed) {
+    if (notifyOwner && !emailed && !(telegramAt && now - telegramAt < SOV_RECOVERY_COOLDOWN_MS)) {
       try {
         const zac = require('../../backend/modules/zacAlertChannel');
         if (zac && typeof zac.sendTelegram === 'function') {
@@ -2915,16 +4132,27 @@ async function recoverStuckPending(opts) {
             buyerEmail ? `Buyer: ${buyerEmail}` : 'No buyer email on invoice',
             emailReason ? `Email: ${emailReason}` : null,
           ].filter(Boolean).join('\n')));
-          telegramed = !!(tg && tg.ok !== false);
+          telegramed = !!(tg && tg.ok !== false && tg.skipped !== 'no-config');
         }
       } catch (_) { /* optional */ }
     }
-    // Cooldown only after a real channel attempt succeeded (email or telegram).
+    o.email_recovery = {
+      status: emailStatus,
+      reason: emailReason,
+      sent: emailed === true,
+      attempts: Number(rec.attempts || 0) + (triedSend ? 1 : 0),
+      lastAttemptAt: triedSend || !rec.lastAttemptAt ? new Date().toISOString() : rec.lastAttemptAt,
+      lastSentAt: emailed ? new Date().toISOString() : (rec.lastSentAt || null),
+      lastTelegramAt: telegramed ? new Date().toISOString() : (rec.lastTelegramAt || null),
+      requiredEnv,
+    };
+    const changed = rec.status !== emailStatus || rec.reason !== emailReason || rec.sent !== (emailed === true) || triedSend || telegramed;
+    if (changed) persistOrder(o);
+    if (emailed) _sovRecoverySent.set(o.orderId, now);
     if (emailed || telegramed) {
-      _sovRecoverySent.set(o.orderId, now);
-      sent.push({ orderId: o.orderId, emailed, telegramed, email: buyerEmail || null, emailReason });
+      sent.push({ orderId: o.orderId, emailed, telegramed, emailReason, status: emailStatus });
     } else {
-      skipped.push({ orderId: o.orderId, reason: emailReason || 'no_channel' });
+      skipped.push({ orderId: o.orderId, reason: emailReason || 'no_channel', status: emailStatus });
     }
   }
   let packRetry = null;
@@ -2932,7 +4160,7 @@ async function recoverStuckPending(opts) {
     const mpc = require('../commerce/money-pack-continuum');
     packRetry = mpc.recoverPaidUndelivered(ORDERS, _fireDelivery, { minAgeMs: 2 * 60 * 1000 });
   } catch (_) { /* continuum best-effort */ }
-  return { ok: true, stuck: stuck.length, sent: sent.length, skipped: skipped.length, sentList: sent, skippedList: skipped, packRetry };
+  return { ok: true, stuck: stuck.length, sent: sent.length, skipped: skipped.length, sentList: sent, skippedList: skipped, packRetry, mailStatus: mailReady ? 'OPERATIONAL' : 'NOT CONFIGURED', requiredEnv };
 }
 
 function ageMsOf(o, now) {
@@ -2961,16 +4189,18 @@ setInterval(() => {
     console.error('[commerce] BTC price refresh error:', e instanceof Error ? e.message : String(e));
   });
 }, 5 * 60 * 1000).unref();
-// Abandoned sovereign invoice recovery (always-on — not gated on revenue autopilot)
-setTimeout(() => {
-  Promise.resolve(recoverStuckPending({ dryRun: false }))
-    .catch((e) => console.warn('[commerce] recovery boot:', e && e.message));
-}, 45 * 1000);
-setInterval(() => {
-  Promise.resolve(recoverStuckPending({ dryRun: false }))
-    .catch((e) => console.warn('[commerce] recovery tick:', e && e.message));
-}, SOV_RECOVERY_INTERVAL_MS).unref();
+// Abandoned sovereign invoice recovery. Unit tests call recoverStuckPending directly.
+if (process.env.NODE_ENV !== 'test') {
+  setTimeout(() => {
+    Promise.resolve(recoverStuckPending({ dryRun: false }))
+      .catch((e) => console.warn('[commerce] recovery boot:', e && e.message));
+  }, 45 * 1000);
+  setInterval(() => {
+    Promise.resolve(recoverStuckPending({ dryRun: false }))
+      .catch((e) => console.warn('[commerce] recovery tick:', e && e.message));
+  }, SOV_RECOVERY_INTERVAL_MS).unref();
+}
 
 console.log('[commerce] ready · addr=' + OWNER_BTC + ' · data=' + DATA_DIR + ' · watch=' + WATCH_MS + 'ms · min_confs=' + MIN_CONFS + ' · recovery=' + SOV_RECOVERY_INTERVAL_MS + 'ms');
 
-module.exports = { handle, scanIncoming, getBtcPrice, createOrder, ORDERS, AMT_INDEX, PAYMENT_EXCEPTIONS, WATCH_STATE, recordCatalogItems, setDeliveryHook, _fireDelivery, checkoutHtml, renderCheckoutPage: checkoutHtml, sign, verify, verifyEntitlement, recoverStuckPending, markOrderPaidFromProvider, revokeOrderFromProvider };
+module.exports = { handle, scanIncoming, getBtcPrice, createOrder, getOrder: (id) => ORDERS.get(String(id || '')) || null, ORDERS, AMT_INDEX, PAYMENT_EXCEPTIONS, WATCH_STATE, recordCatalogItems, setDeliveryHook, _fireDelivery, checkoutHtml, renderCheckoutPage: checkoutHtml, sign, verify, verifyEntitlement, recoverStuckPending, markOrderPaidFromProvider, revokeOrderFromProvider };

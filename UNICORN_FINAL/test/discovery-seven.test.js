@@ -53,8 +53,11 @@ check('audit names all seven checks and invents nothing', () => {
   assert.strictEqual(gsc.closed, false);
   assert.ok(String(gsc.blocker || '').includes('GOOGLE_SERVICE_ACCOUNT_JSON'));
   const promo = report.points.find((p) => p.key === 'promotion');
-  assert.strictEqual(promo.closed, false);
+  assert.strictEqual(promo.closed, true);
+  assert.strictEqual(promo.required, false);
+  assert.strictEqual(promo.secondary, true);
   assert.strictEqual(promo.posted, false);
+  assert.strictEqual(promo.whyOpen, null);
   assert.ok(promo.channels.every((c) => c.posted === false && c.armed === false));
   assert.ok(!/indexed: true|millions of users|guaranteed traffic/i.test(JSON.stringify(report)));
 });
@@ -68,6 +71,7 @@ check('buyable guide matches shelf price and checkout', () => {
   assert.strictEqual(guide.buyable, true);
   const html = d7.guideHtml(item.id);
   assert.ok(html.includes('data-product-id="' + item.id + '"'));
+  assert.ok(!html.includes('schema.org/InStock'), 'the guide does not publish a second merchant offer');
   assert.ok(html.includes('data-price-usd="' + item.priceUsd + '"'));
   assert.ok(html.includes(item.ctaHref));
   assert.ok(!/aggregateRating/.test(html));
@@ -77,29 +81,32 @@ check('buyable guide matches shelf price and checkout', () => {
   assert.ok(meta.description.includes(meta.title.slice(0, 24)));
 });
 
-check('the acquisition guide sells the pack and kickoff stays a paid start', () => {
-  const contact = shelf.byId('ent-acquisition-pack');
-  assert.ok(contact);
-  assert.strictEqual(contact.buyable, true);
-  const html = d7.guideHtml(contact.id);
-  assert.ok(/not in this download/i.test(html));
-  assert.ok(html.includes('/checkout/?plan=' + contact.id));
-  assert.ok(!/not a cart/i.test(html));
-  const kick = d7.guideHtml('ent-engagement-kickoff');
-  assert.ok(kick.includes('does not deliver the license'));
+check('the kickoff is the payable enterprise file and a contract figure is not on the shelf', () => {
+  assert.strictEqual(shelf.byId('ent-acquisition-pack'), null);
+  const html = d7.guideHtml('ent-engagement-kickoff');
+  assert.ok(html.includes('does not deliver the license'));
   const kickItem = shelf.byId('ent-engagement-kickoff');
-  assert.ok(kick.includes(kickItem.ctaHref));
+  assert.ok(kickItem.buyable);
+  assert.ok(html.includes(kickItem.ctaHref));
 });
 
-check('sitemap and IndexNow inventory include the guides', () => {
-  const xml = seo.buildUrlsetXml('https://zeusai.pro', seo.corePublicPaths());
-  assert.ok(xml.includes('https://zeusai.pro/guides</loc>'));
-  assert.ok(xml.includes('https://zeusai.pro/guides/instant-seo-content-pack</loc>'));
-  assert.ok(xml.includes('https://zeusai.pro/seo</loc>'));
+check('sitemap and IndexNow list the service page and omit guides and internal routes', () => {
+  const xml = seo.marketingUrlset('https://zeusai.pro');
+  assert.ok(xml.includes('https://zeusai.pro/solutions/model-routing</loc>'));
+  assert.ok(!xml.includes('https://zeusai.pro/services/instant-seo-content-pack</loc>'));
+  assert.ok(xml.includes('<lastmod>'));
+  assert.ok(!xml.includes('/guides'));
+  assert.ok(!xml.includes('/seo</loc>'));
+  assert.ok(!xml.includes('/origin</loc>'));
+  assert.ok(!xml.includes('/api/'));
   const urls = require('../backend/modules/traffic-engine').urlsToSubmit();
-  const joined = urls.join('\n');
-  assert.ok(joined.includes('/guides/instant-seo-content-pack'));
-  assert.ok(joined.includes('/guides'));
+  const paths = urls.map((u) => new URL(u).pathname);
+  assert.ok(paths.includes('/solutions/model-routing'));
+  assert.ok(!paths.includes('/services/instant-seo-content-pack'));
+  assert.ok(!paths.some((p) => p === '/guides' || p.startsWith('/guides/')));
+  assert.ok(!paths.includes('/origin'));
+  assert.ok(!paths.some((p) => p.startsWith('/api/')));
+  assert.ok(!paths.includes('/status'));
 });
 
 check('shell and SEO desk render the seven checks and unique service titles', () => {
@@ -119,11 +126,11 @@ check('shell and SEO desk render the seven checks and unique service titles', ()
   assert.ok(/Not yet/.test(seoPage));
   const { getHtml } = require('../src/site/v2/shell');
   const html = getHtml('/services/instant-seo-content-pack', { id: 'instant-seo-content-pack' });
-  assert.ok(html.includes('Instant SEO Content Pack'));
+  assert.ok(html.includes('Publish-Ready SEO, AEO'));
   assert.ok(!/<title>Service — ZEUSAI<\/title>/.test(html));
   const guidePage = getHtml('/guides/instant-seo-content-pack');
   assert.ok(guidePage.includes('id="offerGuide"'));
-  assert.ok(guidePage.includes('Instant SEO Content Pack'));
+  assert.ok(guidePage.includes('Publish-Ready SEO, AEO'));
 });
 
 check('tick remembers the guide set and still does not close Google', () => {
@@ -150,8 +157,9 @@ check('llms lines list every shelf guide and do not require a social network', (
     assert.ok(lines.includes(item.title), item.id);
   });
   const promo = d7.audit().points.find((p) => p.key === 'promotion');
-  assert.strictEqual(promo.closed, false);
-  assert.ok(promo.whyOpen.includes('optional'));
+  assert.strictEqual(promo.closed, true);
+  assert.strictEqual(promo.posted, false);
+  assert.ok(String(promo.note).includes('not how a stranger becomes a buyer'));
   const src = fs.readFileSync(path.join(__dirname, '../src/site/sovereign-extensions.js'), 'utf8');
   assert.ok(src.includes('llmsOfferLines'));
 });
@@ -165,9 +173,10 @@ check('guides in the sitemap are shelf offers, and aliases do not share a title'
     assert.ok(paths.includes('/guides/' + encodeURIComponent(id)), id);
     assert.ok(d7.guideFor(id), id);
   });
-  const xml = seo.buildUrlsetXml('https://zeusai.pro', seo.corePublicPaths());
+  const xml = seo.marketingUrlset('https://zeusai.pro');
   assert.ok(!xml.includes('/checkout</loc>'));
   assert.ok(!xml.includes('/marketplace</loc>'));
+  assert.ok(!xml.includes('/guides/'));
   const bare = getHtml('/checkout');
   assert.match(bare, /name="robots" content="noindex"/);
   assert.match(bare, /rel="canonical" href="https:\/\/zeusai\.pro\/checkout"/);
@@ -187,6 +196,25 @@ check('guides in the sitemap are shelf offers, and aliases do not share a title'
   assert.match(getHtml('/autonomy'), /rel="canonical" href="https:\/\/zeusai\.pro\/live-actions"/);
   assert.match(getHtml('/marketplace'), /rel="canonical" href="https:\/\/zeusai\.pro\/services"/);
   assert.doesNotMatch(getHtml('/'), /hreflang=/);
+});
+
+check('the homepage and account lead with the offer, and social stays secondary', () => {
+  const { getHtml } = require('../src/site/v2/shell');
+  const home = getHtml('/');
+  assert.ok(home.includes('id="heroExecutiveCard"'));
+  assert.ok(!home.includes('id="costDemo"'));
+  assert.ok(home.includes('Get Enterprise Access'));
+  assert.ok(home.includes('href="/services"'));
+  assert.ok(!/sign in with (google|x|twitter|facebook)/i.test(home));
+  const landing = require('../src/site/v2/discover-trust-os').homeLandingHtml();
+  assert.ok(landing.includes('id="buyerWithoutSocial"'));
+  assert.ok(landing.includes('No social account'));
+  const account = getHtml('/account');
+  assert.ok(account.includes('Browse offers'));
+  assert.ok(account.includes('Social is optional'));
+  assert.ok(!account.includes('Open ZeusAI Social'));
+  const svc = getHtml('/services/instant-resume-makeover');
+  assert.ok(svc.includes('No social account is required to pay'));
 });
 
 check('test chain includes this file', () => {

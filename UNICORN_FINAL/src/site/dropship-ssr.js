@@ -233,27 +233,16 @@ function productPdpHtml(p, compare, related) {
 
 function jsonLdProduct(p) {
   if (!p || !p.id) return '';
-  // A paused or demo physical good is not an in-stock merchant offer.
-  // Digital-file shipping must not be copied onto a parcel.
-  const sellable = p.demoOnly !== true && p.dispatchable === true && sourceMode(p).live === true;
+  // Not a Product. A Product snippet is invalid unless it has an offer, a
+  // review, or an aggregate rating. This row does not get an Offer: a
+  // parcel does not inherit the digital-file return policy, and a rating
+  // is not invented. A WebPage names the good without entering that report.
   const data = {
     '@context': 'https://schema.org',
-    '@type': 'Product',
+    '@type': 'WebPage',
     name: p.title || 'Product',
     description: p.description || '',
-    image: p.image || undefined,
-    sku: p.id,
-    category: p.category || undefined,
   };
-  if (sellable) {
-    data.offers = {
-      '@type': 'Offer',
-      priceCurrency: 'USD',
-      price: String(Number(p.priceUsd) || 0),
-      availability: 'https://schema.org/InStock',
-      url: 'https://zeusai.pro/dropship/product/' + encodeURIComponent(p.id),
-    };
-  }
   return '<script type="application/ld+json">' +
     JSON.stringify(data).replace(/</g, '\\u003c') + '</script>';
 }

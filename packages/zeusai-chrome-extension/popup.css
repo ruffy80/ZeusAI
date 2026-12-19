@@ -1,0 +1,78 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  width: 360px;
+  background: #070a14;
+  color: #eaf0ff;
+  font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  border-bottom: 1px solid #1d2a44;
+  background: #0d1323;
+}
+.brand { font-weight: 800; font-size: 14px; color: #00ffa3; }
+.link-sm { color: #7dd3fc; font-size: 12px; text-decoration: none; }
+.link-sm:hover { text-decoration: underline; }
+main { padding: 14px; }
+.status { color: #94a3b8; font-size: 13px; padding: 10px 0; }
+.score-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #10172b;
+  border: 1px solid #1e293b;
+  margin-bottom: 10px;
+}
+.host { font-weight: 800; font-size: 14px; color: #fff; word-break: break-all; }
+.sub { font-size: 12px; color: #94a3b8; }
+.score-pill {
+  font-weight: 900;
+  font-size: 20px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(0, 255, 163, 0.14);
+  color: #00ffa3;
+}
+.score-pill.warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+.score-pill.bad { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+.checks {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid #1d2a44;
+  border-radius: 10px;
+  background: #0b1020;
+}
+.checks li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  font-size: 12px;
+}
+.checks li:last-child { border-bottom: 0; }
+.tag-ok { color: #6ee7b7; font-weight: 800; }
+.tag-gap { color: #fca5a5; font-weight: 800; }
+.actions { display: flex; flex-direction: column; gap: 7px; }
+.btn {
+  display: block;
+  text-align: center;
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-weight: 800;
+  font-size: 12.5px;
+  text-decoration: none;
+}
+.btn-primary { background: linear-gradient(135deg, #8a5cff, #00d4ff); color: #040914; }
+.btn-green { background: #00ffa3; color: #041018; }
+.btn-ghost { background: rgba(255, 255, 255, 0.08); color: #eaf0ff; border: 1px solid #1d2a44; }

@@ -20,6 +20,7 @@
 
 const { spawnSync } = require('child_process');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
 /** Per-file wall clock (ms). Override with TTS_FILE_TIMEOUT_MS. */
@@ -98,6 +99,10 @@ function main() {
 
   function runOne(file) {
     const budget = fileTimeoutMs(file);
+    const isolatedStateDir = (!process.env.ZEUS_STATE_DIR && !process.env.SNM_STATE_DIR)
+      ? fs.mkdtempSync(path.join(os.tmpdir(), 'zeusai-test-state-'))
+      : null;
+    const sharedStateDir = process.env.ZEUS_STATE_DIR || process.env.SNM_STATE_DIR || isolatedStateDir;
     const r = spawnSync(process.execPath, [file], {
       cwd: ROOT,
       encoding: 'utf8',
@@ -106,6 +111,8 @@ function main() {
         DISABLE_SELF_MUTATION: process.env.DISABLE_SELF_MUTATION || '1',
         NODE_ENV: process.env.NODE_ENV || 'test',
         UNICORN_RUNTIME_PROFILE: process.env.UNICORN_RUNTIME_PROFILE || 'stable',
+        ZEUS_STATE_DIR: process.env.ZEUS_STATE_DIR || sharedStateDir,
+        SNM_STATE_DIR: process.env.SNM_STATE_DIR || sharedStateDir,
         ZACC_ENABLE_ESCUELA: process.env.ZACC_ENABLE_ESCUELA || '0',
         // NIX/1.0 — seal undici/fetch timeouts inside every test child.
         NODE_OPTIONS: nixNodeOptions(process.env.NODE_OPTIONS),
@@ -115,6 +122,7 @@ function main() {
       timeout: budget,
       killSignal: 'SIGKILL',
     });
+    if (isolatedStateDir) fs.rmSync(isolatedStateDir, { recursive: true, force: true });
     if (r.stdout) process.stdout.write(r.stdout);
     if (r.stderr) process.stderr.write(r.stderr);
     // Node sets error.code=ETIMEDOUT on spawnSync timeout; also treat

@@ -468,7 +468,7 @@ select.form-inp option{background:#0a0e24;}
       <button id="heroCtaDemo" class="btn btn-outline btn-lg" onclick="openOnboardingModal()" style="border-color:#00ffa3;color:#00ffa3">⚡ Try Free Demo</button>
       <a href="/proof" id="heroCtaTertiary" class="btn btn-ghost btn-lg" style="text-decoration:none">🔒 Live Proof</a>
     </div>
-    <p class="hero-sub" id="heroGuarantee" style="margin-top:14px;font-size:13px;color:#7090b0">Refund closes once the file is issued · sovereign-signed receipts</p>
+    <p class="hero-sub" id="heroGuarantee" style="margin-top:14px;font-size:13px;color:#7090b0">Fix-or-refund within 14 days for non-delivery or material mismatch · sovereign-signed receipts</p>
     <script>
       /* Hero hydration from /api/growth/offer — additive, with safe fallback. */
       (function heroHydrate(){
@@ -1626,7 +1626,7 @@ async function initHeroAbExperience(){
       var p=document.getElementById('heroCtaPrimary');
       if(t) t.innerHTML='ZEUS AI<br/>Revenue outcomes, not promises.';
       if(s) s.textContent='Activate production AI services with measurable business impact, transparent checkout and verifiable delivery evidence.';
-      if(g) g.textContent='ROI-first onboarding · sovereign-signed receipts · refund closes once the file is issued';
+      if(g) g.textContent='ROI-first onboarding · sovereign-signed receipts · fix-or-refund within 14 days for non-delivery or material mismatch';
       if(p){
         p.href='/services';
         p.textContent='⚡ Explore Live Services';
@@ -1786,8 +1786,11 @@ function submitLead(ev){
 }
 
 function usdToBtc(usd){
+  // Displayed BTC is the amount payable: list price minus the 10%
+  // Bitcoin discount applied at checkout (COMMERCE_BTC_DISCOUNT_PCT
+  // default), not the full-list conversion.
   if(!STATE.btcRate||STATE.btcRate<=0) return '—';
-  return (usd/STATE.btcRate).toFixed(6)+' BTC';
+  return ((usd*0.90)/STATE.btcRate).toFixed(6)+' BTC';
 }
 
 // Render a USD amount safely. Returns a non-jagged string with up to 2 decimals
@@ -5551,7 +5554,7 @@ async function checkoutBtc(){
   }
   STATE.checkoutPaymentTxId=created.txId||null;
   var addr=created.walletAddress;
-  var btcAmount=(created.cryptoAmount!=null)?Number(created.cryptoAmount).toFixed(8):(STATE.btcRate>0?(price/STATE.btcRate).toFixed(8):'0.00100000');
+  var btcAmount=(created.cryptoAmount!=null)?Number(created.cryptoAmount).toFixed(8):(STATE.btcRate>0?((price*0.90)/STATE.btcRate).toFixed(8):'0.00100000');
   var qrData=await api('GET','/api/payment/btc-qr?address='+encodeURIComponent(addr)+'&amount='+encodeURIComponent(btcAmount));
   var qrSrc=qrData.qr||('https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=bitcoin:'+addr+'%3Famount%3D'+btcAmount);
   var seconds=1800;
@@ -6101,7 +6104,7 @@ document.addEventListener('DOMContentLoaded',function(){
         '<a href="/pricing" onclick="document.getElementById(\"onboarding-modal\").style.display=\"none\";navigate(\"pricing\")" style="display:block;padding:12px 16px;border:1px solid rgba(0,212,255,.3);border-radius:10px;color:#b0bcd4;text-align:center;text-decoration:none">💳 View Pricing Plans</a>'+
         '<a href="/proof" style="display:block;padding:12px 16px;border-radius:10px;color:#7090b0;text-align:center;text-decoration:none;font-size:13px">🔒 See Live Proof of Work →</a>'+
       '</div>'+
-      '<p style="margin-top:16px;font-size:11px;color:#58637a;text-align:center">Refund closes once the file is issued · sovereign-signed receipts</p>'+
+      '<p style="margin-top:16px;font-size:11px;color:#58637a;text-align:center">Fix-or-refund within 14 days for non-delivery or material mismatch · sovereign-signed receipts</p>'+
     '</div>';
     document.body.appendChild(m);
     m.addEventListener('click',function(e){if(e.target===m)m.style.display='none';});

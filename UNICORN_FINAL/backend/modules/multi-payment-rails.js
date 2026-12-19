@@ -27,15 +27,18 @@ const crypto  = require('crypto');
 const express = require('express');
 
 // ── Config ────────────────────────────────────────────────────────────────
-const BTC_ADDRESS   = process.env.BTC_OWNER_WALLET   || 'bc1q4f7e66z87mdfj56kz0dj5hvcnpmh0qh4wuv22e';
-const USDT_ADDRESS  = process.env.USDT_TRC20_ADDRESS || '';  // TRC-20 wallet; set in env
-const ETH_ADDRESS   = process.env.ETH_ADDRESS        || '';
-const SOL_ADDRESS   = process.env.SOL_ADDRESS        || '';
-const NOWPAY_KEY    = process.env.NOWPAYMENTS_API_KEY || '';
-const STRIPE_KEY    = process.env.STRIPE_SECRET_KEY  || '';
-const PAYPAL_ID     = process.env.PAYPAL_CLIENT_ID   || '';
+// Lazy getters — citim din process.env la momentul apelului, nu la load.
+// QuantumVault injectează secretele la require-time; un const capturat aici
+// rămâne învechit dacă cheile se rotesc sau se injectează după boot.
+function btcAddress()    { return process.env.BTC_OWNER_WALLET   || 'bc1q4f7e66z87mdfj56kz0dj5hvcnpmh0qh4wuv22e'; }
+function usdtAddress()   { return process.env.USDT_TRC20_ADDRESS || ''; }  // TRC-20 wallet; set in env
+function ethAddress()    { return process.env.ETH_ADDRESS        || ''; }
+function solAddress()    { return process.env.SOL_ADDRESS        || ''; }
+function nowpayKey()     { return process.env.NOWPAYMENTS_API_KEY || ''; }
+function stripeKey()     { return process.env.STRIPE_SECRET_KEY  || ''; }
+function paypalId()      { return process.env.PAYPAL_CLIENT_ID   || ''; }
 // Canonical secret is PAYPAL_CLIENT_SECRET; PAYPAL_SECRET is a legacy alias.
-const PAYPAL_SECRET = process.env.PAYPAL_CLIENT_SECRET || process.env.PAYPAL_SECRET || '';
+function paypalSecret()  { return process.env.PAYPAL_CLIENT_SECRET || process.env.PAYPAL_SECRET || ''; }
 
 // Crypto price cache (USD) / Cache preț crypto
 let _prices = { BTC: 80000, ETH: 3500, SOL: 180, USDT: 1.0, USDC: 1.0 };
@@ -72,11 +75,11 @@ function usdToToken(usd, symbol) {
 // ── §2  NOWPAYMENTS INTEGRATION ───────────────────────────────────────────
 
 async function _createNowPaymentsInvoice({ amountUsd, currency, orderId, description }) {
-  if (!NOWPAY_KEY) return null;
+  if (!nowpayKey()) return null;
   try {
     const resp = await fetch('https://api.nowpayments.io/v1/invoice', {
       method:  'POST',
-      headers: { 'x-api-key': NOWPAY_KEY, 'Content-Type': 'application/json' },
+      headers: { 'x-api-key': nowpayKey(), 'Content-Type': 'application/json' },
       body: JSON.stringify({
         price_amount:    amountUsd,
         price_currency:  'usd',
@@ -97,9 +100,9 @@ async function _createNowPaymentsInvoice({ amountUsd, currency, orderId, descrip
 // ── §3  STRIPE INTEGRATION ────────────────────────────────────────────────
 
 async function _createStripePayment({ amountUsd, description, paymentMethodId, customerId }) {
-  if (!STRIPE_KEY) return { status: 'no_stripe_key', error: 'STRIPE_SECRET_KEY not configured' };
+  if (!stripeKey()) return { status: 'no_stripe_key', error: 'STRIPE_SECRET_KEY not configured' };
   try {
-    const stripe = require('stripe')(STRIPE_KEY);
+    const stripe = require('stripe')(stripeKey());
     const intent = await stripe.paymentIntents.create({
       amount:   Math.round(amountUsd * 100),
       currency: 'usd',
@@ -116,9 +119,9 @@ async function _createStripePayment({ amountUsd, description, paymentMethodId, c
 }
 
 async function _createStripeSubscription({ customerId, priceId, trialDays }) {
-  if (!STRIPE_KEY) return { status: 'no_stripe_key' };
+  if (!stripeKey()) return { status: 'no_stripe_key' };
   try {
-    const stripe = require('stripe')(STRIPE_KEY);
+    const stripe = require('stripe')(stripeKey());
     const sub = await stripe.subscriptions.create({
       customer:          customerId,
       items:             [{ price: priceId }],
@@ -133,15 +136,16 @@ async function _createStripeSubscription({ customerId, priceId, trialDays }) {
 // ── §4  PAYPAL INTEGRATION ────────────────────────────────────────────────
 
 async function _getPaypalToken() {
-  if (!PAYPAL_ID || !PAYPAL_SECRET) return null;
+  if (!paypalId() || !paypalSecret()) return null;
   try {
-    const base = process.env.PAYPAL_MODE === 'live'
+    const ppEnv = String(process.env.PAYPAL_ENV || process.env.PAYPAL_MODE || 'live').toLowerCase();
+    const base = (ppEnv === 'live' || ppEnv === 'production')
       ? 'https://api-m.paypal.com'
       : 'https://api-m.sandbox.paypal.com';
     const r = await fetch(`${base}/v1/oauth2/token`, {
       method: 'POST',
       headers: {
-        Authorization: 'Basic ' + Buffer.from(`${PAYPAL_ID}:${PAYPAL_SECRET}`).toString('base64'),
+        Authorization: 'Basic ' + Buffer.from(`${paypalId()}:${paypalSecret()}`).toString('base64'),
         'Content-Type': 'application/x-www-form-urlencoded',
       },
       body: 'grant_type=client_credentials',
@@ -157,7 +161,8 @@ async function _createPaypalOrder({ amountUsd, description }) {
   const token = await _getPaypalToken();
   if (!token) return { status: 'no_paypal_config' };
   try {
-    const base = process.env.PAYPAL_MODE === 'live'
+    const ppEnv = String(process.env.PAYPAL_ENV || process.env.PAYPAL_MODE || 'live').toLowerCase();
+    const base = (ppEnv === 'live' || ppEnv === 'production')
       ? 'https://api-m.paypal.com'
       : 'https://api-m.sandbox.paypal.com';
     const r = await fetch(`${base}/v2/checkout/orders`, {
@@ -219,9 +224,9 @@ async function processPayment({
         record.status       = 'awaiting_confirmation';
         record.cryptoAmount = btcAmount;
         record.cryptoSymbol = 'BTC';
-        record.address      = BTC_ADDRESS;
-        record.qrData       = `bitcoin:${BTC_ADDRESS}?amount=${btcAmount}&label=ZeusAI`;
-        record.instructions = `Send ${btcAmount} BTC to ${BTC_ADDRESS}`;
+        record.address      = btcAddress();
+        record.qrData       = `bitcoin:${btcAddress()}?amount=${btcAmount}&label=ZeusAI`;
+        record.instructions = `Send ${btcAmount} BTC to ${btcAddress()}`;
         break;
       }
 
@@ -235,12 +240,12 @@ async function processPayment({
           record.invoiceUrl   = inv.invoice_url;
           record.invoiceId    = inv.id;
           record.nowpayments  = inv;
-        } else if (USDT_ADDRESS) {
+        } else if (usdtAddress()) {
           record.status       = 'awaiting_confirmation';
           record.cryptoAmount = amountUsd; // USDT is 1:1 with USD
           record.cryptoSymbol = 'USDT';
-          record.address      = USDT_ADDRESS;
-          record.instructions = `Send ${amountUsd} USDT (TRC-20) to ${USDT_ADDRESS}`;
+          record.address      = usdtAddress();
+          record.instructions = `Send ${amountUsd} USDT (TRC-20) to ${usdtAddress()}`;
         } else {
           record.status = 'no_usdt_config';
           record.error  = 'USDT_TRC20_ADDRESS and NOWPAYMENTS_API_KEY not configured';
@@ -254,14 +259,14 @@ async function processPayment({
         const inv = await _createNowPaymentsInvoice({ amountUsd, currency: 'ETH', orderId: paymentId, description });
         if (inv && inv.invoice_url) {
           record.status = 'awaiting_redirect'; record.invoiceUrl = inv.invoice_url; record.nowpayments = inv;
-        } else if (ETH_ADDRESS) {
+        } else if (ethAddress()) {
           record.status = 'awaiting_confirmation';
           record.cryptoAmount = usdToToken(amountUsd, 'ETH');
           record.cryptoSymbol = 'ETH';
-          record.address      = ETH_ADDRESS;
-          record.instructions = `Send ${record.cryptoAmount} ETH to ${ETH_ADDRESS}`;
+          record.address      = ethAddress();
+          record.instructions = `Send ${record.cryptoAmount} ETH to ${ethAddress()}`;
         } else {
-          record.status = 'no_eth_config'; record.error = 'ETH_ADDRESS and NOWPAYMENTS_API_KEY not configured';
+          record.status = 'no_eth_config'; record.error = 'ethAddress() and NOWPAYMENTS_API_KEY not configured';
         }
         break;
       }
@@ -272,14 +277,14 @@ async function processPayment({
         const inv = await _createNowPaymentsInvoice({ amountUsd, currency: 'SOL', orderId: paymentId, description });
         if (inv && inv.invoice_url) {
           record.status = 'awaiting_redirect'; record.invoiceUrl = inv.invoice_url; record.nowpayments = inv;
-        } else if (SOL_ADDRESS) {
+        } else if (solAddress()) {
           record.status = 'awaiting_confirmation';
           record.cryptoAmount = usdToToken(amountUsd, 'SOL');
           record.cryptoSymbol = 'SOL';
-          record.address      = SOL_ADDRESS;
-          record.instructions = `Send ${record.cryptoAmount} SOL to ${SOL_ADDRESS}`;
+          record.address      = solAddress();
+          record.instructions = `Send ${record.cryptoAmount} SOL to ${solAddress()}`;
         } else {
-          record.status = 'no_sol_config'; record.error = 'SOL_ADDRESS and NOWPAYMENTS_API_KEY not configured';
+          record.status = 'no_sol_config'; record.error = 'solAddress() and NOWPAYMENTS_API_KEY not configured';
         }
         break;
       }
@@ -438,14 +443,14 @@ function router() {
         split: { configured: false, reason: 'no_escrow_provider' },
       },
       configured: {
-        btc:          !!BTC_ADDRESS,
-        usdt:         !!(USDT_ADDRESS || NOWPAY_KEY),
-        eth:          !!(ETH_ADDRESS  || NOWPAY_KEY),
-        sol:          !!(SOL_ADDRESS  || NOWPAY_KEY),
-        usdc:         !!NOWPAY_KEY,
-        stripe:       !!STRIPE_KEY,
-        paypal:       !!(PAYPAL_ID && PAYPAL_SECRET),
-        nowpayments:  !!NOWPAY_KEY,
+        btc:          !!btcAddress(),
+        usdt:         !!(usdtAddress() || nowpayKey()),
+        eth:          !!(ethAddress()  || nowpayKey()),
+        sol:          !!(solAddress()  || nowpayKey()),
+        usdc:         !!nowpayKey(),
+        stripe:       !!stripeKey(),
+        paypal:       !!(paypalId() && paypalSecret()),
+        nowpayments:  !!nowpayKey(),
         bnpl:         false,
         split:        false,
       },
@@ -497,7 +502,7 @@ function getStatus() {
     health:          'good',
     supportedRails:  ['BTC', 'USDT', 'ETH', 'SOL', 'USDC', 'Stripe', 'PayPal', 'Subscription'],
     experimentalRails: { BNPL: false, Split: false },
-    configuredRails: { btc: !!BTC_ADDRESS, usdt: !!(USDT_ADDRESS || NOWPAY_KEY), eth: !!(ETH_ADDRESS || NOWPAY_KEY), sol: !!(SOL_ADDRESS || NOWPAY_KEY), stripe: !!STRIPE_KEY, paypal: !!(PAYPAL_ID && PAYPAL_SECRET), nowpayments: !!NOWPAY_KEY, bnpl: false, split: false },
+    configuredRails: { btc: !!btcAddress(), usdt: !!(usdtAddress() || nowpayKey()), eth: !!(ethAddress() || nowpayKey()), sol: !!(solAddress() || nowpayKey()), stripe: !!stripeKey(), paypal: !!(paypalId() && paypalSecret()), nowpayments: !!nowpayKey(), bnpl: false, split: false },
     totalRevenue:    rev.totalRevenue,
     transactions:    _payments.size,
   };

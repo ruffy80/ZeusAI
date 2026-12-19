@@ -26,6 +26,25 @@ function previewOf(item) {
   });
 }
 
+function hasExecutableRecipe(item) {
+  if (!item || item.buyable !== true) return true;
+  const mode = String(item.mode || '');
+  if (mode === 'contact' || mode === 'unavailable') return true;
+  try {
+    const money = require('./money-catalog');
+    if (money && typeof money.byId === 'function' && money.byId(item.id)) return true;
+  } catch (_) { /* recipe checks below */ }
+  const human = mode === 'reserve' || item.clock === 'days' || item.clock === 'contract';
+  if (human) return true;
+  try {
+    const engine = require('../site/v2/fulfillment-engine');
+    const recipe = engine && typeof engine.pickRecipe === 'function' ? engine.pickRecipe(item.id) : null;
+    return !!(recipe && recipe.id && recipe.id !== 'consulting-brief');
+  } catch (_) {
+    return false;
+  }
+}
+
 function evaluate(item, preview) {
   const failures = [];
   if (!item || !item.id) failures.push('no_shelf_offer');
@@ -45,8 +64,18 @@ function evaluate(item, preview) {
   if (item && item.buyable === true) {
     if (!(Number(item.priceUsd) > 0)) failures.push('buyable_without_price');
     if (href.indexOf('/checkout') === -1) failures.push('buyable_without_checkout');
+    if (!hasExecutableRecipe(item)) failures.push('unmapped_execution_recipe');
   } else if (href.indexOf('/checkout') !== -1) {
     failures.push('unbuyable_opened_a_cart');
+  }
+  try {
+    const dip = require('./delivery-integrity').review(item, file);
+    const extra = dip && Array.isArray(dip.failures) ? dip.failures : [];
+    for (const failure of extra) {
+      if (failures.indexOf(failure) === -1) failures.push(failure);
+    }
+  } catch (_) {
+    failures.push('delivery_integrity_unavailable');
   }
   return {
     onShelf: !!(item && item.id),
@@ -87,7 +116,7 @@ function audit() {
     const primary = advice && advice.primary;
     kickoffOk = !!(primary
       && primary.id === 'ent-engagement-kickoff'
-      && String(primary.strategy || '').indexOf('does not deliver the license') !== -1);
+      && /does not deliver the license|follow signed SOW milestones/i.test(String(primary.strategy || '')));
   } catch (_) {
     kickoffOk = false;
   }
@@ -114,6 +143,7 @@ function status() {
     orchestrator: report.orchestrator,
     inventsDelivery: false,
     modulesAdvertiseCustomerDelivery: false,
+    deliveryProtocol: 'DIP/1.0',
     offers: report.offers,
     delivering: report.delivering,
     failing: report.failing,

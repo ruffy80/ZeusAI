@@ -227,6 +227,20 @@ class SocialMediaViralizer {
     });
   }
 
+  envGap(names) {
+    const presentEnvVars = [];
+    const missingEnvVars = [];
+    for (const name of (Array.isArray(names) ? names : [])) {
+      if (this.secret(name)) presentEnvVars.push(name);
+      else missingEnvVars.push(name);
+    }
+    return {
+      presentEnvVars,
+      missingEnvVars,
+      halfArmed: presentEnvVars.length > 0 && missingEnvVars.length > 0,
+    };
+  }
+
   secret(name, fallback = '') {
     try {
       const sec = require('../../src/config/secrets');
@@ -320,9 +334,13 @@ class SocialMediaViralizer {
     for (const name of Object.keys(status.providers)) {
       const p = status.providers[name];
       const vars = p.requiredEnvVars || [p.envVar];
+      const gap = this.envGap(vars.filter(Boolean));
+      const inactive = gap.halfArmed
+        ? ' — INACTIV (prezent ' + gap.presentEnvVars.join(' + ') + ', lipsește ' + gap.missingEnvVars.join(' + ') + ')'
+        : ' — INACTIV (lipsește ' + (gap.missingEnvVars.join(' + ') || vars.join(' + ')) + ')';
       console.log(
         (p.configured ? '  ✅ ' : '  ⚪ ') + name +
-        (p.configured ? ' — ACTIV (postează real)' : ' — INACTIV (lipsește ' + vars.join(' + ') + ')')
+        (p.configured ? ' — ACTIV (postează real)' : inactive)
       );
     }
     if (status.configuredProviders.length === 0) {
@@ -335,10 +353,12 @@ class SocialMediaViralizer {
   }
 
   startAutoPosting() {
-    cron.schedule('0 */6 * * *', async () => {
+    // Adaptive 3h check window; AVSE/1.0 + VUK/1.0 enforce per-channel safe
+    // daily caps, minimum spacing, anti-repetition similarity & ban quarantine.
+    cron.schedule('0 */3 * * *', async () => {
       await this.postToAllPlatforms();
     });
-    setTimeout(() => this.postToAllPlatforms().catch(() => {}), 10000);
+    // Never fire outbound social blasts immediately on process boot/restart (prevents restart spam loops).
   }
 
   startSocialStoreReload() {
@@ -371,17 +391,22 @@ class SocialMediaViralizer {
     return ['#AI', '#MachineLearning', '#Crypto', '#Web3', '#Sustainability', '#Automation', '#Future'];
   }
 
-  async generatePostContent(channel = 'web') {
+  async generatePostContent(channel = 'web', opts = {}) {
+    try {
+      const avse = require('./autonomous-viral-strategy-os');
+      const post = avse.composeStrategicPost(channel, opts);
+      if (post && post.text) return post;
+    } catch (_) { /* fall through to social-gravity-os */ }
     try {
       const sgp = require('./social-gravity-os');
       const post = sgp.composePost(channel);
       if (post && post.text) return post;
-    } catch (_) { /* fall through to honest origin copy */ }
-    const url = 'https://zeusai.pro/origin';
+    } catch (_) { /* fall through to factual live tool copy */ }
+    const url = 'https://zeusai.pro/tools/ai-readiness-audit?utm_source=' + encodeURIComponent(String(channel || 'web')) + '&utm_medium=social';
     return {
-      text: '0 paid humans. Origin #1 is still open at ZeusAI.\n' + url,
+      text: 'Free live AI-Readiness check (/llms.txt, GPTBot/ClaudeBot access, JSON-LD) + 27 live MCP tools & 6-Campus Verifiable Academy:\n' + url,
       url,
-      hashtags: ['AI', 'Origin1', 'ZeusAI'],
+      hashtags: ['AI', 'MCP', 'ZeusAI'],
       channel: String(channel || 'web'),
     };
   }
@@ -403,13 +428,23 @@ class SocialMediaViralizer {
     const force = !!(opts && opts.force);
     let sgp = null;
     let vuk = null;
+    let avse = null;
     try { sgp = require('./social-gravity-os'); } catch (_) { sgp = null; }
     try { vuk = require('./viral-unification-os'); } catch (_) { vuk = null; }
+    try { avse = require('./autonomous-viral-strategy-os'); } catch (_) { avse = null; }
     if (vuk && typeof vuk.noteFullCycle === 'function') vuk.noteFullCycle('viralizer');
 
     const tryChannel = async (name, armed, fn) => {
       if (!armed) { skipped.push(name); return; }
-      const content = await this.generatePostContent(name);
+      if (avse && typeof avse.canPostToChannel === 'function') {
+        const avseGate = avse.canPostToChannel(name, { force });
+        if (!avseGate.ok) {
+          results[name] = { success: false, skipped: true, platform: name, reason: avseGate.reason || 'avse_gate', actionNeeded: avseGate.actionNeeded || undefined };
+          skipped.push(name + ':' + (avseGate.reason || 'avse_gate'));
+          return;
+        }
+      }
+      const content = await this.generatePostContent(name, opts);
       if (vuk && typeof vuk.admit === 'function') {
         const gate = vuk.admit({
           channel: name, source: 'viralizer', kind: 'site-viral',
@@ -434,6 +469,19 @@ class SocialMediaViralizer {
         results[name] = await fn(content);
       } catch (err) {
         results[name] = { success: false, platform: name, error: err && err.message };
+      }
+      if (avse && typeof avse.recordOutcome === 'function' && !(results[name] && results[name].skipped)) {
+        try {
+          avse.recordOutcome({
+            channel: name,
+            pillar: content.pillar || null,
+            angle: content.angle || null,
+            success: !!(results[name] && results[name].success),
+            error: results[name] && (results[name].error || results[name].reason),
+            text: content.text || '',
+            permalink: results[name] && results[name].permalink,
+          });
+        } catch (_) { /* outcome telemetry never blocks publishing */ }
       }
       if (results[name] && results[name].skipped) {
         skipped.push(name + ':' + (results[name].reason || 'skipped'));
@@ -480,16 +528,20 @@ class SocialMediaViralizer {
     await tryChannel('pinterest', !!(t.pinterest && t.pinterestBoard && t.pinterestBoard !== 'unicorn_ai'), (c) => this.postToPinterest(c));
     await tryChannel('x', !!(t.xBearer || (t.xAccessToken && t.xAccessSecret)), (c) => this.postToX(c));
     await tryChannel('telegram', !!(t.telegram && t.telegramChat), (c) => this.postToTelegram(c));
-    await tryChannel('dev', !!t.devApi, (c) => this.postToDev(c));
+    await tryChannel('dev', !!(t.devApi && process.env.DEV_AUTO_PUBLISH === '1'), (c) => this.postToDev(c));
     await tryChannel('discord', !!t.discord, (c) => this.postToDiscord(c));
     await tryChannel('linkedin', !!(t.linkedin && t.linkedinAuthor), (c) => this.postToLinkedIn(c));
     await tryChannel('facebook', !!t.facebookPageToken, (c) => this.postToFacebook(c));
     await tryChannel('instagram', !!t.instagramToken, (c) => this.postToInstagram(c));
     await tryChannel('threads', !!(t.threadsToken && t.threadsUserId), (c) => this.postToThreads(c));
-    await tryChannel('mastodon', !!t.mastodonToken, (c) => this.postToMastodon(c));
-    await tryChannel('bluesky', !!(t.blueskyHandle && t.blueskyPassword), (c) => this.postToBluesky(c));
+    // Bluesky & Mastodon are owned by ARSP/1.0 (48h cooldown + rich PNG empirical study cards)
+    // so legacy viralizer never spams repetitive text posts onto those channels.
+    const legacySocialAllowed = force || process.env.VIRALIZER_LEGACY_SOCIAL === '1';
+    await tryChannel('mastodon', !!(legacySocialAllowed && t.mastodonToken), (c) => this.postToMastodon(c));
+    await tryChannel('bluesky', !!(legacySocialAllowed && t.blueskyHandle && t.blueskyPassword), (c) => this.postToBluesky(c));
     await tryChannel('reddit', !!(t.redditClientId && t.redditClientSecret && t.redditUsername && t.redditPassword && t.redditSubreddit), (c) => this.postToReddit(c));
-    await tryChannel('webhook', !!t.socialWebhook, (c) => this.postToSocialWebhook(c));
+    const webhookSafe = Boolean(t.socialWebhook) && !/204\.168\.230\.142:3001/.test(String(t.socialWebhook));
+    await tryChannel('webhook', webhookSafe, (c) => this.postToSocialWebhook(c));
     if (t.youtube) results.youtube = await this.postToYouTube(); else skipped.push('youtube');
     if (t.tiktok && !t.socialWebhook) {
       results.tiktok = await this.postToTikTok();
@@ -983,6 +1035,40 @@ class SocialMediaViralizer {
   // are actually wired. Without this, callers cannot tell silent 401s from
   // genuine "no token configured" cases.
   // ───────────────────────────────────────────────────────────────────
+  toPublicStatus() {
+    const status = this.getProviderStatus();
+    const providers = {};
+    const halfArmed = [];
+    for (const [name, row] of Object.entries(status.providers || {})) {
+      const requiredEnvVars = row.requiredEnvVars || (row.envVar ? [row.envVar] : []);
+      const gap = this.envGap(requiredEnvVars);
+      providers[name] = {
+        configured: !!row.configured,
+        canPost: row.canPost !== false && !!row.configured,
+        companionPending: !!row.companionPending,
+        halfArmed: gap.halfArmed,
+        envVar: row.envVar || null,
+        requiredEnvVars,
+        presentEnvVars: gap.presentEnvVars,
+        missingEnvVars: gap.missingEnvVars,
+        note: row.note || undefined,
+      };
+      if (gap.halfArmed) halfArmed.push(name);
+    }
+    const armed = (status.liveReady || []).slice().sort();
+    const armedFingerprint = require('crypto').createHash('sha256').update(armed.join(',')).digest('hex');
+    return {
+      ok: true,
+      configuredProviders: status.configuredProviders || [],
+      liveReady: status.liveReady || [],
+      halfArmed,
+      armedFingerprint,
+      totalProviders: status.totalProviders || 0,
+      providers,
+      note: 'Booleans and env names only. Secret values are not included. armedFingerprint is the armed channel set, so an empty test runner cannot be mistaken for production.',
+    };
+  }
+
   getProviderStatus() {
     const t = this.reloadTokensFromEnv();
     const providers = {
@@ -1143,7 +1229,9 @@ class SocialMediaViralizer {
       ['reddit', !!(t.redditClientId && t.redditClientSecret && t.redditUsername && t.redditPassword && t.redditSubreddit), (c) => this.postToReddit(c)],
     ];
     let vuk = null;
+    let avse = null;
     try { vuk = require('./viral-unification-os'); } catch (_) { vuk = null; }
+    try { avse = require('./autonomous-viral-strategy-os'); } catch (_) { avse = null; }
     const results = {};
     let posted = 0;
     for (const [name, armed, fn] of targets) {
@@ -1151,6 +1239,14 @@ class SocialMediaViralizer {
       if (!armed) {
         results[key] = { success: false, skipped: true, posted: false, reason: 'keys_missing', serviceId: item.id };
         continue;
+      }
+      // Enforce AVSE/1.0 anti-suspension quarantine + safe daily caps on shelf rotation too
+      if (avse && typeof avse.canPostToChannel === 'function') {
+        const avseGate = avse.canPostToChannel(name);
+        if (!avseGate.ok) {
+          results[key] = { success: false, skipped: true, posted: false, reason: avseGate.reason || 'avse_gate', serviceId: item.id };
+          continue;
+        }
       }
       if (vuk && typeof vuk.admit === 'function') {
         const gate = vuk.admit({ channel: name, source: 'viralizer', kind: 'shelf-service', contentHash: content.contentHash });
@@ -1164,10 +1260,26 @@ class SocialMediaViralizer {
         const success = !!(r && r.success);
         results[key] = Object.assign({}, r, { serviceId: item.id, posted: success });
         if (success) posted += 1;
+        if (avse && typeof avse.recordOutcome === 'function') {
+          try {
+            avse.recordOutcome({
+              channel: name,
+              pillar: 'autonomous_store',
+              angle: 'data_proof',
+              success,
+              error: r && (r.error || r.reason),
+              text: content.text || '',
+              permalink: r && r.permalink,
+            });
+          } catch (_) {}
+        }
         if (vuk && typeof vuk.record === 'function') {
           vuk.record({ channel: name, source: 'viralizer', kind: 'shelf-service', success, reason: r && (r.reason || r.error), contentHash: content.contentHash });
         }
       } catch (err) {
+        if (avse && typeof avse.recordOutcome === 'function') {
+          try { avse.recordOutcome({ channel: name, pillar: 'autonomous_store', success: false, error: err && err.message }); } catch (_) {}
+        }
         results[key] = { success: false, posted: false, error: err && err.message, serviceId: item.id };
       }
     }

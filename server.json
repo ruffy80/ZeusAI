@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.ruffy80/zeusai-unicorn-mcp",
+  "title": "ZeusAI Unicorn MCP — AI-Readiness, llms.txt, GEO/AEO, SEO & Security Audit",
+  "description": "Free 12-point AI-readiness audit (/llms.txt, robots.txt, Schema, HSTS), World AI Index & 27 tools.",
+  "version": "1.6.1",
+  "websiteUrl": "https://zeusai.pro",
+  "repository": {
+    "url": "https://github.com/ruffy80/ZeusAI",
+    "source": "github",
+    "id": "1198905362"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://zeusai.pro/api/mcp"
+    }
+  ]
+}

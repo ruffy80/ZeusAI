@@ -147,13 +147,27 @@ function _postJson(url, body, headers) {
 
 // ── Bing Webmaster ───────────────────────────────────────────────────
 function bingApiKey() {
-  return String(process.env.BING_WEBMASTER_API_KEY || process.env.BING_API_KEY || '').trim();
+  const fromEnv = String(process.env.BING_WEBMASTER_API_KEY || process.env.BING_API_KEY || '').trim();
+  if (fromEnv) return fromEnv;
+  if (process.env.NODE_ENV !== 'test') {
+    try {
+      const envPath = '/var/www/unicorn/shared/search-console.env';
+      const st = fs.statSync(envPath);
+      if (st.isFile() && (st.mode & 0o077) === 0) {
+        const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+        for (const line of lines) {
+          const m = line.match(/^BING_WEBMASTER_API_KEY=(.+)$/);
+          if (m && m[1].trim()) return m[1].trim().replace(/^['"]|['"]$/g, '');
+        }
+      }
+    } catch (_) { /* optional persistent server env */ }
+  }
+  return '';
 }
 
 /**
- * Add the site to Bing Webmaster Tools and submit the sitemap + URL batch.
- * Bing verifies ownership via the IndexNow key file we already serve, so a
- * single API key is enough to end the 403 UserForbiddedToAccessSite loop.
+ * Add the site to Bing Webmaster Tools and submit all public sitemaps + URL batch.
+ * Bing verifies ownership via /BingSiteAuth.xml + msvalidate.01 + IndexNow key file.
  */
 async function runBing(opts) {
   const o = opts || {};
@@ -170,7 +184,16 @@ async function runBing(opts) {
   }
   const urlList = Array.isArray(o.urls) && o.urls.length > 0
     ? o.urls.slice(0, 100)
-    : [APP_URL + '/', APP_URL + '/buy', APP_URL + '/first-dollar', APP_URL + '/visible-world'];
+    : [
+      APP_URL + '/',
+      APP_URL + '/flagship',
+      APP_URL + '/tools/llms-txt-generator',
+      APP_URL + '/tools/ai-readiness-audit',
+      APP_URL + '/index/ai-readiness',
+      APP_URL + '/install/mcp',
+      APP_URL + '/services',
+      APP_URL + '/pricing',
+    ];
   if (o.dryRun) {
     return {
       engine: 'bing',
@@ -196,11 +219,18 @@ async function runBing(opts) {
     error: addSite.error,
   });
 
-  const feed = await _postJson(BING_API + '/SubmitFeed?apikey=' + encodeURIComponent(key), {
-    siteUrl: SITE_URL,
-    feedUrl: SITEMAP_URL,
-  });
-  steps.push({ step: 'SubmitFeed', status: feed.status, ok: feed.ok, detail: feed.detail, error: feed.error });
+  const bingFeeds = [
+    SITEMAP_URL,
+    APP_URL + '/sitemap-tools.xml',
+    APP_URL + '/seo/sitemap-services.xml',
+  ];
+  for (const feedUrl of bingFeeds) {
+    const feed = await _postJson(BING_API + '/SubmitFeed?apikey=' + encodeURIComponent(key), {
+      siteUrl: SITE_URL,
+      feedUrl,
+    });
+    steps.push({ step: 'SubmitFeed', feedUrl, status: feed.status, ok: feed.ok, detail: feed.detail, error: feed.error });
+  }
 
   const batch = await _postJson(BING_API + '/SubmitUrlbatch?apikey=' + encodeURIComponent(key), {
     siteUrl: SITE_URL,
@@ -242,20 +272,27 @@ function _pathInsideRepo(filePath) {
  * A miss returns null and is not logged.
  */
 function _accountFromCredentialsFile() {
-  const rawPath = String(process.env.GOOGLE_APPLICATION_CREDENTIALS || '').trim();
-  if (!rawPath || rawPath.includes('\0') || /[\r\n]/.test(rawPath)) return null;
-  let resolved;
-  try { resolved = fs.realpathSync(rawPath); } catch (_) { return null; }
-  if (_pathInsideRepo(resolved)) return null;
-  let st;
-  try { st = fs.statSync(resolved); } catch (_) { return null; }
-  if (!st.isFile() || (st.mode & 0o077) !== 0) return null;
-  let text = '';
-  try { text = fs.readFileSync(resolved, 'utf8'); } catch (_) { return null; }
-  try {
-    const sa = JSON.parse(text);
-    if (sa && sa.client_email && sa.private_key && (!sa.type || sa.type === 'service_account')) return sa;
-  } catch (_) { /* not a service-account file */ }
+  const configured = String(process.env.GOOGLE_APPLICATION_CREDENTIALS || '').trim();
+  const candidates = [];
+  if (configured) candidates.push(configured);
+  if (process.env.NODE_ENV !== 'test') {
+    candidates.push('/var/www/unicorn/shared/search-console-key.json');
+  }
+  for (const rawPath of candidates) {
+    if (!rawPath || rawPath.includes('\0') || /[\r\n]/.test(rawPath)) continue;
+    let resolved;
+    try { resolved = fs.realpathSync(rawPath); } catch (_) { continue; }
+    if (_pathInsideRepo(resolved)) continue;
+    let st;
+    try { st = fs.statSync(resolved); } catch (_) { continue; }
+    if (!st.isFile() || (st.mode & 0o077) !== 0) continue;
+    let text = '';
+    try { text = fs.readFileSync(resolved, 'utf8'); } catch (_) { continue; }
+    try {
+      const sa = JSON.parse(text);
+      if (sa && sa.client_email && sa.private_key && (!sa.type || sa.type === 'service_account')) return sa;
+    } catch (_) { /* not a service-account file */ }
+  }
   return null;
 }
 
@@ -390,6 +427,26 @@ async function runGoogle(opts) {
   }
   const bearer = { Authorization: 'Bearer ' + auth.accessToken };
 
+  const ALL_SITEMAPS = [
+    SITEMAP_URL,
+    APP_URL + '/sitemap-tools.xml',
+    APP_URL + '/seo/sitemap-services.xml',
+  ];
+
+  async function submitAllSitemapsForSite(targetSiteUrl) {
+    const enc = encodeURIComponent(targetSiteUrl);
+    let anyOk = false;
+    for (const sm of ALL_SITEMAPS) {
+      const sub = await _request(
+        'https://www.googleapis.com/webmasters/v3/sites/' + enc + '/sitemaps/' + encodeURIComponent(sm),
+        { method: 'PUT', headers: bearer }
+      );
+      steps.push({ step: 'sitemaps.submit', ok: sub.ok, status: sub.status, siteUrl: targetSiteUrl, sitemap: sm, detail: sub.detail, error: sub.error });
+      if (sub.ok) anyOk = true;
+    }
+    return anyOk;
+  }
+
   // 1. Ask Google for a FILE verification token.
   const tok = await _postJson('https://www.googleapis.com/siteVerification/v1/token', {
     verificationMethod: 'FILE',
@@ -398,6 +455,30 @@ async function runGoogle(opts) {
   const fileName = tok.json && tok.json.token ? String(tok.json.token) : '';
   steps.push({ step: 'getToken', ok: tok.ok && !!fileName, status: tok.status, fileName: fileName || undefined, detail: tok.detail, error: tok.error });
   if (!tok.ok || !fileName) {
+    // Fallback: if the property (e.g. sc-domain:zeusai.pro or https://zeusai.pro/) is ALREADY verified
+    // in Search Console, do NOT abort when Site Verification API is disabled — submit all real sitemaps directly!
+    for (const cand of propertyCandidates()) {
+      const probe = await _request('https://www.googleapis.com/webmasters/v3/sites/' + encodeURIComponent(cand), {
+        method: 'GET',
+        headers: bearer,
+      });
+      steps.push({ step: 'sites.probe', ok: probe.ok, status: probe.status, siteUrl: cand });
+      if (probe.ok) {
+        const submitted = await submitAllSitemapsForSite(cand);
+        return {
+          engine: 'google',
+          armed: true,
+          at: new Date().toISOString(),
+          ok: submitted,
+          verified: true,
+          siteUrl: cand,
+          sitemapsSubmitted: ALL_SITEMAPS,
+          steps,
+          note: 'Property already verified in Search Console — submitted all public sitemaps directly.',
+          invented: false,
+        };
+      }
+    }
     return { engine: 'google', armed: true, at: new Date().toISOString(), ok: false, steps, invented: false };
   }
 
@@ -429,7 +510,7 @@ async function runGoogle(opts) {
     return { engine: 'google', armed: true, at: new Date().toISOString(), ok: false, steps, invented: false };
   }
 
-  // 4. Add the Search Console property, then submit the sitemap.
+  // 4. Add the Search Console property, then submit all public sitemaps.
   const encodedSite = encodeURIComponent(SITE_URL);
   const addSite = await _request('https://www.googleapis.com/webmasters/v3/sites/' + encodedSite, {
     method: 'PUT',
@@ -437,18 +518,15 @@ async function runGoogle(opts) {
   });
   steps.push({ step: 'sites.add', ok: addSite.ok, status: addSite.status, detail: addSite.detail, error: addSite.error });
 
-  const submit = await _request(
-    'https://www.googleapis.com/webmasters/v3/sites/' + encodedSite + '/sitemaps/' + encodeURIComponent(SITEMAP_URL),
-    { method: 'PUT', headers: bearer }
-  );
-  steps.push({ step: 'sitemaps.submit', ok: submit.ok, status: submit.status, sitemap: SITEMAP_URL, detail: submit.detail, error: submit.error });
+  const allOk = await submitAllSitemapsForSite(SITE_URL);
 
   return {
     engine: 'google',
     armed: true,
     at: new Date().toISOString(),
-    ok: submit.ok,
+    ok: allOk,
     verified: insert.ok,
+    sitemapsSubmitted: ALL_SITEMAPS,
     steps,
     note: 'A submitted sitemap is not a ranking and not a visitor. Google decides if and when to crawl and rank.',
     invented: false,

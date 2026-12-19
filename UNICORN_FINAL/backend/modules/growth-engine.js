@@ -452,22 +452,13 @@ function listProgrammaticRoutes() {
 function buildSitemap() {
   const seo = require('../../src/seo/sitemap-helpers');
   const base = process.env.PUBLIC_APP_URL || 'https://zeusai.pro';
-  return seo.buildUrlsetXml(base, seo.corePublicPaths(), {
-    lastmod: seo.todayDate(),
-    changefreq: 'daily',
-  });
+  return seo.marketingUrlset(base);
 }
 
 function buildRobots() {
+  const seo = require('../../src/seo/sitemap-helpers');
   const base = process.env.PUBLIC_APP_URL || 'https://zeusai.pro';
-  return `User-agent: *
-Allow: /
-Disallow: /admin
-Disallow: /api/admin
-Disallow: /account
-Disallow: /checkout
-Sitemap: ${base}/sitemap.xml
-`;
+  return seo.robotsTxt(base);
 }
 
 function buildSecurityTxt() {
@@ -490,7 +481,7 @@ function getOfferOfTheDay() {
   const featured = links.tiers.find(t => t.id === 'pro') || links.tiers[0];
   return {
     ok: true,
-    headline: 'AI Revenue OS — signed receipts. The refund closes once the file is issued.',
+    headline: 'AI Revenue OS — signed receipts. Fix-or-refund within 14 days for non-delivery or material mismatch.',
     subhead: 'ZeusAI ships an autonomous AI engine that prices, sells, fulfills, and self-heals your B2B funnel — sovereign, signed, deploy-in-an-hour.',
     primary: {
       label: featured.cta,
@@ -506,7 +497,7 @@ function getOfferOfTheDay() {
       label: 'Zero-upfront: revenue share',
       href: '/revenue-share',
     },
-    guarantee: 'The refund closes once the file or work is issued. Signed receipts. An unissued order can be reported within 30 days.',
+    guarantee: 'Fix-or-refund within 14 days if a deliverable is not delivered, is the wrong product, or is materially not as described/sampled. Duplicate charges are always refunded. Signed receipts. An unissued order can be reported within 30 days.',
     trust: {
       proof: '/proof',
       soc2: '/soc2',

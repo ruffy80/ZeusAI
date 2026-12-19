@@ -299,6 +299,74 @@ async function tick(opts) {
   const cj = await _cjPulse(effectiveDry);
   actions.push({ type: 'cj_arm_watch', ...cj });
 
+  // Autonomous Organ A: ACRE Abandoned Checkout Recovery Sweep (Stage 1 & Stage 2 via Resend)
+  let acreRes = { ok: true, skipped: true };
+  try {
+    const acre = require('../../backend/modules/abandoned-checkout-recovery');
+    if (acre && typeof acre.runRecoverySweep === 'function') {
+      acreRes = await acre.runRecoverySweep({ dryRun: effectiveDry });
+    }
+  } catch (e) {
+    acreRes = { ok: false, soft: true, error: String((e && e.message) || e).slice(0, 120) };
+  }
+  actions.push({ type: 'abandoned_checkout_recovery', ...acreRes });
+
+  // Autonomous Organ B: Opt-In Audit Drift Monitor (Day +3 & Weekly Score-Drop alerts)
+  let driftRes = { ok: true, skipped: true };
+  try {
+    const aed = require('../site/audit-email-delivery');
+    if (aed && typeof aed.runDriftMonitorTick === 'function') {
+      driftRes = await aed.runDriftMonitorTick({ dryRun: effectiveDry });
+    }
+  } catch (e) {
+    driftRes = { ok: false, soft: true, error: String((e && e.message) || e).slice(0, 120) };
+  }
+  actions.push({ type: 'optin_audit_drift_monitor', ...driftRes });
+
+  // Autonomous Organ C: SAOE Surgical Value-First Outreach + DNS Guardian + Bandit
+  let saoeRes = { ok: true, skipped: true };
+  try {
+    const saoe = require('../../backend/modules/surgical-audit-outreach');
+    if (saoe && typeof saoe.tick === 'function') {
+      saoeRes = await saoe.tick({ dryRun: effectiveDry, limit: 25 });
+    }
+  } catch (e) {
+    saoeRes = { ok: false, soft: true, error: String((e && e.message) || e).slice(0, 120) };
+  }
+  actions.push({ type: 'surgical_audit_outreach', ...saoeRes });
+
+  // Autonomous Organ E: AVSE/1.0 Autonomous Viral Strategy Engine (KPI-driven pillar rotation + anti-ban pulse)
+  let avseRes = { ok: true, skipped: true };
+  try {
+    const avse = require('../../backend/modules/autonomous-viral-strategy-os');
+    const st = avse.getStrategyStatus();
+    if (!effectiveDry) {
+      const viralizer = require('../../backend/modules/socialMediaViralizer');
+      if (viralizer && typeof viralizer.postToAllPlatforms === 'function') {
+        const pub = await viralizer.postToAllPlatforms();
+        const publishedCount = Object.keys(pub || {}).filter((k) => pub[k] && pub[k].success).length;
+        avseRes = { ok: true, publishedCount, leaderPillar: st.pillarLeaderboard && st.pillarLeaderboard[0] && st.pillarLeaderboard[0].id };
+      }
+    } else {
+      avseRes = { ok: true, dryRun: true, leaderPillar: st.pillarLeaderboard && st.pillarLeaderboard[0] && st.pillarLeaderboard[0].id };
+    }
+  } catch (e) {
+    avseRes = { ok: false, soft: true, error: String((e && e.message) || e).slice(0, 120) };
+  }
+  actions.push({ type: 'autonomous_viral_strategy', ...avseRes });
+
+  // Autonomous Organ D: KPIOS Weekly 5-KPI Executive Owner Digest (deduplicated 1x/week)
+  let kpiDigestRes = { ok: true, skipped: true };
+  try {
+    const kpiOs = require('../../backend/modules/autonomous-kpi-os');
+    if (kpiOs && typeof kpiOs.maybeSendWeeklyDigest === 'function') {
+      kpiDigestRes = await kpiOs.maybeSendWeeklyDigest({ dryRun: effectiveDry });
+    }
+  } catch (e) {
+    kpiDigestRes = { ok: false, soft: true, error: String((e && e.message) || e).slice(0, 120) };
+  }
+  actions.push({ type: 'weekly_5kpi_owner_digest', ...kpiDigestRes });
+
   // Ensure a stable owner referral code exists (no fake conversions).
   let referral = { ok: false };
   try {

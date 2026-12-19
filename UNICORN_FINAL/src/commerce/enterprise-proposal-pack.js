@@ -71,7 +71,7 @@ function buildMsa(ctx) {
 ## 2. Definitions
 - **Services** means the ZeusAI / Unicorn Platform modules, licenses, and professional services described in the SOW.
 - **ACV** means Annual Contract Value equal to ${_fmt(acv.mid || acv.accepted || 0)}.
-- **Kickoff Fee** means the non-refundable engagement deposit of ${_fmt(ctx.kickoffUsd)} credited toward the first invoice.
+- **Kickoff Fee** means the engagement deposit of ${_fmt(ctx.kickoffUsd)} credited toward the first invoice; refunds follow the SOW milestones below.
 - **Deliverables** means items listed in the SOW Acceptance Criteria.
 
 ## 3. Services
@@ -237,7 +237,9 @@ Each integration includes: auth model, rate limits, retry/idempotency, audit tra
 
 function buildSecurityPack(ctx) {
   const req = ctx.requirements || {};
-  return `# Security & Compliance Pack — Schedule D
+  return `# Security pack — Schedule D
+
+This security pack is Schedule D of the engagement pack. It describes controls. It does not deploy them.
 
 **Pack ID:** ${ctx.packId}  
 **Issued:** ${ctx.issuedAt}
@@ -339,7 +341,7 @@ function buildPaymentSchedule(ctx) {
 
 ## Notes
 - This payment buys the engagement pack. The license, the source, and a private cloud are milestones in the statement of work. They are not in this download.
-- The refund closes once the pack is issued. The amount is credited toward the contract value named above.
+- Enterprise refunds follow the SOW milestones: undelivered or materially nonconforming milestone work is fixed or refunded for that portion. The kickoff amount is credited toward the contract value named above. Duplicate charges are always refunded.
 - BTC invoices use deal-desk spot rate at mint time.
 - Failure to pay within 15 days of due date may suspend non-critical work (MSA §5).
 
@@ -357,6 +359,28 @@ function buildPaymentSchedule(ctx) {
  * @param {object} input
  * @returns {{ packId, issuedAt, documents, summary, index }}
  */
+function renderPack(input) {
+  const ctx = Object.assign({
+    packId: 'pack_preview',
+    issuedAt: new Date().toISOString(),
+    termYears: 1,
+    timelineWeeks: 12,
+    kickoffUsd: 2500,
+    buyer: {},
+    product: {},
+    requirements: {},
+    acv: {},
+  }, input || {});
+  return [
+    buildMsa(ctx),
+    buildSow(ctx),
+    buildTechAppendix(ctx),
+    buildSecurityPack(ctx),
+    buildTimeline(ctx),
+    buildPaymentSchedule(ctx),
+  ].join('\n\n');
+}
+
 function generatePack(input) {
   const ctx = Object.assign({
     packId: 'pack_' + crypto.randomBytes(6).toString('hex'),
@@ -433,6 +457,7 @@ function readDocument(packId, name) {
 
 module.exports = {
   PROTOCOL,
+  renderPack,
   generatePack,
   getPack,
   readDocument,

@@ -28,6 +28,7 @@ const https = require('https');
 const DATA_DIR    = process.env.BTC_INVOICE_DATA_DIR || path.join(__dirname, '..', '..', 'data', 'invoices');
 const INDEX_FILE  = path.join(DATA_DIR, '_index.jsonl');
 const COUNTER_FILE = path.join(DATA_DIR, '_counter.json');
+const COUNTER_LOCK = path.join(DATA_DIR, '_counter.lock');
 
 const PAYOUT_ADDRESS = process.env.ADMIN_OWNER_BTC || 'bc1q4f7e66z87mdfj56kz0dj5hvcnpmh0qh4wuv22e';
 
@@ -35,16 +36,38 @@ let _fxCache = { ts: 0, rate: 0 };
 
 function ensureDir() { fs.mkdirSync(DATA_DIR, { recursive: true }); }
 
-function nextId() {
+// mkdir is atomic across processes — the lock makes the read-modify-write of
+// _counter.json safe even if another PM2 process shares DATA_DIR. Stale locks
+// older than 10s are reclaimed so a crashed holder can't wedge invoicing.
+function withCounterLock(fn) {
   ensureDir();
-  let counter = 0;
-  try {
-    counter = JSON.parse(fs.readFileSync(COUNTER_FILE, 'utf8')).counter || 0;
-  } catch (_) { counter = 0; }
-  counter = (counter + 1) % 99999;
-  if (counter === 0) counter = 1; // never use 0 (would be indistinguishable)
-  fs.writeFileSync(COUNTER_FILE, JSON.stringify({ counter, updated: new Date().toISOString() }));
-  return counter;
+  const sleep = new Int32Array(new SharedArrayBuffer(4));
+  const deadline = Date.now() + 5000;
+  for (;;) {
+    try { fs.mkdirSync(COUNTER_LOCK); break; }
+    catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+      try {
+        if (Date.now() - fs.statSync(COUNTER_LOCK).mtimeMs > 10_000) fs.rmdirSync(COUNTER_LOCK);
+      } catch (_) { /* raced — retry */ }
+      if (Date.now() > deadline) throw new Error('btcInvoiceLedger: counter lock timeout');
+      Atomics.wait(sleep, 0, 0, 10);
+    }
+  }
+  try { return fn(); } finally { try { fs.rmdirSync(COUNTER_LOCK); } catch (_) {} }
+}
+
+function nextId() {
+  return withCounterLock(() => {
+    let counter = 0;
+    try {
+      counter = JSON.parse(fs.readFileSync(COUNTER_FILE, 'utf8')).counter || 0;
+    } catch (_) { counter = 0; }
+    counter = (counter + 1) % 99999;
+    if (counter === 0) counter = 1; // never use 0 (would be indistinguishable)
+    fs.writeFileSync(COUNTER_FILE, JSON.stringify({ counter, updated: new Date().toISOString() }));
+    return counter;
+  });
 }
 
 function fetchJSON(url, timeoutMs = 5000) {

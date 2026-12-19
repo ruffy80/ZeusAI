@@ -195,6 +195,8 @@ if (openapi && openapi.openapiHandler) {
   app.get('/openapi.yaml', openapi.openapiHandler);
 }
 
+const DISCOVERY_LINK_HEADER = '<https://zeusai.pro/.well-known/mcp/server-card.json>; rel="mcp-server-card", <https://zeusai.pro/.well-known/agent.json>; rel="a2a-agent-card", <https://zeusai.pro/llms.txt>; rel="llms-txt", <https://zeusai.pro/.well-known/openapi.json>; rel="service-desc"';
+
 function applySiteTopologyHeaders(req, res) {
   if (process.env.SITE_TOPOLOGY_HEADERS_DISABLED === '1') return;
   try {
@@ -203,6 +205,9 @@ function applySiteTopologyHeaders(req, res) {
       res.setHeader('X-Unicorn-Port', String(__SITE_TOPOLOGY.port));
       res.setHeader('X-Unicorn-Instance', String(__SITE_TOPOLOGY.instance));
       res.setHeader('X-Unicorn-Cluster-Role', __SITE_TOPOLOGY.clusterRole);
+      if (!res.getHeader('Link')) {
+        res.setHeader('Link', DISCOVERY_LINK_HEADER);
+      }
     }
   } catch (_) { /* never block the request */ }
 }
@@ -672,6 +677,7 @@ if (_abTesting) {
 // Applied at the `createServer` dispatcher level — see comment on
 // applySiteTopologyHeaders above for why we cannot use `app.use(...)`.
 const __siteWriteGuardSeen = new Map();
+const __SITE_OWNED_API_PREFIXES = ['/api/checkout/', '/api/concierge', '/api/funnel/', '/api/leads', '/api/referral', '/api/rum'];
 function applySiteWriteGuard(req, res, pathname, method) {
   try {
     const mode = String(process.env.SITE_API_WRITE_GUARD || 'warn').toLowerCase();
@@ -682,9 +688,13 @@ function applySiteWriteGuard(req, res, pathname, method) {
     const key = method + ' ' + pathname;
     const now = Date.now();
     const lastLogged = __siteWriteGuardSeen.get(key) || 0;
-    if (now - lastLogged > 60000) {
+    const isIntentionalSiteOwned = __SITE_OWNED_API_PREFIXES.some((p) => pathname === p || pathname.startsWith(p));
+    const logCooldownMs = isIntentionalSiteOwned ? 3600000 : 60000;
+    if (now - lastLogged > logCooldownMs) {
       __siteWriteGuardSeen.set(key, now);
-      console.warn('[site-write-guard] mutation reached SITE (3001):', key, '— expect this on backend (3000) when nginx is healthy. BACKEND_API_URL=' + (process.env.BACKEND_API_URL || '<unset>'));
+      if (!isIntentionalSiteOwned) {
+        console.warn('[site-write-guard] mutation reached SITE (3001):', key, '— expect this on backend (3000) when nginx is healthy. BACKEND_API_URL=' + (process.env.BACKEND_API_URL || '<unset>'));
+      }
     }
     if (mode === 'enforce' && process.env.BACKEND_API_URL) {
       if (!res.headersSent) {
@@ -795,9 +805,14 @@ function installResponseFreshnessGuards(res) {
     return finalReason !== undefined ? origWriteHead(statusCode, finalReason) : origWriteHead(statusCode);
   };
   res.end = function patchedEnd(chunk, encoding, callback) {
-    if (String(res.getHeader('Content-Type') || '').toLowerCase().includes('text/html')) {
+    if (!res.headersSent && String(res.getHeader('Content-Type') || '').toLowerCase().includes('text/html')) {
       applyHtmlFreshnessHeaders(res);
-      return origEnd(injectLegacyNoCacheMeta(chunk), encoding, callback);
+      const nextChunk = injectLegacyNoCacheMeta(chunk);
+      if (nextChunk !== chunk && res.getHeader('Content-Length')) {
+        const len = Buffer.isBuffer(nextChunk) ? nextChunk.length : Buffer.byteLength(String(nextChunk), encoding || 'utf8');
+        res.setHeader('Content-Length', len);
+      }
+      return origEnd(nextChunk, encoding, callback);
     }
     return origEnd(chunk, encoding, callback);
   };
@@ -1180,6 +1195,98 @@ app.get(['/share', '/post'], (req, res) => {
     return res.send(hsdp.shareHtml());
   } catch (e) {
     return res.status(503).type('html').send('<!doctype html><title>share</title><p>HSDP unavailable</p>');
+  }
+});
+// DECL/1.0 — self-reported checklist. The server does not open a repository.
+function __declSend(res, code, html, noindex) {
+  res.status(code);
+  res.set('Content-Type', 'text/html; charset=utf-8');
+  res.set('Cache-Control', 'no-store');
+  res.set('X-Protocol', 'DECL/1.0');
+  if (noindex) res.set('X-Robots-Tag', 'noindex');
+  return res.send(html);
+}
+app.get('/declare', (req, res) => {
+  try {
+    return __declSend(res, 200, require('./commerce/declaration-desk').formHtml(), false);
+  } catch (e) {
+    return res.status(503).type('html').send('<!doctype html><title>declare</title><p>DECL unavailable</p>');
+  }
+});
+app.post('/declare', express.urlencoded({ extended: false, limit: '8kb' }), (req, res) => {
+  try {
+    const desk = require('./commerce/declaration-desk');
+    const out = desk.publish(req.body || {});
+    if (!out.ok) return __declSend(res, 400, desk.formHtml({ error: out.error }), false);
+    res.set('Cache-Control', 'no-store');
+    res.set('X-Protocol', 'DECL/1.0');
+    return res.redirect(303, '/d/' + out.id);
+  } catch (e) {
+    return res.status(503).type('html').send('<!doctype html><title>declare</title><p>DECL unavailable</p>');
+  }
+});
+app.get('/declarations', (req, res) => {
+  try {
+    const q = req.query && req.query.q ? String(req.query.q) : '';
+    return __declSend(res, 200, require('./commerce/declaration-desk').feedHtml({ q }), true);
+  } catch (e) {
+    return res.status(503).type('html').send('<!doctype html><title>declarations</title><p>DECL unavailable</p>');
+  }
+});
+app.get(/^\/d\/([a-f0-9]+)\/badge\.svg$/, (req, res) => {
+  try {
+    const desk = require('./commerce/declaration-desk');
+    const row = desk.get(req.params[0]);
+    if (!row) return __declSend(res, 404, desk.missingHtml(), true);
+    res.set('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.set('Cache-Control', 'no-store');
+    res.set('X-Protocol', 'DECL/1.0');
+    res.set('X-Robots-Tag', 'noindex');
+    return res.send(desk.badgeSvg(row));
+  } catch (e) {
+    return res.status(503).type('html').send('<!doctype html><title>badge</title><p>DECL unavailable</p>');
+  }
+});
+app.get(/^\/d\/([a-f0-9]+)\/card\.pdf$/, (req, res) => {
+  try {
+    const desk = require('./commerce/declaration-desk');
+    const row = desk.get(req.params[0]);
+    if (!row) return __declSend(res, 404, desk.missingHtml(), true);
+    const buf = desk.cardPdf(row);
+    res.set('Content-Type', 'application/pdf');
+    res.set('Content-Disposition', 'inline; filename="declaration.pdf"');
+    res.set('Cache-Control', 'no-store');
+    res.set('X-Protocol', 'DECL/1.0');
+    res.set('X-Robots-Tag', 'noindex');
+    return res.send(buf);
+  } catch (e) {
+    return res.status(503).type('html').send('<!doctype html><title>pdf</title><p>DECL unavailable</p>');
+  }
+});
+app.get(/^\/d\/([a-f0-9]+)$/, (req, res) => {
+  try {
+    const desk = require('./commerce/declaration-desk');
+    const row = desk.get(req.params[0]);
+    if (!row) return __declSend(res, 404, desk.missingHtml(), true);
+    return __declSend(res, 200, desk.cardHtml(row), true);
+  } catch (e) {
+    return res.status(503).type('html').send('<!doctype html><title>declaration</title><p>DECL unavailable</p>');
+  }
+});
+app.get(['/.well-known/paid-measure.json', '/api/paid-measure'], (req, res) => {
+  try {
+    const carry = require('./commerce/paid-measure-carry');
+    res.set('Cache-Control', 'no-store');
+    res.set('X-Protocol', carry.PROTOCOL);
+    const asked = String((req.query && req.query.url) || '').trim();
+    if (asked) {
+      const door = carry.doorFor(asked);
+      if (!door.ok) return res.status(400).json({ ok: false, error: 'audit_url_rejected', reason: door.reason, score: null, scoreBeforePayment: false });
+      return res.json(Object.assign({ ok: true, protocol: carry.PROTOCOL, listsCustomers: false }, door));
+    }
+    return res.json(carry.document());
+  } catch (e) {
+    return res.status(503).json({ ok: false, error: e.message, protocol: 'PMC/1.0', scoreBeforePayment: false, inventsVisitors: false });
   }
 });
 app.get(['/.well-known/share-surface.json', '/api/share/targets'], (req, res) => {
@@ -2168,6 +2275,19 @@ function createServer() {
 }
 
 function __continueDispatch(req, res, method, earlyPath) {
+    // AIOS/1.0 Canonical Host Consolidator: stop Googlebot from wasting ~27%
+    // of crawl budget on duplicate subdomains (m./app./www.zeusai.pro -> 301).
+    const rawHost = String((req.headers && req.headers.host) || '').toLowerCase().split(':')[0].trim();
+    if ((method === 'GET' || method === 'HEAD') && (rawHost === 'm.zeusai.pro' || rawHost === 'www.zeusai.pro' || rawHost === 'app.zeusai.pro')) {
+      const targetPath = String(req.url || '/').startsWith('/') ? String(req.url || '/') : '/';
+      res.writeHead(301, {
+        Location: 'https://zeusai.pro' + targetPath,
+        'Cache-Control': 'public, max-age=86400',
+        'X-Canonical-Consolidator': 'AIOS/1.0',
+      });
+      res.end();
+      return;
+    }
     if (requestEdge.refused(earlyPath)) {
       res.statusCode = 404;
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -2180,12 +2300,34 @@ function __continueDispatch(req, res, method, earlyPath) {
     // bypass (which carries hundreds of /api/* mutation routes).
     applySiteTopologyHeaders(req, res);
     if (applySiteWriteGuard(req, res, earlyPath, method)) return; // 503 enforced
-    // ── HTML build-attestation universal hook ─────────────────────────────
-    // Wrap res.end ONCE per request so any response that ends up being HTML
-    // (text/html Content-Type) gets the Ed25519 attestation meta injected
-    // automatically — works across every render path (v2 shell, legacy
-    // renderPage, sovereign portal, etc.) without per-handler wiring.
-    // Skipped for HEAD, non-2xx, and non-HTML responses. Non-fatal.
+    // ── Global SEO Anti-Duplicate & X-Robots-Tag Guard ───────────────────
+    // Prevent Google Search Console "Duplicate without user-selected canonical"
+    // on utility/API/admin/checkout/tracking routes and guarantee every 2xx HTML
+    // page has a clean self-referencing <link rel="canonical"> + HTTP Link header.
+    try {
+      const rawReqUrl = String(req.url || '/');
+      const isNoindexUtility = earlyPath.startsWith('/api/')
+        || earlyPath === '/admin' || earlyPath.startsWith('/admin/')
+        || earlyPath === '/checkout' || earlyPath.startsWith('/checkout/')
+        || earlyPath === '/login' || earlyPath === '/signup' || earlyPath === '/account'
+        || earlyPath === '/dashboard' || earlyPath.startsWith('/dashboard/');
+      const isTrackingRedirect = earlyPath.startsWith('/from/') || (earlyPath === '/services' && /[?&]buy=/.test(rawReqUrl));
+      if (!res.headersSent) {
+        if (isNoindexUtility) {
+          res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        } else if (isTrackingRedirect) {
+          res.setHeader('X-Robots-Tag', 'noindex, follow');
+        }
+      }
+    } catch (_) {}
+
+    // ── HTML build-attestation + global canonical safety-net hook ────────
+    // Wrap res.end ONCE per request so any 2xx text/html response gets:
+    //  1) Guaranteed <link rel="canonical"> in <head> (if not already present)
+    //     plus matching HTTP Link: <canonical>; rel="canonical" header;
+    //  2) Ed25519 build-attestation meta tag;
+    //  3) Strictly skipped when res.headersSent is already true so HTTP/2
+    //     Content-Length framing can never be corrupted.
     try {
       if (!res.__zeusAttestPatched) {
         res.__zeusAttestPatched = true;
@@ -2194,23 +2336,43 @@ function __continueDispatch(req, res, method, earlyPath) {
           try {
             const ct = String(res.getHeader('Content-Type') || '').toLowerCase();
             const sc = res.statusCode || 200;
-            if (method !== 'HEAD' && sc >= 200 && sc < 300 && ct.includes('text/html') && chunk && !res.__zeusAttested) {
+            if (!res.headersSent && method !== 'HEAD' && sc >= 200 && sc < 300 && ct.includes('text/html') && chunk && !res.__zeusAttested) {
               const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk), encoding || 'utf8');
-              const html = buf.toString('utf8');
+              let html = buf.toString('utf8');
+              let mutated = false;
+              if (html.length > 64 && /<\/head>/i.test(html)) {
+                const publicOrigin = String(process.env.PUBLIC_APP_URL || 'https://zeusai.pro').replace(/\/+$/, '');
+                const cleanPath = earlyPath === '/' ? '/' : earlyPath.replace(/\/+$/, '');
+                const canonicalHref = publicOrigin + cleanPath;
+                const hasCanonical = /<link[^>]+rel=["']canonical["']/i.test(html.slice(0, 8192));
+                if (!hasCanonical) {
+                  html = html.replace(/<\/head>/i, `<link rel="canonical" href="${canonicalHref}"></head>`);
+                  mutated = true;
+                }
+                const existingLink = String(res.getHeader('Link') || '');
+                if (!/rel=["']?canonical["']?/i.test(existingLink)) {
+                  const canLink = `<${canonicalHref}>; rel="canonical"`;
+                  res.setHeader('Link', existingLink ? `${existingLink}, ${canLink}` : canLink);
+                }
+              }
               if (html.length > 64 && /<head[^>]*>/i.test(html) && !/x-zeus-attestation/i.test(html.slice(0, 4096))) {
                 const fe = require('./frontier-engine');
                 if (fe && typeof fe.attestHtml === 'function') {
                   const signed = fe.attestHtml(html, { build: (typeof ZEUS_BUILD !== 'undefined' && ZEUS_BUILD && ZEUS_BUILD.sha) || process.env.ZEUS_BUILD_SHA || '' });
                   if (signed && signed !== html) {
-                    res.__zeusAttested = true;
-                    const out = Buffer.from(signed, 'utf8');
-                    if (res.getHeader('Content-Length')) res.setHeader('Content-Length', out.length);
-                    return __origEnd(out, cb);
+                    html = signed;
+                    mutated = true;
                   }
                 }
               }
+              if (mutated) {
+                res.__zeusAttested = true;
+                const out = Buffer.from(html, 'utf8');
+                if (res.getHeader('Content-Length')) res.setHeader('Content-Length', out.length);
+                return __origEnd(out, cb);
+              }
             }
-          } catch (_) { /* attestation must never break a response */ }
+          } catch (_) { /* attestation/canonical hook must never break a response */ }
           return __origEnd(chunk, encoding, cb);
         };
       }
@@ -2602,6 +2764,19 @@ function verifyDeliveryAccess(id, req, params) {
   }
   return false;
 }
+function unpaidDeliveryStatus(id) {
+  try {
+    const order = commerce && commerce.ORDERS && typeof commerce.ORDERS.get === 'function'
+      ? commerce.ORDERS.get(id)
+      : null;
+    if (order && order.status && order.status !== 'paid') return String(order.status);
+  } catch (_) { /* order lookup is optional */ }
+  try {
+    const receipt = findReceipt(id);
+    if (receipt && receipt.status && receipt.status !== 'paid') return String(receipt.status);
+  } catch (_) { /* receipt lookup is optional */ }
+  return '';
+}
 function issueFallbackLicense(receipt) {
   const body = {
     iss: 'ZeusAI',
@@ -2640,6 +2815,16 @@ function getPaymentConfigStatus() {
   const nowIpnConfigured = isConfiguredSecret('NOWPAYMENTS_IPN_SECRET');
   const nowSettleReady = nowConfigured && nowIpnConfigured;
   const stripeConfigured = isConfiguredSecret('STRIPE_SECRET_KEY');
+  const stripeWebhookConfigured = isConfiguredSecret('STRIPE_WEBHOOK_SECRET');
+  const stripeSettleReady = stripeConfigured && stripeWebhookConfigured;
+  const paddleConfigured = isConfiguredSecret('PADDLE_API_KEY');
+  const paddleWebhookConfigured = isConfiguredSecret('PADDLE_WEBHOOK_SECRET');
+  const paddleSettleReady = paddleConfigured && paddleWebhookConfigured;
+  const lsConfigured = isConfiguredSecret('LEMONSQUEEZY_API_KEY')
+    && !!String(process.env.LEMONSQUEEZY_STORE_ID || '').trim()
+    && !!String(process.env.LEMONSQUEEZY_VARIANT_ID || '').trim();
+  const lsWebhookConfigured = isConfiguredSecret('LEMONSQUEEZY_WEBHOOK_SECRET');
+  const lsSettleReady = lsConfigured && lsWebhookConfigured;
   const paypalConfigured = isConfiguredSecret('PAYPAL_CLIENT_ID')
     && (isConfiguredSecret('PAYPAL_CLIENT_SECRET') || isConfiguredSecret('PAYPAL_SECRET'));
   const paypalWebhookConfigured = isConfiguredSecret('PAYPAL_WEBHOOK_ID');
@@ -2647,7 +2832,9 @@ function getPaymentConfigStatus() {
   const btcpayConfigured = isConfiguredSecret('BTCPAY_SERVER_URL') && isConfiguredSecret('BTCPAY_API_KEY') && isConfiguredSecret('BTCPAY_STORE_ID');
   const rails = [
     { id: 'btc-direct', configured: true, active: true, settleReady: true, primary: true, mode: 'owner-wallet-primary', payoutDestination: BTC_WALLET, action: 'none' },
-    { id: 'stripe', configured: stripeConfigured, active: stripeConfigured, primary: false, mode: stripeConfigured ? 'checkout-api' : 'optional-later', action: stripeConfigured ? 'none' : 'optional: configure STRIPE_SECRET_KEY later' },
+    { id: 'stripe', configured: stripeConfigured, active: stripeSettleReady, settleReady: stripeSettleReady, primary: false, mode: stripeConfigured ? 'checkout-api' : 'optional-later', action: stripeSettleReady ? 'none' : 'optional: configure STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET later' },
+    { id: 'paddle', configured: paddleConfigured, active: paddleSettleReady, settleReady: paddleSettleReady, primary: false, merchantOfRecord: true, mode: paddleConfigured ? 'paddle-billing-v2' : 'optional-later', action: paddleSettleReady ? 'none' : 'optional: configure PADDLE_API_KEY and PADDLE_WEBHOOK_SECRET for global MoR Card/Apple Pay' },
+    { id: 'lemonsqueezy', configured: lsConfigured, active: lsSettleReady, settleReady: lsSettleReady, primary: false, merchantOfRecord: true, mode: lsConfigured ? 'lemonsqueezy-v1' : 'optional-later', action: lsSettleReady ? 'none' : 'optional: configure LEMONSQUEEZY_API_KEY, LEMONSQUEEZY_STORE_ID, LEMONSQUEEZY_VARIANT_ID and LEMONSQUEEZY_WEBHOOK_SECRET' },
     { id: 'btcpay', configured: btcpayConfigured, active: btcpayConfigured, primary: false, mode: btcpayConfigured ? 'invoice-api' : 'optional-later', action: btcpayConfigured ? 'none' : 'optional: configure BTCPAY_SERVER_URL, BTCPAY_API_KEY, BTCPAY_STORE_ID later' },
     { id: 'paypal', configured: paypalConfigured, active: paypalSettleReady, settleReady: paypalSettleReady, primary: false, mode: paypalConfigured ? 'orders-api' : 'optional-later', action: paypalSettleReady ? 'none' : 'optional: configure PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, and PAYPAL_WEBHOOK_ID later' },
     { id: 'nowpayments', configured: nowConfigured, active: nowSettleReady, settleReady: nowSettleReady, primary: false, mode: nowConfigured ? 'global-crypto' : 'optional-later', action: nowSettleReady ? 'none' : 'optional: configure NOWPAYMENTS_API_KEY and NOWPAYMENTS_IPN_SECRET later' },
@@ -2672,6 +2859,13 @@ function getPaymentConfigStatus() {
       webhookConfigured: paypalWebhookConfigured,
       settleReady: paypalSettleReady,
       optionalSecrets: ['PAYPAL_CLIENT_ID', 'PAYPAL_CLIENT_SECRET', 'PAYPAL_WEBHOOK_ID'],
+      requiredForCurrentMode: false,
+    },
+    stripe: {
+      secretKeyConfigured: stripeConfigured,
+      webhookSecretConfigured: stripeWebhookConfigured,
+      settleReady: stripeSettleReady,
+      optionalSecrets: ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET'],
       requiredForCurrentMode: false,
     },
     rails,
@@ -2701,9 +2895,15 @@ function getPublicPaymentMethods() {
   const methods = [
     { id: 'crypto_btc', name: 'Bitcoin', currency: 'BTC', active: true, primary: true, settlement: '10-30 min', provider: 'btc-direct', btcAddress: BTC_WALLET },
   ];
-  if (status.rails.some((rail) => rail.id === 'stripe' && rail.active)) {
-    methods.push({ id: 'card', name: 'Credit Card', currency: 'USD', active: true, primary: false, settlement: 'instant', provider: 'stripe' });
-    methods.push({ id: 'stripe', name: 'Stripe', currency: 'USD', active: true, primary: false, settlement: 'instant', provider: 'stripe' });
+  if (status.rails.some((rail) => rail.id === 'paddle' && rail.active && rail.settleReady)) {
+    methods.push({ id: 'card', name: 'Card / Apple Pay (Paddle MoR)', currency: 'USD', active: true, settleReady: true, primary: false, merchantOfRecord: true, settlement: 'instant', provider: 'paddle' });
+    methods.push({ id: 'paddle', name: 'Paddle (Card · Apple Pay)', currency: 'USD', active: true, settleReady: true, primary: false, merchantOfRecord: true, settlement: 'instant', provider: 'paddle' });
+  } else if (status.rails.some((rail) => rail.id === 'lemonsqueezy' && rail.active && rail.settleReady)) {
+    methods.push({ id: 'card', name: 'Card / Apple Pay (LemonSqueezy MoR)', currency: 'USD', active: true, settleReady: true, primary: false, merchantOfRecord: true, settlement: 'instant', provider: 'lemonsqueezy' });
+    methods.push({ id: 'lemonsqueezy', name: 'LemonSqueezy (Card · Apple Pay)', currency: 'USD', active: true, settleReady: true, primary: false, merchantOfRecord: true, settlement: 'instant', provider: 'lemonsqueezy' });
+  } else if (status.rails.some((rail) => rail.id === 'stripe' && rail.active && rail.settleReady)) {
+    methods.push({ id: 'card', name: 'Credit Card', currency: 'USD', active: true, settleReady: true, primary: false, settlement: 'instant', provider: 'stripe' });
+    methods.push({ id: 'stripe', name: 'Stripe', currency: 'USD', active: true, settleReady: true, primary: false, settlement: 'instant', provider: 'stripe' });
   }
   if (status.rails.some((rail) => rail.id === 'paypal' && rail.active && rail.settleReady)) {
     let paypalEnv = 'live';
@@ -2741,6 +2941,7 @@ function getPublicPaymentMethods() {
     methods,
     status,
     emailConfigured,
+    integration: require('./commerce/integration-status').snapshot(),
     primaryRail: 'btc-direct',
     honesty: {
       ethAdvertised: false,
@@ -2956,21 +3157,68 @@ function runDeliveryForReceipt(receipt, opts) {
     };
     try {
       const fulfillmentEngine = require('./site/v2/fulfillment-engine');
-      Promise.resolve(fulfillmentEngine.fulfillReceipt(receipt))
-        .then((r) => {
-          if (r && r.ok) console.log('[fulfillment] receipt=' + receipt.id + ' status=' + r.fulfillmentStatus + ' delivered=' + r.delivered + '/' + r.total);
-          const latestDelivery = deliveryRegistry && typeof deliveryRegistry.get === 'function' ? deliveryRegistry.get(receipt.id) : delivery;
-          recordProofOfDelivery(latestDelivery || delivery);
-          _emitWsiDelivered(latestDelivery || delivery);
-          _firePayFulfillNotify(receipt, latestDelivery || delivery);
-        })
-        .catch((e) => {
-          console.warn('[fulfillment] async error for ' + receipt.id + ':', e.message);
-          const latestDelivery = deliveryRegistry && typeof deliveryRegistry.get === 'function' ? deliveryRegistry.get(receipt.id) : delivery;
-          recordProofOfDelivery(latestDelivery || delivery);
-          _emitWsiDelivered(latestDelivery || delivery);
-          _firePayFulfillNotify(receipt, latestDelivery || delivery);
+      const syncResult = fulfillmentEngine.fulfillReceiptBlocking(receipt);
+      if (syncResult && syncResult.ok) {
+        console.log('[fulfillment] receipt=' + receipt.id + ' status=' + syncResult.fulfillmentStatus + ' delivered=' + syncResult.delivered + '/' + syncResult.total);
+      } else {
+        console.warn('[fulfillment] blocked for ' + receipt.id + ':', syncResult && syncResult.error);
+      }
+      const latestDelivery = deliveryRegistry && typeof deliveryRegistry.get === 'function' ? deliveryRegistry.get(receipt.id) : delivery;
+      // ASPE/1.0 — Activate real live autonomous Unicorn service workspace & modules immediately on payment
+      try {
+        const aspe = require('../backend/modules/autonomous-service-provisioning');
+        const baseOrderId = receipt.orderId || receipt.id;
+        const primaryServiceId = receipt.serviceId || receipt.plan || (Array.isArray(receipt.items) && receipt.items[0] && receipt.items[0].serviceId) || 'instant-website-audit';
+        const extraIds = Array.isArray(receipt.bundleIds) ? receipt.bundleIds
+          : (receipt.meta && Array.isArray(receipt.meta.bundleIds) ? receipt.meta.bundleIds
+          : (Array.isArray(receipt.services) ? receipt.services : []));
+        const allServiceIds = Array.from(new Set([primaryServiceId].concat(extraIds).map((s) => String(s || '').trim()).filter(Boolean)));
+        const commonEmail = receipt.customerEmail || receipt.email || null;
+        const commonToken = receipt.access_token || receipt.accessToken || null;
+        const commonAmount = receipt.amountUsd || receipt.priceUsd || receipt.subtotal_fiat || receipt.amount || 0;
+        const commonInputs = receipt.inputs || (receipt.meta && receipt.meta.inputs) || (receipt.buyer && receipt.buyer.inputs) || {};
+        const act = aspe.activatePaidService({
+          orderId: baseOrderId,
+          serviceId: primaryServiceId,
+          bundleIds: allServiceIds.length > 1 ? allServiceIds : undefined,
+          email: commonEmail,
+          accessToken: commonToken,
+          amountUsd: commonAmount,
+          inputs: commonInputs,
         });
+        if (act && act.ok && act.instance) {
+          const allInstances = [act.instance];
+          for (let si = 1; si < allServiceIds.length; si++) {
+            const extraSid = allServiceIds[si];
+            const subAct = aspe.activatePaidService({
+              orderId: `${baseOrderId}__${extraSid}`,
+              parentOrderId: baseOrderId,
+              serviceId: extraSid,
+              email: commonEmail,
+              accessToken: commonToken,
+              amountUsd: 0,
+              inputs: commonInputs,
+            });
+            if (subAct && subAct.ok && subAct.instance) allInstances.push(subAct.instance);
+          }
+          if (latestDelivery) {
+            latestDelivery.autonomousService = act.instance;
+            if (allInstances.length > 1) latestDelivery.autonomousServices = allInstances;
+          }
+          if (delivery) {
+            delivery.autonomousService = act.instance;
+            if (allInstances.length > 1) delivery.autonomousServices = allInstances;
+          }
+          receipt.autonomousService = act.instance;
+          if (allInstances.length > 1) receipt.autonomousServices = allInstances;
+          console.log('[aspe] activated autonomous service order=' + act.instance.orderId + ' services=' + allServiceIds.join('+') + ' workspace=' + act.instance.workspaceId + ' modules=' + act.instance.modulesActivated.length);
+        }
+      } catch (aspeErr) {
+        console.warn('[aspe] activation warning for ' + receipt.id + ':', aspeErr && aspeErr.message);
+      }
+      recordProofOfDelivery(latestDelivery || delivery);
+      _emitWsiDelivered(latestDelivery || delivery);
+      _firePayFulfillNotify(receipt, latestDelivery || delivery);
     } catch (e) {
       console.warn('[fulfillment] engine load failed:', e.message);
       recordProofOfDelivery(delivery);
@@ -3134,6 +3382,7 @@ async function buildMasterCatalog() {
       group: tier,
       tier,
       priceUsd: Number(p.priceUSD != null ? p.priceUSD : (p.priceUsd != null ? p.priceUsd : p.price)) || 0,
+      billing: p.billing || (tier === 'instant' || tier === 'professional' ? 'one-time' : null),
       kpi: p.kpi || '',
       description: p.description || ('ZeusAI ' + (p.title || p.id)),
       segment: tier,
@@ -3154,6 +3403,7 @@ async function buildMasterCatalog() {
       title: s.title,
       group: synthetic ? (rawGroup === 'zacc' || /^zacc-/i.test(id) ? 'zacc' : rawGroup) : 'strategic',
       priceUsd: Number(s.price != null ? s.price : (s.priceUsd != null ? s.priceUsd : 0)),
+      billing: s.billing || s.interval || null,
       kpi: s.kpi || 'automation',
       description: s.description || ('Sovereign service: ' + (s.title || s.id)),
       segment: s.segment || s.category || 'strategic',
@@ -3568,8 +3818,15 @@ function fetchBackendJson(backendBaseUrl, routePath) {
     signal: controller.signal
   }).then(async (response) => {
     clearTimeout(timeout);
+    const text = await response.text();
+    const trimmed = String(text || '').replace(/^\uFEFF/, '').trim();
+    const ctype = String(response.headers.get('content-type') || '');
     if (!response.ok) throw new Error(routePath + ' ' + response.status);
-    return response.json();
+    if (ctype.includes('text/html') || trimmed.startsWith('<')) {
+      throw new Error(routePath + ' returned_html');
+    }
+    try { return JSON.parse(trimmed); }
+    catch (_) { throw new Error(routePath + ' invalid_json'); }
   }).catch((error) => {
     clearTimeout(timeout);
     throw error;
@@ -3625,10 +3882,15 @@ function refreshBackendRuntimeState(force) {
     if (launchpadStatusRes.status === 'fulfilled') runtimeSyncState.launchpadStatus = launchpadStatusRes.value;
     if (launchpadPlanRes.status === 'fulfilled') runtimeSyncState.launchpadPlan = launchpadPlanRes.value;
     if (moduleRegistryRes.status === 'fulfilled') runtimeSyncState.moduleRegistry = moduleRegistryRes.value;
-    runtimeSyncState.lastError = results
+    const rawSyncError = results
       .filter((entry) => entry.status === 'rejected')
       .map((entry) => entry.reason && entry.reason.message)
       .filter(Boolean)[0] || null;
+    runtimeSyncState.lastError = rawSyncError
+      ? (String(rawSyncError).indexOf('<') !== -1 || /doctype/i.test(String(rawSyncError))
+        ? 'upstream_returned_html'
+        : String(rawSyncError).replace(/[<>]/g, '').slice(0, 180))
+      : null;
     runtimeSyncState.lastSyncAt = Date.now();
     return runtimeSyncState;
   }).finally(() => {
@@ -3694,8 +3956,11 @@ function buildSnapshot() {
     recommendations.push('Highlight active launchpad verticals directly from Unicorn runtime');
   }
   recommendations.push('Keep the site synced from backend marketplace and pricing feeds');
+  const nowIso = new Date().toISOString();
   return {
-    generatedAt: new Date().toISOString(),
+    ok: true,
+    ts: nowIso,
+    generatedAt: nowIso,
     health: backendSnapshot.health || { ok: true, service: 'unicorn-final', brand: 'ZeusAI' },
     profile: null,
     modules: liveHonestyOs && typeof liveHonestyOs.filterPublicModules === 'function'
@@ -4444,6 +4709,136 @@ async function unicornHandler(req, res) {
   const isVersionedAssetPath = requestedPath !== urlPath;
   const earlyPath = urlPath;
 
+  // AVSE/1.0 + SGP/1.0 unified social-attribution redirect (/from/:channel?to=/academy&utm_campaign=...)
+  if (req.method === 'GET' && urlPath.startsWith('/from/') && requestUrl.searchParams.get('to')) {
+    const rawTo = String(requestUrl.searchParams.get('to') || '').trim();
+    if (rawTo.startsWith('/') && !rawTo.startsWith('//') && !/[\r\n]/.test(rawTo)) {
+      const ch = String(urlPath.slice('/from/'.length) || 'web').replace(/[^a-z0-9_-]/gi, '').slice(0, 24) || 'web';
+      const utmSource = String(requestUrl.searchParams.get('utm_source') || ch).slice(0, 48);
+      const utmCampaign = String(requestUrl.searchParams.get('utm_campaign') || '').slice(0, 64);
+      try {
+        const sgp = require('../backend/modules/social-gravity-os');
+        if (sgp && typeof sgp.recordLanding === 'function') sgp.recordLanding(ch);
+      } catch (_) {}
+      try {
+        require('../backend/modules/autonomous-kpi-os').recordVisit({
+          ip: String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || (req.socket && req.socket.remoteAddress) || '').split(',')[0].trim(),
+          ua: String(req.headers['user-agent'] || ''),
+          path: rawTo.split('?')[0],
+          referer: String(req.headers.referer || ''),
+          utmSource,
+          utmCampaign,
+        });
+      } catch (_) {}
+      const sep = rawTo.includes('?') ? '&' : '?';
+      const dest = `${rawTo}${sep}utm_source=${encodeURIComponent(utmSource)}&utm_medium=social${utmCampaign ? '&utm_campaign=' + encodeURIComponent(utmCampaign) : ''}`;
+      res.writeHead(302, { Location: dest, 'Cache-Control': 'no-store' });
+      return res.end();
+    }
+  }
+
+  // Step 5: Signed outreach click-attribution redirect (/r/o/:token → /cert/<host> or fix checkout)
+  if (req.method === 'GET' && urlPath.startsWith('/r/o/')) {
+    const clkTok = urlPath.slice('/r/o/'.length).replace(/[^a-zA-Z0-9._-]/g, '');
+    try {
+      const saoe = require('../backend/modules/surgical-audit-outreach');
+      const hit = saoe.recordSignedClick(clkTok);
+      if (hit && hit.ok && hit.destination) {
+        try {
+          require('../backend/modules/autonomous-kpi-os').recordVisit({
+            ip: String(req.headers['x-real-ip'] || (req.socket && req.socket.remoteAddress) || ''),
+            ua: String(req.headers['user-agent'] || ''),
+            path: hit.target === 'fix' ? '/checkout/' : ('/cert/' + hit.host),
+            utmSource: 'outreach_' + hit.variant,
+          });
+        } catch (_) {}
+        res.writeHead(302, { Location: hit.destination, 'Cache-Control': 'no-store' });
+        return res.end();
+      }
+    } catch (_) {}
+    res.writeHead(302, { Location: '/tools/ai-readiness-audit', 'Cache-Control': 'no-store' });
+    return res.end();
+  }
+
+  // Step 6: Lightweight bot-filtered human visit telemetry for HTML pages
+  if (req.method === 'GET'
+    && !urlPath.startsWith('/api/')
+    && !urlPath.startsWith('/assets/')
+    && !urlPath.startsWith('/.well-known/')
+    && !urlPath.startsWith('/embed/')
+    && !urlPath.startsWith('/health')
+    && !/\.(js|css|svg|png|jpe?g|webp|ico|xml|txt|json|webmanifest|map)$/i.test(urlPath)) {
+    try {
+      const kpiOs = require('../backend/modules/autonomous-kpi-os');
+      kpiOs.recordVisit({
+        ip: String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || (req.socket && req.socket.remoteAddress) || '').split(',')[0].trim(),
+        ua: String(req.headers['user-agent'] || ''),
+        path: urlPath,
+        referer: String(req.headers.referer || ''),
+        utmSource: requestUrl.searchParams.get('utm_source') || '',
+        utmCampaign: requestUrl.searchParams.get('utm_campaign') || '',
+        ref: requestUrl.searchParams.get('ref') || '',
+      });
+    } catch (_) {}
+  }
+
+  if (urlPath.startsWith('/v1/') || urlPath === '/v1') {
+    return proxyToBackend(req, res, process.env.BACKEND_API_URL || 'http://127.0.0.1:3000');
+  }
+
+  if (urlPath === '/client-dashboard' || urlPath === '/portal' || urlPath === '/dashboard.html') {
+    const fs = require('fs');
+    const path = require('path');
+    const dashFile = [
+      path.join(__dirname, '..', 'backend', 'views', 'dashboard.html'),
+      path.join(__dirname, '..', 'public', 'dashboard.html')
+    ].find(p => fs.existsSync(p));
+    if (dashFile) {
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+      });
+      return res.end(fs.readFileSync(dashFile, 'utf8'));
+    }
+  }
+
+  if (urlPath === '/go' || urlPath.startsWith('/api/roadmap') || (req.method === 'GET' && /^\/byo\/[a-z0-9-]+\.(txt|js)$/.test(urlPath))) {
+    try {
+      const roadDesk = require('./commerce/roadmap-desk');
+      if (await roadDesk.handle(req, res)) return;
+    } catch (e) {
+      if (!res.headersSent) {
+        res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ ok: false, error: 'roadmap_failed' }));
+      }
+      return;
+    }
+  }
+  if (req.method === 'POST' && (urlPath === '/module-registry' || urlPath === '/agents/quote') && v2 && typeof v2.getHtml === 'function') {
+    try {
+      const roadDesk = require('./commerce/roadmap-desk');
+      const fields = await roadDesk.readFields(req);
+      const params = {
+        lang: 'en',
+        autoLang: 'en',
+        country: '',
+        nonce: String(req.headers['x-csp-nonce'] || crypto.randomBytes(12).toString('base64')),
+      };
+      if (urlPath === '/module-registry') params.roadmapResult = roadDesk.registerModule(fields);
+      else params.roadmapQuery = fields;
+      const html = v2.getHtml(urlPath, params);
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(html);
+      return;
+    } catch (e) {
+      if (!res.headersSent) {
+        res.writeHead(500, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end('Roadmap desk failed.');
+      }
+      return;
+    }
+  }
+
   // ── 50Y Standard dispatcher (zero overlap with existing routes) ──
   // Handles: /.well-known/did.json + /api/v50/*. Returns true if handled.
   if (innov50) {
@@ -4594,6 +4989,11 @@ async function unicornHandler(req, res) {
     if (!verifyDeliveryAccess(id, req, params)) {
       res.writeHead(401, { 'Content-Type':'application/json', 'Cache-Control':'no-store' });
       return res.end(JSON.stringify({ error:'unauthorized', hint:'access_token required' }));
+    }
+    const unpaidStatus = unpaidDeliveryStatus(id);
+    if (unpaidStatus) {
+      res.writeHead(409, { 'Content-Type':'application/json', 'Cache-Control':'no-store' });
+      return res.end(JSON.stringify({ ok:false, error:'order_not_paid', status: unpaidStatus }));
     }
     const fmt = params.get('format');
     const delivery = deliveryRegistry && deliveryRegistry.get ? deliveryRegistry.get(id) : null;
@@ -4907,18 +5307,22 @@ async function unicornHandler(req, res) {
       // Do NOT override /robots.txt here — sovereign-extensions owns the
       // authoritative AI-agent-friendly robots.txt at the root.
       // IndexNow key file — protocol requires https://{host}/{key}.txt.
-      // Keep /indexnow-{key}.txt as a backward-compatible alias.
-      // Must match backend traffic-engine derivation
-      // (sha256('zeusai-indexnow:'+host) → 32 hex).
+      // Keep /indexnow-{key}.txt as a backward-compatible alias and serve BOTH
+      // the active v2 key (unblocks stale Bing 403 key cache) and legacy v1 key.
       {
         const inHost = (() => { try { return new URL(APP_URL).host; } catch (_) { return 'zeusai.pro'; } })();
+        const legacyV1Key = crypto.createHash('sha256').update('zeusai-indexnow:' + inHost).digest('hex').slice(0, 32);
+        const v2Key = crypto.createHash('sha256').update('zeusai-indexnow-v2:' + inHost).digest('hex').slice(0, 32);
         const inKey = process.env.INDEXNOW_KEY
           ? String(process.env.INDEXNOW_KEY).slice(0, 64)
           : (process.env.MARKETING_INDEXNOW_KEY
             ? String(process.env.MARKETING_INDEXNOW_KEY).slice(0, 64)
-            : crypto.createHash('sha256').update('zeusai-indexnow:' + inHost).digest('hex').slice(0, 32));
+            : v2Key);
         if (fu === '/' + inKey + '.txt' || fu === '/indexnow-' + inKey + '.txt') {
           return ftext(200, inKey);
+        }
+        if (fu === '/' + legacyV1Key + '.txt' || fu === '/indexnow-' + legacyV1Key + '.txt') {
+          return ftext(200, legacyV1Key);
         }
         if (/^\/indexnow-[0-9a-f]{16,64}\.txt$/.test(fu) || /^\/[0-9a-f]{16,64}\.txt$/.test(fu)) {
           return ftext(404, 'unknown indexnow key');
@@ -5012,7 +5416,22 @@ async function unicornHandler(req, res) {
       if (fu === '/api/status') return fsend(200, frontier.statusSnapshot());
 
       // Analytics
-      if (fu === '/api/track' && req.method === 'POST') return fbody(p => { try { return fsend(200, frontier.trackEvent(p)); } catch (e) { return fsend(400, { error: e.message }); } });
+      if (fu === '/api/track' && req.method === 'POST') return fbody(p => {
+        try {
+          const body = p && typeof p === 'object' ? p : {};
+          // The homepage beacon sends { event, route, ref }. The frontier
+          // counter requires name. Map the beacon so a direct site hit
+          // answers 200 instead of a console-visible 400.
+          if (!body.name) {
+            body.name = String(body.event || 'pageview').slice(0, 64);
+            body.props = Object.assign({}, body.props || {}, {
+              route: String(body.route || '').slice(0, 256),
+              ref: String(body.ref || '').slice(0, 512)
+            });
+          }
+          return fsend(200, frontier.trackEvent(body));
+        } catch (e) { return fsend(400, { error: e.message }); }
+      });
       if (fu === '/api/analytics/summary') return fsend(200, frontier.analyticsSummary());
 
       // F1 — Refund guarantee
@@ -5089,7 +5508,7 @@ async function unicornHandler(req, res) {
     '/api/secrets/status',
     '/api/build', '/api/version',
     '/api/status',
-    '/api/catalog', '/api/catalog/master', '/api/btc/spot', '/api/btc/rate', '/api/payment/btc-rate', '/api/payment/methods', '/api/payments/methods', '/api/payment/innovation', '/api/payment/pios', '/api/payment/nowpayments/security', '/api/first-dollar', '/api/first-dollar/status', '/api/world-index', '/api/world-index/status', '/api/world-index/activation', '/api/share/targets', '/api/relay-graft', '/api/visible-social/arm'
+    '/api/catalog', '/api/catalog/master', '/api/btc/spot', '/api/btc/rate', '/api/payment/btc-rate', '/api/payment/methods', '/api/payments/methods', '/api/payment/innovation', '/api/payment/pios', '/api/payment/nowpayments/security', '/api/first-dollar', '/api/first-dollar/status', '/api/world-index', '/api/world-index/status', '/api/world-index/activation', '/api/share/targets', '/api/relay-graft', '/api/visible-social/arm', '/api/demo/optimize'
   ]);
   // ================== ADMIN SESSION (cookie-based, stateless HMAC) ==================
   // Flow: POST /api/admin/login {password} → verify vs backend → Set-Cookie admin_session=ts.hmac
@@ -5207,7 +5626,7 @@ async function unicornHandler(req, res) {
           const subject = Object.assign({}, receipt);
           const delivery = deliveryRegistry && typeof deliveryRegistry.get === 'function' ? deliveryRegistry.get(receipt.id) : null;
           if (delivery && !subject.delivery) subject.delivery = delivery;
-          const decision = refundGate.assessRefund(subject);
+          const decision = refundGate.assessRefund(subject, { reason: p.claimReason || p.reason || '', claimedAt: p.claimedAt || '' });
           if (!decision.allowed) {
             res.writeHead(409, { 'Content-Type':'application/json' });
             return res.end(JSON.stringify({ ok:false, error: decision.reason, signals: decision.signals, note: decision.note }));
@@ -5237,7 +5656,7 @@ async function unicornHandler(req, res) {
   // 30Y-LTS: local-first routes served by this site process (not proxied to backend).
   // Only routes that are implemented locally in this file are matched here;
   // backend-only endpoints (/api/v1/deprecations, /api/v1/events/*) keep flowing to the backend.
-  const isLts = /^\/api\/(v1\/)?(contract|i18n\/|crypto\/public-keys|succession\/attestation|anchors)(\/|$|\.)/.test(urlPath) || urlPath === '/api/v1/contract' || urlPath === '/api/contract';  const isLocalV2Api = isLts || LOCAL_V2_API.has(urlPath) || urlPath.startsWith('/api/iic') || urlPath.startsWith('/api/identity/') || urlPath.startsWith('/api/services/') || urlPath.startsWith('/services/') || urlPath.startsWith('/api/enterprise/') || urlPath.startsWith('/api/outreach/') || urlPath.startsWith('/api/vault/') || urlPath.startsWith('/api/governance/') || urlPath.startsWith('/api/whales/') || urlPath.startsWith('/api/webhooks/') || urlPath.startsWith('/api/admin/') || urlPath.startsWith('/api/instant/') || urlPath.startsWith('/api/customer/') || urlPath.startsWith('/api/user/') || urlPath.startsWith('/api/unicorn-ai/') || urlPath.startsWith('/api/unicorn-commerce/') || urlPath === '/api/frontier' || urlPath === '/api/shelf' || urlPath === '/api/shelf/advise' || urlPath.startsWith('/api/shelf/proposal/') || urlPath.startsWith('/api/dropship/listing/') || urlPath.startsWith('/api/discover-trust') || urlPath.startsWith('/api/billion-scale/') || urlPath.startsWith('/api/checkout/') || urlPath.startsWith('/api/uaic/') || urlPath.startsWith('/api/receipt/') || urlPath.startsWith('/api/invoice/') || urlPath.startsWith('/api/license/') || urlPath.startsWith('/api/delivery/') || urlPath.startsWith('/api/wire/') || urlPath === '/api/payments/btc/confirm' || urlPath === '/api/payments/paypal/confirm' || urlPath === '/api/payments/config/status' || urlPath === '/api/checkout/synthetic-probe' || urlPath === '/api/qr' || urlPath.startsWith('/api/cart/') || urlPath.startsWith('/api/coupons') || urlPath.startsWith('/api/leads') || urlPath.startsWith('/api/lead') || urlPath.startsWith('/api/referral/') || urlPath.startsWith('/api/transparency') || urlPath.startsWith('/api/keys') || urlPath.startsWith('/api/newsletter/') || urlPath.startsWith('/api/wizard/') || urlPath.startsWith('/api/fx/') || urlPath.startsWith('/api/tax/') || urlPath.startsWith('/api/webhooks/') || urlPath === '/api/status' || urlPath === '/api/track' || urlPath.startsWith('/api/analytics/') || urlPath.startsWith('/api/refund/') || urlPath === '/api/aura' || urlPath.startsWith('/api/outcome/') || urlPath.startsWith('/api/eop/') || urlPath === '/api/eop' || urlPath.startsWith('/api/discount/') || urlPath.startsWith('/api/receipt/nft/') || urlPath.startsWith('/api/capability/') || urlPath.startsWith('/api/email/proof') || urlPath.startsWith('/api/gift/') || urlPath.startsWith('/api/pledge') || urlPath.startsWith('/api/cancel/') || urlPath.startsWith('/api/bandit/') || urlPath.startsWith('/api/carbon/') || urlPath.startsWith('/api/abandon-cart') || urlPath === '/api/frontier/status' || urlPath.startsWith('/api/attestation/') || urlPath.startsWith('/api/trust/') || urlPath.startsWith('/api/funnel/') || urlPath.startsWith('/api/dr/') || urlPath.startsWith('/api/pre-keys') || urlPath === '/api/autonomy/os' || urlPath === '/api/autonomy/score' || urlPath.startsWith('/api/autonomy/os/') || urlPath.startsWith('/api/telegram/') || urlPath.startsWith('/api/tpg/') || urlPath === '/api/tpg/status' || urlPath.startsWith('/api/aethermail') || urlPath.startsWith('/api/native-desk') || urlPath === '/api/service-integrity' || urlPath === '/api/module-duty' || urlPath.startsWith('/api/omega') || urlPath === '/.well-known/omega.json' || urlPath.startsWith('/api/genome') || urlPath === '/.well-known/genome.json' || urlPath.startsWith('/api/dna') || urlPath === '/.well-known/dna.json' || urlPath.startsWith('/api/lightning') || urlPath.startsWith('/api/innovation/') || urlPath === '/api/services/changed' || urlPath === '/api/operator/console' || urlPath === '/api/observability/status' || urlPath === '/api/secret-sync/status' || urlPath === '/api/security/pq/status' || urlPath === '/api/commerce/protocol' || urlPath === '/api/innovation/coverage' || urlPath === '/openapi.json' || urlPath === '/api/openapi' || urlPath === '/seo/sitemap.xml' || urlPath === '/seo/sitemap-index.xml' || urlPath === '/seo/sitemap.xsl' || urlPath === '/seo/sitemap-services.xml' || urlPath === '/seo/robots.txt' || urlPath === '/api/catalog/master' || urlPath === '/api/catalog/diff' || urlPath === '/api/products' || urlPath.startsWith('/api/price/') || urlPath === '/api/commerce/health' || urlPath === '/api/commerce/price' || urlPath === '/api/commerce/integrity' || urlPath === '/api/commerce/metrics' || urlPath === '/api/commerce/funnel' || urlPath === '/api/commerce/recent-sales' || urlPath === '/api/admin/owner-revenue' || urlPath === '/agents.json' || urlPath === '/.well-known/agents.json' || urlPath === '/api/btc/spot' || urlPath === '/api/btc/rate' || urlPath === '/api/payment/btc-rate' || urlPath.startsWith('/api/payments/btc/verify/');
+  const isLts = /^\/api\/(v1\/)?(contract|i18n\/|crypto\/public-keys|succession\/attestation|anchors)(\/|$|\.)/.test(urlPath) || urlPath === '/api/v1/contract' || urlPath === '/api/contract';  const isLocalV2Api = isLts || LOCAL_V2_API.has(urlPath) || urlPath.startsWith('/api/iic') || urlPath.startsWith('/api/identity/') || urlPath.startsWith('/api/services/') || urlPath.startsWith('/services/') || urlPath.startsWith('/api/enterprise/') || urlPath.startsWith('/api/outreach/') || urlPath.startsWith('/api/vault/') || urlPath.startsWith('/api/governance/') || urlPath.startsWith('/api/whales/') || urlPath.startsWith('/api/webhooks/') || urlPath.startsWith('/api/admin/') || urlPath.startsWith('/api/instant/') || urlPath.startsWith('/api/customer/') || urlPath.startsWith('/api/user/') || urlPath.startsWith('/api/unicorn-ai/') || urlPath.startsWith('/api/unicorn-commerce/') || urlPath === '/api/frontier' || urlPath === '/api/shelf' || urlPath === '/api/shelf/advise' || urlPath.startsWith('/api/shelf/proposal/') || urlPath.startsWith('/api/dropship/listing/') || urlPath.startsWith('/api/discover-trust') || urlPath.startsWith('/api/billion-scale/') || urlPath.startsWith('/api/checkout/') || urlPath.startsWith('/api/uaic/') || urlPath.startsWith('/api/receipt/') || urlPath.startsWith('/api/invoice/') || urlPath.startsWith('/api/license/') || urlPath.startsWith('/api/delivery/') || urlPath.startsWith('/api/wire/') || urlPath === '/api/payments/btc/confirm' || urlPath === '/api/payments/paypal/confirm' || urlPath === '/api/payments/config/status' || urlPath === '/api/checkout/synthetic-probe' || urlPath === '/api/qr' || urlPath.startsWith('/api/cart/') || urlPath.startsWith('/api/coupons') || urlPath.startsWith('/api/leads') || urlPath.startsWith('/api/lead') || urlPath.startsWith('/api/referral/') || urlPath.startsWith('/api/transparency') || urlPath.startsWith('/api/keys') || urlPath.startsWith('/api/newsletter/') || urlPath.startsWith('/api/wizard/') || urlPath.startsWith('/api/fx/') || urlPath.startsWith('/api/tax/') || urlPath.startsWith('/api/webhooks/') || urlPath === '/api/status' || urlPath === '/api/track' || urlPath.startsWith('/api/analytics/') || urlPath.startsWith('/api/refund/') || urlPath === '/api/aura' || urlPath.startsWith('/api/outcome/') || urlPath.startsWith('/api/eop/') || urlPath === '/api/eop' || urlPath.startsWith('/api/discount/') || urlPath.startsWith('/api/receipt/nft/') || urlPath.startsWith('/api/capability/') || urlPath.startsWith('/api/email/proof') || urlPath.startsWith('/api/gift/') || urlPath.startsWith('/api/pledge') || urlPath.startsWith('/api/cancel/') || urlPath.startsWith('/api/bandit/') || urlPath.startsWith('/api/carbon/') || urlPath.startsWith('/api/abandon-cart') || urlPath === '/api/frontier/status' || urlPath.startsWith('/api/attestation/') || urlPath.startsWith('/api/trust/') || urlPath.startsWith('/api/funnel/') || urlPath.startsWith('/api/dr/') || urlPath.startsWith('/api/pre-keys') || urlPath === '/api/autonomy/os' || urlPath === '/api/autonomy/score' || urlPath.startsWith('/api/autonomy/os/') || urlPath.startsWith('/api/telegram/') || urlPath.startsWith('/api/tpg/') || urlPath === '/api/tpg/status' || urlPath.startsWith('/api/aethermail') || urlPath.startsWith('/api/native-desk') || urlPath === '/api/request-solution' || urlPath === '/api/service-integrity' || urlPath === '/api/module-duty' || urlPath.startsWith('/api/omega') || urlPath === '/.well-known/omega.json' || urlPath.startsWith('/api/genome') || urlPath === '/.well-known/genome.json' || urlPath.startsWith('/api/dna') || urlPath === '/.well-known/dna.json' || urlPath.startsWith('/api/lightning') || urlPath.startsWith('/api/innovation/') || urlPath === '/api/services/changed' || urlPath === '/api/operator/console' || urlPath === '/api/observability/status' || urlPath === '/api/secret-sync/status' || urlPath === '/api/security/pq/status' || urlPath === '/api/commerce/protocol' || urlPath === '/api/innovation/coverage' || urlPath === '/openapi.json' || urlPath === '/api/openapi' || urlPath === '/seo/sitemap.xml' || urlPath === '/seo/sitemap-index.xml' || urlPath === '/seo/sitemap.xsl' || urlPath === '/seo/sitemap-services.xml' || urlPath === '/seo/robots.txt' || urlPath === '/api/catalog/master' || urlPath === '/api/catalog/diff' || urlPath === '/api/products' || urlPath.startsWith('/api/price/') || urlPath === '/api/commerce/health' || urlPath === '/api/commerce/price' || urlPath === '/api/commerce/integrity' || urlPath === '/api/commerce/metrics' || urlPath === '/api/commerce/funnel' || urlPath === '/api/commerce/recent-sales' || urlPath === '/api/admin/owner-revenue' || urlPath === '/agents.json' || urlPath === '/.well-known/agents.json' || urlPath === '/api/btc/spot' || urlPath === '/api/btc/rate' || urlPath === '/api/payment/btc-rate' || urlPath.startsWith('/api/payments/btc/verify/');
   const isUaic = !!(uaic && uaic.matches(urlPath)) && urlPath !== '/api/uaic/status';
   const isUse  = !!(USE && USE.matches(urlPath)) && !urlPath.startsWith('/api/user/') && !urlPath.startsWith('/api/ai/');
   const backendUrl = process.env.BACKEND_API_URL;
@@ -5354,6 +5773,95 @@ async function unicornHandler(req, res) {
     return res.end(JSON.stringify(getPublicPaymentMethods()));
   }
 
+  if ((urlPath === '/api/kpi/weekly' || urlPath === '/api/kpi/funnel') && req.method === 'GET') {
+    try {
+      const kpiOs = require('../backend/modules/autonomous-kpi-os');
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(JSON.stringify(kpiOs.getWeeklySnapshot()));
+    } catch (e) {
+      res.writeHead(503, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ ok: false, error: String((e && e.message) || e).slice(0, 120) }));
+    }
+  }
+
+  if (urlPath === '/api/kpi/digest/send' && req.method === 'POST') {
+    if (!isAdminAuthorized()) {
+      res.writeHead(401, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      return res.end(JSON.stringify({ ok: false, error: 'unauthorized' }));
+    }
+    try {
+      const kpiOs = require('../backend/modules/autonomous-kpi-os');
+      const out = await kpiOs.sendWeeklyExecutiveDigest({ force: true });
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      return res.end(JSON.stringify(out));
+    } catch (e) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ ok: false, error: String((e && e.message) || e).slice(0, 120) }));
+    }
+  }
+
+  if (urlPath === '/api/viral/strategy' && req.method === 'GET') {
+    try {
+      const avse = require('../backend/modules/autonomous-viral-strategy-os');
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(JSON.stringify(avse.getStrategyStatus()));
+    } catch (e) {
+      res.writeHead(503, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ ok: false, error: String((e && e.message) || e).slice(0, 120) }));
+    }
+  }
+
+  if (urlPath === '/api/outreach/surgical/status' && req.method === 'GET') {
+    try {
+      const saoe = require('../backend/modules/surgical-audit-outreach');
+      const dnsInfo = await saoe.checkDeliverabilityDns();
+      const statusObj = Object.assign({}, saoe.getStatus(), { dns: dnsInfo });
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(JSON.stringify(statusObj));
+    } catch (e) {
+      res.writeHead(503, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ ok: false, error: String((e && e.message) || e).slice(0, 120) }));
+    }
+  }
+
+  if (urlPath === '/api/outreach/unsubscribe' && (req.method === 'GET' || req.method === 'POST')) {
+    try {
+      const saoe = require('../backend/modules/surgical-audit-outreach');
+      const emailQ = requestUrl.searchParams.get('email') || '';
+      const tokenQ = requestUrl.searchParams.get('token') || '';
+      const result = saoe.handleUnsubscribe(emailQ, tokenQ);
+      if (req.method === 'POST' || String(req.headers.accept || '').includes('application/json')) {
+        res.writeHead(result.ok ? 200 : 400, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        return res.end(JSON.stringify(result));
+      }
+      res.writeHead(result.ok ? 200 : 400, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Unsubscribe · ZeusAI</title></head><body style="font-family:system-ui,sans-serif;background:#070b14;color:#eaf0ff;padding:48px 20px;text-align:center"><div style="max-width:480px;margin:0 auto;background:#0e1526;border:1px solid #1e293b;border-radius:14px;padding:28px"><h1 style="margin:0 0 12px;font-size:22px">${result.ok ? '✓ Unsubscribed' : 'Invalid Unsubscribe Link'}</h1><p style="color:#94a3b8;margin:0 0 18px">${result.ok ? 'You have been permanently removed from all ZeusAI outreach emails.' : 'This unsubscribe link is invalid or expired.'}</p><a href="/" style="color:#00ffa3;text-decoration:none;font-weight:700">← Return to ZeusAI</a></div></body></html>`);
+    } catch (e) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ ok: false, error: 'unsubscribe_failed' }));
+    }
+  }
+
+  if (urlPath === '/api/webhooks/resend' && req.method === 'POST') {
+    const chunks = [];
+    let total = 0;
+    req.on('data', (c) => { total += c.length; if (total <= 256 * 1024) chunks.push(c); });
+    req.on('end', () => {
+      let evt = {};
+      try { evt = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch (_) {}
+      try {
+        const saoe = require('../backend/modules/surgical-audit-outreach');
+        const out = saoe.handleResendWebhook(evt);
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify(out));
+      } catch (e) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: 'resend_webhook_failed' }));
+      }
+    });
+    return;
+  }
+
   if (urlPath === '/api/payment/nowpayments/security') {
     const status = getPaymentConfigStatus().nowpayments;
     res.writeHead(200, { 'Content-Type':'application/json', 'Cache-Control':'no-cache' });
@@ -5467,7 +5975,7 @@ async function unicornHandler(req, res) {
     const payload = {
       ok: true,
       generatedAt: new Date().toISOString(),
-      slo: { apiUptimeTarget: '99.99%', siteUptimeTarget: '99.9%', checkoutProbeTargetMs: 2500, sitemapProbeTarget: '200 + contains /terms' },
+      slo: { apiUptimeTarget: '99.99%', siteUptimeTarget: '99.9%', checkoutProbeTargetMs: 2500, sitemapProbeTarget: '200 + marketing allowlist' },
       probes: [
         { name: 'root health', target: '/health', interval: '60s', status: 'ready' },
         { name: 'robots', target: '/robots.txt', interval: '15m', status: 'ready' },
@@ -5534,13 +6042,26 @@ async function unicornHandler(req, res) {
       // index, fără fricțiune.
       const cards = list.map((v) => `<li class="card">
 <div class="meta"><a class="title" href="/vertical/${v.id}">${v.title}</a><span class="kpi">${v.kpi}</span></div>
-<div class="act"><span class="price">$${v.priceUsd}</span>
+<div class="act"><span class="price">$${Number(v.priceUsd || 0).toLocaleString('en-US')}</span>
 <a class="btn ghost" href="/vertical/${v.id}">Details</a>
 <a class="btn buy" href="/checkout/?plan=${encodeURIComponent(v.id)}" data-vertical-buy="${v.id}">Buy the architecture pack →</a></div>
 </li>`).join('');
-      const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Vertical OS Catalog · ZeusAI</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="ZeusAI industry architecture packs — ${list.length} files. Payment issues the pack. It does not install an operating system.">
-<style>body{font:16px/1.6 -apple-system,Segoe UI,Roboto,sans-serif;max-width:980px;margin:2rem auto;padding:0 1rem;color:#e7ecf3;background:#070510}h1{font-size:2.1rem;background:linear-gradient(135deg,#8a5cff,#4ea1ff);-webkit-background-clip:text;background-clip:text;color:transparent}p.lead{color:#9aa3b5}ul{list-style:none;padding:0;display:grid;gap:12px}li.card{border:1px solid #221d3d;border-radius:12px;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;background:#0d0a1c}.meta{display:flex;flex-direction:column;gap:4px;min-width:220px}.title{color:#cfd6ff;text-decoration:none;font-weight:700;font-size:1.05rem}.title:hover{color:#fff}.kpi{color:#7fffd4;font-size:.8rem}.act{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.price{color:#ffd36a;font-weight:800;font-size:1.2rem}.price small{color:#9aa3b5;font-weight:400}.btn{padding:8px 14px;border-radius:9px;text-decoration:none;font-weight:600;font-size:.88rem}.btn.buy{background:linear-gradient(135deg,#8a5cff,#4ea1ff);color:#fff}.btn.ghost{border:1px solid #2c2752;color:#cfd6ff}.foot{color:#9aa3b5;margin-top:24px;font-size:.9rem}a{color:#4ea1ff}</style></head>
-<body><h1>Vertical AI Architecture Packs</h1><p class="lead">${list.length} industry architecture packs. Payment issues the file: outcomes, workflow, the KPI focus, a phase plan, and the handoff. The pack does not install an operating system. Bitcoin is the live rail.</p><ul>${cards}</ul><p class="foot"><a href="/">← Home</a> · <a href="/services">Marketplace</a> · <a href="/sitemap.xml">Sitemap</a></p></body></html>`;
+      const verticalLd = {
+        '@context': 'https://schema.org',
+        '@type': 'ItemList',
+        name: 'ZeusAI Vertical AI Architecture Packs',
+        url: 'https://zeusai.pro/verticals',
+        numberOfItems: list.length,
+        itemListElement: list.map((v, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: v.title,
+          url: `https://zeusai.pro/vertical/${v.id}`,
+        })),
+      };
+      const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Architecture packs · ZeusAI</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index, follow"><link rel="canonical" href="https://zeusai.pro/verticals"><meta name="description" content="ZeusAI industry architecture packs — ${list.length} files. Payment issues the pack. It does not install an operating system."><meta property="og:type" content="website"><meta property="og:title" content="Vertical AI Architecture Packs · ZeusAI"><meta property="og:url" content="https://zeusai.pro/verticals"><meta property="og:image" content="https://zeusai.pro/og/default.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://zeusai.pro/og/default.png"><script type="application/ld+json">${JSON.stringify(verticalLd)}</script>
+<style>body{font:16px/1.6 -apple-system,Segoe UI,Roboto,sans-serif;max-width:1020px;margin:0 auto;padding:24px 16px 48px;color:#e7ecf3;background:#070510}header.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding-bottom:16px;margin-bottom:24px;border-bottom:1px solid #221d3d}header.top .brand{font-weight:800;font-size:1.1rem;color:#fff;text-decoration:none}header.top nav{display:flex;flex-wrap:wrap;gap:14px;font-size:.92rem}header.top nav a{color:#b8c4e0;text-decoration:none}header.top nav a:hover{color:#fff}h1{font-size:2.1rem;margin:0 0 10px;background:linear-gradient(135deg,#8a5cff,#4ea1ff);-webkit-background-clip:text;background-clip:text;color:transparent}p.lead{color:#9aa3b5;margin:0 0 20px}ul{list-style:none;padding:0;display:grid;gap:12px}li.card{border:1px solid #221d3d;border-radius:12px;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;background:#0d0a1c}.meta{display:flex;flex-direction:column;gap:4px;min-width:220px}.title{color:#cfd6ff;text-decoration:none;font-weight:700;font-size:1.05rem}.title:hover{color:#fff}.kpi{color:#7fffd4;font-size:.8rem}.act{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.price{color:#ffd36a;font-weight:800;font-size:1.2rem}.btn{padding:8px 14px;border-radius:9px;text-decoration:none;font-weight:600;font-size:.88rem}.btn.buy{background:linear-gradient(135deg,#8a5cff,#4ea1ff);color:#fff}.btn.ghost{border:1px solid #2c2752;color:#cfd6ff}footer.foot{color:#9aa3b5;margin-top:32px;padding-top:18px;border-top:1px solid #221d3d;font-size:.9rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}a{color:#4ea1ff}</style></head>
+<body><header class="top"><a class="brand" href="/">⚡ ZeusAI</a><nav><a href="/">Home</a><a href="/flagship">⭐ Flagship</a><a href="/services">Marketplace</a><a href="/index/ai-readiness">World AI Index</a><a href="/academy">Academy</a><a href="/account">Account</a></nav></header><main><h1>Vertical AI Architecture Packs</h1><p class="lead">${list.length} industry architecture packs. Payment issues the file: outcomes, workflow, the KPI focus, a phase plan, and the handoff. Live rails: Bitcoin Direct (-10%), PayPal, Card, and NOWPayments.</p><ul>${cards}</ul></main><footer class="foot"><div><a href="/">← Home</a> · <a href="/services">Marketplace</a> · <a href="/flagship">Flagship</a> · <a href="/witness">Witness Proofs</a> · <a href="/sitemap.xml">Sitemap</a></div><div>ZeusAI Sovereign Architecture · Ed25519 Signed Delivery</div></footer></body></html>`;
       res.writeHead(200, { 'Content-Type':'text/html; charset=utf-8', 'Cache-Control':'public, max-age=300' });
       return res.end(html);
     } catch (e) {
@@ -5758,6 +6279,119 @@ async function unicornHandler(req, res) {
         return res.end(JSON.stringify(result.body));
       });
     }
+  }
+
+  if (
+    urlPath === '/api/plans'
+    || urlPath === '/api/bundles'
+    || urlPath === '/api/subscribe'
+    || urlPath === '/api/demo/route'
+    || urlPath === '/api/ledger/stats'
+    || urlPath === '/report.json'
+    || urlPath.startsWith('/api/price-lock/')
+    || urlPath.startsWith('/api/referral/')
+    || urlPath.startsWith('/api/subscription/')
+    || /^\/api\/bundles\/[a-z0-9-]{3,64}\/checkout$/.test(urlPath)
+    || urlPath === '/ledger.json'
+    || urlPath === '/api/v1/pubkey'
+    || urlPath === '/api/v1/products'
+    || urlPath === '/api/v1/tiers'
+    || urlPath === '/api-product/signup'
+    || urlPath === '/api/v1/signup'
+    || urlPath === '/api/v1/leads'
+    || urlPath === '/api/v1/witness'
+    || urlPath === '/api/v1/witness/demo'
+    || urlPath === '/api/v1/notify'
+    || urlPath === '/api/v1/notify/channels'
+    || urlPath === '/api/v1/notify/verify'
+    || urlPath === '/api/v1/orchestrator/sandbox'
+    || /^\/api\/v1\/(?:witness|verify|notify)\/[0-9a-f-]{36}$/i.test(urlPath)
+  ) {
+    if (urlPath.startsWith('/api/v1/') || urlPath === '/ledger.json' || urlPath === '/api-product/signup') {
+      const productHit = await require('../backend/modules/product-offerings').handleHttp(req, res, urlPath);
+      if (productHit) return;
+    }
+    const handled = await require('../backend/modules/commercial-layer').handleHttp(req, res, urlPath);
+    if (handled) return;
+  }
+
+  // Demo router. No provider call and the prompt is not logged or stored.
+  // nginx sends this exact path to the site; the backend has the same route
+  // for a direct /api/ proxy miss.
+  if (urlPath === '/api/demo/optimize') {
+    if (req.method !== 'POST') {
+      res.writeHead(405, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+        Allow: 'POST',
+      });
+      return res.end(JSON.stringify({ ok: false, error: 'method_not_allowed' }));
+    }
+    const demoRouter = require('./site/demo-router');
+    let body = '';
+    let tooBig = false;
+    req.on('data', (chunk) => {
+      if (tooBig) return;
+      body += chunk;
+      if (body.length > 8192) {
+        tooBig = true;
+        res.writeHead(413, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ ok: false, error: 'body_too_large' }));
+        req.destroy();
+      }
+    });
+    req.on('end', () => {
+      if (tooBig || res.writableEnded) return;
+      let prompt = '';
+      try {
+        const parsed = JSON.parse(body || '{}');
+        prompt = parsed && parsed.prompt;
+      } catch (_) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ ok: false, error: 'bad_json' }));
+        return;
+      }
+      const out = demoRouter.optimizePrompt(prompt);
+      res.writeHead(out.ok ? 200 : 400, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(out));
+    });
+    return;
+  }
+
+  // Measured commercial counts. The desk copies no price. nginx /api/ goes to
+  // the backend, which registers the same path; this answers a direct site hit.
+  if (urlPath === '/api/sale-search-witness' && req.method === 'GET') {
+    const witness = require('../backend/modules/sale-search-witness');
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify(witness.status()));
+  }
+
+  if (urlPath === '/score' || urlPath.startsWith('/score/') || urlPath === '/ledger' || urlPath.startsWith('/ledger/')) {
+    const handled = require('../modules/score/routes').handleSite(req, res, urlPath);
+    if (handled) return;
+  }
+
+  if (urlPath === '/witness' || urlPath === '/witness.json' || urlPath.startsWith('/witness/') || urlPath.startsWith('/offer/') || urlPath.startsWith('/deliveries/')) {
+    const handled = require('../modules/witness/routes').handleSite(req, res, urlPath);
+    if (handled) return;
+  }
+
+  if ((urlPath === '/witness' || urlPath.startsWith('/witness/')) && req.method === 'GET') {
+    const witness = require('../backend/modules/sale-search-witness');
+    const page = witness.render(urlPath);
+    if (!page) {
+      res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end('<!doctype html><title>Not found</title><h1>Not found</h1>');
+    }
+    witness.recordView(page.path);
+    res.writeHead(page.status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end(page.html);
+  }
+
+  if (urlPath === '/api/commercial/status' && req.method === 'GET') {
+    const desk = require('./site/v2/commercial-desk');
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify(desk.status()));
   }
 
   // Forward /api/* and /deploy to the Express backend (Hetzner) if configured,
@@ -6001,7 +6635,7 @@ async function unicornHandler(req, res) {
         '<style>' + css + '</style>',
         '</head><body class="' + pageClass + ' ' + zeusProfile + '">',
         '<header><h1>🦄 ZeusAI</h1><nav class="site-nav" aria-label="Primary"><div class="site-nav-links">',
-        '<a href="/">Home</a><a href="/social-network" style="color:#7cf7c0;font-weight:700">ZeusAI Social</a><a href="/zacc" style="color:#8a5cff;font-weight:700">🛒 Dropship OS</a><a href="/dropship" style="color:#8a5cff;font-weight:700">🌐 Live Store</a><a href="/pricing">Pricing</a><a href="/revenue-share">Revenue Share</a><a href="/proof">Proof</a><a href="/unicorn-cockpit">Cockpit</a><a href="/services">Services</a><a href="/status">Status</a>',
+        '<a href="/">Home</a><a href="/services" style="font-weight:700">Marketplace</a><a href="/pricing">Pricing</a><a href="/refund">Refund</a><a href="/account">Account</a><a href="/contact">Contact</a>',
         '</div></nav>',
         '</header>',
         '<main>',
@@ -6085,43 +6719,13 @@ async function unicornHandler(req, res) {
 
     // ==================== GROWTH-ENGINE SSR PAGES (additive, 2026-05-14) ====================
     // Public-facing HTML wrappers around /api/growth/* JSON. Trust + buy + apply.
-    // - /pricing       — 3-tier card grid (Starter/Pro/Scale) with Stripe-or-BTC CTA
     // - /proof         — live trust dashboard (uptime, integrity, sovereignty, innovations)
     // - /revenue-share — zero-upfront wedge: 30% of incremental revenue, application form
-
-    if (urlPath === '/pricing') {
-      // Live dynamic pricing page — full catalogue with real USD + BTC prices
-      // pulled from the Unicorn pricing engine. SSE push for sub-second updates,
-      // 5s polling fallback. "Buy now" deep-links to /services?buy=<id> which
-      // triggers the live checkout modal with re-confirmed price.
-      const body =
-        '<h2 style="margin:0">Pricing · Live Dynamic Prices</h2>' +
-        '<p style="color:var(--muted);margin:8px 0 16px">Every price below is computed in real-time by the Unicorn dynamic-pricing engine (USD + BTC, including demand, surge & discount factors). Sovereign-signed receipts. The refund closes once the file is issued. Card via Stripe or self-custody BTC.</p>' +
-        '<div class="card" id="pricing-status" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">' +
-          '<div><h3 style="margin:0">Live feed</h3><div class="sub" id="pricing-status-s">Subscribing to /api/pricing/live/stream …</div></div>' +
-          '<div class="v" id="pricing-status-v" style="font-size:14px">⏳ connecting</div>' +
-        '</div>' +
-        '<div id="pricing-grid" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))"></div>' +
-        '<div style="margin:32px 0 0;padding:18px;border:1px solid var(--border);border-radius:12px;background:var(--card)"><h3 style="margin:0 0 8px;color:var(--accent);font-size:14px;text-transform:uppercase;letter-spacing:.08em">Not ready to pay?</h3><p style="margin:0 0 12px;color:var(--muted)">Take the zero-upfront route — we ship the platform, you only pay 30% of the <em>incremental</em> revenue we generate.</p><a href="/revenue-share"><button class="btn-ghost">See revenue-share offer →</button></a></div>';
-      const js = [
-        "(function(){",
-        "var STATE={services:{},prices:{},btcRate:null};",
-        "function esc(s){return String(s||'').replace(/[&<>\"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c];});}",
-        "function fmt(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2,minimumFractionDigits:2});}",
-        "function fmtBtc(n){return n==null?'—':Number(n).toFixed(8)+' BTC';}",
-        "function setStatus(state,sub){var v=document.getElementById('pricing-status-v');var s=document.getElementById('pricing-status-s');if(v){if(state==='live')v.innerHTML='<span class=\"ok\">● LIVE</span>';else if(state==='polling')v.innerHTML='<span class=\"warn\">⟳ polling</span>';else v.innerHTML='<span class=\"sub\">⏳ connecting</span>';}if(s&&sub)s.textContent=sub;}",
-        "function render(){var grid=document.getElementById('pricing-grid');if(!grid)return;var items=Object.values(STATE.services).sort(function(a,b){return (a.priceUsd||0)-(b.priceUsd||0);});if(!items.length){grid.innerHTML='<div class=\"card\">Pricing engine warming up. No fake numbers ever shown — real prices appear within seconds.</div>';return;}",
-        "grid.innerHTML=items.map(function(s){var p=STATE.prices[s.id]||{};var usd=Number(p.price_usd!=null?p.price_usd:(p.finalPrice!=null?p.finalPrice:s.priceUsd))||0;var btc=p.price_btc!=null?p.price_btc:null;var surge=p.surgeActive?'<span class=\"pill\" style=\"background:#ff4444;color:#fff;border-color:#ff4444\">⚡ SURGE</span>':'';var demand=p.demandFactor&&p.demandFactor!==1?'<div class=\"sub\">Demand ×'+Number(p.demandFactor).toFixed(2)+'</div>':'';return '<div class=\"card\" style=\"padding:24px\" data-sid=\"'+esc(s.id)+'\"><h3 style=\"font-size:12px;letter-spacing:.08em\">'+esc(s.group||'service')+' '+surge+'</h3><div style=\"font-size:16px;font-weight:600;margin:4px 0 8px\">'+esc(s.title||s.id)+'</div><div class=\"price\" data-price-for=\"'+esc(s.id)+'\">$'+fmt(usd)+'<span style=\"font-size:14px;color:var(--muted)\">/mo</span></div>'+(btc!=null?'<div class=\"sub\" style=\"font-family:monospace\">≈ '+fmtBtc(btc)+'</div>':'')+demand+'<p style=\"color:var(--muted);font-size:12px;margin:10px 0 14px;min-height:34px\">'+esc(s.description||'')+'</p><a href=\"/services?buy='+encodeURIComponent(s.id)+'\" style=\"text-decoration:none\"><button style=\"width:100%\">Buy now →</button></a></div>';}).join('');}",
-        "function applySnapshot(snap){if(!snap)return;if(snap.btcRate)STATE.btcRate=Number(snap.btcRate.rate||snap.btcRate);var prices=snap.prices||snap.items||{};if(Array.isArray(prices))prices.forEach(function(p){if(p&&p.serviceId)STATE.prices[p.serviceId]=p;});else Object.keys(prices).forEach(function(k){STATE.prices[k]=prices[k];});render();setStatus('live','Last update: '+new Date().toLocaleTimeString());}",
-        "async function loadCatalog(){try{var r=await fetch('/api/products',{cache:'no-store'});var d=await r.json();var arr=Array.isArray(d)?d:(d.products||d.items||[]);arr.forEach(function(x){STATE.services[x.id]={id:x.id,title:x.title||x.name||x.id,description:x.description||'',group:x.group||x.category||'AI',priceUsd:Number(x.priceUsd||x.price||0)};});render();}catch(e){}}",
-        "async function pollAll(){try{var r=await fetch('/api/pricing/all',{cache:'no-store'});if(!r.ok)throw new Error('http '+r.status);var d=await r.json();var prices=d&&d.prices||{};Object.keys(prices).forEach(function(k){STATE.prices[k]={price_usd:prices[k].finalPrice,finalPrice:prices[k].finalPrice,surgeActive:prices[k].surgeActive,demandFactor:prices[k].demandFactor};});render();setStatus('polling','Polling · '+new Date().toLocaleTimeString());}catch(e){setStatus('connecting','Retrying…');}}",
-        "function connectSSE(){if(typeof EventSource!=='function')return false;try{var es=new EventSource('/api/pricing/live/stream');es.addEventListener('pricing',function(ev){try{applySnapshot(JSON.parse(ev.data));}catch(_){}});es.onerror=function(){setStatus('connecting','Reconnecting SSE…');};es.onopen=function(){setStatus('live','SSE connected');};return true;}catch(e){return false;}}",
-        "loadCatalog();pollAll();var sse=connectSSE();if(!sse){setInterval(pollAll,5000);}else{setInterval(pollAll,15000);}setInterval(loadCatalog,60000);",
-        "})();",
-      ].join('');
-      try { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Unicorn-Page': 'pricing' }); } catch (_) {}
-      return res.end(renderPage('Pricing', body, js));
-    }
+    // NOTE 2026-10-30: the legacy '/pricing' handler that used to live here was
+    // dead code — it sat inside an intercept block whose path list excludes
+    // '/pricing', so the v2 SSR page (src/site/v2/shell.js → pagePricing) has
+    // always been the real /pricing. Removed to stop future tests/fixes from
+    // targeting markup that never ships. RO: handler mort șters; /pricing e v2.
 
     if (urlPath === '/proof') {
       const body =
@@ -6417,7 +7021,7 @@ async function unicornHandler(req, res) {
       </select></div>
       <div class="ds-field ds-field-wide"><label for="ds-phone">Phone <span style="text-transform:none;letter-spacing:0;color:#697393">(optional)</span></label><input id="ds-phone" name="phone" type="tel" autocomplete="tel"></div>
     </div><div class="ds-form-actions"><button class="ds-quote-button" id="ds-quote-button" type="submit">Get live quote \u2192</button></div></form>
-    <div class="ds-quote" id="ds-quote" aria-live="polite"><div class="ds-quote-row"><span>Item</span><strong id="ds-quote-item">\u2014</strong></div><div class="ds-quote-row"><span>Shipping</span><strong id="ds-quote-shipping">\u2014</strong></div><div class="ds-quote-row ds-quote-total"><span>Total</span><strong id="ds-quote-total">\u2014</strong></div><div class="ds-quote-row" id="ds-quote-addon-row" style="display:none"><span>Add-ons</span><strong id="ds-quote-addons">\u2014</strong></div><div id="ds-rail-row" style="display:grid;gap:8px;margin-top:14px"><button class="ds-create-button" id="ds-create-button" type="button">\u26a1 Pay with Bitcoin</button><button class="ds-create-button" id="ds-pay-paypal" type="button" style="background:#0070ba!important;border-color:#0070ba!important">Pay with PayPal</button><button class="ds-create-button" id="ds-pay-now" type="button" style="background:#14132a!important">Pay with card / crypto</button></div></div>
+    <div class="ds-quote" id="ds-quote" aria-live="polite"><div class="ds-quote-row"><span>Item</span><strong id="ds-quote-item">\u2014</strong></div><div class="ds-quote-row"><span>Shipping</span><strong id="ds-quote-shipping">\u2014</strong></div><div class="ds-quote-row ds-quote-total"><span>Total</span><strong id="ds-quote-total">\u2014</strong></div><div class="ds-quote-row" id="ds-quote-addon-row" style="display:none"><span>Add-ons</span><strong id="ds-quote-addons">\u2014</strong></div><div id="ds-rail-row" style="display:grid;gap:8px;margin-top:14px"><button class="ds-create-button" id="ds-create-button" type="button">\u26a1 Pay with Bitcoin</button><button class="ds-create-button" id="ds-pay-paypal" type="button" style="background:#0070ba!important;border-color:#0070ba!important">Pay with PayPal</button><button class="ds-create-button" id="ds-pay-card" type="button" style="background:#1f8f4e!important;border-color:#1f8f4e!important">Pay with card</button><button class="ds-create-button" id="ds-pay-now" type="button" style="background:#14132a!important">Pay with NOWPayments</button></div></div>
     <div class="ds-upsell" id="ds-upsell" aria-live="polite"><div class="ds-upsell-title">Boost margin \u00b7 add related</div><div id="ds-upsell-list"></div></div>
     <div class="ds-payment" id="ds-payment"><div class="ds-payment-box"><div class="ds-payment-label">Send exactly</div><div class="ds-btc-amount" id="ds-btc-amount">\u2014</div><div class="ds-payment-usd" id="ds-payment-usd"></div><div class="ds-address-row"><div class="ds-btc-address" id="ds-btc-address"></div><button class="ds-copy" type="button" data-copy-target="ds-btc-address">Copy address</button></div><div class="ds-address-row"><a class="ds-btc-address" id="ds-bitcoin-uri" href="#" style="color:#cbd3ed">Open Bitcoin wallet</a><button class="ds-copy" type="button" data-copy-target="ds-btc-amount">Copy amount</button></div><a class="ds-passport-link" id="ds-passport-link" href="#">Open order passport \u2192</a></div></div>
     <div class="ds-checkout-status" id="ds-checkout-status" role="status" aria-live="polite"></div>
@@ -6439,16 +7043,16 @@ async function unicornHandler(req, res) {
   function addonUsd(){var ids=selectedAddons(),sum=0;relatedAddons.forEach(function(a){if(ids.indexOf(a.id)!==-1)sum+=Number(a.priceUsd)||0;});return Math.round(sum*100)/100;}
   function quoteValues(d){var q=d.quote||d,shipObj=q.shipping&&typeof q.shipping==="object"?q.shipping:{};var item=firstNumber([q.itemUsd,q.productUsd,q.subtotalUsd,q.itemTotalUsd,q.product&&q.product.priceUsd,d.product&&d.product.priceUsd],currentProduct&&currentProduct.priceUsd);var ship=firstNumber([q.shippingUsd,q.shippingCostUsd,shipObj.costUsd,shipObj.amountUsd,shipObj.cost],0);var add=addonUsd();var total=firstNumber([q.totalUsd,q.grandTotalUsd,q.amountUsd,q.total],item+ship)+add;return{raw:q,itemUsd:item,shippingUsd:ship,addonUsd:add,totalUsd:total,id:q.id||q.quoteId||d.quoteId||""};}
   function paintAddonRow(q){var row=document.getElementById("ds-quote-addon-row"),el=document.getElementById("ds-quote-addons");if(!row||!el)return;if(q&&q.addonUsd>0){row.style.display="flex";el.textContent=money(q.addonUsd);}else{row.style.display="none";el.textContent="\u2014";}}
-  function invalidateQuote(){if(!currentQuote)return;currentQuote=null;quoteBox.classList.remove("is-visible");createButton.classList.remove("is-visible");var pp3=document.getElementById("ds-pay-paypal"),np3=document.getElementById("ds-pay-now");if(pp3)pp3.classList.remove("is-visible");if(np3)np3.classList.remove("is-visible");payment.classList.remove("is-visible");paintAddonRow(null);setStatus("");}
+  function invalidateQuote(){if(!currentQuote)return;currentQuote=null;quoteBox.classList.remove("is-visible");createButton.classList.remove("is-visible");var pp3=document.getElementById("ds-pay-paypal"),cd3=document.getElementById("ds-pay-card"),np3=document.getElementById("ds-pay-now");if(pp3)pp3.classList.remove("is-visible");if(cd3)cd3.classList.remove("is-visible");if(np3)np3.classList.remove("is-visible");payment.classList.remove("is-visible");paintAddonRow(null);setStatus("");}
   function passportToken(d){return d.token||d.orderToken||d.passportToken||(d.passport&&d.passport.token)||(d.order&&(d.order.token||d.order.orderToken||d.order.passportToken))||"";}
   function invoiceFrom(d){return d.invoice||(d.order&&d.order.invoice)||(d.payment&&d.payment.invoice)||d.payment||{};}
   function paidStatus(value){value=String(value||"").toLowerCase();return value==="paid"||value==="confirmed"||value==="payment_confirmed"||value==="complete";}
   function pollInvoice(invoiceId,email){if(!invoiceId)return;if(pollTimer)clearInterval(pollTimer);pollTimer=setInterval(function(){requestJson("/api/zacc/invoice/"+encodeURIComponent(invoiceId),{cache:"no-store"}).then(function(d){var inv=d.invoice||d;if(paidStatus(inv.status||inv.paymentStatus)){setStatus("\u2713 Payment confirmed. Fulfilment updates will be sent to "+email+".","ok");clearInterval(pollTimer);pollTimer=null;}}).catch(function(){});},8000);}
   function renderUpsell(items){relatedAddons=Array.isArray(items)?items.slice(0,3):[];if(!upsell||!upsellList)return;if(!relatedAddons.length){upsell.classList.remove("is-visible");upsellList.innerHTML="";return;}upsellList.innerHTML=relatedAddons.map(function(a){return '<label class="ds-upsell-item"><input type="checkbox" data-addon="'+String(a.id).replace(/"/g,"")+'"><span><strong>'+String(a.title||"Add-on").replace(/[&<>]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;"}[c];})+'</strong>'+money(a.priceUsd)+' \u00b7 margin-qualified</span></label>';}).join("");upsell.classList.add("is-visible");upsellList.querySelectorAll("input[data-addon]").forEach(function(el){el.addEventListener("change",function(){if(!currentQuote)return;currentQuote.addonUsd=addonUsd();currentQuote.totalUsd=currentQuote.itemUsd+currentQuote.shippingUsd+currentQuote.addonUsd;document.getElementById("ds-quote-total").textContent=money(currentQuote.totalUsd);paintAddonRow(currentQuote);});});}
   function loadRelated(productId){if(!productId){renderUpsell([]);return;}fetch("/api/dropship/product/"+encodeURIComponent(productId)+"?related=3",{cache:"default"}).then(function(r){return r.ok?r.json():Promise.reject();}).then(function(d){renderUpsell(d.related||[]);}).catch(function(){renderUpsell([]);});}
-  function open(product){currentProduct=product||{};currentQuote=null;form.reset();document.getElementById("ds-checkout-title").textContent="Delivery details";document.getElementById("ds-checkout-product").textContent=currentProduct.title||"Selected product";form.style.display="";quoteBox.style.display="";quoteBox.classList.remove("is-visible");createButton.classList.remove("is-visible");payment.classList.remove("is-visible");document.getElementById("ds-passport-link").classList.remove("is-visible");quoteButton.disabled=false;quoteButton.textContent="Get live quote \u2192";createButton.disabled=false;createButton.textContent="\u26a1 Pay with Bitcoin";var pp=document.getElementById("ds-pay-paypal"),np=document.getElementById("ds-pay-now");if(pp){pp.disabled=false;pp.classList.remove("is-visible");pp.textContent="Pay with PayPal";}if(np){np.disabled=false;np.classList.remove("is-visible");np.textContent="Pay with card / crypto";}paintAddonRow(null);setStatus("");loadRelated(currentProduct.id);modal.classList.add("is-open");modal.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";setTimeout(function(){document.getElementById("ds-email").focus();},60);}
+  function open(product){currentProduct=product||{};currentQuote=null;form.reset();document.getElementById("ds-checkout-title").textContent="Delivery details";document.getElementById("ds-checkout-product").textContent=currentProduct.title||"Selected product";form.style.display="";quoteBox.style.display="";quoteBox.classList.remove("is-visible");createButton.classList.remove("is-visible");payment.classList.remove("is-visible");document.getElementById("ds-passport-link").classList.remove("is-visible");quoteButton.disabled=false;quoteButton.textContent="Get live quote \u2192";createButton.disabled=false;createButton.textContent="\u26a1 Pay with Bitcoin";var pp=document.getElementById("ds-pay-paypal"),cd=document.getElementById("ds-pay-card"),np=document.getElementById("ds-pay-now");if(pp){pp.disabled=false;pp.classList.remove("is-visible");pp.textContent="Pay with PayPal";}if(cd){cd.disabled=false;cd.classList.remove("is-visible");cd.textContent="Pay with card";}if(np){np.disabled=false;np.classList.remove("is-visible");np.textContent="Pay with NOWPayments";}paintAddonRow(null);setStatus("");loadRelated(currentProduct.id);modal.classList.add("is-open");modal.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";setTimeout(function(){document.getElementById("ds-email").focus();},60);}
   form.addEventListener("input",invalidateQuote);
-  form.addEventListener("submit",function(e){e.preventDefault();if(!currentProduct||!form.reportValidity())return;quoteButton.disabled=true;quoteButton.textContent="Calculating\u2026";setStatus("Requesting live item and shipping totals\u2026");var ship=shipping();var payload={productId:currentProduct.id,qty:1,quantity:1,email:form.elements.email.value.trim(),shipping:ship,country:ship.country,region:ship.region,zip:ship.zip};requestJson("/api/dropship/quote",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}).then(function(d){currentQuote=quoteValues(d);document.getElementById("ds-quote-item").textContent=money(currentQuote.itemUsd);document.getElementById("ds-quote-shipping").textContent=money(currentQuote.shippingUsd);document.getElementById("ds-quote-total").textContent=money(currentQuote.totalUsd);paintAddonRow(currentQuote);quoteBox.classList.add("is-visible");createButton.classList.add("is-visible");var pp2=document.getElementById("ds-pay-paypal"),np2=document.getElementById("ds-pay-now");if(pp2)pp2.classList.add("is-visible");if(np2)np2.classList.add("is-visible");var seal=(d.marginSeal&&d.marginSeal.seal)||(currentQuote.raw&&currentQuote.raw.marginSeal)||"";var sealEl=document.getElementById("ds-margin-seal");if(!sealEl){sealEl=document.createElement("div");sealEl.id="ds-margin-seal";sealEl.className="ds-seal";quoteBox.appendChild(sealEl);}if(seal){sealEl.style.display="block";sealEl.textContent="Margin seal "+seal+" \u00b7 Proof-of-Margin locked into the yield ledger.";}else{sealEl.style.display="none";}setStatus("Live quote ready. Review the total before creating the invoice.","ok");}).catch(function(err){setStatus("Live quote unavailable: "+err.message+". Please try again shortly.","error");}).finally(function(){quoteButton.disabled=false;quoteButton.textContent="Refresh live quote \u2192";});});
+  form.addEventListener("submit",function(e){e.preventDefault();if(!currentProduct||!form.reportValidity())return;quoteButton.disabled=true;quoteButton.textContent="Calculating\u2026";setStatus("Requesting live item and shipping totals\u2026");var ship=shipping();var payload={productId:currentProduct.id,qty:1,quantity:1,email:form.elements.email.value.trim(),shipping:ship,country:ship.country,region:ship.region,zip:ship.zip};requestJson("/api/dropship/quote",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}).then(function(d){currentQuote=quoteValues(d);document.getElementById("ds-quote-item").textContent=money(currentQuote.itemUsd);document.getElementById("ds-quote-shipping").textContent=money(currentQuote.shippingUsd);document.getElementById("ds-quote-total").textContent=money(currentQuote.totalUsd);paintAddonRow(currentQuote);quoteBox.classList.add("is-visible");createButton.classList.add("is-visible");var pp2=document.getElementById("ds-pay-paypal"),cd2=document.getElementById("ds-pay-card"),np2=document.getElementById("ds-pay-now");if(pp2)pp2.classList.add("is-visible");if(cd2)cd2.classList.add("is-visible");if(np2)np2.classList.add("is-visible");var seal=(d.marginSeal&&d.marginSeal.seal)||(currentQuote.raw&&currentQuote.raw.marginSeal)||"";var sealEl=document.getElementById("ds-margin-seal");if(!sealEl){sealEl=document.createElement("div");sealEl.id="ds-margin-seal";sealEl.className="ds-seal";quoteBox.appendChild(sealEl);}if(seal){sealEl.style.display="block";sealEl.textContent="Margin seal "+seal+" \u00b7 Proof-of-Margin locked into the yield ledger.";}else{sealEl.style.display="none";}setStatus("Live quote ready. Review the total before creating the invoice.","ok");}).catch(function(err){setStatus("Live quote unavailable: "+err.message+". Please try again shortly.","error");}).finally(function(){quoteButton.disabled=false;quoteButton.textContent="Refresh live quote \u2192";});});
   createButton.addEventListener("click",function(){if(!currentProduct||!currentQuote){setStatus("Get a live quote before creating an invoice.","error");return;}var ship=shipping(),email=form.elements.email.value.trim(),addons=selectedAddons();var payload={email:email,qty:1,quantity:1,productId:currentProduct.id,quoteId:currentQuote.id,quote:currentQuote.raw,shipping:ship,name:ship.name,address:ship.address,city:ship.city,region:ship.region,zip:ship.zip,country:ship.country,phone:ship.phone,addons:addons};createButton.disabled=true;createButton.textContent="Creating invoice\u2026";setStatus("Creating your on-chain BTC invoice\u2026");requestJson("/api/dropship/order/"+encodeURIComponent(currentProduct.id),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}).then(function(d){var inv=invoiceFrom(d),sats=firstNumber([inv.amountSats,inv.sats],0),btc=firstNumber([inv.amountBtc,inv.btcAmount,inv.amountBTC],sats?sats/100000000:0),address=inv.btcAddress||inv.address||inv.walletAddress||(d.payment&&d.payment.address)||"",usd=firstNumber([inv.amountUsd,inv.totalUsd,currentQuote.totalUsd],currentQuote.totalUsd),amountText=btc>0?btc.toFixed(8)+" BTC":"BTC rate pending";document.getElementById("ds-btc-amount").textContent=amountText;document.getElementById("ds-payment-usd").textContent=usd?money(usd)+" quoted total":"";document.getElementById("ds-btc-address").textContent=address||"Address pending";var uri=document.getElementById("ds-bitcoin-uri");uri.href=address?("bitcoin:"+encodeURIComponent(address)+(btc>0?"?amount="+btc.toFixed(8):"")):"#";var token=passportToken(d),link=document.getElementById("ds-passport-link");if(token){link.href="/dropship/order/"+encodeURIComponent(token);link.classList.add("is-visible");}document.getElementById("ds-checkout-title").textContent="BTC invoice ready";payment.classList.add("is-visible");form.style.display="none";quoteBox.style.display="none";if(upsell)upsell.classList.remove("is-visible");setStatus(paidStatus(inv.status||inv.paymentStatus)?"\u2713 Payment confirmed.":"Waiting for on-chain payment confirmation\u2026",paidStatus(inv.status||inv.paymentStatus)?"ok":"");pollInvoice(inv.id||inv.invoiceId||d.invoiceId||(d.order&&d.order.invoiceId),email);}).catch(function(err){setStatus("Invoice could not be created: "+err.message,"error");createButton.disabled=false;createButton.textContent="\u26a1 Pay with Bitcoin";});});
   modal.addEventListener("click",function(e){if(e.target===modal||e.target.closest("[data-modal-close]"))close();var copy=e.target.closest("[data-copy-target]");if(copy){var target=document.getElementById(copy.getAttribute("data-copy-target")),value=target?target.textContent.trim():"";if(value){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(value).catch(function(){});}else{var temp=document.createElement("textarea");temp.value=value;temp.style.position="fixed";temp.style.opacity="0";document.body.appendChild(temp);temp.select();try{document.execCommand("copy");}catch(_){}document.body.removeChild(temp);}copy.textContent="Copied";setTimeout(function(){copy.textContent=copy.getAttribute("data-copy-target")==="ds-btc-address"?"Copy address":"Copy amount";},1200);}}});
   
@@ -6456,7 +7060,7 @@ async function unicornHandler(req, res) {
     if(!currentProduct||!currentQuote){setStatus("Get a live quote before paying.","error");return;}
     var ship=shipping(),email=form.elements.email.value.trim();
     if(!email){setStatus("Email is required for PayPal / card-crypto delivery.","error");return;}
-    var btn=document.getElementById(rail==="paypal"?"ds-pay-paypal":"ds-pay-now");
+    var btn=document.getElementById(rail==="paypal"?"ds-pay-paypal":(rail==="card"?"ds-pay-card":"ds-pay-now"));
     var busyLabel=rail==="paypal"?"Opening PayPal\u2026":"Opening invoice\u2026";
     if(btn){btn.disabled=true;btn.textContent=busyLabel;}
     createButton.disabled=true;
@@ -6466,7 +7070,7 @@ async function unicornHandler(req, res) {
     var body={serviceId:serviceId,qty:1,email:email,amountUsd:amountUsd,skipBtcDiscount:true,rail:rail,title:currentProduct.title||serviceId,shipping:ship,quoteId:currentQuote.id||undefined};
     requestJson("/api/checkout/create",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(order){
       if(!order||!order.orderId||!order.access_token){throw new Error((order&&(order.reason||order.error))||"order_failed");}
-      var path=rail==="paypal"
+      var path=(rail==="paypal")
         ?("/api/order/"+encodeURIComponent(order.orderId)+"/paypal/create")
         :("/api/order/"+encodeURIComponent(order.orderId)+"/nowpayments/create");
       var payload=rail==="paypal"
@@ -6480,12 +7084,14 @@ async function unicornHandler(req, res) {
       });
     }).catch(function(err){
       setStatus((rail==="paypal"?"PayPal":"Card/crypto")+" unavailable: "+err.message+" \u2014 try Bitcoin.","error");
-      if(btn){btn.disabled=false;btn.textContent=rail==="paypal"?"Pay with PayPal":"Pay with card / crypto";}
+      if(btn){btn.disabled=false;btn.textContent=rail==="paypal"?"Pay with PayPal":(rail==="card"?"Pay with card":"Pay with NOWPayments");}
       createButton.disabled=false;
     });
   }
   var payPp=document.getElementById("ds-pay-paypal");
   if(payPp)payPp.addEventListener("click",function(){startAltRail("paypal");});
+  var payCd=document.getElementById("ds-pay-card");
+  if(payCd)payCd.addEventListener("click",function(){startAltRail("card");});
   var payNw=document.getElementById("ds-pay-now");
   if(payNw)payNw.addEventListener("click",function(){startAltRail("nowpayments");});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&modal.classList.contains("is-open"))close();});window.ZeusDropshipCheckout={open:open,close:close};
@@ -6753,14 +7359,14 @@ seedSsrMap();if(document.getElementById("ds-sort")&&!document.getElementById("ds
     if (urlPath === '/tg' || urlPath === '/telegram' || urlPath === '/profit-group' || urlPath === '/mobdial') {
       const body = `
 <section style="max-width:920px;margin:0 auto;padding:48px 20px 80px;color:#e8eef7">
-  <p style="letter-spacing:.18em;text-transform:uppercase;color:#8aa0b8;font-size:12px;margin:0 0 12px">MDB/1.0 · MobDial + TPG/1.1</p>
-  <h1 style="font-size:clamp(2rem,5vw,3.2rem);line-height:1.05;margin:0 0 12px;font-family:Georgia,serif">ZeusAI MobDial — the Telegram swarm that compounds Unicorn.</h1>
-  <p style="max-width:54ch;color:#b7c5d6;font-size:1.05rem;margin:0 0 28px">Personal Dial Codes, causal echoes from live funnel hunger, swarm rank ladder, and closed-loop checkout attribution. Invented for mondial growth — not another broadcast channel.</p>
+  <p style="letter-spacing:.18em;text-transform:uppercase;color:#8aa0b8;font-size:12px;margin:0 0 12px">Telegram · ZeusAI</p>
+  <h1 style="font-size:clamp(2rem,5vw,3.2rem);line-height:1.05;margin:0 0 12px;font-family:Georgia,serif">Join the Telegram community</h1>
+  <p style="max-width:54ch;color:#b7c5d6;font-size:1.05rem;margin:0 0 28px">Enterprise AI model routing, the marketplace, and new articles are posted in the channel this site runs. The bot does not message people who did not ask.</p>
   <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:28px">
-    <a id="tg-join-btn" href="#" style="display:none;padding:14px 22px;border-radius:10px;background:linear-gradient(135deg,#0088cc,#005f8f);color:#fff;text-decoration:none;font-weight:700">Join the MobDial group →</a>
+    <a id="tg-join-btn" href="https://t.me/ZEUSAIIBOT" data-telegram="page" style="padding:14px 22px;border-radius:10px;background:linear-gradient(135deg,#0088cc,#005f8f);color:#fff;text-decoration:none;font-weight:700">Open @ZEUSAIIBOT</a>
     <button type="button" data-live-inspect="/api/telegram/mobdial" data-live-title="MobDial OS" style="padding:14px 22px;border-radius:10px;background:linear-gradient(135deg,#2ea043,#1f6feb);color:#fff;border:0;cursor:pointer;font-weight:700">Inspect MobDial live →</button>
     <button type="button" data-live-inspect="/api/telegram/group-os" data-live-title="Telegram group OS" style="padding:14px 22px;border-radius:10px;border:1px solid #2c3550;color:#cfd6ff;background:transparent;cursor:pointer;font-weight:600">Inspect TPG</button>
-    <a href="https://t.me/ZEUSAIIBOT" style="padding:14px 22px;border-radius:10px;border:1px solid #2c3550;color:#cfd6ff;text-decoration:none;font-weight:600">Open @ZEUSAIIBOT</a>
+    <a href="https://t.me/ZEUSAIIBOT" data-telegram="page" style="padding:14px 22px;border-radius:10px;border:1px solid #2c3550;color:#cfd6ff;text-decoration:none;font-weight:600">Open @ZEUSAIIBOT</a>
     <a href="/services" style="padding:14px 22px;border-radius:10px;border:1px solid #2c3550;color:#cfd6ff;text-decoration:none;font-weight:600">Catalog</a>
   </div>
   <p id="tg-meta" style="color:#8aa0b8;margin:0 0 18px">Loading…</p>
@@ -6802,7 +7408,7 @@ seedSsrMap();if(document.getElementById("ds-sort")&&!document.getElementById("ds
   }).catch(function(){var m=document.getElementById("tg-meta"); if(m)m.textContent="Status temporarily unreachable.";});
 })();`;
       try { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=30', 'X-Unicorn-Page': 'telegram-mobdial' }); } catch (_) {}
-      return res.end(renderPage('MobDial · Telegram Swarm · ZeusAI', body, js));
+      return res.end(renderPage('Join the Telegram community', body, js));
     }
     // AetherMail Continuum — autonomous email OS
     if (urlPath === '/aethermail' || urlPath === '/mail') {
@@ -7286,6 +7892,7 @@ seedSsrMap();if(document.getElementById("ds-sort")&&!document.getElementById("ds
         ip: req.headers['x-forwarded-for'] || req.socket.remoteAddress || null,
         ua: req.headers['user-agent'] || null
       }) + '\n');
+      require('./commerce/roadmap-desk').noteAffiliateHit(ref);
     } catch (_) {}
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({ ok: true, tracked: !!ref, ref: ref || null }));
@@ -8148,21 +8755,43 @@ seedSsrMap();if(document.getElementById("ds-sort")&&!document.getElementById("ds
   // Public storefront catalogue — ONE builder for /api/services and
   // /api/services/list so homepage Sync Drift stays at 0 mismatch.
   if (urlPath === '/api/services/list' || urlPath === '/api/services') {
-    if (process.env.BACKEND_API_URL) {
-      await refreshBackendRuntimeState(true).catch((error) => logTransactionEvent('pricing_sync_failed', { error: error && error.message }));
+    try {
+      if (process.env.BACKEND_API_URL) {
+        if (!runtimeSyncState.lastSyncAt) {
+          await Promise.race([
+            refreshBackendRuntimeState(false).catch((error) => logTransactionEvent('pricing_sync_failed', { error: error && error.message })),
+            new Promise((resolve) => setTimeout(resolve, 250)),
+          ]);
+        } else {
+          refreshBackendRuntimeState(false).catch((error) => logTransactionEvent('pricing_sync_failed', { error: error && error.message }));
+        }
+      }
+      const built = await buildPublicStorefrontServices(requestUrl);
+      if (!built || !Array.isArray(built.services)) throw new Error('Invalid services format');
+      try {
+        built.services = require('../backend/modules/commercial-layer').priceServices(built.services);
+      } catch (priceErr) {
+        logTransactionEvent('commercial_price_failed', { error: priceErr && priceErr.message });
+      }
+      const snapshot = buildSnapshot();
+      const sync = snapshot && snapshot.source ? Object.assign({}, snapshot.source) : { mode: 'local-fallback', backendConfigured: false, syncedAt: null, lastError: null };
+      if (sync.lastError) sync.lastError = String(sync.lastError).replace(/[<>]/g, '').slice(0, 180);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60' });
+      return res.end(JSON.stringify({
+        ok: true,
+        updatedAt: new Date().toISOString(),
+        source: built.source,
+        sourceLegacy: 'unicorn',
+        sync,
+        count: built.services.length,
+        includeSynthetic: built.includeSynthetic,
+        services: built.services,
+      }));
+    } catch (err) {
+      const message = String((err && err.message) || 'services_unavailable').replace(/[<>]/g, '').slice(0, 180) || 'services_unavailable';
+      res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(JSON.stringify({ ok: false, error: message, services: [] }));
     }
-    const built = await buildPublicStorefrontServices(requestUrl);
-    const snapshot = buildSnapshot();
-    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    return res.end(JSON.stringify({
-      updatedAt: new Date().toISOString(),
-      source: built.source,
-      sourceLegacy: 'unicorn',
-      sync: snapshot.source,
-      count: built.services.length,
-      includeSynthetic: built.includeSynthetic,
-      services: built.services,
-    }));
   }
 
   if (urlPath === '/api/unicorn-commerce/status') {
@@ -9022,6 +9651,81 @@ seedSsrMap();if(document.getElementById("ds-sort")&&!document.getElementById("ds
     }
   }
 
+  if (urlPath === '/declare' || urlPath === '/declarations' || /^\/d\/[a-f0-9]+(?:\/badge\.svg|\/card\.pdf)?$/.test(urlPath)) {
+    let desk;
+    try { desk = require('./commerce/declaration-desk'); }
+    catch (e) {
+      res.writeHead(503, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end('<!doctype html><title>declare</title><p>DECL unavailable</p>');
+    }
+    const sendHtml = (code, html, noindex) => {
+      const headers = {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Protocol': 'DECL/1.0',
+      };
+      if (noindex) headers['X-Robots-Tag'] = 'noindex';
+      res.writeHead(code, headers);
+      res.end(html);
+    };
+    if (urlPath === '/declare' && req.method === 'POST') {
+      let body = '';
+      let tooBig = false;
+      req.on('data', (chunk) => {
+        if (tooBig) return;
+        body += chunk;
+        if (body.length > 8 * 1024) tooBig = true;
+      });
+      req.on('end', () => {
+        if (tooBig) return sendHtml(413, desk.formHtml({ error: 'That form is too large.' }), false);
+        const out = desk.publish(desk.parseForm(body));
+        if (!out.ok) return sendHtml(400, desk.formHtml({ error: out.error }), false);
+        res.writeHead(303, { Location: '/d/' + out.id, 'Cache-Control': 'no-store', 'X-Protocol': 'DECL/1.0' });
+        res.end();
+      });
+      return;
+    }
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8', Allow: 'GET, HEAD' });
+      return res.end('method not allowed');
+    }
+    if (urlPath === '/declare') return sendHtml(200, desk.formHtml(), false);
+    if (urlPath === '/declarations') {
+      const q = (requestUrl && requestUrl.searchParams && requestUrl.searchParams.get('q')) || '';
+      return sendHtml(200, desk.feedHtml({ q }), true);
+    }
+    const badge = urlPath.match(/^\/d\/([a-f0-9]+)\/badge\.svg$/);
+    if (badge) {
+      const row = desk.get(badge[1]);
+      if (!row) return sendHtml(404, desk.missingHtml(), true);
+      res.writeHead(200, {
+        'Content-Type': 'image/svg+xml; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Protocol': 'DECL/1.0',
+        'X-Robots-Tag': 'noindex',
+      });
+      return res.end(desk.badgeSvg(row));
+    }
+    const pdf = urlPath.match(/^\/d\/([a-f0-9]+)\/card\.pdf$/);
+    if (pdf) {
+      const row = desk.get(pdf[1]);
+      if (!row) return sendHtml(404, desk.missingHtml(), true);
+      const buf = desk.cardPdf(row);
+      res.writeHead(200, {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': 'inline; filename="declaration.pdf"',
+        'Cache-Control': 'no-store',
+        'X-Protocol': 'DECL/1.0',
+        'X-Robots-Tag': 'noindex',
+      });
+      return res.end(buf);
+    }
+    const card = urlPath.match(/^\/d\/([a-f0-9]+)$/);
+    const row = card ? desk.get(card[1]) : null;
+    if (!row) return sendHtml(404, desk.missingHtml(), true);
+    return sendHtml(200, desk.cardHtml(row), true);
+  }
+
   if (urlPath === '/.well-known/share-surface.json' || urlPath === '/api/share/targets') {
     try {
       const hsdp = require('./commerce/share-surface');
@@ -9237,6 +9941,29 @@ seedSsrMap();if(document.getElementById("ds-sort")&&!document.getElementById("ds
     return;
   }
 
+  if (urlPath === '/api/request-solution') {
+    const send = (code, obj) => {
+      res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Protocol': 'RCLK/1.0' });
+      res.end(JSON.stringify(obj));
+    };
+    if (req.method === 'GET') {
+      try { return send(200, require('../backend/modules/iak/request-clock').getStatus()); }
+      catch (e) { return send(500, { ok: false, error: e.message }); }
+    }
+    if (req.method !== 'POST') return send(405, { ok: false, error: 'method_not_allowed' });
+    let body = '';
+    req.on('data', (chunk) => { body += chunk; if (body.length > 32 * 1024) req.destroy(); });
+    req.on('end', () => {
+      let parsed = {};
+      try { parsed = JSON.parse(body || '{}'); } catch (_) { parsed = {}; }
+      try {
+        const text = parsed.text || parsed.message || parsed.q || '';
+        return send(200, require('../backend/modules/iak/request-clock').solve(text));
+      } catch (e) { return send(500, { ok: false, error: e.message }); }
+    });
+    return;
+  }
+
   if (urlPath.startsWith('/api/omega') || urlPath === '/.well-known/omega.json') {
     try {
       const omegaHttp = require('./site/omega-http');
@@ -9354,7 +10081,9 @@ seedSsrMap();if(document.getElementById("ds-sort")&&!document.getElementById("ds
         id: it.id,
         title: it.title || it.name || it.id,
         description: it.description || '',
-        priceUsd: Number(it.priceUsd || it.price || 0),
+        priceUsd: Number(it.priceUsd || it.priceUSD || it.price || 0),
+        priceUSD: Number(it.priceUSD || it.priceUsd || it.price || 0),
+        billing: it.billing || null,
         priceBtc: it.priceBtc,
         currency: it.currency || 'USD',
         btcUri: it.btcUri,
@@ -9402,29 +10131,29 @@ seedSsrMap();if(document.getElementById("ds-sort")&&!document.getElementById("ds
   if (mPrice) {
     try {
       const id = decodeURIComponent(mPrice[1]);
-      let priceNegotiator = null;
-      try { priceNegotiator = require('../backend/modules/priceNegotiator'); } catch (_) { priceNegotiator = null; }
-      const btcRate = await getBtcUsdSpot().catch(() => 0);
-      const quote = priceNegotiator && typeof priceNegotiator.getPrice === 'function'
-        ? await priceNegotiator.getPrice(id, { userId: null, btcRate })
-        : null;
+      let quote = null;
+      try { quote = require('../backend/modules/commercial-layer').quoteSync(id); } catch (_) { quote = null; }
 
       if (quote && Number(quote.usd) > 0 && quote.btc) {
-        res.writeHead(200, { 'Content-Type':'application/json', 'Cache-Control':'no-store' });
+        res.writeHead(200, { 'Content-Type':'application/json', 'Cache-Control':'public, max-age=60' });
         return res.end(JSON.stringify({
           productId: id,
           serviceId: quote.serviceId,
           usd: Number(quote.usd),
+          ok: true,
           btc: String(quote.btc),
+          btcPayUsd: Number(quote.btcPayUsd || 0),
+          listBtc: quote.listBtc != null ? String(quote.listBtc) : null,
+          btcDiscountPct: Number(quote.btcDiscountPct || 0),
           profitMargin: Number(quote.profitMargin || 1.30),
           source: quote.source || 'priceNegotiator',
           // backward-compatible fields
           id,
           title: id,
           priceUsd: Number(quote.usd),
-          priceBtc: Number(quote.btc),
+          priceBtc: String(quote.btc),
           currency: 'USD',
-          btcUri: buildBtcUri(BTC_WALLET, Number(quote.btc), 'ZeusAI-' + id),
+          btcUri: quote.btcUri || buildBtcUri(BTC_WALLET, quote.btc, 'ZeusAI-' + id),
           buyUrl: '/checkout?serviceId=' + encodeURIComponent(id) + '&plan=' + encodeURIComponent(id),
           price_usd: Number(quote.usd),
           price_btc: String(quote.btc),
@@ -9503,7 +10232,8 @@ seedSsrMap();if(document.getElementById("ds-sort")&&!document.getElementById("ds
       if (!(priceBtcNum > 0) && priceUsd > 0) {
         try {
           const spot = await getBtcUsdSpot();
-          if (spot > 0) priceBtcNum = priceUsd / spot;
+          // Amount payable: 10% Bitcoin discount, as at checkout.
+          if (spot > 0) priceBtcNum = (priceUsd * 0.9) / spot;
         } catch (_) {}
       }
       const priceBtc = Number(priceBtcNum || 0).toFixed(8);
@@ -9620,32 +10350,26 @@ document.getElementById('buyBtn').addEventListener('click', async function(){
     }
   }
 
-  // /seo/sitemap-services.xml — XML sitemap of every service detail page.
-  // Additive: /sitemap.xml continues to be served by frontier-engine; this
-  // is a separate file dedicated to the auto-generated /services/:id pages
-  // so search engines can index every current AND future Unicorn deliverable.
+  // /seo/sitemap-services.xml — public shelf service pages only.
+  // Root /sitemap.xml is the marketing urlset from sovereign-extensions.
   if (urlPath === '/seo/sitemap-services.xml' && req.method === 'GET') {
+    const seo = require('./seo/sitemap-helpers');
+    const base = APP_URL.replace(/\/+$/, '');
+    let xml = '';
     try {
-      const seo = require('./seo/sitemap-helpers');
-      const cat = await getCachedMasterCatalog();
-      const base = APP_URL.replace(/\/+$/, '');
-      let shelfIds = null;
-      try {
-        shelfIds = new Set(require('./commerce/public-shelf').publicShelf().map((row) => String(row.id)));
-      } catch (_) { shelfIds = null; }
-      const items = (cat.items || []).filter((it) => it && it.id && (!shelfIds || shelfIds.has(String(it.id))));
-      const paths = items.map((it) => `/services/${encodeURIComponent(it.id)}`);
-      const xml = seo.buildUrlsetXml(base, paths, {
-        lastmod: (cat.updatedAt || new Date().toISOString()).slice(0, 10),
-        changefreq: 'weekly',
-        priority: '0.7',
-      });
-      res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
-      return res.end(xml);
-    } catch (e) {
-      res.writeHead(500, { 'Content-Type': 'application/xml; charset=utf-8' });
-      return res.end('<?xml version="1.0"?><error>'+ String(e && e.message || e).replace(/[<>&]/g,'') +'</error>');
+      xml = seo.serviceUrlset(base);
+    } catch (_) {
+      xml = seo.buildUrlsetXml(base, []);
     }
+    try {
+      const witness = require('../backend/modules/sale-search-witness');
+      const extra = witness.indexablePaths().map((p) => (
+        '  <url><loc>' + seo.escapeXml(base + p) + '</loc><changefreq>weekly</changefreq><priority>0.4</priority></url>'
+      )).join('\n');
+      if (extra) xml = xml.replace('</urlset>', extra + '\n</urlset>');
+    } catch (_) { /* shelf sitemap still ships */ }
+    res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+    return res.end(xml);
   }
 
   // ============================================================
@@ -9753,6 +10477,15 @@ document.getElementById('buyBtn').addEventListener('click', async function(){
   // ============================================================
   if (req.method === 'GET' && /^\/(tos|terms-of-service|imprint|legal|cookies|cookie-policy)$/.test(urlPath)) {
     const slug = urlPath.replace(/^\//, '').replace(/\/$/, '');
+    const siteBase = (process.env.APP_URL || process.env.PUBLIC_APP_URL || 'https://zeusai.pro').replace(/\/$/, '');
+    const aliasCanonical = {
+      tos: '/terms',
+      'terms-of-service': '/terms',
+      legal: '/imprint',
+      'cookie-policy': '/cookies',
+    };
+    const canonicalPath = aliasCanonical[slug] || ('/' + slug);
+    const shouldNoindexAlias = canonicalPath !== ('/' + slug);
     const titleMap = {
       tos: ['Terms of Service · ZeusAI', 'Termeni și condiții'],
       terms: ['Terms of Service · ZeusAI', 'Termeni și condiții'],
@@ -9774,7 +10507,7 @@ document.getElementById('buyBtn').addEventListener('click', async function(){
       body = `<h2>1. Service</h2><p>ZeusAI offers AI-as-a-service products on demand. By using zeusai.pro you agree to these terms.</p>
 <h2>2. Payment · BTC self-custody</h2><p>Payments settle in Bitcoin to the owner-controlled wallet <code>${btcAddr}</code>. Smaller orders settle on 0-confirmation, larger orders require on-chain confirmations before activation. There are no chargebacks.</p>
 <h2>3. Activation</h2><p>Upon payment confirmation, your service is activated automatically and an entitlement is signed and recorded.</p>
-<h2>4. No refunds after activation</h2><p>Because activation is automatic and software/AI usage is metered immediately, refunds are not available after activation. See <a href="/refund">Refund Policy</a> for the limited pre-activation refund window.</p>
+<h2>4. Refunds</h2><p>Fix-or-refund within 14 days of delivery if a deliverable is not delivered, is the wrong product, or is materially not as described/sampled. Duplicate charges are always refunded. Subscriptions can be cancelled anytime; a month is refunded if monitoring was down more than 7 days in that month. Change-of-mind after a conforming delivery is not refunded. See <a href="/refund">Refund Policy</a>.</p>
 <h2>5. Acceptable use</h2><p>No illegal use, no abuse, no resale without explicit written permission.</p>
 <h2>6. Liability</h2><p>Service provided AS-IS. Owner liability capped at the amount paid in the last 30 days.</p>
 <h2>7. Changes</h2><p>Terms may evolve. Material changes will be announced on this page.</p>`;
@@ -9785,7 +10518,7 @@ document.getElementById('buyBtn').addEventListener('click', async function(){
 <h2>Contact</h2><p>Email: <a href="mailto:${ownerEmail}">${ownerEmail}</a> · Operator: ${owner}.</p>`;
     } else if (slug.startsWith('refund')) {
       body = `<h2>Before the file is issued</h2><p>If your order is still in <code>awaiting_payment</code> state, simply do not send Bitcoin. The order auto-cancels after 60 minutes. An order whose file, license, or work was never issued can be reported within 30 days.</p>
-<h2>After the file is issued</h2><p>The refund is closed once the file is issued. Using the deliverable and then asking for the money back is refused. Bitcoin is not pulled back automatically.</p>
+<h2>After the file is issued</h2><p>Fix-or-refund within 14 days of delivery if the deliverable was not delivered, is the wrong product, or is materially not as described/sampled. Duplicate charges are always refunded. Kits at $1,499+ can be cancelled in full before issue; after issue, a materially nonconforming or undelivered portion is fixed or refunded within 14 days. Subscriptions and monitors can be cancelled anytime; a month is refunded if monitoring was down more than 7 days in that month. Enterprise engagements refund per SOW milestones. Change-of-mind after a conforming delivery is not refunded. Bitcoin is not pulled back automatically; an approved BTC refund is sent at the purchase USD value within 7 days after approval.</p>
 <h2>Card-network dispute</h2><p>A processor chargeback is outside this site. If one forces the payment back, access to that order is revoked so the file cannot keep being used.</p>`;
     } else if (slug === 'imprint' || slug === 'legal') {
       body = `<h2>Operator</h2><p>${owner}</p>
@@ -9798,11 +10531,15 @@ document.getElementById('buyBtn').addEventListener('click', async function(){
     }
     const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${titleEn}</title>
 <meta name="description" content="${titleEn} · ${titleRo}">
+<link rel="canonical" href="${siteBase + canonicalPath}">
+${shouldNoindexAlias ? '<meta name="robots" content="noindex,follow">' : ''}
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta property="og:title" content="${titleEn}"><meta property="og:type" content="website"><meta property="og:url" content="${(process.env.APP_URL || 'https://zeusai.pro').replace(/\/$/, '') + urlPath}">
+<meta property="og:title" content="${titleEn}"><meta property="og:type" content="website"><meta property="og:url" content="${siteBase + canonicalPath}">
 <style>body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:780px;margin:40px auto;padding:0 22px;line-height:1.6;color:#111}h1{font-size:30px}h2{font-size:18px;margin-top:28px}code{background:#f4f4f4;padding:2px 6px;border-radius:4px}a{color:#0050ff}.bilingual{color:#777;font-size:14px}</style></head>
 <body><a href="/">← ZeusAI</a><h1>${titleEn}</h1><div class="bilingual">${titleRo}</div>${body}<hr><p style="font-size:13px;color:#777">Last updated: ${new Date().toISOString().slice(0,10)} · Operator: ${owner} · <a href="/tos">ToS</a> · <a href="/privacy">Privacy</a> · <a href="/refund">Refund</a> · <a href="/imprint">Imprint</a> · <a href="/cookies">Cookies</a></p></body></html>`;
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+    const headers = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' };
+    if (shouldNoindexAlias) headers['X-Robots-Tag'] = 'noindex, follow';
+    res.writeHead(200, headers);
     return res.end(html);
   }
 
@@ -9896,12 +10633,12 @@ ${secretFeatures ? `<table><tr><th>Feature group</th><th>Configured</th><th>Miss
       if (fs.existsSync(ledger)) {
         const lines = fs.readFileSync(ledger,'utf8').trim().split('\n').slice(-50);
         for (const ln of lines) {
-          try { const j = JSON.parse(ln); items.push({ title:String(j.title||j.id||'Innovation').slice(0,140), link:APP+'/innovation', desc:String(j.summary||j.text||'').slice(0,800), date:j.ts||j.date||new Date().toISOString() }); } catch(_){}
+          try { const j = JSON.parse(ln); items.push({ title:String(j.title||j.id||'ZeusAI Update').slice(0,140), link:APP+'/index/ai-readiness', desc:String(j.summary||j.text||'').slice(0,800), date:j.ts||j.date||new Date().toISOString() }); } catch(_){}
         }
       }
     } catch(_){}
     if (items.length === 0) {
-      items.push({ title:'ZeusAI launches radical transparency dashboard', link:APP+'/transparency', desc:'Live SQLite-backed metrics, no vanity numbers, no Math.random.', date:new Date().toISOString() });
+      items.push({ title:'ZeusAI Global AI-Readiness World Index & Free /llms.txt Generator', link:APP+'/index/ai-readiness', desc:'Live 12-point AI-Search, /llms.txt, robots.txt & Security scanner across 73+ global leaders plus 27 live MCP tools.', date:new Date().toISOString() });
     }
     const escapeXml = s => String(s).replace(/[<>&'"]/g, c => ({ '<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;' }[c]));
     const xmlItems = items.reverse().map(it => `<item><title>${escapeXml(it.title)}</title><link>${escapeXml(it.link)}</link><guid isPermaLink="false">${escapeXml(it.link+'#'+it.date)}</guid><pubDate>${new Date(it.date).toUTCString()}</pubDate><description>${escapeXml(it.desc)}</description></item>`).join('');
@@ -10222,7 +10959,7 @@ setInterval(function(){loadOrder().then(render);},10000);
     if (!entCatalog) { res.writeHead(503, { 'Content-Type':'application/json' }); return res.end(JSON.stringify({ error:'catalog_offline' })); }
     const payload = (aecos && typeof aecos.enrichCatalogResponse === 'function')
       ? aecos.enrichCatalogResponse()
-      : { updatedAt: new Date().toISOString(), summary: entCatalog.summarize(), products: entCatalog.publicView() };
+      : { updatedAt: new Date().toISOString(), summary: entCatalog.publicSummary ? entCatalog.publicSummary() : entCatalog.summarize(), products: entCatalog.publicView() };
     res.writeHead(200, { 'Content-Type':'application/json', 'Cache-Control':'public, max-age=60' });
     return res.end(JSON.stringify(payload));
   }
@@ -10417,9 +11154,25 @@ setInterval(function(){loadOrder().then(render);},10000);
         // Notify owner: console + optional email via SMTP if configured
         console.log('[ENTERPRISE-LEAD] 🔥 New lead:', JSON.stringify({ id: lead.id, name, email, company, interest, quoteId: lead.quoteId || null }));
         const ownerEmail = process.env.OWNER_EMAIL || process.env.ZEUS_OWNER_EMAIL || 'vladoi_ionut@yahoo.com';
+        const leadText = `New enterprise lead\n\nName: ${name}\nEmail: ${email}\nCompany: ${company}\nPhone: ${phone}\nInterest: ${interest}\n\nMessage:\n${message}\n\nLead ID: ${lead.id}\nQuote: ${lead.quoteId || 'n/a'} (${lead.netUsd != null ? '$' + lead.netUsd : 'n/a'})\nBTC: ${lead.btcUri || 'n/a'}\nSubmitted: ${lead.createdAt}`;
+        let snmOn = false;
+        try { snmOn = require('../modules/notificationMesh/bridge').meshEnabled(); } catch (_) { snmOn = false; }
+        if (snmOn) {
+          try {
+            const tx = require('./commerce/transactional-email');
+            Promise.resolve(tx.sendRaw({
+              to: ownerEmail,
+              subject: `[ZeusAI Enterprise Lead] ${company || name} — ${interest || 'general'}`,
+              text: leadText,
+              type: 'enterprise_lead',
+              userId: ownerEmail,
+              private: true,
+            })).catch((err) => console.warn('[enterprise-contact] snm failed:', err && err.message));
+          } catch (e) { console.warn('[enterprise-contact] snm error:', e.message); }
+        }
         try {
           const smtpHost = process.env.SMTP_HOST;
-          if (smtpHost) {
+          if (!snmOn && smtpHost) {
             // best-effort: try nodemailer if available, else skip silently
             let nm = null; try { nm = require('nodemailer'); } catch (_) {}
             if (nm) {
@@ -10777,7 +11530,9 @@ setInterval(function(){loadOrder().then(render);},10000);
     const cat = unifiedCatalog || instantCatalog;
     let products = cat.publicView();
     if (tier && Array.isArray(products)) products = products.filter(p => (p.tier||'instant') === tier);
-    const summary = unifiedCatalog && typeof unifiedCatalog.summarize==='function' ? unifiedCatalog.summarize() : null;
+    const summary = unifiedCatalog && typeof unifiedCatalog.publicSummary === 'function'
+      ? unifiedCatalog.publicSummary(products)
+      : (unifiedCatalog && typeof unifiedCatalog.summarize === 'function' ? unifiedCatalog.summarize() : null);
     // Catalog is public + identical for every visitor. Allow nginx/browsers to
     // cache for 60s and serve stale-while-revalidate up to 10 min so a brief
     // backend hiccup never empties the storefront. P50 < 5ms when warm.
@@ -12632,11 +13387,29 @@ ${invoice.payer ? `<h2>Payer</h2><table><tr><th>Legal entity</th><td>${esc(invoi
           : [];
         const services = unifiedServices.length ? unifiedServices : (sources.services || []);
 
-        // ---- Intent + slot extraction
+        // ---- Intent + slot extraction + Omniscient Brain synthesis
         const intent = classifyIntent(message);
         let { reply, actions, recommendations, cards, quickReplies } = composeReply({
           message, intent, lang, services, customer, activeServices, pendingOrders, history
         });
+        try {
+          const omniBrain = require('../backend/modules/omniscient-chatbot');
+          const omniOut = typeof omniBrain.answerAsync === 'function'
+            ? await omniBrain.answerAsync({ message, lang, history })
+            : await omniBrain.answer({ message, lang, history });
+          if (omniOut && omniOut.reply) {
+            reply = omniOut.reply;
+            if (Array.isArray(omniOut.recommendations) && omniOut.recommendations.length) {
+              recommendations = omniOut.recommendations;
+            }
+            if (Array.isArray(omniOut.actions) && omniOut.actions.length) {
+              actions = omniOut.actions;
+            }
+            if (Array.isArray(omniOut.quickReplies) && omniOut.quickReplies.length) {
+              quickReplies = omniOut.quickReplies;
+            }
+          }
+        } catch (_) {}
 
         // ---- 50-year-standard knowledge & recommendation extension (additive)
         // Enriches the reply with a personalized per-entity plan + masked-ad
@@ -12745,10 +13518,13 @@ ${invoice.payer ? `<h2>Payer</h2><table><tr><th>Legal entity</th><td>${esc(invoi
   // GET  /api/concierge/knowledge   — capability map (humanity / company / person)
   // POST /api/concierge/personalize — { message, lang? } → personalized 50Y plan + masked-ad seed
   if (concierge50y && urlPath === '/api/concierge/knowledge' && req.method === 'GET') {
+    let omniscient = null;
+    try { omniscient = require('../backend/modules/omniscient-chatbot').getKnowledgeMap(); } catch (_) {}
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' });
     return res.end(JSON.stringify({
       summary: concierge50y.getKnowledgeSummary(),
-      capabilities: concierge50y.getCapabilities()
+      capabilities: concierge50y.getCapabilities(),
+      omniscient,
     }));
   }
   if (concierge50y && urlPath === '/api/concierge/personalize' && req.method === 'POST') {
@@ -13078,17 +13854,26 @@ a{color:#8a5cff;text-decoration:none}
   // RO: linkurile vechi de cumpărare ajung direct în checkout — zero fricțiune.
   if (urlPath === '/services' && requestUrl.searchParams.get('buy')) {
     const buyId = String(requestUrl.searchParams.get('buy')).slice(0, 120);
-    res.writeHead(302, { Location: '/checkout/?plan=' + encodeURIComponent(buyId), 'Cache-Control': 'no-store' });
+    res.writeHead(302, {
+      Location: '/checkout/?plan=' + encodeURIComponent(buyId),
+      'Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex, follow',
+    });
     return res.end('Redirecting to checkout');
   }
 
-  // Duplicate URLs that already canonicalize elsewhere. A 200 with a different
-  // canonical still leaves two addresses. A known blog slug follows its insight.
+  // Duplicate URLs that already canonicalize elsewhere + legacy human 404 aliases
+  // reported in Google Search Console. A known blog slug follows its insight.
   if (req.method === 'GET' || req.method === 'HEAD') {
     const aliasTo = ({
       '/marketplace': '/services',
       '/autonomy': '/live-actions',
       '/innovation-log': '/live-actions',
+      '/en': '/',
+      '/en/': '/',
+      '/mo': '/',
+      '/plan': '/pricing',
+      '/evaluate': '/tools/ai-readiness-audit',
     })[urlPath];
     if (aliasTo) {
       res.writeHead(301, {
@@ -13114,7 +13899,7 @@ a{color:#8a5cff;text-decoration:none}
   const v2Routes = [
     '/', '/services', '/pricing', '/checkout', '/dashboard', '/how', '/docs', '/about', '/legal',
     '/trust', '/security', '/responsible-ai', '/dpa', '/payment-terms', '/operator', '/observability',
-    '/enterprise', '/store', '/account', '/innovations', '/wizard', '/status', '/changelog',
+    '/enterprise', '/store', '/account', '/myaccount', '/my-account', '/innovations', '/wizard', '/status', '/changelog',
     '/terms', '/privacy', '/refund', '/sla', '/pledge', '/cancel', '/gift', '/aura',
     '/api-explorer', '/transparency', '/frontier', '/crypto-fiat-bridge', '/marketplace',
     '/social-network', '/admin/social-network',
@@ -13125,14 +13910,16 @@ a{color:#8a5cff;text-decoration:none}
     // DeepSeek cockpit + solutions sub-pages
     '/deepseek-cockpit',
     '/solutions/ai-pricing', '/solutions/ai-checkout', '/solutions/ai-self-healing',
+    '/solutions/model-routing', '/solutions/self-healing', '/solutions/autonomous-agents', '/solutions/continuous-rd',
     // Real SSR pages (2026-06): previously these fell through to the legacy
     // homepage clone — duplicate-content SEO poison + dead-end UX. Each now
     // has a dedicated page in src/site/v2/shell.js. RO: pagini reale, nu clone.
-    '/contact', '/faq', '/blog', '/guides', '/affiliate', '/partners', '/roadmap', '/careers', '/press', '/module-census',
+    '/contact', '/faq', '/blog', '/telegram', '/guides', '/affiliate', '/partners', '/roadmap', '/careers', '/press', '/module-census',
     '/model-routing', '/self-improvement', '/multi-agent', '/experiment-engine',
     '/trust-safety', '/insights', '/outreach-desk',
     // Real-customer spine (P1): Agent Commerce Protocol + auth aliases.
-    '/agents', '/login', '/signup', '/auth',
+    '/agents', '/agents/quote', '/login', '/signup', '/auth',
+    '/funnel', '/recovery', '/affiliate/desk', '/pq', '/replicas', '/byo', '/module-registry',
     // Real-world sell surface (WSI public UI + conversion storefront)
     '/buy', '/outcomes', '/rails', '/twin', '/vom',
     // Continuity Attestation Chain — CAC/1.0 public desk
@@ -13141,115 +13928,54 @@ a{color:#8a5cff;text-decoration:none}
     '/standard',
     // Human SEO desk
     '/seo',
+    '/commercial',
     // Origin Gravity — signed zero-customer genesis + founding passport
     '/origin',
     '/live-actions', '/autonomy', '/innovation-log',
+    '/report',
+    '/products', '/api-product', '/api-product/docs', '/api-product/pricing',
+    '/orchestrator', '/orchestrator/docs', '/orchestrator/playground',
+    '/snm', '/snm/docs', '/snm/verify',
+    '/ledger',
+    // Public sample deliverables (PR4): shell.js renders /samples and
+    // /samples/<category>, but without this allowlist entry the
+    // dispatcher fell through to the real-404 handler.
+    '/samples',
   ];
   // Normalize trailing slash so '/checkout/' '/pricing/' etc. resolve to the
   // same SSR page instead of falling through to the homepage clone.
   const v2Path = (urlPath.length > 1 && urlPath.endsWith('/')) ? urlPath.replace(/\/+$/, '') : urlPath;
-  const isV2Route = v2Routes.includes(v2Path) || v2Path.startsWith('/services/') || v2Path.startsWith('/order/') || v2Path.startsWith('/twin/') || v2Path.startsWith('/origin/') || v2Path.startsWith('/from/') || v2Path.startsWith('/insights/') || v2Path.startsWith('/guides/') || v2Path.startsWith('/blog/');
+  const isV2Route = v2Routes.includes(v2Path) || v2Path.startsWith('/services/') || v2Path.startsWith('/order/') || v2Path.startsWith('/twin/') || v2Path.startsWith('/origin/') || v2Path.startsWith('/from/') || v2Path.startsWith('/insights/') || v2Path.startsWith('/guides/') || v2Path.startsWith('/blog/') || v2Path.startsWith('/delivery/') || v2Path.startsWith('/products/') || v2Path.startsWith('/api-product/') || v2Path.startsWith('/orchestrator/') || v2Path.startsWith('/snm/') || v2Path.startsWith('/samples/') || require('./site/v2/authority-desk').has(v2Path) || require('./site/v2/geo-desk').has(v2Path);
   if (isV2Route) {
+    if (v2Path.startsWith('/delivery/')) {
+      const deliveryId = decodeURIComponent(v2Path.slice('/delivery/'.length).split('/')[0] || '');
+      const preview = require('../backend/modules/commercial-layer').publicPreview(deliveryId);
+      if (!preview) {
+        res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+        return res.end('<!doctype html><title>Not found</title><p>This delivery is private.</p>');
+      }
+    }
     const route = v2Path;
     // 30Y-LTS: per-request CSP nonce (Nginx forwards X-CSP-Nonce as $request_id;
     // if absent — local dev — we generate one. Inline scripts get this nonce.
     const nonce = String(req.headers['x-csp-nonce'] || crypto.randomBytes(12).toString('base64'));
-    // 30Y-LTS: language preference.
-    //   1) Explicit user override via `lang` cookie wins (set when the visitor
-    //      taps the small "English / Auto" toggle button).
-    //   2) Otherwise auto-detect from the visitor's country (CDN/proxy geo
-    //      headers — Cloudflare `cf-ipcountry`, nginx geoip `x-country`).
-    //      Country → language map covers ~80
-    //      jurisdictions; the entire site is then auto-translated client-side
-    //      into that language via the embedded Google Translate widget.
-    //   3) Fall back to the browser Accept-Language header.
-    //   4) Final fallback: English.
-    const cookieLang = (() => {
-      const ck = String(req.headers.cookie || '');
-      const m = ck.match(/(?:^|;\s*)lang=([a-z]{2}(?:-[A-Za-z]{2})?)/i);
-      return m ? m[1].toLowerCase() : '';
-    })();
-    const country = String(
-      req.headers['cf-ipcountry']
-      || req.headers['x-country']
-      || req.headers['x-geo-country']
-      || req.headers['x-appengine-country']
-      || ''
-    ).toUpperCase();
-    // ISO-3166 country → BCP-47 language code (Google-Translate compatible).
-    const COUNTRY_TO_LANG = {
-      RO: 'ro', MD: 'ro',
-      ES: 'es', MX: 'es', AR: 'es', CO: 'es', CL: 'es', PE: 'es', VE: 'es',
-      EC: 'es', GT: 'es', CU: 'es', BO: 'es', DO: 'es', HN: 'es', PY: 'es',
-      NI: 'es', SV: 'es', CR: 'es', PA: 'es', UY: 'es', PR: 'es',
-      FR: 'fr', BE: 'fr', LU: 'fr', MC: 'fr', SN: 'fr', CI: 'fr', CM: 'fr',
-      DE: 'de', AT: 'de', LI: 'de', CH: 'de',
-      IT: 'it', SM: 'it', VA: 'it',
-      PT: 'pt', BR: 'pt', AO: 'pt', MZ: 'pt', CV: 'pt',
-      NL: 'nl',
-      PL: 'pl',
-      RU: 'ru', BY: 'ru', KZ: 'ru', KG: 'ru', TJ: 'ru',
-      UA: 'uk',
-      TR: 'tr',
-      JP: 'ja',
-      KR: 'ko',
-      CN: 'zh-CN', SG: 'zh-CN',
-      TW: 'zh-TW', HK: 'zh-TW', MO: 'zh-TW',
-      IN: 'hi',
-      ID: 'id',
-      TH: 'th',
-      VN: 'vi',
-      SA: 'ar', AE: 'ar', EG: 'ar', MA: 'ar', DZ: 'ar', TN: 'ar', IQ: 'ar',
-      JO: 'ar', KW: 'ar', LB: 'ar', LY: 'ar', OM: 'ar', QA: 'ar', SY: 'ar',
-      YE: 'ar', BH: 'ar', SD: 'ar', PS: 'ar',
-      IL: 'iw',
-      GR: 'el', CY: 'el',
-      SE: 'sv',
-      NO: 'no',
-      DK: 'da',
-      FI: 'fi',
-      IS: 'is',
-      CZ: 'cs',
-      SK: 'sk',
-      HU: 'hu',
-      BG: 'bg',
-      HR: 'hr',
-      RS: 'sr', ME: 'sr', BA: 'sr',
-      SI: 'sl',
-      MK: 'mk',
-      AL: 'sq', XK: 'sq',
-      EE: 'et',
-      LV: 'lv',
-      LT: 'lt',
-      PH: 'tl',
-      MY: 'ms', BN: 'ms',
-      PK: 'ur',
-      BD: 'bn',
-      IR: 'fa', AF: 'fa',
-      LK: 'si',
-      NP: 'ne',
-      MM: 'my',
-      KH: 'km',
-      LA: 'lo',
-      GE: 'ka',
-      AM: 'hy',
-      AZ: 'az',
-      ET: 'am',
-      KE: 'sw', TZ: 'sw', UG: 'sw',
-      ZA: 'en'
-    };
-    const geoLang = COUNTRY_TO_LANG[country] || '';
-    const acceptLang = (() => {
-      const al = String(req.headers['accept-language'] || '').toLowerCase();
-      const m = al.match(/^([a-z]{2})/);
-      return m ? m[1] : '';
-    })();
-    const autoLang = geoLang || acceptLang || 'en';
-    const lang = cookieLang || autoLang;
+    // One English document on the generic URL. Country headers and
+    // Accept-Language do not change this HTML, and this URL does not
+    // redirect. A second language would need its own URL first.
+    const lang = 'en';
+    const autoLang = 'en';
     // Known plans render their canonical USD in the HTML. Unknown plans and
     // $0 flows that are not a real free pledge/cancel do not render a payment
     // page with a blank amount. POST /api/checkout/create is unchanged.
-    const ssrParams = { lang, autoLang, country, nonce };
+    const ssrParams = { lang, autoLang, country: '', nonce };
+    if (requestUrl.search && (route === '/recovery' || route === '/affiliate/desk' || route === '/agents/quote' || route === '/module-registry')) {
+      const roadmapQuery = {};
+      requestUrl.searchParams.forEach((value, key) => {
+        const name = String(key).slice(0, 32);
+        if (roadmapQuery[name] == null) roadmapQuery[name] = String(value).slice(0, 180);
+      });
+      ssrParams.roadmapQuery = roadmapQuery;
+    }
     if (route === '/checkout') {
       const planQ = String(requestUrl.searchParams.get('plan') || requestUrl.searchParams.get('serviceId') || requestUrl.searchParams.get('service') || '').slice(0, 160);
       if (planQ) {
@@ -13260,10 +13986,29 @@ a{color:#8a5cff;text-decoration:none}
           return res.end('Redirecting to ' + freeTo);
         }
         const amountQ = Number(requestUrl.searchParams.get('amount'));
-        const isVirtualSku = /^(dropship:|ds:|social-tip:|tip:)/i.test(planQ);
+        const isVirtualSku = /^(dropship:|ds:|social-tip:|tip:|academy:|unicorn:)/i.test(planQ);
         if (isVirtualSku && Number.isFinite(amountQ) && amountQ > 0) {
           ssrParams.plan = planQ;
           ssrParams.planUsd = amountQ;
+        } else if (isVirtualSku && /^(academy:|unicorn:)/i.test(planQ)) {
+          let defUsd = null;
+          try {
+            const uscItem = require('../backend/modules/unicorn-sovereign-catalog').getById(planQ);
+            if (uscItem && Number(uscItem.priceUsd) > 0) defUsd = Number(uscItem.priceUsd);
+          } catch (_) {}
+          if (!(defUsd > 0) && /^academy:/i.test(planQ)) {
+            const subKey = planQ.slice('academy:'.length).toLowerCase();
+            defUsd = subKey.startsWith('enterprise') ? (subKey.includes('annual') ? 2691 : 299)
+              : (subKey.startsWith('pro') ? (subKey.includes('annual') ? 891 : 99)
+                : (subKey.startsWith('team') ? 199 : (subKey.includes('annual') ? 261 : 29)));
+          }
+          if (defUsd > 0) {
+            ssrParams.plan = planQ;
+            ssrParams.planUsd = defUsd;
+          } else {
+            res.writeHead(302, { Location: '/services', 'Cache-Control': 'no-store' });
+            return res.end('Redirecting to /services');
+          }
         } else if (!isVirtualSku) {
           // Buy-click instant: prefer sync resolveCanonicalUsd, then race a
           // ≤150ms quotePublicPricing. Never bare-await the 6s proxy timeout.
@@ -13317,12 +14062,32 @@ a{color:#8a5cff;text-decoration:none}
     // Nonce is rewritten per response so CSP stays correct.
     // /account is intentionally memoized: auth chrome is client-side cryptoauth;
     // the SSR shell is identical for every visitor (Instant Identity Continuum).
-    const __ssrMemoOk = !(ssrParams.plan || ssrParams.id || ssrParams.twinId || ssrParams.missingPath)
+    try {
+      const geoDesk = require('./site/v2/geo-desk');
+      if (geoDesk.has(route) && requestUrl.search) {
+        const toolQuery = {};
+        requestUrl.searchParams.forEach((value, key) => {
+          const name = String(key).slice(0, 24);
+          const clean = String(value).slice(0, 180);
+          if (toolQuery[name] == null) toolQuery[name] = clean;
+          else if (Array.isArray(toolQuery[name])) {
+            if (toolQuery[name].length < 12) toolQuery[name].push(clean);
+          } else toolQuery[name] = [toolQuery[name], clean];
+        });
+        ssrParams.toolQuery = toolQuery;
+      }
+    } catch (_) { /* geo desk is optional for routes it does not own */ }
+    if (route === '/checkout' || route.startsWith('/services/')) {
+      const siteUrlQ = String(requestUrl.searchParams.get('url') || '').trim();
+      if (siteUrlQ) ssrParams.siteUrl = siteUrlQ.slice(0, 300);
+    }
+    const __ssrMemoOk = !(ssrParams.plan || ssrParams.id || ssrParams.twinId || ssrParams.missingPath || ssrParams.toolQuery)
+      && !requestUrl.search
       && !/^\/(dashboard|admin|checkout|order)\b/.test(route);
     // Buy-click instant: short-TTL memo for checkout chooser shells keyed by
     // lang + plan + rounded USD so SPA navigations hit warm HTML.
     const __checkoutShellMemoOk = route === '/checkout' && ssrParams.plan
-      && !(ssrParams.id || ssrParams.twinId || ssrParams.missingPath);
+      && !(ssrParams.id || ssrParams.twinId || ssrParams.missingPath || ssrParams.siteUrl);
     const __ssrMemoKey = __ssrMemoOk
       ? (String(lang || 'en') + '\0' + route)
       : (__checkoutShellMemoOk
@@ -13332,7 +14097,8 @@ a{color:#8a5cff;text-decoration:none}
     const __ssrMemo = global.__UNICORN_SSR_HTML_MEMO;
     const __ssrMemoTtl = __checkoutShellMemoOk
       ? Math.max(1000, Number(process.env.SITE_SSR_CHECKOUT_CACHE_MS || 8000))
-      : Math.max(2000, Number(process.env.SITE_SSR_HTML_CACHE_MS || 20000));
+      : Math.max(2000, Number(process.env.SITE_SSR_HTML_CACHE_MS || 60000));
+    if (!global.__UNICORN_SSR_STATS) global.__UNICORN_SSR_STATS = { hits: 0, misses: 0 };
     let html = null;
     let __ssrFromMemo = false;
     if (__ssrMemoKey) {
@@ -13340,9 +14106,11 @@ a{color:#8a5cff;text-decoration:none}
       if (hit && hit.html && (Date.now() - hit.ts) < __ssrMemoTtl) {
         html = String(hit.html).replace(/\snonce="[^"]*"/g, nonce ? (' nonce="' + nonce + '"') : '');
         __ssrFromMemo = true;
+        global.__UNICORN_SSR_STATS.hits += 1;
       }
     }
     if (!html) {
+      global.__UNICORN_SSR_STATS.misses += 1;
       html = v2.getHtml(route, ssrParams);
       if (__ssrMemoKey && html) {
         __ssrMemo.set(__ssrMemoKey, { html, ts: Date.now() });
@@ -13393,16 +14161,25 @@ a{color:#8a5cff;text-decoration:none}
     // 30Y-LTS Cache-Control diff:
     //   Public pages → 5min cache + SWR (browsers/CDNs may revalidate)
     //   Private pages → no-store (auth, dashboard, checkout)
+    try {
+      if (String(req.method || 'GET').toUpperCase() === 'GET') {
+        const roadDesk = require('./commerce/roadmap-desk');
+        roadDesk.noteVisit(route);
+        if (requestUrl.searchParams.get('ref')) roadDesk.noteAffiliateHit(requestUrl.searchParams.get('ref'));
+        if (route === '/checkout' && ssrParams.plan) roadDesk.noteCheckoutOpen(ssrParams.plan);
+      }
+    } catch (_) { /* a visit counter must not block the page */ }
     const cache = 'no-store, no-cache, must-revalidate, max-age=0';
     // Base Link header: critical preloads + favicon. Predictive prefetch
     // (when active) appends `<path>; rel=prefetch` entries learned from the
     // real navigation graph. This is the fallback for clients that don't
     // honor the 103 Early Hints we already sent at the dispatcher level —
     // the browser still gets the same hints, just slightly later.
-    let linkHeader = `<${assetPath('/assets/app.css')}>; rel=preload; as=style`;
-    if (res.__zeusPrefetchLink) {
-      linkHeader += ', ' + res.__zeusPrefetchLink;
-    }
+    // Every page loads app.css. Join only real parts so a prefetch never
+    // produces a leading comma.
+    const linkParts = [`<${assetPath('/assets/app.css')}>; rel=preload; as=style`];
+    if (res.__zeusPrefetchLink) linkParts.push(res.__zeusPrefetchLink);
+    const linkHeader = linkParts.join(', ');
     // Accept-CH + extended Vary are post-89a8b7f3 client-hint additions
     // bound to the predictive-prefetch feature (we use those hints to
     // suppress prefetch bytes on metered/slow connections). When the
@@ -13416,16 +14193,16 @@ a{color:#8a5cff;text-decoration:none}
       'Cache-Control': cache,
       'Pragma': 'no-cache',
       'Expires': '0',
-      'Link': linkHeader,
       'X-Zeus-Build': ZEUS_BUILD.sha,
       'X-Zeus-Built-At': ZEUS_BUILD.ts,
       'X-CSP-Nonce': nonce,
       'X-Unicorn-Ssr-Cache': __ssrFromMemo ? 'hit' : 'miss',
       'Vary': __ppActive
-        ? 'Accept-Language, Accept-Encoding, Cookie, Save-Data, Sec-CH-Prefers-Reduced-Data, ECT, Downlink'
-        : 'Accept-Language, Accept-Encoding, Cookie',
-      'Content-Language': lang
+        ? 'Accept-Encoding, Cookie, Save-Data, Sec-CH-Prefers-Reduced-Data, ECT, Downlink'
+        : 'Accept-Encoding, Cookie',
+      'Content-Language': 'en'
     };
+    if (linkHeader) responseHeaders.Link = linkHeader;
     if (__ppActive) {
       // 50-year-standard digital-equity hint: ask the browser to send
       // Save-Data + Network Information API client hints on subsequent
@@ -13437,7 +14214,8 @@ a{color:#8a5cff;text-decoration:none}
       || route === '/dashboard' || route === '/account'
       || route === '/admin' || route.indexOf('/admin/') === 0
       || route === '/login' || route === '/signup' || route === '/auth'
-      || route === '/outreach-desk';
+      || route === '/outreach-desk'
+      || route === '/operator' || route.indexOf('/operator/') === 0;
     if (__noindexRoute) {
       responseHeaders['X-Robots-Tag'] = (route === '/checkout' || route.indexOf('/checkout/') === 0)
         ? 'noindex'
@@ -13462,7 +14240,7 @@ a{color:#8a5cff;text-decoration:none}
   try {
     const nonce = String(req.headers['x-csp-nonce'] || crypto.randomBytes(12).toString('base64'));
     const html404 = (v2 && typeof v2.getHtml === 'function')
-      ? v2.getHtml('/__not-found__', { missingPath: urlPath })
+      ? v2.getHtml('/__not-found__', { missingPath: urlPath, nonce })
       : '<!doctype html><title>Not found</title><h1>404</h1><p>Page not found.</p><a href="/">Home</a>';
     res.writeHead(404, {
       'Content-Type': 'text/html; charset=utf-8',
@@ -13604,6 +14382,12 @@ if (require.main === module) {
   const BIND_HOST = process.env.BIND_HOST || '0.0.0.0';
   server.listen(PORT, BIND_HOST, () => {
     console.log('UNICORN_FINAL listening on http://' + (BIND_HOST === '0.0.0.0' ? 'localhost' : BIND_HOST) + ':' + PORT + ' (role=site, source-of-truth=false)');
+    try {
+      const snm = require('../modules/notificationMesh');
+      if (snm && typeof snm.boot === 'function') snm.boot();
+    } catch (err) {
+      console.warn('[SNM] site boot skipped', err && err.message);
+    }
     if (BIND_HOST === '0.0.0.0') {
       console.log('[topology] site bound to 0.0.0.0 — port ' + PORT + ' reachable externally. In production behind nginx, set BIND_HOST=127.0.0.1 to close direct external access.');
     }

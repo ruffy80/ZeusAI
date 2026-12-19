@@ -3,16 +3,30 @@
 // with the contract guarantee enforced by `MAX_PRODUCTS` and `TIERS`:
 //
 //   * Exactly 3 tiers: instant | professional | enterprise.
-//   * At most `MAX_PRODUCTS` (25) products in any public response.
+//   * Every curated instant and enterprise row is public. The cap is that
+//     curated count, so a new shelf file cannot push the license off /api/products.
 //
 // Runtime marketplace/industry sources, if injected via `setRuntimeSources`,
 // are normalized into one of the 3 tiers, deduped against the static seed and
-// ONLY used to fill the remainder up to MAX_PRODUCTS — never to exceed it.
+// ONLY used to fill the remainder up to the cap — never to exceed it.
 //
 // Exports: byId(id), publicView({tier?}), summarize(), setRuntimeSources({marketplace, industries}), all()
 
-const MAX_PRODUCTS = 25;
 const TIERS = ['instant', 'professional', 'enterprise'];
+
+function curatedLength() {
+  let count = 0;
+  const inst = _instant();
+  const ent = _enterprise();
+  if (inst && typeof inst.all === 'function') count += (inst.all() || []).length;
+  if (ent && typeof ent.all === 'function') count += (ent.all() || []).length;
+  return count;
+}
+
+// The public catalogue is the curated seed, not a frozen 25. A shorter cap
+// dropped ent-platform-license after the security desk was added, and
+// /api/products then lost its annual billing.
+const MAX_PRODUCTS = Math.max(1, curatedLength());
 
 let _runtime = { marketplace: [], industries: [] };
 
@@ -50,6 +64,7 @@ function _normalize(item, defaults) {
     tier,
     priceUSD: Number(item.priceUSD || item.priceUsd || item.price || 0),
     currency: item.currency || 'USD',
+    billing: item.billing || null,
     description: item.description || '',
     inputs: item.inputs || [],
     group: tier === 'enterprise' ? 'enterprise' : (tier === 'instant' ? 'instant' : (defaults.group || tier)),
@@ -74,7 +89,7 @@ function _normalize(item, defaults) {
 }
 
 function publicServiceIds() {
-  return new Set(all().map((p) => String(p.id)).filter(Boolean));
+  return new Set(publicView().map((p) => String(p.id)).filter(Boolean));
 }
 
 function isPublicServiceId(id) {
@@ -85,7 +100,7 @@ function all() {
   const out = [];
   const seen = new Set();
 
-  // Static catalogues are the source of truth and ship the canonical 25.
+  // Static catalogues are the source of truth and all of them ship.
   const inst = _instant();
   if (inst) {
     for (const p of inst.all()) {
@@ -130,9 +145,28 @@ function byId(id) {
 }
 function publicView(opts) {
   const tier = opts && opts.tier;
-  let list = all();
+  let list = all().filter((row) => !require('./real-price').isContractFigure(row && row.id));
   if (tier) list = list.filter(p => p.tier === tier);
   return list;
+}
+function publicSummary(products) {
+  const list = Array.isArray(products) ? products : publicView();
+  const byTier = TIERS.reduce((acc, t) => { acc[t] = 0; return acc; }, {});
+  let totalUSD = 0;
+  for (const p of list) {
+    const tier = p && p.tier;
+    if (TIERS.indexOf(tier) !== -1) byTier[tier] += 1;
+    totalUSD += Number((p && (p.priceUSD != null ? p.priceUSD : p.priceUsd)) || 0);
+  }
+  return {
+    generatedAt: new Date().toISOString(),
+    products: list.length,
+    maxProducts: MAX_PRODUCTS,
+    tiers: TIERS.slice(),
+    totalListedValueUSD: Number(totalUSD.toFixed(2)),
+    byTier,
+    publicPricesOnly: true,
+  };
 }
 function summarize() {
   const list = all();
@@ -153,7 +187,7 @@ function summarize() {
 }
 
 module.exports = {
-  all, byId, publicView, summarize, setRuntimeSources,
+  all, byId, publicView, publicSummary, summarize, setRuntimeSources,
   publicServiceIds, isPublicServiceId,
   MAX_PRODUCTS, TIERS,
 };

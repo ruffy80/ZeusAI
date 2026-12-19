@@ -108,9 +108,10 @@ check('homepage strip is a pass, and the hero headline stays pinned', () => {
   assert.ok(!/millions of users|biggest site/i.test(strip));
   const shell = read('src/site/v2/shell.js');
   assert.ok(shell.includes('id="dtHeroH1"'));
-  assert.ok(shell.includes('discoverTrust.ssrVariant().h1'));
-  assert.ok(shell.includes('See How It Works'));
-  assert.ok(shell.includes("route === '/') return 'Hello. What can I do for you?'"));
+  assert.ok(shell.includes('Cut Your AI API Costs by 70% Automatically'));
+  assert.ok(!shell.includes('Test the Router Live'));
+  assert.ok(!shell.includes('id="tgJoinPopup"'));
+  assert.ok(shell.includes("if (route === '/') return HOME_TITLE;"));
   assert.ok(shell.includes('homeRelayGraft') || shell.includes('relay-graft-os'));
   assert.ok(!shell.includes('Ship AI products at machine speed'));
 });
@@ -121,14 +122,14 @@ check('rendered homepage keeps the offer and leaves the graft on /relay', () => 
   assert.ok(!html.includes('id="homeRelayGraft"'));
   assert.ok(!html.includes('RGP/1.0'));
   assert.ok(!html.includes('Ship AI products at machine speed.'));
-  assert.ok(html.includes('Hello. What can I do for you?'));
-  assert.ok(html.includes('id="concierge"'));
+  assert.ok(html.includes('Cut Your AI API Costs by 70% Automatically'));
+  assert.ok(html.includes('Get Enterprise Access'));
   assert.ok(!html.includes('Get My $39 Resume Makeover'));
   assert.ok(html.includes('id="dtHeroCta"'));
-  assert.ok(html.includes('<title>Hello. What can I do for you? — ZEUSAI</title>'));
+  assert.ok(html.includes('<title>ZeusAI | Enterprise AI Cost Optimization & Orchestration</title>'));
   assert.ok(!html.includes('The server does not post, and it does not count you.'));
   const desc = html.match(/<meta name="description" content="([^"]*)"/);
-  assert.ok(desc && /shelf|what you want/i.test(desc[1]));
+  assert.ok(desc && /Reduce your LLM API costs by 70%/.test(desc[1]));
   assert.ok(!/millions of users|biggest site in the world/i.test(html));
 });
 
@@ -158,12 +159,11 @@ check('nginx pins relay-graft.json to the site in conf, snippet and self-heal', 
   assert.ok(patch.slice(k, k + 500).includes('127.0.0.1:3001'));
 });
 
-check('sitemap, IndexNow inventory and llms.txt advertise /relay', () => {
-  const seo = read('src/seo/sitemap-helpers.js');
-  assert.ok(seo.includes("'/relay'"));
-  const te = read('backend/modules/traffic-engine.js');
-  assert.ok(te.includes("'/relay'"));
-  assert.ok(te.includes('relay-graft.json'));
+check('llms.txt still describes /relay; sitemap and IndexNow omit it', () => {
+  const seo = require('../src/seo/sitemap-helpers');
+  assert.ok(!seo.corePublicPaths().includes('/relay'));
+  const submitted = require('../backend/modules/traffic-engine').urlsToSubmit();
+  assert.ok(!submitted.some((u) => new URL(u).pathname === '/relay'));
   const sov = read('src/site/sovereign-extensions.js');
   assert.ok(sov.includes('/relay'));
   assert.ok(sov.includes('relay-graft.json'));

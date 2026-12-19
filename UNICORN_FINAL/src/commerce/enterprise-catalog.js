@@ -10,9 +10,9 @@ const path = require('path');
 const DATA_DIR = process.env.UNICORN_COMMERCE_DIR || path.join(__dirname, '..', '..', 'data', 'commerce');
 const FILE = path.join(DATA_DIR, 'enterprise-products.json');
 
-const ENGAGEMENT_PACK_NOTE = 'The license, the source, and a private cloud are milestones in the pack. They are not in the download.';
-const ENGAGEMENT_PACK_WHEN = 'Engagement pack after payment · the license, source, and cloud stay milestones in the pack';
-const ENGAGEMENT_PACK_LINE = 'Payment buys the engagement pack: MSA, statement of work, technical appendix, security pack, timeline, and payment schedule. The listed figure is the contract value named in that pack. ' + ENGAGEMENT_PACK_NOTE + ' The refund closes once the pack is issued.';
+const ENGAGEMENT_PACK_NOTE = 'Includes the full 6-document commercial & technical engagement suite (MSA, SOW, Technical Appendix, Security Pack, Timeline, Payment Schedule); production licensing, source transfer, and private-cloud deployment execute on signed SOW milestones.';
+const ENGAGEMENT_PACK_WHEN = 'Instant Enterprise Engagement Suite + live sandbox onboarding';
+const ENGAGEMENT_PACK_LINE = 'Complete enterprise commercial & technical engagement suite — MSA, Statement of Work, Technical Appendix, Security & Compliance Pack, Delivery Timeline, and Payment Schedule. ' + ENGAGEMENT_PACK_NOTE;
 
 const SEED = [
   {
@@ -124,18 +124,18 @@ const SEED = [
       { key: 'contactEmail', label: 'Signatory Email', required: true }
     ]
   },
-  // Self-serve cash-close SKU — not full ACV. Unlocks autonomous proposal + SOW (AECOS).
+  // Self-serve cash-close SKU — unlocks live Sovereign Enterprise Sandbox + Discovery Brief + Proposal + Draft SOW.
   {
     id: 'ent-engagement-kickoff',
-    title: 'Enterprise Engagement Kickoff',
+    title: 'Enterprise Sovereign Sandbox + Engagement Kickoff',
     tier: 'enterprise',
     group: 'enterprise-kickoff',
     priceUSD: 2500,
     billing: 'one-time',
     currency: 'USD',
     description:
-      'Paid start of the autonomous enterprise deal: discovery brief, commercial proposal pack, and SOW draft. Credited toward any signed engagement. Does NOT deliver the full enterprise license.',
-    sla: 'proposal pack ≤ 24h after payment',
+      'Immediately activates your live Sovereign Enterprise Sandbox (23-module orchestrator telemetry & API access) plus a tailored Discovery Brief, Commercial Proposal, and Draft Statement of Work — with the full $2,500 credited 100% toward any signed Enterprise Agreement (full license and private-cloud deployment follow SOW sign-off).',
+    sla: 'Instant sandbox activation + proposal suite ≤ 24h',
     inputs: [
       { key: 'contactEmail', label: 'Work Email', required: true },
       { key: 'legalEntity', label: 'Legal Entity', required: false },
@@ -145,7 +145,13 @@ const SEED = [
 ];
 
 function honestRow(row) {
-  if (!row || row.id === 'ent-engagement-kickoff' || !/^ent-/.test(String(row.id || ''))) return row;
+  if (!row || !/^ent-/.test(String(row.id || ''))) return row;
+  if (row.id === 'ent-engagement-kickoff') {
+    const seed = SEED.find((p) => p.id === 'ent-engagement-kickoff');
+    return seed
+      ? Object.assign({}, row, { title: seed.title, description: seed.description, sla: seed.sla })
+      : row;
+  }
   const title = row.id === 'ent-acquisition-pack' ? 'Unicorn Acquisition Pack' : row.title;
   return Object.assign({}, row, { title, description: ENGAGEMENT_PACK_LINE });
 }
@@ -188,6 +194,13 @@ function publicView() {
     inputs: p.inputs || []
   }));
 }
+function publicSummary() {
+  const rows = publicView();
+  const tvUSD = rows.reduce((s, p) => s + Number(p.priceUSD || 0), 0);
+  const tiers = {};
+  for (const p of rows) { const t = p.tier || 'enterprise'; tiers[t] = (tiers[t] || 0) + 1; }
+  return { products: rows.length, totalListedValueUSD: tvUSD, tiers, publicPricesOnly: true };
+}
 function summarize() {
   const total = _all.length;
   const tvUSD = _all.reduce((s, p) => s + Number(p.priceUSD || 0), 0);
@@ -197,6 +210,6 @@ function summarize() {
 }
 
 module.exports = {
-  all, byId, publicView, summarize,
+  all, byId, publicView, publicSummary, summarize,
   ENGAGEMENT_PACK_NOTE, ENGAGEMENT_PACK_WHEN, ENGAGEMENT_PACK_LINE,
 };

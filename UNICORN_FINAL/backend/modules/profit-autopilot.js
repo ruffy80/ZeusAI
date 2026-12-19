@@ -21,6 +21,8 @@ const deps = {
   socialViralizer: null,
   upsellEngine: null,
   subscriptionEngine: null,
+  enterpriseDealDesk: null,
+  cryptoBridge: null,
 };
 
 const state = {
@@ -82,9 +84,15 @@ function _moduleInventory() {
   const viralProviders = deps.socialViralizer && typeof deps.socialViralizer.getProviderStatus === 'function'
     ? _safe(() => deps.socialViralizer.getProviderStatus(), null)
     : null;
-  const activeSocialProviders = viralProviders && typeof viralProviders === 'object'
-    ? Object.values(viralProviders).filter(Boolean).length
+  const activeSocialProviders = viralProviders && Array.isArray(viralProviders.liveReady)
+    ? viralProviders.liveReady.length
     : 0;
+  const enterpriseStatus = deps.enterpriseDealDesk && typeof deps.enterpriseDealDesk.getStatus === 'function'
+    ? _safe(() => deps.enterpriseDealDesk.getStatus(), null)
+    : null;
+  const cryptoStatus = deps.cryptoBridge && typeof deps.cryptoBridge.health === 'function'
+    ? _safe(() => deps.cryptoBridge.health(), null)
+    : null;
 
   return [
     {
@@ -137,7 +145,7 @@ function _moduleInventory() {
       status: _statusFrom(deps.autoMarketing),
       profitPotentialUsd: _profitRangeUsd(9000),
       dependencies: ['socialMediaViralizer', 'campaign feeds'],
-      note: 'Budget allocator active; promoted via profit-autopilot campaign synthesis.',
+      note: 'Campaigns are proposals only. Budget allocation is modeled only with a measured snapshot and an explicit budget cap; this module does not execute spend.',
     },
     {
       name: 'socialMediaViralizer',
@@ -155,17 +163,24 @@ function _moduleInventory() {
     },
     {
       name: 'crypto-bridge',
-      status: 'active',
+      status: _statusFrom(deps.cryptoBridge, () => {
+        if (!cryptoStatus || cryptoStatus.ok !== true) return 'degraded';
+        return Array.isArray(cryptoStatus.blockedServices) && cryptoStatus.blockedServices.length > 0 ? 'degraded' : 'active';
+      }),
       profitPotentialUsd: _profitRangeUsd(6000),
-      dependencies: ['public exchange feeds', 'OWNER_BTC_ADDRESS'],
-      note: 'Non-custodial optimization suite; fee invoice destination is owner BTC.',
+      dependencies: ['mounted cryptoBridge health adapter', 'public exchange feeds', 'OWNER_BTC_ADDRESS'],
+      note: cryptoStatus
+        ? 'Mounted non-custodial services; provider blocks are reflected as degraded. No transaction volume or fee revenue is inferred.'
+        : 'No cryptoBridge adapter is wired into Profit Autopilot.',
     },
     {
       name: 'enterprise-deal-desk',
-      status: 'active',
+      status: _statusFrom(deps.enterpriseDealDesk, () => enterpriseStatus && enterpriseStatus.active === true ? 'active' : 'degraded'),
       profitPotentialUsd: _profitRangeUsd(30000),
-      dependencies: ['enterprise-router', 'tenant provisioning'],
-      note: 'High-ticket quote generation + enterprise bundling lane.',
+      dependencies: ['enterpriseSales', 'enterprise-router', 'tenant provisioning'],
+      note: enterpriseStatus
+        ? 'Enterprise Sales module is wired. Pipeline ACV and generated offers are not paid revenue.'
+        : 'No enterprise deal desk adapter is wired into Profit Autopilot.',
     },
   ];
 }
@@ -207,43 +222,160 @@ function _collectTopOffers() {
   return offers.slice(0, 25);
 }
 
+function _readMeasuredChannelInputs() {
+  const provider = deps.autoMarketing;
+  if (!provider || typeof provider.getMeasuredChannelInputs !== 'function') {
+    return { available: false, reason: 'measured_channel_provider_unconfigured' };
+  }
+
+  const snapshot = _safe(() => provider.getMeasuredChannelInputs(), null);
+  if (!snapshot || typeof snapshot !== 'object' || !Array.isArray(snapshot.channels)) {
+    return { available: false, reason: 'measured_channel_snapshot_invalid' };
+  }
+
+  const measuredAtMs = Date.parse(snapshot.generatedAt || '');
+  const windowDays = Number(snapshot.windowDays);
+  const ageMs = Date.now() - measuredAtMs;
+  if (!Number.isFinite(measuredAtMs) || ageMs < -5 * 60 * 1000 || ageMs > 24 * 60 * 60 * 1000) {
+    return { available: false, reason: 'measured_channel_snapshot_stale_or_undated' };
+  }
+  if (snapshot.measured !== true || typeof snapshot.source !== 'string' || !snapshot.source.trim()) {
+    return { available: false, reason: 'channel_snapshot_not_verified_as_measured' };
+  }
+  if (!Number.isFinite(windowDays) || windowDays < 7 || windowDays > 30) {
+    return { available: false, reason: 'channel_measurement_window_invalid' };
+  }
+
+  const fields = ['impressions', 'clicks', 'spend', 'conversions', 'revenue'];
+  const channels = snapshot.channels
+    .filter((channel) => channel && typeof channel === 'object')
+    .map((channel) => {
+      const row = {
+        name: String(channel.name || 'channel').slice(0, 80),
+        currency: String(channel.currency || '').toUpperCase(),
+      };
+      for (const field of fields) row[field] = Number(channel[field]);
+      return row;
+    })
+    .filter((channel) => channel.currency === 'USD'
+      && fields.every((field) => Number.isFinite(channel[field]) && channel[field] >= 0)
+      && channel.clicks > 0
+      && channel.spend > 0
+      && channel.conversions > 0
+      && channel.revenue > 0);
+
+  return channels.length
+    ? {
+        available: true,
+        source: snapshot.source.trim().slice(0, 120),
+        generatedAt: new Date(measuredAtMs).toISOString(),
+        windowDays,
+        channels,
+      }
+    : { available: false, reason: 'no_positive_roas_paid_channel_evidence' };
+}
+
+function _normalizeBudgetModel(modeled, budgetCapUsd) {
+  if (!modeled || !Array.isArray(modeled.allocation) || !modeled.allocation.length) return null;
+  const allocation = [];
+  let allocatedUsd = 0;
+  for (const row of modeled.allocation) {
+    if (!row || row.allocation == null || row.roas == null) return null;
+    const channel = String(row.channel || '').trim().slice(0, 80);
+    const amountUsd = Number(row.allocation);
+    const roas = Number(row.roas);
+    if (!channel || !Number.isFinite(amountUsd) || amountUsd < 0
+        || !Number.isFinite(roas) || roas < 0) return null;
+    allocatedUsd += amountUsd;
+    allocation.push({ channel, allocation: amountUsd, roas });
+  }
+  if (modeled.projectedRevenue == null || modeled.projectedRoas == null) return null;
+  const projectedRevenue = Number(modeled.projectedRevenue);
+  const projectedRoas = Number(modeled.projectedRoas);
+  if (!Number.isFinite(allocatedUsd) || allocatedUsd <= 0 || allocatedUsd > budgetCapUsd + 0.02
+      || !Number.isFinite(projectedRevenue) || projectedRevenue < 0
+      || !Number.isFinite(projectedRoas) || projectedRoas < 0) return null;
+  return { allocation, projectedRevenue, projectedRoas };
+}
+
 function _buildCampaigns(topOffers) {
   const top = topOffers.slice(0, 10);
-  const channelInputs = [
-    { name: 'owned-email', impressions: 12000, clicks: 620, spend: 180, conversions: 47, revenue: 9200 },
-    { name: 'telegram', impressions: 9000, clicks: 510, spend: 80, conversions: 29, revenue: 5400 },
-    { name: 'x-twitter', impressions: 18000, clicks: 710, spend: 140, conversions: 22, revenue: 4100 },
-  ];
-  const allocation = deps.autoMarketing && typeof deps.autoMarketing.allocateBudget === 'function'
-    ? deps.autoMarketing.allocateBudget(channelInputs, 1000)
-    : { totalBudget: 1000, allocation: [], projectedRevenue: 0, projectedRoas: 0 };
+  const measured = _readMeasuredChannelInputs();
+  const budgetUsd = Number(process.env.PROFIT_AUTOPILOT_MARKETING_BUDGET_USD);
+  let allocation = {
+    status: 'unavailable',
+    reason: measured.reason || 'marketing_budget_cap_not_configured',
+    source: null,
+    totalBudget: 0,
+    allocation: [],
+    projectedRevenue: null,
+    projectedRoas: null,
+    realizedRevenue: null,
+  };
+
+  if (measured.available && Number.isFinite(budgetUsd) && budgetUsd > 0) {
+    if (deps.autoMarketing && typeof deps.autoMarketing.allocateBudget === 'function') {
+      const modeled = _safe(() => deps.autoMarketing.allocateBudget(measured.channels, budgetUsd), null);
+      const normalized = _normalizeBudgetModel(modeled, budgetUsd);
+      if (normalized) {
+        allocation = {
+          status: 'modeled_only',
+          reason: null,
+          source: measured.source,
+          measuredAt: measured.generatedAt,
+          measurementWindowDays: measured.windowDays,
+          totalBudget: budgetUsd,
+          allocation: normalized.allocation,
+          projectedRevenue: normalized.projectedRevenue,
+          projectedRoas: normalized.projectedRoas,
+          realizedRevenue: null,
+        };
+      } else {
+        allocation.reason = 'budget_model_output_invalid_or_over_cap';
+      }
+    } else {
+      allocation.reason = 'budget_allocator_unconfigured';
+    }
+  } else if (measured.available) {
+    allocation.reason = 'marketing_budget_cap_not_configured';
+  }
+
+  const serviceProducts = top.filter((x) => x.kind === 'service').slice(0, 10).map((x) => x.id);
+  const dropshipProducts = top.filter((x) => x.kind === 'dropship').slice(0, 6).map((x) => x.id);
+  const enterpriseProducts = top.filter((x) => x.priceUsd >= 499).slice(0, 8).map((x) => x.id);
   const campaigns = [
     {
       id: 'cmp-pricing-rotation',
-      status: 'active',
+      status: serviceProducts.length ? 'proposed' : 'blocked',
+      executionStatus: 'not_started',
       objective: 'maximize_checkout_yield',
-      trafficSharePct: 5,
-      cadence: 'daily',
-      products: top.filter((x) => x.kind === 'service').slice(0, 10).map((x) => x.id),
-      action: 'Rotate price/description probes for top services and promote winners after 24h.',
+      trafficSharePct: null,
+      cadence: 'proposed_daily',
+      products: serviceProducts,
+      activationGate: 'requires_measured_experiment_and_release_path',
+      action: 'Propose controlled price/description experiments for top services; record baseline and outcome before promoting any winner.',
     },
     {
       id: 'cmp-dropship-btc-push',
-      status: top.some((x) => x.kind === 'dropship') ? 'active' : 'queued',
-      objective: 'clear_high_margin_inventory',
-      trafficSharePct: 7,
-      cadence: '15m',
-      products: top.filter((x) => x.kind === 'dropship').slice(0, 6).map((x) => x.id),
-      action: 'Promote high-margin dropship products with BTC-native urgency copy and tracking transparency.',
+      status: dropshipProducts.length ? 'proposed' : 'blocked',
+      executionStatus: 'not_started',
+      objective: 'clear_verified_buyable_inventory',
+      trafficSharePct: null,
+      cadence: 'proposed_after_inventory_and_fulfillment_check',
+      products: dropshipProducts,
+      activationGate: 'requires_buyability_and_fulfillment_verification',
+      action: 'Propose BTC checkout promotion only for verified buyable products with truthful fulfillment and tracking.',
     },
     {
       id: 'cmp-enterprise-upsell',
-      status: 'active',
+      status: enterpriseProducts.length ? 'proposed' : 'blocked',
+      executionStatus: 'not_started',
       objective: 'raise_aov_and_close_enterprise',
-      trafficSharePct: 100,
-      cadence: 'continuous',
-      products: top.filter((x) => x.priceUsd >= 499).slice(0, 8).map((x) => x.id),
-      action: 'Route high-ticket visitors into enterprise quote + upsell bundle motion.',
+      trafficSharePct: null,
+      cadence: 'proposed_continuous',
+      products: enterpriseProducts,
+      activationGate: 'requires_measured_lead_and_quote_outcomes',
+      action: 'Propose high-ticket routing after measuring qualified-lead and quote-to-paid outcomes.',
     },
   ];
   return { campaigns, allocation };
@@ -275,6 +407,7 @@ function getStatus() {
     degraded,
     inactive: state.inventory.filter((x) => x.status === 'inactive').length,
     profitPotentialUsd: { low: totalLow, high: totalHigh },
+    profitPotentialBasis: 'unvalidated heuristic estimate; not realized revenue or a forecast',
     topOffers: state.topOffers.slice(0, 10),
     marketingAllocation: state.marketingAllocation || null,
     campaignCount: state.campaigns.length,

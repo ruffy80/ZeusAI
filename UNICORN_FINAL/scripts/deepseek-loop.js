@@ -70,12 +70,15 @@ const DEEPSEEK_MODEL         = process.env.DEEPSEEK_MODEL || 'deepseek-reasoner'
 const ADVISOR_TEMPERATURE    = Number.isFinite(Number(process.env.DEEPSEEK_LOOP_TEMPERATURE))
                              ? Number(process.env.DEEPSEEK_LOOP_TEMPERATURE)
                              : 0.0;
-const ADVISOR_MAX_TOKENS     = Math.max(64, parseInt(process.env.DEEPSEEK_LOOP_MAX_TOKENS || '500', 10));
-const ADVISOR_MAX_COMPLETION = Math.max(64, parseInt(process.env.DEEPSEEK_LOOP_MAX_COMPLETION_TOKENS || '200', 10));
+const ADVISOR_MAX_TOKENS     = Math.max(256, parseInt(process.env.DEEPSEEK_LOOP_MAX_TOKENS || '1024', 10));
+const ADVISOR_MAX_COMPLETION = Math.max(256, parseInt(process.env.DEEPSEEK_LOOP_MAX_COMPLETION_TOKENS || '1024', 10));
 const AGI_FALLBACK_URL       = process.env.DEEPSEEK_LOOP_AGI_URL || (BACKEND_URL + '/api/agi/process');
 const AGE_FALLBACK_URL       = process.env.DEEPSEEK_LOOP_AGE_URL || (BACKEND_URL + '/api/age/act');
 const OLLAMA_BASE_URL        = process.env.DEEPSEEK_LOOP_OLLAMA_URL || 'http://127.0.0.1:11434';
 const OLLAMA_MODEL           = process.env.DEEPSEEK_LOOP_OLLAMA_MODEL || 'llama3';
+const OLLAMA_ENABLED         = ['1', 'true', 'yes', 'on'].includes(
+  String(process.env.ENABLE_OLLAMA || process.env.DEEPSEEK_LOOP_OLLAMA_ENABLED || '').toLowerCase()
+);
 const STABLE_WINDOW_HOURS    = Math.max(1, parseInt(process.env.DEEPSEEK_LOOP_STABLE_WINDOW_HOURS || '24', 10));
 const SLOW_INTERVAL_MS       = Math.max(60_000, parseInt(process.env.DEEPSEEK_LOOP_SLOW_INTERVAL_MS || '60000', 10));
 // When EVERY advisor provider is unreachable (bad/expired keys, daily quota
@@ -84,9 +87,9 @@ const SLOW_INTERVAL_MS       = Math.max(60_000, parseInt(process.env.DEEPSEEK_LO
 // providers recover (quota resets, key rotated). Default 15 minutes.
 const PROVIDERS_DOWN_BACKOFF_MS = Math.max(60_000, parseInt(process.env.DEEPSEEK_LOOP_PROVIDERS_DOWN_BACKOFF_MS || String(15 * 60 * 1000), 10));
 const OPENROUTER_API_KEY     = process.env.OPENROUTER_API_KEY || '';
-const OPENROUTER_DEEPSEEK_MODEL = process.env.OPENROUTER_DEEPSEEK_MODEL || 'deepseek/deepseek-v4-flash:free';
+const OPENROUTER_DEEPSEEK_MODEL = process.env.OPENROUTER_DEEPSEEK_MODEL || process.env.OPENROUTER_MODEL || 'openrouter/free';
 const GROQ_API_KEY           = process.env.GROQ_API_KEY || '';
-const GROQ_DEEPSEEK_MODEL    = process.env.GROQ_DEEPSEEK_MODEL || 'llama-3.3-70b-versatile';
+const GROQ_DEEPSEEK_MODEL    = process.env.GROQ_DEEPSEEK_MODEL || process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
 const ADMIN_TOKEN            = process.env.DEEPSEEK_LOOP_ADMIN_TOKEN || '';
 const LOG_PATH               = process.env.DEEPSEEK_LOOP_LOG_PATH
                              || path.join(__dirname, '..', 'data', 'logs', 'deepseek-loop.log');
@@ -515,18 +518,34 @@ async function askDeepSeek(status) {
     'If unsure or all signals are green and an innovation proposal was just made, return action="none". Never invent actions outside the allowlist.';
   const userPrompt = 'STATUS:\n' + JSON.stringify(status, null, 2);
   let lastError = null;
+  function _parseAdvisorJson(rawText) {
+    const s = String(rawText || '').trim();
+    if (!s) return null;
+    try { return JSON.parse(s); } catch (_) {}
+    const fenced = s.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+    try { return JSON.parse(fenced); } catch (_) {}
+    const m = s.match(/\{[\s\S]*?"action"\s*:\s*"[^"]+"[\s\S]*?\}/);
+    if (m) {
+      try { return JSON.parse(m[0]); } catch (_) {}
+    }
+    return null;
+  }
   for (const provider of providers) {
-    const body = JSON.stringify({
-    model: provider.model,
-    messages: [
-      { role: 'system', content: systemPrompt },
-      { role: 'user', content: userPrompt },
-    ],
-    temperature: ADVISOR_TEMPERATURE,
-    max_tokens: ADVISOR_MAX_TOKENS,
-    max_completion_tokens: ADVISOR_MAX_COMPLETION,
-    response_format: { type: 'json_object' },
-  });
+    const reqPayload = {
+      model: provider.model,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt },
+      ],
+      temperature: ADVISOR_TEMPERATURE,
+      response_format: { type: 'json_object' },
+    };
+    if (provider.name === 'groq-reasoning-fallback') {
+      reqPayload.max_completion_tokens = ADVISOR_MAX_COMPLETION;
+    } else {
+      reqPayload.max_tokens = ADVISOR_MAX_TOKENS;
+    }
+    const body = JSON.stringify(reqPayload);
     try {
       const hdrs = {
         ...provider.headers,
@@ -547,10 +566,15 @@ async function askDeepSeek(status) {
       }
       let parsed;
       try { parsed = JSON.parse(res.body); } catch (e) { throw new Error(provider.name + '_non_json'); }
-      const content = parsed && parsed.choices && parsed.choices[0] && parsed.choices[0].message && parsed.choices[0].message.content;
-      if (!content) throw new Error(provider.name + '_empty_content');
-      let action;
-      try { action = JSON.parse(content); } catch (e) { throw new Error(provider.name + '_content_non_json'); }
+      const msgObj = parsed && parsed.choices && parsed.choices[0] && parsed.choices[0].message;
+      const content = msgObj && msgObj.content;
+      let action = _parseAdvisorJson(content);
+      if (!action && msgObj && (msgObj.reasoning || msgObj.reasoning_content)) {
+        action = _parseAdvisorJson(msgObj.reasoning || msgObj.reasoning_content);
+      }
+      if (!action || typeof action !== 'object' || !action.action) {
+        throw new Error(content ? (provider.name + '_content_non_json') : (provider.name + '_empty_content'));
+      }
       log('info', 'advisor_provider_ok', { provider: provider.name, model: provider.model });
       return action;
     } catch (e) {
@@ -609,48 +633,52 @@ async function askDeepSeek(status) {
     }
   }
 
-  // Ollama fallback (local inference, lightweight tasks only).
-  // Fallback Ollama local.
-  try {
-    const prompt =
-      'Return ONLY JSON with shape {"action":"...","params":{},"reason":"..."}. ' +
-      'Allowed actions: ' + ALLOWED_ACTIONS.join(', ') + '. ' +
-      'Prefer none if uncertain. STATUS=' + JSON.stringify(status);
-    const payload = JSON.stringify({
-      model: OLLAMA_MODEL,
-      prompt,
-      stream: false,
-      options: {
-        temperature: ADVISOR_TEMPERATURE,
-        num_predict: ADVISOR_MAX_COMPLETION,
-      },
-    });
-    const res = await request(OLLAMA_BASE_URL + '/api/generate', {
-      method: 'POST',
-      timeoutMs: 25_000,
-      headers: {
-        'Content-Type': 'application/json',
-        'Content-Length': Buffer.byteLength(payload),
-      },
-    }, payload);
-    if (res.status >= 200 && res.status < 300) {
-      let parsed;
-      try { parsed = JSON.parse(res.body); } catch (_) { parsed = null; }
-      const text = parsed && typeof parsed.response === 'string' ? parsed.response.trim() : '';
-      if (text) {
-        const action = JSON.parse(text);
-        log('info', 'advisor_provider_ok', { provider: 'ollama-fallback', model: OLLAMA_MODEL });
-        return action;
+  // Ollama fallback (local inference — OPT-IN ONLY via ENABLE_OLLAMA=1 so CPU-only
+  // production VPS hosts never load multi-GB models that trigger ram_critical / commerce_paused).
+  if (OLLAMA_ENABLED) {
+    try {
+      const prompt =
+        'Return ONLY JSON with shape {"action":"...","params":{},"reason":"..."}. ' +
+        'Allowed actions: ' + ALLOWED_ACTIONS.join(', ') + '. ' +
+        'Prefer none if uncertain. STATUS=' + JSON.stringify(status);
+      const payload = JSON.stringify({
+        model: OLLAMA_MODEL,
+        prompt,
+        stream: false,
+        options: {
+          temperature: ADVISOR_TEMPERATURE,
+          num_predict: ADVISOR_MAX_COMPLETION,
+        },
+      });
+      const res = await request(OLLAMA_BASE_URL + '/api/generate', {
+        method: 'POST',
+        timeoutMs: 25_000,
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Length': Buffer.byteLength(payload),
+        },
+      }, payload);
+      if (res.status >= 200 && res.status < 300) {
+        let parsed;
+        try { parsed = JSON.parse(res.body); } catch (_) { parsed = null; }
+        const text = parsed && typeof parsed.response === 'string' ? parsed.response.trim() : '';
+        if (text) {
+          const action = JSON.parse(text);
+          log('info', 'advisor_provider_ok', { provider: 'ollama-fallback', model: OLLAMA_MODEL });
+          return action;
+        }
+        throw new Error('ollama_empty_response');
       }
-      throw new Error('ollama_empty_response');
+      throw new Error('ollama_http_' + res.status);
+    } catch (e) {
+      lastError = e;
+      log('warn', 'advisor_provider_failed', {
+        provider: 'ollama-fallback',
+        error: String(e && e.message || e).slice(0, 200),
+      });
     }
-    throw new Error('ollama_http_' + res.status);
-  } catch (e) {
-    lastError = e;
-    log('warn', 'advisor_provider_failed', {
-      provider: 'ollama-fallback',
-      error: String(e && e.message || e).slice(0, 200),
-    });
+  } else {
+    log('info', 'ollama_fallback_skipped', { reason: 'disabled_unless_enable_ollama_1' });
   }
 
   log('warn', 'advisor_default_action', { reason: 'all providers failed, using safe fallback action' });
@@ -743,6 +771,11 @@ async function tick() {
       const out = await executeViaGovernor(rec);
       log('info', 'governor_execution_result', { httpStatus: out.status, bodyPreview: out.body });
       if (out.status >= 200 && out.status < 300) consecutiveFailures = 0;
+      else if (out.status === 401 || out.status === 403) {
+        // Auth mismatch must trip backoff instead of spamming localhost every tick
+        consecutiveFailures += FAILURE_THRESHOLD;
+        log('warn', 'governor_auth_denied_backoff', { httpStatus: out.status });
+      }
       else if (out.status >= 500) consecutiveFailures++;
       // 4xx = governor business rejection (e.g. proposal validation); not a
       // system outage, so it must NOT trip the circuit breaker.

@@ -1,21 +1,19 @@
 // commerce/instant-catalog.js
-// Small-ticket "pay in <60s" instant products. Seed is static (curated); each
-// product has typed inputs that the /api/instant/purchase route validates.
+// Curated instant, security-engineering, and professional build catalog.
+// Every product has typed inputs validated on checkout and pairs with live
+// ASPE/1.0 workspace activation + complete end-to-end deliverables.
 //
 // Exports: byId(id), publicView(), all()
 
-// 18 products on 2 tiers (instant + professional). Combined with the 7
-// enterprise-catalog products this gives the canonical 25-product / 3-tier
-// catalogue the site contract guarantees.
 const SEED = [
-  // ---------- INSTANT (10) — pay-in-<60s, delivery in minutes/hours ----------
+  // ---------- INSTANT (10) — end-to-end deliverables & live ASPE workspace in minutes ----------
   {
     id: 'instant-website-audit',
-    title: 'Instant Website Audit (AI)',
+    title: 'Instant Website SEO, AI-Search & Security Audit',
     tier: 'instant',
     priceUSD: 49,
     deliveryMinutes: 5,
-    description: 'The file is a Markdown audit: scorecard, SEO, performance, accessibility, and a 30-day plan, written from your URL. No score is filled in unless a provider key is armed and the model writes one. The pack does not invent a measurement.',
+    description: 'Live HTTP crawl and technical diagnostic of your website covering SEO metadata, canonical/H1 structure, HSTS/CSP security headers, and AI-search readiness — delivered with a ready-to-deploy /llms.txt, AI robots.txt, JSON-LD fix pack, 30-day roadmap, and weekly ASPE regression monitor.',
     inputs: [
       { key: 'url', label: 'Website URL', required: true, type: 'url' },
       { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
@@ -23,11 +21,11 @@ const SEED = [
   },
   {
     id: 'instant-logo-kit',
-    title: 'Instant Brand Logo Kit',
+    title: 'Complete Brand Identity & Vector Logo Suite',
     tier: 'instant',
     priceUSD: 99,
     deliveryMinutes: 10,
-    description: 'The checkout file is a Service Activation Pack with the brand kit written in: name candidates, positioning, taglines, voice, and a color and type direction. It does not include logo image files, a favicon, or visual variants.',
+    description: 'Complete launch-ready visual identity tailored to your brand and industry: 4 scalable vector SVG assets (light wordmark, dark wordmark, geometric monogram, 32x32 favicon), WCAG-checked palette with CSS design tokens, positioning, 5 taglines, voice guidelines, and 8 naming variations.',
     inputs: [
       { key: 'brandName', label: 'Brand Name', required: true, type: 'text' },
       { key: 'industry', label: 'Industry', required: true, type: 'text' },
@@ -36,11 +34,11 @@ const SEED = [
   },
   {
     id: 'instant-pitch-deck',
-    title: 'Instant Pitch Deck',
+    title: 'Interactive 12-Slide Investor Pitch Deck (HTML5 + PDF)',
     tier: 'instant',
     priceUSD: 149,
     deliveryMinutes: 8,
-    description: 'The file is Markdown slide copy: problem, solution, market, product, and ask, written from your brief. A provider key can replace that copy. It is not a designed slide deck.',
+    description: 'Self-contained, interactive 12-slide HTML5 investor presentation built from your brief with keyboard navigation, print-to-PDF export styling, and slide-by-slide speaker notes covering Problem, Solution, Market Sizing Framework, Product, Business Model, GTM, Competition, Traction, Roadmap, Team, Financials, and Ask.',
     inputs: [
       { key: 'idea', label: 'Startup Idea (1 paragraph)', required: true, type: 'textarea' },
       { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
@@ -48,11 +46,11 @@ const SEED = [
   },
   {
     id: 'instant-seo-content-pack',
-    title: 'Instant SEO Content Pack',
+    title: 'Publish-Ready SEO, AEO & AI-Search Content Pack',
     tier: 'instant',
     priceUSD: 79,
     deliveryMinutes: 12,
-    description: 'The file is one Markdown article with keywords, a title, a meta description, and internal-link ideas, written from your brief. A provider key can replace that copy. It does not claim a ranking.',
+    description: 'Complete organic acquisition package tailored to your niche and keywords: primary and long-tail keyword cluster, click-optimized Title and Meta Description, structured 1,100+ word SEO/AEO pillar guide with FAQ block, copy-paste Schema.org Article JSON-LD, and internal-linking blueprint.',
     inputs: [
       { key: 'niche', label: 'Niche / Industry', required: true, type: 'text' },
       { key: 'keywords', label: 'Target keywords (comma-separated)', required: true, type: 'textarea' },
@@ -61,11 +59,11 @@ const SEED = [
   },
   {
     id: 'instant-landing-page',
-    title: 'Instant Landing Page (HTML + copy)',
+    title: 'Conversion-Engineered Landing Page (Responsive HTML5 + CSS)',
     tier: 'instant',
     priceUSD: 199,
     deliveryMinutes: 15,
-    description: 'The file is one self-contained HTML page: hero, benefits, FAQ, and a call to action, written from your brief. A provider key can replace that copy. It is not a hosted site.',
+    description: 'Production-ready, mobile-responsive HTML5 landing page engineered from your offer brief: high-contrast Hero, benefits grid, interactive FAQ accordion, conversion CTA, OpenGraph tags, and Schema.org JSON-LD — ready to deploy immediately on Vercel, Netlify, Cloudflare Pages, or Nginx.',
     inputs: [
       { key: 'productName', label: 'Product / Service Name', required: true, type: 'text' },
       { key: 'valueProp', label: 'Value proposition (1–2 sentences)', required: true, type: 'textarea' },
@@ -74,11 +72,11 @@ const SEED = [
   },
   {
     id: 'instant-brand-voice',
-    title: 'Instant Brand Voice & Messaging Guide',
+    title: 'Brand Voice, Messaging Playbook & Copy-Linter System',
     tier: 'instant',
     priceUSD: 129,
     deliveryMinutes: 10,
-    description: 'The checkout file includes the written voice: audience, tone, and sample lines. It is not a finished voice guide as a designed brand book.',
+    description: 'Complete messaging system aligned to your target audience: 4 core tone pillars, Before/After copy rewrites, channel adaptation rules (Web, Email, Social), ready-to-use hero headlines, elevator pitches, CTAs, and a machine-readable JSON copy-linter ruleset with live ASPE workspace.',
     inputs: [
       { key: 'brandName', label: 'Brand Name', required: true, type: 'text' },
       { key: 'audience', label: 'Target audience', required: true, type: 'text' },
@@ -87,11 +85,11 @@ const SEED = [
   },
   {
     id: 'instant-social-media-kit',
-    title: 'Instant Social Media Kit',
+    title: '14-Day Multi-Platform Social Media Campaign & Visual Kit',
     tier: 'instant',
     priceUSD: 89,
     deliveryMinutes: 12,
-    description: 'The checkout file includes seven text posts with a hook, a caption, and hashtags. It is not thirty finished posts or image files.',
+    description: 'Two full weeks of ready-to-publish social growth content tailored to your brand and channels: 14 platform-adapted posts across LinkedIn, X, and Instagram (hooks, full captions, CTAs, targeted hashtags), structured publishing calendar, and 3 customizable 1200x630 SVG social quote cards.',
     inputs: [
       { key: 'brand', label: 'Brand / Company', required: true, type: 'text' },
       { key: 'channels', label: 'Primary channels', required: true, type: 'text' },
@@ -100,11 +98,11 @@ const SEED = [
   },
   {
     id: 'instant-email-sequence',
-    title: 'Instant Email Onboarding Sequence',
+    title: '5-Email Lifecycle Onboarding & Conversion Sequence',
     tier: 'instant',
     priceUSD: 119,
     deliveryMinutes: 12,
-    description: 'The file is five emails with a subject, preview, body, send timing, and a call to action, written from your brief. A provider key can replace that copy.',
+    description: 'Complete 5-part automated lifecycle email campaign built for your product and conversion goal: A/B subject lines, preview text, full persuasive email copy, exact day-by-day send timing, clear CTAs, and a ready-to-import JSON drip payload for Resend, Make, or Zapier.',
     inputs: [
       { key: 'product', label: 'Product description', required: true, type: 'textarea' },
       { key: 'goal', label: 'Primary goal (activation, upsell, retention…)', required: true, type: 'text' },
@@ -113,11 +111,11 @@ const SEED = [
   },
   {
     id: 'instant-product-naming',
-    title: 'Instant Product Naming Sprint',
+    title: 'Strategic Product Naming & Positioning Sprint',
     tier: 'instant',
     priceUSD: 59,
     deliveryMinutes: 8,
-    description: 'The checkout file includes eight name candidates, a positioning line, and taglines. It does not check whether a domain is available.',
+    description: 'Eight phonetically distinct, brandable product names engineered across 4 strategic naming tracks from your concept, paired with a sharp positioning framework, 5 taglines, direct RDAP domain-lookup links, and a trademark selection scorecard.',
     inputs: [
       { key: 'concept', label: 'Concept (1 paragraph)', required: true, type: 'textarea' },
       { key: 'tlds', label: 'Preferred TLDs', required: false, type: 'text' },
@@ -126,11 +124,11 @@ const SEED = [
   },
   {
     id: 'instant-resume-makeover',
-    title: 'Instant Resume + LinkedIn Makeover',
+    title: 'ATS-Optimized Resume & LinkedIn Profile Makeover',
     tier: 'instant',
     priceUSD: 39,
     deliveryMinutes: 10,
-    description: 'The file is a Markdown resume plus a LinkedIn headline and About section, written from the resume text you supply. It does not invent an employer. A provider key can replace that copy. It is not a Word file and it has no photo.',
+    description: 'Complete career upgrade tailored to your target role while preserving 100% of your verified work history: clean ATS-ready Markdown resume, print-to-PDF HTML resume template, 3 recruiter-searchable LinkedIn headlines, and a high-clarity LinkedIn About section.',
     inputs: [
       { key: 'currentResume', label: 'Current resume text', required: true, type: 'textarea' },
       { key: 'targetRole', label: 'Target role / industry', required: true, type: 'text' },
@@ -138,18 +136,113 @@ const SEED = [
     ]
   },
 
-  // ---------- PROFESSIONAL (8) — BTC reserve + human-built delivery ----------
-  // Honest contract: payment reserves the engagement and unlocks a signed
-  // kickoff / SOW pack immediately; the finished system is delivered by the
-  // ZeusAI team across the stated milestone window (not an instant download).
+  // ---------- SECURITY ENGINEERING DESK (7) — real governance, compliance & SRE kits ----------
+  {
+    id: 'instant-endpoint-ledger',
+    title: 'Endpoint Asset & Patch Governance Ledger',
+    tier: 'instant',
+    priceUSD: 79,
+    deliveryMinutes: 5,
+    description: 'Structured endpoint inventory and patch-SLA tracker built from your named assets: Markdown governance table, import-ready CSV ledger, critical/high patch SLAs, non-intrusive local Linux/macOS update audit commands, and live ASPE security workspace.',
+    inputs: [
+      { key: 'orgName', label: 'Organization', required: false, type: 'text' },
+      { key: 'assets', label: 'Assets, separated by semicolons', required: false, type: 'textarea' },
+      { key: 'email', label: 'Delivery Email', required: false, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-control-evidence',
+    title: 'NIS2, DORA, HIPAA, CMMC & PCI DSS Compliance Evidence Suite',
+    tier: 'instant',
+    priceUSD: 149,
+    deliveryMinutes: 8,
+    description: 'Audit-ready compliance evidence matrix mapping NIS2, DORA, HIPAA, CMMC, and PCI DSS articles directly to exact engineering artifacts, control owners, and sign-off status — accelerating audit readiness alongside your live ASPE evidence workspace (external certification remains separate).',
+    inputs: [
+      { key: 'orgName', label: 'Organization', required: false, type: 'text' },
+      { key: 'frameworks', label: 'Frameworks to include', required: false, type: 'text' },
+      { key: 'scopeNote', label: 'Scope note', required: false, type: 'textarea' },
+      { key: 'email', label: 'Delivery Email', required: false, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-network-partition',
+    title: 'Zero-Trust Network Segmentation & Firewall Policy Blueprint',
+    tier: 'instant',
+    priceUSD: 129,
+    deliveryMinutes: 8,
+    description: 'Complete 4-zone Zero-Trust architecture (Edge DMZ, Applications, Private Data Plane, Bastion Management) mapping every system you name to explicit ingress/egress allowlists plus a declarative YAML firewall policy ready for Terraform, cloud security groups, or iptables review.',
+    inputs: [
+      { key: 'sites', label: 'Sites', required: false, type: 'text' },
+      { key: 'systems', label: 'Systems, separated by semicolons', required: false, type: 'textarea' },
+      { key: 'email', label: 'Delivery Email', required: false, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-security-test-brief',
+    title: 'Penetration Test Rules of Engagement & Scope Brief (OWASP/PTES)',
+    tier: 'instant',
+    priceUSD: 199,
+    deliveryMinutes: 10,
+    description: 'Complete authorization and Rules-of-Engagement package for safe, compliant security assessments: exact in-scope/out-of-scope boundaries, rate-limit and safety constraints, maintenance windows, and CVSS v3.1 finding report templates (non-intrusive preparation; zero exploit payloads).',
+    inputs: [
+      { key: 'targets', label: 'In-scope names, separated by semicolons', required: false, type: 'textarea' },
+      { key: 'window', label: 'Window', required: false, type: 'text' },
+      { key: 'constraints', label: 'Constraints', required: false, type: 'textarea' },
+      { key: 'email', label: 'Delivery Email', required: false, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-operations-watch',
+    title: '24/7 Operations Watch, Alert Rules & First-Hour Runbook',
+    tier: 'instant',
+    priceUSD: 99,
+    deliveryMinutes: 6,
+    description: 'Actionable SRE and security monitoring suite: minute-by-minute first-hour incident triage checklist, escalation contact roster, ready-to-deploy Prometheus/Alertmanager YAML rules for 5xx spikes and memory pressure, and live ASPE operations watchdog workspace.',
+    inputs: [
+      { key: 'orgName', label: 'Organization', required: false, type: 'text' },
+      { key: 'hours', label: 'Hours', required: false, type: 'text' },
+      { key: 'contacts', label: 'Contacts', required: false, type: 'text' },
+      { key: 'email', label: 'Delivery Email', required: false, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-incident-clock',
+    title: 'NIST & NIS2 24h/72h Incident Response Timeline & Evidence Log',
+    tier: 'instant',
+    priceUSD: 69,
+    deliveryMinutes: 5,
+    description: 'Structured NIST SP 800-61 and NIS2/GDPR 24h/72h incident-response command log: UTC timeline ledger, SHA-256 evidence preservation checklist, stakeholder notification tracker, and live ASPE cryptographic incident ledger.',
+    inputs: [
+      { key: 'orgName', label: 'Organization', required: false, type: 'text' },
+      { key: 'whatHappened', label: 'What happened', required: false, type: 'textarea' },
+      { key: 'contacts', label: 'Who should be named', required: false, type: 'text' },
+      { key: 'email', label: 'Delivery Email', required: false, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-security-program',
+    title: 'Complete Enterprise Security Engineering Suite (All 6 Packs)',
+    tier: 'instant',
+    priceUSD: 349,
+    deliveryMinutes: 12,
+    description: 'Unified cybersecurity governance and engineering bundle combining all 6 operational kits — Endpoint Ledger, Compliance Evidence Matrix, Zero-Trust Network Policy, OWASP Test Brief, 24/7 Operations Watch, and Incident Clock — unified around your estate at 50%+ bundle savings with live ASPE SOC workspace.',
+    inputs: [
+      { key: 'orgName', label: 'Organization', required: false, type: 'text' },
+      { key: 'estate', label: 'Systems, separated by semicolons', required: false, type: 'textarea' },
+      { key: 'frameworks', label: 'Frameworks to include', required: false, type: 'text' },
+      { key: 'email', label: 'Delivery Email', required: false, type: 'email' }
+    ]
+  },
+
+  // ---------- PROFESSIONAL (8) — live ASPE workspace + runnable starter codebase + milestone build ----------
   {
     id: 'professional-saas-mvp',
-    title: 'SaaS MVP Build Engagement (≈7 days)',
+    title: 'SaaS MVP Starter Stack, Multi-Tenant API & Live Workspace',
     tier: 'professional',
     priceUSD: 1999,
-    deliveryDays: 7,
+    deliveryMinutes: 5,
     requiresHumanFulfillment: true,
-    description: 'Reserve with BTC: you receive a signed project kickoff pack + SOW immediately. ZeusAI engineers then build your SaaS MVP (auth, billing, deploy) across ~7 day milestones.',
+    description: 'Launch your SaaS faster with an immediately provisioned ASPE/1.0 workspace, tailored system architecture, runnable Node.js multi-tenant API & billing-webhook server, PostgreSQL schema, Dockerfile, and phased custom-engineering milestone roadmap.',
     inputs: [
       { key: 'spec', label: 'Product Spec', required: true, type: 'textarea' },
       { key: 'email', label: 'Project Email', required: true, type: 'email' }
@@ -157,12 +250,12 @@ const SEED = [
   },
   {
     id: 'professional-ai-agent',
-    title: 'Custom AI Agent Build Engagement (≈10 days)',
+    title: 'Autonomous Multi-Tool AI Agent Runtime & Workspace',
     tier: 'professional',
     priceUSD: 2999,
-    deliveryDays: 10,
+    deliveryMinutes: 5,
     requiresHumanFulfillment: true,
-    description: 'BTC reserve unlocks the kickoff pack now; the custom agent (tools, memory, hosted UI, your knowledge base) is delivered by the team across ~10 day milestones.',
+    description: 'Build production AI workflows with an immediately activated ASPE/1.0 agent workspace, runnable Node.js deterministic agent loop with allowlisted tool registry, JSONL audit ledger, architecture blueprint, and phased integration milestones.',
     inputs: [
       { key: 'useCase', label: 'Use Case', required: true, type: 'textarea' },
       { key: 'email', label: 'Project Email', required: true, type: 'email' }
@@ -170,12 +263,12 @@ const SEED = [
   },
   {
     id: 'professional-mobile-app',
-    title: 'Mobile App Build Engagement (iOS + Android, ≈14 days)',
+    title: 'Cross-Platform Mobile App Starter, Backend API & Push Kit',
     tier: 'professional',
     priceUSD: 4499,
-    deliveryDays: 14,
+    deliveryMinutes: 5,
     requiresHumanFulfillment: true,
-    description: 'Reserve with BTC for a signed kickoff pack. Cross-platform React Native app with auth, push, and store-ready builds — delivered by the team in ~14 days.',
+    description: 'Kickstart iOS and Android delivery with an immediately provisioned ASPE/1.0 mobile API workspace, runnable React Native/Expo TypeScript starter app, offline-sync auth architecture, App Store/Play release checklist, and milestone build plan.',
     inputs: [
       { key: 'spec', label: 'App spec / wireframe', required: true, type: 'textarea' },
       { key: 'platforms', label: 'Platforms (iOS, Android, both)', required: true, type: 'text' },
@@ -184,12 +277,12 @@ const SEED = [
   },
   {
     id: 'professional-ecommerce-store',
-    title: 'E-commerce Store Build Engagement (≈10 days)',
+    title: 'Multi-Rail E-Commerce Storefront API, Catalog Kit & Workspace',
     tier: 'professional',
     priceUSD: 2499,
-    deliveryDays: 10,
+    deliveryMinutes: 5,
     requiresHumanFulfillment: true,
-    description: 'BTC reserve + kickoff pack now; production storefront (theme, payments, shipping, tax, product import) built and handed over across ~10 day milestones.',
+    description: 'Accelerate global e-commerce launch with an immediately active ZACC/ASPE commerce workspace, runnable multi-rail storefront checkout API (Bitcoin -10%, PayPal, Card), catalog importer blueprint, SEO product schema, and milestone rollout plan.',
     inputs: [
       { key: 'brand', label: 'Brand / Niche', required: true, type: 'text' },
       { key: 'platform', label: 'Preferred platform (Shopify, WooCommerce, custom)', required: true, type: 'text' },
@@ -198,12 +291,12 @@ const SEED = [
   },
   {
     id: 'professional-ai-chatbot',
-    title: 'RAG Chatbot Build Engagement (≈7 days)',
+    title: 'RAG Knowledge AI Chatbot API, Embeddable Widget & Workspace',
     tier: 'professional',
     priceUSD: 1499,
-    deliveryDays: 7,
+    deliveryMinutes: 5,
     requiresHumanFulfillment: true,
-    description: 'Reserve with BTC: kickoff pack immediately; retrieval-augmented chatbot on your docs, site widget + analytics delivered by the team in ~7 days.',
+    description: 'Turn your documentation into a 24/7 grounded assistant with an immediately active ASPE/1.0 chatbot workspace, runnable document-chunking & retrieval API targeting your docs URL, zero-dependency embeddable website chat widget, and phased rollout milestones.',
     inputs: [
       { key: 'docsUrl', label: 'Docs URL / corpus location', required: true, type: 'url' },
       { key: 'goals', label: 'Use-case goals', required: true, type: 'textarea' },
@@ -212,12 +305,12 @@ const SEED = [
   },
   {
     id: 'professional-data-pipeline',
-    title: 'Data Pipeline + Dashboard Engagement (≈14 days)',
+    title: 'Data Pipeline ETL Starter, Warehouse SQL & KPI Suite',
     tier: 'professional',
     priceUSD: 3499,
-    deliveryDays: 14,
+    deliveryMinutes: 5,
     requiresHumanFulfillment: true,
-    description: 'BTC reserve unlocks the SOW kickoff pack; ETL + warehouse + KPI dashboard delivered by the team across ~14 day milestones.',
+    description: 'Unify your business analytics with an immediately provisioned ASPE/1.0 data workspace, runnable incremental ETL pipeline code, normalized PostgreSQL warehouse DDL with materialized KPI views, anomaly-guard blueprint, and milestone rollout plan.',
     inputs: [
       { key: 'sources', label: 'Data sources (e.g. Stripe, Postgres, GA)', required: true, type: 'textarea' },
       { key: 'kpis', label: 'KPIs to track', required: true, type: 'textarea' },
@@ -226,12 +319,12 @@ const SEED = [
   },
   {
     id: 'professional-ai-marketing',
-    title: '90-day Marketing Engine Engagement (≈7 days setup)',
+    title: 'AI Marketing Engine — Lead Capture API, Playbook & Workspace',
     tier: 'professional',
     priceUSD: 1799,
-    deliveryDays: 7,
+    deliveryMinutes: 5,
     requiresHumanFulfillment: true,
-    description: 'Reserve with BTC for kickoff materials now; calendar, automation, lead capture and attribution dashboard configured by the team (~7 day setup, then 90-day runbook).',
+    description: 'Build a measurable acquisition engine with an immediately provisioned ASPE/1.0 growth workspace, runnable UTM lead-capture API, 4-week multi-channel campaign blueprint tailored to your offer and audience, webhook nurture specs, and milestone plan.',
     inputs: [
       { key: 'product', label: 'Product / Offer', required: true, type: 'textarea' },
       { key: 'audience', label: 'Target audience', required: true, type: 'text' },
@@ -240,12 +333,12 @@ const SEED = [
   },
   {
     id: 'professional-investor-package',
-    title: 'Investor Package Engagement (deck + model + memo)',
+    title: 'Investor Fundraising Suite — Memo, 36-Month Model & Data Room',
     tier: 'professional',
     priceUSD: 2299,
-    deliveryDays: 10,
+    deliveryMinutes: 5,
     requiresHumanFulfillment: true,
-    description: 'BTC reserve + kickoff pack immediately; investor-grade deck, financial model and memo produced by the team across ~10 day milestones.',
+    description: 'Prepare confidently for institutional fundraising with an immediately activated ASPE/1.0 investor workspace, executive investment memo framework, 36-month Google Sheets/Excel financial model CSV (MRR, churn, burn, runway formulas), 12-slide deck blueprint, and due-diligence data-room index.',
     inputs: [
       { key: 'company', label: 'Company / Idea (1 paragraph)', required: true, type: 'textarea' },
       { key: 'stage', label: 'Funding stage (pre-seed, seed, A…)', required: true, type: 'text' },

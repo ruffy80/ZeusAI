@@ -38,6 +38,25 @@ class LegalFortress {
 
   // ==================== NOTIFICĂRI EMAIL ====================
   async sendLegalNotification(subject, content) {
+    try {
+      const bridge = require('../../modules/notificationMesh/bridge');
+      if (bridge.meshEnabled()) {
+        const email = require('../email');
+        await email.sendMail({
+          to: this.owner.email,
+          subject: `⚖️ ${subject}`,
+          text: content,
+          html: `<h2>${subject}</h2><pre>${content}</pre><p>Unicorn AI - Legal Fortress</p>`,
+          type: 'legal_notice',
+          userId: this.owner.email,
+          private: true,
+        });
+        console.log(`📧 Notificare legală prin SNM: ${subject}`);
+        return;
+      }
+    } catch (err) {
+      console.error('Eroare SNM legal:', err && err.message);
+    }
     if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
       console.log(`📧 [NOTIFICARE] ${subject}\n${content}`);
       return;
@@ -65,6 +84,11 @@ class LegalFortress {
   }
 
   startEmailNotifications() {
+    // Boot notification emails caused a 7.7M-request Resend outbox storm across PM2 restarts.
+    // Keep startup silent by default so 100% of daily Resend quota serves real customers & sales.
+    if (String(process.env.LEGAL_FORTRESS_BOOT_EMAIL || '') !== '1') {
+      return;
+    }
     this.sendLegalNotification(
       'Legal Fortress Activ',
       `Sistemul de protecție legală a fost activat pentru ${this.owner.name}.\n\nAdresă BTC: ${this.owner.btcAddress}\nEmail: ${this.owner.email}\n\nToate modulele sunt înregistrate ca proprietatea dumneavoastră.\nToate plățile sunt direcționate exclusiv către adresa BTC.\nOrice încălcare va fi detectată și raportată automat.`
@@ -122,6 +146,7 @@ class LegalFortress {
 
   async addOwnershipWatermark(filePath) {
     const content = fs.readFileSync(filePath, 'utf8');
+    if (content.includes('proprietatea exclusivă a lui Vladoi Ionut')) return;
     const watermark = `// =====================================================================
 // OWNERSHIP: Acest fișier este proprietatea exclusivă a lui Vladoi Ionut
 // Email: vladoi_ionut@yahoo.com
@@ -130,7 +155,14 @@ class LegalFortress {
 // Orice copiere, modificare sau distribuție neautorizată este interzisă.
 // =====================================================================\n\n`;
 
-    try { fs.writeFileSync(filePath, watermark + content); } catch (e) { console.error('[legalFortress] watermark write error:', e.message); return; }
+    // A leading `#!` shebang must stay on line 1 — Node only strips it there.
+    // Prepending the banner ahead of it produces a SyntaxError that breaks
+    // every executable script (observed: phoenix-edge.js failed to boot).
+    const hasShebang = content.startsWith('#!');
+    const stamped = hasShebang
+      ? content.replace(/^(#![^\n]*\n)/, `$1\n${watermark}`)
+      : watermark + content;
+    try { fs.writeFileSync(filePath, stamped); } catch (e) { console.error('[legalFortress] watermark write error:', e.message); return; }
     console.log(`📜 Watermark adăugat la ${path.basename(filePath)}`);
   }
 

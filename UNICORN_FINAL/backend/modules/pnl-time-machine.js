@@ -73,39 +73,30 @@ function _percentile(sorted, p) {
 }
 
 function _deriveBaseline(input = {}) {
-  const autopilot = deps.profitAutopilot && typeof deps.profitAutopilot.getStatus === 'function'
-    ? _safe(() => deps.profitAutopilot.getStatus(), null)
-    : null;
   const sub = deps.subscriptionEngine && typeof deps.subscriptionEngine.getStatus === 'function'
     ? _safe(() => deps.subscriptionEngine.getStatus(), null)
     : null;
-  const zacc = deps.zacc && typeof deps.zacc.status === 'function'
-    ? _safe(() => deps.zacc.status(), null)
-    : null;
-
-  const mrr = Math.max(0, Number(sub && sub.mrr ? sub.mrr : 0));
-  const low = Math.max(0, Number(autopilot && autopilot.profitPotentialUsd && autopilot.profitPotentialUsd.low ? autopilot.profitPotentialUsd.low : 0));
-  const pub = Math.max(0, Number(zacc && zacc.publisher && zacc.publisher.published ? zacc.publisher.published : 0));
-  const zaccBaseline = pub * 450;
-
-  const baselineMonthlyRevenueUsd = Math.max(
-    1000,
-    Number(input.baselineMonthlyRevenueUsd || 0) || 0,
-    mrr,
-    low,
-    zaccBaseline
-  );
+  const subscriptionMrr = Number(sub && sub.ok === true ? sub.mrr : 0);
+  const safeSubscriptionMrr = Number.isFinite(subscriptionMrr) && subscriptionMrr >= 0 ? subscriptionMrr : 0;
+  const ownerBaseline = Number(input.baselineMonthlyRevenueUsd);
+  const hasOwnerBaseline = input.baselineMonthlyRevenueUsd !== undefined
+    && Number.isFinite(ownerBaseline)
+    && ownerBaseline >= 0;
+  const baselineMonthlyRevenueUsd = hasOwnerBaseline ? ownerBaseline : safeSubscriptionMrr;
 
   return {
     baselineMonthlyRevenueUsd,
+    baselineBasis: hasOwnerBaseline
+      ? 'owner-supplied scenario assumption'
+      : safeSubscriptionMrr > 0
+        ? 'active subscription MRR run rate'
+        : 'no verified recurring baseline; enter an assumption to model a scenario',
     inferredFrom: {
-      subscriptionMrr: mrr,
-      profitAutopilotLow: low,
-      zaccPublished: pub,
+      subscriptionMrr: safeSubscriptionMrr,
+      ownerProvidedBaselineMonthlyRevenueUsd: hasOwnerBaseline ? ownerBaseline : null,
     },
   };
 }
-
 function _simulate(input = {}) {
   const baseline = _deriveBaseline(input);
   const monthsSet = Array.isArray(input.horizonsMonths) && input.horizonsMonths.length
@@ -177,6 +168,7 @@ function _simulate(input = {}) {
     generatedAt: new Date().toISOString(),
     assumptions: {
       baselineMonthlyRevenueUsd: Math.round(baseline.baselineMonthlyRevenueUsd),
+      baselineBasis: baseline.baselineBasis,
       monthlyGrowthRate,
       volatility,
       grossMargin,
@@ -210,6 +202,7 @@ function getStatus() {
     runs: state.runs,
     lastRunAt: state.lastRunAt ? new Date(state.lastRunAt).toISOString() : null,
     baselineMonthlyRevenueUsd: Math.round(baseline.baselineMonthlyRevenueUsd),
+    baselineBasis: baseline.baselineBasis,
     inferredFrom: baseline.inferredFrom,
     hasLastOutput: !!state.lastOutput,
     lastError: state.lastError,

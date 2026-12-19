@@ -47,6 +47,10 @@ try { aiNegotiator   = require('./aiNegotiator'); }      catch (_) {}
 // Override with LIVE_PRICING_REFRESH_MS (ms). Floor 2s to avoid stampeding BTC APIs.
 const REFRESH_MS = Math.max(2000, Number(process.env.LIVE_PRICING_REFRESH_MS || 5_000));
 const SATS_PER_BTC = 100_000_000;
+// Bitcoin pays COMMERCE_BTC_DISCOUNT_PCT under the list price (default
+// 10%), matching checkout in sovereign-commerce.js. priceBtc/btc/sats
+// are amounts payable, never the full-list conversion.
+const BTC_DISCOUNT_PCT = Math.max(0, Math.min(50, +(process.env.COMMERCE_BTC_DISCOUNT_PCT || 10)));
 
 class LivePricingBroker extends EventEmitter {
   constructor() {
@@ -246,8 +250,10 @@ function prettyName(id) {
 
 function buildEntry({ id, name, category, description, basePrice, usd, dp, rate }) {
   const safeUsd = Math.max(0, Math.round(Number(usd) * 100) / 100);
-  const btc = rate > 0 ? Math.round((safeUsd / rate) * 1e8) / 1e8 : null; // 8-decimal BTC
-  const sats = rate > 0 ? Math.round((safeUsd / rate) * SATS_PER_BTC) : null;
+  const btcPayUsd = Math.round(safeUsd * (100 - BTC_DISCOUNT_PCT)) / 100;
+  const btc = rate > 0 ? Math.round((btcPayUsd / rate) * 1e8) / 1e8 : null; // 8-decimal BTC payable
+  const sats = rate > 0 ? Math.round((btcPayUsd / rate) * SATS_PER_BTC) : null;
+  const listPriceBtc = rate > 0 ? Math.round((safeUsd / rate) * 1e8) / 1e8 : null;
   const baseNum = Number(basePrice) || safeUsd;
   const deltaPct = baseNum > 0
     ? Math.round(((safeUsd - baseNum) / baseNum) * 1000) / 10
@@ -279,6 +285,10 @@ function buildEntry({ id, name, category, description, basePrice, usd, dp, rate 
     // for any downstream consumer that already targets the HTTP shape.
     price_usd: safeUsd,
     price_btc: btc,
+    btcPayUsd,
+    btc_pay_usd: btcPayUsd,
+    btcDiscountPct: BTC_DISCOUNT_PCT,
+    listPriceBtc,
     deltaPct,
     demandFactor: dp ? dp.demandFactor : null,
     surgeActive: dp ? dp.surgeActive : null,

@@ -1,9 +1,65 @@
 # 🦄 Zeus AI — Unicorn Platform
 
-> **Autonomous AI-powered business platform** with ZeusAI commerce, BTC-first checkout, live service marketplace, self-healing APIs and Hetzner/PM2 production deployment.
+> **Autonomous 31-Module (900+ Full-Fleet) AI Business Platform & Live MCP/A2A Server** — Free 12-point AI-Search & Security Scanner, Deployable Fix Packs, 55+ instant fixed-price deliverables, Dual-Family Multi-LLM Council, HTTP 402 M2M Commerce, and Sovereign SDKs.
 
 [![Hetzner Live](https://img.shields.io/badge/deploy-Hetzner-blue.svg)](./README-LIVE.md)
+[![ZeusAI AI-Readiness 100/100](https://zeusai.pro/badge/zeusai.pro.svg)](https://zeusai.pro/audit/zeusai.pro)
+[![MCP 2025-03-26](https://img.shields.io/badge/MCP-Streamable%20HTTP%20(27%20Tools)-8a5cff.svg)](https://zeusai.pro/install/mcp)
+[![Official MCP Registry](https://img.shields.io/badge/MCP%20Registry-v1.6.1-10b981.svg)](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.ruffy80/zeusai-unicorn-mcp)
+[![ZeusAI Unicorn MCP connector](https://glama.ai/mcp/connectors/io.github.ruffy80/zeusai-unicorn-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.ruffy80/zeusai-unicorn-mcp)
+[![Google A2A](https://img.shields.io/badge/Google%20A2A-Agent%20Card-00d4ff.svg)](https://zeusai.pro/.well-known/agent.json)
 [![License](https://img.shields.io/badge/license-Proprietary-gold.svg)](./SECURITY.md)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-ruffy80-zeusai-44675ceb/badge.svg)](https://www.tensorblock.co/mcp/servers/github-ruffy80-zeusai-44675ceb)
+
+
+---
+
+## 🛠️ Free Live AI-Search & Security Tools (Zero Signup)
+
+- **Free Instant `/llms.txt` & AI-Crawler Config Generator:** [https://zeusai.pro/tools/llms-txt-generator](https://zeusai.pro/tools/llms-txt-generator)
+- **12-Point Website AI-Readiness & Security Audit:** [https://zeusai.pro/tools/ai-readiness-audit](https://zeusai.pro/tools/ai-readiness-audit)
+- **Global AI-Readiness World Index (73+ Live Leaders):** [https://zeusai.pro/index/ai-readiness](https://zeusai.pro/index/ai-readiness)
+- **Zero-Install Terminal Audit CLI:** `curl -sL https://zeusai.pro/cli | node - your-domain.com`
+- **`/llms.txt` Validator & AI Citation Checker:** [https://zeusai.pro/tools/llms-txt-validator](https://zeusai.pro/tools/llms-txt-validator)
+- **AI Crawler `robots.txt` Checker:** [https://zeusai.pro/tools/robots-txt-checker](https://zeusai.pro/tools/robots-txt-checker)
+- **Schema.org JSON-LD & OpenGraph Checker:** [https://zeusai.pro/tools/schema-jsonld-checker](https://zeusai.pro/tools/schema-jsonld-checker)
+- **2026 Multi-LLM API Cost Calculator (GPT-4o / Claude 3.7 / Gemini 2.5 / DeepSeek V3):** [https://zeusai.pro/tools/llm-cost-calculator](https://zeusai.pro/tools/llm-cost-calculator)
+
+## 📦 Official Zero-Dependency SDKs (Install in 1 Command)
+
+```bash
+# Zero-Install Live Terminal Audit CLI
+curl -sL https://zeusai.pro/cli | node - openai.com
+
+# Node.js / Browser SDK (@zeusai/sdk)
+npm install https://zeusai.pro/sdk/zeusai-sdk.tgz
+
+# Python 3.9+ SDK (Sovereign PEP 503 Index)
+pip install --extra-index-url https://zeusai.pro/sdk/simple/ zeusai-sdk
+```
+
+---
+
+## 🤖 Connect ZeusAI Live MCP Server (27 Live Tools · Claude · Cursor · VS Code · AI Agents)
+
+Zero local setup required — connect any MCP 2025-03-26 Streamable HTTP client directly to **`https://zeusai.pro/api/mcp`** (`io.github.ruffy80/zeusai-unicorn-mcp`), or browse the live tool definitions, quality score, and test it online in [Glama MCP Inspector](https://glama.ai/mcp/inspector) via our [Glama MCP Connector listing](https://glama.ai/mcp/connectors/io.github.ruffy80/zeusai-unicorn-mcp):
+
+```json
+{
+  "mcpServers": {
+    "zeusai": {
+      "type": "streamable-http",
+      "url": "https://zeusai.pro/api/mcp"
+    }
+  }
+}
+```
+
+- **Server Card (SEP-1649):** `https://zeusai.pro/.well-known/mcp/server-card.json`
+- **Google A2A Agent Card:** `https://zeusai.pro/.well-known/agent.json`
+- **Living Organism Manifest (6 Agents, Ed25519):** `https://zeusai.pro/.well-known/living-organism.json`
+- **Unified OpenAPI 3.1 Spec:** `https://zeusai.pro/.well-known/openapi.json`
+- **1-Line Affiliate Embed Widget:** `<script src="https://zeusai.pro/embed/zeus-audit.js"></script>`
 
 ---
 

@@ -26,7 +26,9 @@ function check(label, fn) {
 check('phase2: sovereign recovery is async and awaits send ok', () => {
   const src = read('src/site/sovereign-commerce.js');
   assert.ok(/async function recoverStuckPending/.test(src));
-  assert.ok(src.includes('emailed = !!(r && r.ok)'));
+  assert.ok(src.includes('function countedMailDelivery'));
+  assert.ok(src.includes('emailed = countedMailDelivery(r)'));
+  assert.ok(src.includes('if (!result || result.ok !== true) return false'));
   assert.ok(src.includes('Armed Rails Continuum'));
   assert.ok(src.includes('emailConfigured'));
 });
@@ -99,13 +101,20 @@ check('phase4: lead hunter outreach metrics + await honesty', () => {
   assert.ok(src.includes("lead.outreachDelivery = 'sent'"));
 });
 
-check('phase5: lead hunter gated under stable; three.js home-only', () => {
+check('phase5: lead hunter gated under stable; three.js is not injected on any page', () => {
   const idx = read('backend/index.js');
   assert.ok(idx.includes('LEAD_HUNTER_FORCE'));
   assert.ok(idx.includes('_stableRuntime'));
-  const shell = read('src/site/v2/shell.js');
-  assert.ok(shell.includes("route !== '/'"));
-  assert.ok(shell.includes('loadThree'));
+  const shellSrc = read('src/site/v2/shell.js');
+  assert.ok(!shellSrc.includes('function loadThree'));
+  assert.ok(!shellSrc.includes('unpkg.com/three'));
+  const shell = require('../src/site/v2/shell');
+  for (const route of ['/', '/services', '/about', '/contact']) {
+    const html = shell.getHtml(route).replace(/window\.__ZEUS_ASSETS__=\{[\s\S]*?\};/, '');
+    assert.ok(!/unpkg\.com\/three/.test(html), route + ' must not request the Three CDN');
+    assert.ok(!/three\.min/.test(html), route + ' must not inject the vendored Three build');
+    assert.ok(!/<script\b[^>]*\bsrc=["'][^"']*three/i.test(html), route + ' must not load a Three script');
+  }
 });
 
 check('phase6: referralEngine + global-referral-loop deprecate to SoT', () => {

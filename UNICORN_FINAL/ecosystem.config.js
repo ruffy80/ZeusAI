@@ -60,6 +60,17 @@ const AI_KEY_ENV_NAMES = [
   'TOGETHER_API_KEY', 'FIREWORKS_API_KEY', 'SAMBANOVA_API_KEY', 'NVIDIA_NIM_API_KEY',
 ];
 
+const PAYMENT_ENV_NAMES = [
+  'STRIPE_SECRET_KEY', 'STRIPE_PUBLISHABLE_KEY', 'STRIPE_WEBHOOK_SECRET',
+  'STRIPE_PRICE_STARTER_MONTHLY', 'STRIPE_PRICE_STARTER_YEARLY',
+  'STRIPE_PRICE_PRO_MONTHLY', 'STRIPE_PRICE_PRO_YEARLY',
+  'STRIPE_PRICE_ENTERPRISE_MONTHLY', 'STRIPE_PRICE_ENTERPRISE_YEARLY',
+  'STRIPE_PAYMENT_LINK_STARTER', 'STRIPE_PAYMENT_LINK_PRO', 'STRIPE_PAYMENT_LINK_SCALE',
+  'PAYPAL_CLIENT_ID', 'PAYPAL_CLIENT_SECRET', 'PAYPAL_SECRET',
+  'PAYPAL_ENV', 'PAYPAL_MODE', 'PAYPAL_WEBHOOK_ID',
+  'NOWPAYMENTS_API_KEY', 'NOWPAYMENTS_IPN_SECRET', 'NOWPAYMENTS_SANDBOX',
+];
+
 const FULFILLMENT_AI_ENV = {
   // auto = armed forever when ≥1 real LLM key exists (Key Continuum).
   FULFILLMENT_AI_ENABLED: process.env.FULFILLMENT_AI_ENABLED || 'auto',
@@ -89,8 +100,8 @@ module.exports = {
       exp_backoff_restart_delay: 2000,
       env: {
         NODE_ENV: 'production',
-        // NIX/1.0 — Node Immortality eXtension (seal undici 300s + fetch + engines).
-        NODE_OPTIONS: withNixNodeOptions('--no-deprecation'),
+        // NIX/1.0 — Node Immortality eXtension (seal undici 300s + fetch + engines) + --expose-gc for cooperative ASRI stabilization.
+        NODE_OPTIONS: withNixNodeOptions('--no-deprecation --expose-gc'),
         NIX_STRICT: process.env.NIX_STRICT || '1',
         // ── RUNTIME PROFILE ─────────────────────────────────────────────────
         // 'safe' / 'stable' (DEFAULT): business loops paused. Growth-engine
@@ -115,13 +126,6 @@ module.exports = {
         ENABLE_AUTO_EVOLVE: process.env.ENABLE_AUTO_EVOLVE || ((process.env.UNICORN_RUNTIME_PROFILE || 'stable').toLowerCase() === 'growth' ? '1' : '0'),
         ENABLE_AUTO_RESTART: process.env.ENABLE_AUTO_RESTART || ((process.env.UNICORN_RUNTIME_PROFILE || 'stable').toLowerCase() === 'growth' ? '1' : '0'),
         DISABLE_SELF_MUTATION: process.env.DISABLE_SELF_MUTATION || ((process.env.UNICORN_RUNTIME_PROFILE || 'stable').toLowerCase() === 'growth' ? '0' : '1'),
-        // ── GROWTH ENGINE — public payment links (read-only Stripe URLs) ────
-        // Generate at https://dashboard.stripe.com/payment-links and paste
-        // here OR set on host via /etc/profile.d/zeusai.sh. Without these,
-        // the homepage falls back to BTC-only checkout (current behavior).
-        STRIPE_PAYMENT_LINK_STARTER: process.env.STRIPE_PAYMENT_LINK_STARTER || '',
-        STRIPE_PAYMENT_LINK_PRO:     process.env.STRIPE_PAYMENT_LINK_PRO     || '',
-        STRIPE_PAYMENT_LINK_SCALE:   process.env.STRIPE_PAYMENT_LINK_SCALE   || '',
         // Revenue-Share-as-a-Service: % of incremental revenue we take instead
         // of upfront fee. SMBs love this; enterprises don't qualify.
         REVENUE_SHARE_PCT: process.env.REVENUE_SHARE_PCT || '30',
@@ -134,6 +138,10 @@ module.exports = {
         // Enable explicitly on the host via QIS_AUTO_HEAL_ENABLED=true only
         // after cold-boot settle is proven stable.
         QIS_AUTO_HEAL_ENABLED: process.env.QIS_AUTO_HEAL_ENABLED || 'false',
+        // Audit persistence: writer (backend) and reader (site) must
+        // share one durable dir, or /audit/<domain> never sees scans.
+        // Pinned to the deploy shared root (scripts/deploy-atomic-forward.sh).
+        ACME_DATA_DIR: process.env.ACME_DATA_DIR || '/var/www/unicorn/shared/data/client-magnet',
         QIS_REQUIRED_PROCESSES: 'unicorn-backend,unicorn-site',
         // Ops dashboard used to execSync('pm2 jlist') on every /api/ops/dashboard
         // poll and freeze the event loop (live outage 2026-08-11). Keep the
@@ -252,11 +260,9 @@ module.exports = {
         AI_CACHE_MAX_BYTES:     '52428800',
         AI_CACHE_TTL_EMBEDDING: '3600000',
         AI_CACHE_TTL_REASONING: '300000',
-        // ── Payment — PayPal + BTC ─────────────────────────────────────────
-        PAYPAL_CLIENT_ID:     process.env.PAYPAL_CLIENT_ID     || '',
-        PAYPAL_CLIENT_SECRET: process.env.PAYPAL_CLIENT_SECRET || '',
-        PAYPAL_ENV:           process.env.PAYPAL_ENV           || 'sandbox',
-        PAYPAL_WEBHOOK_ID:    process.env.PAYPAL_WEBHOOK_ID    || '',
+        // ── Payment provider keys — never pin empty values over durable .env.
+        // Stripe payment links are optional; without them the site uses checkout.
+        ...envIfSet(PAYMENT_ENV_NAMES),
         LEGAL_OWNER_BTC:      'bc1q4f7e66z87mdfj56kz0dj5hvcnpmh0qh4wuv22e',
       },
       error_file: 'logs/pm2-error.log',
@@ -308,6 +314,9 @@ module.exports = {
         OPS_PM2_BOOT_GRACE_MS: process.env.OPS_PM2_BOOT_GRACE_MS || '120000',
         OPS_PM2_CACHE_TTL_MS: process.env.OPS_PM2_CACHE_TTL_MS || '15000',
         OPS_PM2_CHECK_DISABLED: process.env.OPS_PM2_CHECK_DISABLED || '0',
+        // Same pinned audit dir as unicorn-backend: the site reads
+        // audits.jsonl the backend writes; split dirs = empty reports.
+        ACME_DATA_DIR: process.env.ACME_DATA_DIR || '/var/www/unicorn/shared/data/client-magnet',
         DOMAIN: 'zeusai.pro',
         SITE_DOMAIN: 'zeusai.pro',
         PUBLIC_APP_URL: 'https://zeusai.pro',
@@ -326,7 +335,9 @@ module.exports = {
         // Operator override: set SITE_LEGACY_BASELINE_MODE=0 in the system
         // env BEFORE pm2 reads this file to opt back into the new features.
         // Each individual feature still has its own knob (SITE_*_DISABLED).
-        SITE_LEGACY_BASELINE_MODE: process.env.SITE_LEGACY_BASELINE_MODE || '1',
+        SITE_LEGACY_BASELINE_MODE: process.env.SITE_LEGACY_BASELINE_MODE || '0',
+        // Disable HTTP 103 Early Hints behind Nginx HTTP/2 proxy (prevents Chrome ERR_HTTP2_PROTOCOL_ERROR)
+        SITE_PREDICTIVE_PREFETCH_DISABLED: process.env.SITE_PREDICTIVE_PREFETCH_DISABLED || '1',
         // ── Build identity — drives asset cache-busting (app.js?v=<sha>) ──
         ZEUS_BUILD_SHA: process.env.ZEUS_BUILD_SHA || '',
         SW_VERSION:     process.env.ZEUS_BUILD_SHA || process.env.SW_VERSION || '',
@@ -342,6 +353,11 @@ module.exports = {
         // ── AI Provider API Keys — site needs them for fulfillment + /api/ai/*
         // local fallbacks. Never pin empty strings (see envIfSet above).
         ...envIfSet(AI_KEY_ENV_NAMES),
+        // The site also checks payment readiness and can accept provider env
+        // directly; omitted keys remain loadable from its durable env files.
+        ...envIfSet(PAYMENT_ENV_NAMES),
+        // Ensure sovereign BTC checkout on site always receives the owner BTC address
+        ...envIfSet(['BTC_WALLET_ADDRESS', 'OWNER_BTC_ADDRESS', 'LEGAL_OWNER_BTC', 'PAYPAL_ENV', 'NOWPAYMENTS_SANDBOX']),
       },
       error_file: 'logs/site-error.log',
       out_file:   'logs/site-out.log',
@@ -360,7 +376,7 @@ module.exports = {
       instances: 1,
       exec_mode: 'fork',
       autorestart: true,
-      max_memory_restart: '128M',
+      max_memory_restart: '256M',
       max_restarts: 50,
       min_uptime: '5s',
       restart_delay: 1000,
@@ -492,5 +508,44 @@ module.exports = {
       out_file:   'logs/guardian-out.log',
       log_date_format: 'YYYY-MM-DD HH:mm:ss',
     }] : []),
+
+    // ── 4. Managed Sidecars (opt-in via UNICORN_INCLUDE_SIDECARS=1) ──────────
+    // Brings zeus-unicorn-bot & zeus-aethermail under unified PM2 backoff & RAM ceilings.
+    ...((process.env.UNICORN_INCLUDE_SIDECARS || '0') === '1' ? [
+      {
+        name: 'zeus-unicorn-bot',
+        script: 'scripts/zeus-unicorn-bot.js',
+        cwd: APP_DIR,
+        instances: 1,
+        exec_mode: 'fork',
+        max_memory_restart: '256M',
+        autorestart: true,
+        watch: false,
+        max_restarts: 20,
+        min_uptime: '15s',
+        restart_delay: 5000,
+        exp_backoff_restart_delay: 2000,
+        env: { NODE_ENV: 'production', NODE_OPTIONS: withNixNodeOptions('--no-deprecation') },
+        error_file: 'logs/zeus-unicorn-bot-error.log',
+        out_file: 'logs/zeus-unicorn-bot-out.log',
+      },
+      {
+        name: 'zeus-aethermail',
+        script: 'scripts/zeus-aethermail-agent.js',
+        cwd: APP_DIR,
+        instances: 1,
+        exec_mode: 'fork',
+        max_memory_restart: '192M',
+        autorestart: true,
+        watch: false,
+        max_restarts: 20,
+        min_uptime: '15s',
+        restart_delay: 5000,
+        exp_backoff_restart_delay: 2000,
+        env: { NODE_ENV: 'production', NODE_OPTIONS: withNixNodeOptions('--no-deprecation') },
+        error_file: 'logs/zeus-aethermail-error.log',
+        out_file: 'logs/zeus-aethermail-out.log',
+      },
+    ] : []),
   ],
 };

@@ -266,10 +266,11 @@ class PaymentGateway {
     const nowConfigured = !!(nowKey && nowKey.length > 8 && !/^your_|^changeme$|^placeholder|^skip$/i.test(nowKey));
     const nowSettleReady = nowConfigured && !!(nowIpn && nowIpn.length > 8 && !/^your_|^changeme$|^placeholder|^skip$/i.test(nowIpn));
     const paypalSettleReady = this.isPayPalSettleReady();
+    const stripeSettleReady = this.isStripeSettleReady();
     return [
-      { id: 'card',       name: 'Credit Card',    currency: 'USD', active: this.isStripeConfigured(), feePercent: 2.9, settlement: 'instant',    provider: 'stripe' },
+      { id: 'card',       name: 'Credit Card',    currency: 'USD', active: stripeSettleReady, settleReady: stripeSettleReady, feePercent: 2.9, settlement: 'instant',    provider: 'stripe' },
       { id: 'paypal',     name: 'PayPal',          currency: 'USD', active: paypalSettleReady, settleReady: paypalSettleReady, feePercent: 3.4, settlement: 'instant',    provider: 'paypal' },
-      { id: 'stripe',     name: 'Stripe',          currency: 'USD', active: this.isStripeConfigured(), feePercent: 2.9, settlement: 'instant',    provider: 'stripe' },
+      { id: 'stripe',     name: 'Stripe',          currency: 'USD', active: stripeSettleReady, settleReady: stripeSettleReady, feePercent: 2.9, settlement: 'instant',    provider: 'stripe' },
       { id: 'nowpayments', name: 'Global Crypto', currency: 'MULTI', active: nowSettleReady, settleReady: nowSettleReady, feePercent: 1.0, settlement: 'instant',    provider: 'nowpayments' },
       { id: 'crypto_btc', name: 'Bitcoin',         currency: 'BTC', active: true,                      feePercent: 1.2, settlement: '10-30 min', primary: true },
       { id: 'crypto_eth', name: 'Ethereum',        currency: 'ETH', active: ethConfigured,             feePercent: 1.4, settlement: '2-10 min'                      },
@@ -286,7 +287,15 @@ class PaymentGateway {
     const key = String(this.providers.stripe.secretKey || '').trim();
     if (!key || key.length < 16) return false;
     if (/^your_|^changeme$|^placeholder|^skip$|^xxx|^sk_(test|live)_xxx/i.test(key)) return false;
-    return /^sk_(test|live)_/i.test(key);
+    return /^(?:sk|rk)_(?:test|live)_/i.test(key);
+  }
+
+  isStripeSettleReady() {
+    if (!this.isStripeConfigured()) return false;
+    const wh = String(this.providers.stripe.webhookSecret || '').trim();
+    if (!wh || wh.length < 8) return false;
+    if (/^your_|^changeme$|^placeholder|^skip$|^xxx|^whsec_xxx/i.test(wh)) return false;
+    return true;
   }
 
   isPayPalConfigured() {

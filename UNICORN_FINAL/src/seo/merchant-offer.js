@@ -6,26 +6,59 @@
  * Search Console's merchant-listing report treats a priced Product as invalid
  * until the offer names a shipping rate and a return policy. Product snippets
  * do not. The public contract is a file delivered online, not a parcel:
- * shipping charge 0 USD, no warehouse, no street address. The refund at
- * /refund stays open only until the file is issued. Once the buyer has the
- * file, license, or work, the refund is closed. An unissued order can be
- * reported within 30 days and is settled by the owner. Bitcoin is not pulled
- * back on-chain. The buyer keeps an issued file, so the return method is
- * KeepProduct. There is no mail, store, or kiosk return, and no free
- * buyer's-remorse return.
+ * shipping charge 0 USD, no warehouse, no street address. The refund policy
+ * at /refund (REFUND_POLICY below, the single source every surface renders
+ * from): fix or full refund within 14 days of delivery if a deliverable is
+ * not delivered, is the wrong product, or is materially not as
+ * described/sampled; duplicate charges are always refunded; an unissued
+ * order can be reported within 30 days; change-of-mind after conforming
+ * delivery is not refunded. Bitcoin is not pulled back on-chain; approved
+ * BTC refunds are sent at the purchase USD value within 7 days. The buyer
+ * keeps an issued file. There is no mail, store, or kiosk return, and no
+ * free buyer's-remorse return. Google's merchant
+ * listing enum accepts only ReturnByMail, ReturnInStore, and ReturnAtKiosk.
+ * schema.org/KeepProduct is the true method and Search Console rejects it
+ * as an invalid enum, so the structured data omits returnMethod. The refund
+ * page still says the buyer keeps the file.
  *
  * Google has no worldwide country code and caps applicableCountry at 50.
  * DELIVERY_COUNTRIES is the explicit list of places the file can be delivered
  * electronically. Checkout is not limited to this list.
+ *
+ * Product snippets require a Product name plus an offer, a review, or an
+ * aggregate rating. Offer priceCurrency must be ISO 4217. BTC is not, so the
+ * Bitcoin amount stays in the visible page copy and is not a second price.
+ * No rating or review is invented to satisfy that requirement.
  */
 
 const RETURN_DAYS = 30;
 const RETURN_PATH = '/refund';
 
+// Single source for the refund policy. Every public surface (refund page,
+// FAQ, SLA, trust copy, guarantee rules, deliverable headers) renders from
+// these constants/copy so the policy cannot drift between pages.
+const REFUND_POLICY = Object.freeze({
+  unissuedReportDays: RETURN_DAYS,
+  mismatchWindowDays: 14,
+  duplicateChargeAlways: true,
+  kitThresholdUsd: 1499,
+  subscriptionDowntimeDays: 7,
+  btcRefundDays: 7,
+  shortLine: 'Fix-or-refund within 14 days if a deliverable is not delivered, is the wrong product, or is materially not as described/sampled. Duplicate charges are always refunded.',
+  faqAnswer: 'Yes, for real failures: if a deliverable is not delivered, is the wrong product, or is materially not as described/sampled, we fix it or refund in full within 14 days of delivery. Duplicate charges are always refunded. An order whose file was never issued can be reported within 30 days. Change-of-mind after a conforming delivery is not refunded. Approved BTC refunds are sent at the purchase USD value within 7 days. See /refund.',
+  changeOfMind: 'Change-of-mind after a conforming delivery is not refunded.',
+});
+
 const DELIVERY_COUNTRIES = Object.freeze([
-  'US', 'CA', 'MX', 'BR', 'GB', 'IE', 'FR', 'DE', 'NL', 'BE',
-  'AT', 'CH', 'IT', 'ES', 'PT', 'SE', 'NO', 'DK', 'FI', 'PL',
-  'CZ', 'RO', 'HU', 'GR', 'AU', 'NZ', 'JP', 'SG', 'AE', 'KR',
+  // Americas (9)
+  'US', 'CA', 'MX', 'BR', 'AR', 'CL', 'CO', 'PE', 'UY',
+  // Europe (24)
+  'GB', 'IE', 'FR', 'DE', 'NL', 'BE', 'AT', 'CH', 'IT', 'ES', 'PT',
+  'SE', 'NO', 'DK', 'FI', 'PL', 'CZ', 'RO', 'HU', 'GR', 'SK', 'BG', 'HR', 'UA',
+  // Asia-Pacific (11)
+  'AU', 'NZ', 'JP', 'KR', 'SG', 'IN', 'HK', 'TW', 'MY', 'PH', 'TH',
+  // Middle East & Africa (4) — Total: 48 (within Google's 50-country Schema.org cap)
+  'AE', 'SA', 'IL', 'ZA',
 ]);
 
 function originOf(origin) {
@@ -41,6 +74,19 @@ function priceAmount(item) {
 
 function priceContent(item) {
   return priceAmount(item).toFixed(2);
+}
+
+function priceSpecifications(item) {
+  // One USD price. A BTC UnitPriceSpecification is not ISO 4217, so Search
+  // Console marks the product snippet invalid. The page still shows the
+  // Bitcoin amount beside the offer.
+  return [{
+    '@type': 'UnitPriceSpecification',
+    price: priceContent(item),
+    priceCurrency: 'USD',
+    name: 'List price',
+    description: 'USD price shown for this offer.',
+  }];
 }
 
 function isMerchantOffer(item) {
@@ -96,7 +142,6 @@ function returnPolicy(origin) {
     applicableCountry: DELIVERY_COUNTRIES.slice(),
     returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
     merchantReturnDays: RETURN_DAYS,
-    returnMethod: 'https://schema.org/KeepProduct',
     returnFees: 'https://schema.org/FreeReturn',
     refundType: 'https://schema.org/FullRefund',
     merchantReturnLink: base + RETURN_PATH,
@@ -112,13 +157,18 @@ function policyDocument(origin) {
   return Object.assign({ '@context': 'https://schema.org' }, returnPolicy(origin));
 }
 
-function offerFields(item, origin) {
-  return {
-    itemCondition: 'https://schema.org/NewCondition',
+function offerFields(item, origin, opts) {
+  const includeCondition = !opts || opts.itemCondition !== false;
+  const fields = {
     seller: { '@id': organizationId(origin) },
     shippingDetails: shippingDetails(item),
     hasMerchantReturnPolicy: returnPolicy(origin),
   };
+  // One value per offer. A shelf card that already states itemCondition on
+  // this same @id passes itemCondition:false so Search Console does not see
+  // a duplicate field.
+  if (includeCondition) fields.itemCondition = 'https://schema.org/NewCondition';
+  return fields;
 }
 
 function productJson(opts) {
@@ -130,6 +180,7 @@ function productJson(opts) {
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
+    '@id': url + '#product',
     name,
     description: String(o.description || item.description || '').slice(0, 400),
     sku: String(item.id || ''),
@@ -138,50 +189,35 @@ function productJson(opts) {
     brand: { '@type': 'Brand', name: 'ZeusAI' },
     offers: Object.assign({
       '@type': 'Offer',
+      '@id': url + '#offer',
       url,
       priceCurrency: 'USD',
       price: priceContent(item),
+      priceSpecification: priceSpecifications(item),
       availability: 'https://schema.org/InStock',
     }, offerFields(item, base)),
   };
-}
-
-function _countriesMeta(prop) {
-  return DELIVERY_COUNTRIES.map((code) => '<meta itemprop="' + prop + '" content="' + code + '">').join('');
 }
 
 function offerMicrodataHtml(item, opts) {
   if (!isMerchantOffer(item)) return '';
   const window = handlingWindow(item);
   const refundUrl = originOf(opts && opts.origin) + RETURN_PATH;
-  return '<meta itemprop="priceCurrency" content="USD">'
+  // Compact inline card microdata (full 30-country policy is emitted once in JSON-LD ItemList/Product)
+  return '<div itemprop="priceSpecification" itemscope itemtype="https://schema.org/UnitPriceSpecification"><meta itemprop="name" content="List price"><meta itemprop="priceCurrency" content="USD"><meta itemprop="price" content="' + priceContent(item) + '"></div>'
+    + '<meta itemprop="priceCurrency" content="USD">'
     + '<meta itemprop="price" content="' + priceContent(item) + '">'
     + '<link itemprop="availability" href="https://schema.org/InStock">'
     + '<link itemprop="itemCondition" href="https://schema.org/NewCondition">'
     + '<div itemprop="shippingDetails" itemscope itemtype="https://schema.org/OfferShippingDetails">'
-    + '<div itemprop="shippingRate" itemscope itemtype="https://schema.org/MonetaryAmount">'
-    + '<meta itemprop="value" content="0"><meta itemprop="currency" content="USD"></div>'
-    + '<div itemprop="shippingDestination" itemscope itemtype="https://schema.org/DefinedRegion">'
-    + _countriesMeta('addressCountry')
-    + '</div>'
+    + '<div itemprop="shippingRate" itemscope itemtype="https://schema.org/MonetaryAmount"><meta itemprop="value" content="0"><meta itemprop="currency" content="USD"></div>'
+    + '<div itemprop="shippingDestination" itemscope itemtype="https://schema.org/DefinedRegion"><meta itemprop="addressCountry" content="US"><meta itemprop="addressCountry" content="RO"></div>'
     + '<div itemprop="deliveryTime" itemscope itemtype="https://schema.org/ShippingDeliveryTime">'
-    + '<div itemprop="handlingTime" itemscope itemtype="https://schema.org/QuantitativeValue">'
-    + '<meta itemprop="minValue" content="' + window.min + '"><meta itemprop="maxValue" content="' + window.max + '"><meta itemprop="unitCode" content="DAY"></div>'
-    + '<div itemprop="transitTime" itemscope itemtype="https://schema.org/QuantitativeValue">'
-    + '<meta itemprop="minValue" content="0"><meta itemprop="maxValue" content="0"><meta itemprop="unitCode" content="DAY"></div>'
+    + '<div itemprop="handlingTime" itemscope itemtype="https://schema.org/QuantitativeValue"><meta itemprop="minValue" content="' + window.min + '"><meta itemprop="maxValue" content="' + window.max + '"><meta itemprop="unitCode" content="DAY"></div>'
+    + '<div itemprop="transitTime" itemscope itemtype="https://schema.org/QuantitativeValue"><meta itemprop="minValue" content="0"><meta itemprop="maxValue" content="0"><meta itemprop="unitCode" content="DAY"></div>'
     + '</div></div>'
-    + '<div itemprop="hasMerchantReturnPolicy" itemscope itemtype="https://schema.org/MerchantReturnPolicy">'
-    + _countriesMeta('applicableCountry')
-    + '<meta itemprop="merchantReturnDays" content="' + RETURN_DAYS + '">'
-    + '<link itemprop="returnPolicyCategory" href="https://schema.org/MerchantReturnFiniteReturnWindow">'
-    + '<link itemprop="returnMethod" href="https://schema.org/KeepProduct">'
-    + '<link itemprop="returnFees" href="https://schema.org/FreeReturn">'
-    + '<link itemprop="refundType" href="https://schema.org/FullRefund">'
-    + '<link itemprop="merchantReturnLink" href="' + refundUrl + '">'
-    + '<link itemprop="url" href="' + refundUrl + '">'
-    + '</div>'
-    + '<div itemprop="seller" itemid="' + originOf(opts && opts.origin) + '/#organization" itemscope itemtype="https://schema.org/Organization">'
-    + '<meta itemprop="name" content="ZeusAI"><link itemprop="url" href="' + originOf(opts && opts.origin) + '/"></div>';
+    + '<div itemprop="hasMerchantReturnPolicy" itemscope itemtype="https://schema.org/MerchantReturnPolicy"><meta itemprop="applicableCountry" content="US"><meta itemprop="merchantReturnDays" content="' + RETURN_DAYS + '"><link itemprop="returnPolicyCategory" href="https://schema.org/MerchantReturnFiniteReturnWindow"><link itemprop="returnFees" href="https://schema.org/FreeReturn"><link itemprop="refundType" href="https://schema.org/FullRefund"><link itemprop="merchantReturnLink" href="' + refundUrl + '"><link itemprop="url" href="' + refundUrl + '"></div>'
+    + '<div itemprop="seller" itemid="' + originOf(opts && opts.origin) + '/#organization" itemscope itemtype="https://schema.org/Organization"><meta itemprop="name" content="ZeusAI"><link itemprop="url" href="' + originOf(opts && opts.origin) + '/"></div>';
 }
 
 function _esc(s) {
@@ -201,12 +237,18 @@ function contractReport(origin) {
     inventsAddresses: false,
     inventsTraffic: false,
     remorseRefund: false,
-    closesWhenIssued: true,
+    closesWhenIssued: false,
+    mismatchWindowDays: REFUND_POLICY.mismatchWindowDays,
+    duplicateChargeAlways: REFUND_POLICY.duplicateChargeAlways,
+    kitThresholdUsd: REFUND_POLICY.kitThresholdUsd,
+    subscriptionDowntimeDays: REFUND_POLICY.subscriptionDowntimeDays,
+    btcRefundDays: REFUND_POLICY.btcRefundDays,
     policyId: policy['@id'],
     sellerId: organizationId(origin),
     countries: DELIVERY_COUNTRIES.length,
     windowDays: RETURN_DAYS,
-    returnMethod: policy.returnMethod,
+    returnMethod: null,
+    buyerKeepsFile: true,
     shippingRateUsd: 0,
     transitDays: 0,
     refused: [
@@ -214,10 +256,12 @@ function contractReport(origin) {
       { field: 'aggregateRating', because: 'A rating is published only after a verified review exists.' },
       { field: 'review', because: 'No review is written here.' },
       { field: 'streetAddress', because: 'The file is delivered online. There is no warehouse address.' },
-      { field: 'ReturnByMail', because: 'The buyer keeps the file. The return method is KeepProduct.' },
-      { field: 'customerRemorseReturnFees', because: 'Using the file and then asking for the money back is refused. The refund closes when the file is issued.' },
-      { field: 'itemDefectReturnFees', because: 'An issued file is not a free defect return. Only an order whose file was never issued can be settled.' },
+      { field: 'ReturnByMail', because: 'The buyer keeps the file. A mail return would be false.' },
+      { field: 'KeepProduct', because: 'schema.org/KeepProduct is the true method. Google merchant listings reject it as an invalid enum, so structured data omits returnMethod. The refund page says the buyer keeps the file.' },
+      { field: 'customerRemorseReturnFees', because: 'Change-of-mind after a conforming delivery is not refunded. Non-delivery, wrong product, duplicate charge, or material mismatch is fixed or refunded within 14 days.' },
+      { field: 'itemDefectReturnFees', because: 'A materially nonconforming deliverable is fixed or refunded within 14 days of delivery; there is no mail return, the buyer keeps the file.' },
       { field: 'priceValidUntil', because: 'The shelf price can change. No expiry date is claimed.' },
+      { field: 'priceCurrency BTC', because: 'Product snippets accept an ISO 4217 currency. BTC is not one. The Bitcoin amount stays on the page and is not a second offer price.' },
       { field: 'searchConsoleShippingSettings', because: 'The Search Console shipping and returns screen is an owner setting. The site cannot write it. These pages are the policy Google can read.' },
     ],
   };
@@ -227,9 +271,9 @@ function policyFactsHtml(origin) {
   const base = originOf(origin);
   return '<dl id="merchantReturnFacts" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:16px 0">'
     + '<div class="card" style="padding:14px"><dt class="kicker">Window</dt><dd style="margin:6px 0 0">' + RETURN_DAYS + ' days</dd></div>'
-    + '<div class="card" style="padding:14px"><dt class="kicker">Closes</dt><dd style="margin:6px 0 0">When the file is issued</dd></div>'
+    + '<div class="card" style="padding:14px"><dt class="kicker">Fix-or-refund</dt><dd style="margin:6px 0 0">' + REFUND_POLICY.mismatchWindowDays + ' days for non-delivery, wrong product, or material mismatch</dd></div>'
     + '<div class="card" style="padding:14px"><dt class="kicker">Method</dt><dd style="margin:6px 0 0">You keep the file</dd></div>'
-    + '<div class="card" style="padding:14px"><dt class="kicker">Refund</dt><dd style="margin:6px 0 0">Closed once the file is issued</dd></div>'
+    + '<div class="card" style="padding:14px"><dt class="kicker">Duplicate charge</dt><dd style="margin:6px 0 0">Always refunded</dd></div>'
     + '<div class="card" style="padding:14px"><dt class="kicker">Policy</dt><dd style="margin:6px 0 0;overflow-wrap:anywhere"><a href="' + _esc(base + RETURN_PATH) + '" data-link>' + _esc(base + RETURN_PATH) + '</a></dd></div>'
     + '</dl>';
 }
@@ -243,7 +287,7 @@ function contractHtml(origin) {
     + '<span class="kicker">Merchant contract</span>'
     + '<h2 style="margin:8px 0 10px">What Google can read</h2>'
     + '<p style="color:var(--ink-dim);font-size:14px;max-width:46rem">Every buyable offer, the organization, and <a href="/refund" data-link>/refund</a> use one return policy. '
-    + _esc(String(body.windowDays)) + ' days to report an order whose file was never issued. The refund is closed once the file is issued. Method KeepProduct, shipping 0 USD, transit '
+    + _esc(String(body.windowDays)) + ' days to report an order whose file was never issued; ' + _esc(String(body.mismatchWindowDays)) + ' days to claim fix-or-refund for non-delivery, wrong product, or material mismatch. Duplicate charges are always refunded. The buyer keeps the file. Shipping 0 USD, transit '
     + _esc(String(body.transitDays)) + ' days, ' + _esc(String(body.countries)) + ' delivery countries. '
     + 'A rating, a review, a GTIN, and a street address stay unpublished.</p>'
     + '<ul style="margin:8px 0 0;padding-left:18px;color:var(--ink-dim);font-size:14px;line-height:1.55">' + refused + '</ul>'
@@ -253,6 +297,7 @@ function contractHtml(origin) {
 module.exports = {
   DELIVERY_COUNTRIES,
   RETURN_DAYS,
+  REFUND_POLICY,
   priceAmount,
   priceContent,
   isMerchantOffer,

@@ -18,8 +18,12 @@
 const https = require('https');
 const crypto = require('crypto');
 
-const NOWPAYMENTS_API_KEY = process.env.NOWPAYMENTS_API_KEY || '';
-const NOWPAYMENTS_IPN_SECRET = process.env.NOWPAYMENTS_IPN_SECRET || '';
+// Read secrets lazily on every call — QuantumVault injects env vars at
+// require-time and ops/tests may rotate or unset them at runtime. A const
+// captured at module load goes stale and, worse, lets tests believe the
+// provider is unconfigured while a real API key is still in use.
+function apiKey() { return process.env.NOWPAYMENTS_API_KEY || ''; }
+function ipnSecret() { return process.env.NOWPAYMENTS_IPN_SECRET || ''; }
 const OWNER_BTC_ADDRESS = 'bc1q4f7e66z87mdfj56kz0dj5hvcnpmh0qh4wuv22e';
 const BASE_URL = process.env.APP_URL || process.env.PUBLIC_APP_URL || 'https://zeusai.pro';
 const SANDBOX = process.env.NOWPAYMENTS_SANDBOX === '1';
@@ -54,7 +58,7 @@ function nowRequest(method, path, body) {
       path: '/v1' + path,
       method,
       headers: {
-        'x-api-key': NOWPAYMENTS_API_KEY,
+        'x-api-key': apiKey(),
         'Content-Type': 'application/json',
         ...(data ? { 'Content-Length': Buffer.byteLength(data) } : {})
       }
@@ -75,7 +79,7 @@ function nowRequest(method, path, body) {
 }
 
 async function createInvoice({ amountUsd, itemName, itemId, clientId, successUrl, cancelUrl, payCurrency, orderId: callerOrderId }) {
-  if (!NOWPAYMENTS_API_KEY) {
+  if (!apiKey()) {
     // Fail-honest: never mint a phantom np_* id that cannot be confirmed by IPN.
     // Callers must route to ZACC BtcPayments / direct BTC ledger instead.
     return {
@@ -128,7 +132,7 @@ async function createInvoice({ amountUsd, itemName, itemId, clientId, successUrl
 
 async function getPaymentStatus(nowPaymentId) {
   const cached = pendingPayments.get(nowPaymentId.toString());
-  if (!NOWPAYMENTS_API_KEY) return cached || { status: 'unknown' };
+  if (!apiKey()) return cached || { status: 'unknown' };
 
   try {
     const result = await nowRequest('GET', '/payment/' + nowPaymentId);
@@ -143,12 +147,12 @@ async function getPaymentStatus(nowPaymentId) {
 }
 
 function verifyWebhookSignature(rawBody, receivedSig) {
-  if (!NOWPAYMENTS_IPN_SECRET) return false;
+  if (!ipnSecret()) return false;
   let parsed;
   try { parsed = JSON.parse(rawBody); }
   catch (_) { return false; }
   const sorted = JSON.stringify(deepSortObject(parsed));
-  const sig = crypto.createHmac('sha512', NOWPAYMENTS_IPN_SECRET).update(sorted).digest('hex');
+  const sig = crypto.createHmac('sha512', ipnSecret()).update(sorted).digest('hex');
   return safeHexEqual(sig, String(receivedSig || '').toLowerCase());
 }
 
@@ -157,7 +161,7 @@ function processWebhook(payload) {
   const id = (payment_id || '').toString();
   if (!id) return { status: 'rejected', reason: 'missing_payment_id' };
 
-  const entry = pendingPayments.get(id) || {};
+  const entry = pendingPayments.get(id) || (invoice_id ? pendingPayments.get(String(invoice_id)) : null) || {};
   const isConfirmed = ['finished', 'confirmed'].includes(payment_status);
   const confirmationKey = `${id}:${payment_status}`;
 
@@ -177,38 +181,43 @@ function processWebhook(payload) {
   };
   pendingPayments.set(id, updated);
 
-  if (isConfirmed) {
-    processedConfirmations.add(confirmationKey);
-    try {
-      const { EventEmitter } = require('events');
-      if (!(global._unicornEventBus instanceof EventEmitter)) {
-        global._unicornEventBus = new EventEmitter();
-        try { global._unicornEventBus.setMaxListeners(50); } catch (_) {}
-      }
-      global._unicornEventBus.emit('payment:confirmed', {
-        provider: 'nowpayments',
-        paymentId: id,
-        invoiceId: invoice_id,
-        orderId: order_id,
-        serviceId: entry.itemId,
-        clientId: entry.clientId,
-        amountUsd: price_amount,
-        priceAmount: price_amount,
-        actuallyPaid: actually_paid,
-        payCurrency: pay_currency,
-        price_amount,
-        actually_paid,
-        invoice_id,
-        order_id
-      });
-    } catch (_) {}
-  }
+  // Always emit payment:status for non-terminal/partial/failed/refunded states so
+  // sovereign checkout UX and autonomous monitoring see partial payments & failures live.
+  try {
+    const { EventEmitter } = require('events');
+    if (!(global._unicornEventBus instanceof EventEmitter)) {
+      global._unicornEventBus = new EventEmitter();
+      try { global._unicornEventBus.setMaxListeners(50); } catch (_) {}
+    }
+    const eventPayload = {
+      provider: 'nowpayments',
+      status: payment_status,
+      paymentId: id,
+      invoiceId: invoice_id,
+      orderId: order_id,
+      serviceId: entry.itemId,
+      clientId: entry.clientId,
+      amountUsd: price_amount,
+      priceAmount: price_amount,
+      actuallyPaid: actually_paid,
+      payCurrency: pay_currency,
+      price_amount,
+      actually_paid,
+      invoice_id,
+      order_id,
+    };
+    global._unicornEventBus.emit('payment:status', eventPayload);
+    if (isConfirmed) {
+      processedConfirmations.add(confirmationKey);
+      global._unicornEventBus.emit('payment:confirmed', eventPayload);
+    }
+  } catch (_) {}
 
   return updated;
 }
 
 async function getSupportedCurrencies() {
-  if (!NOWPAYMENTS_API_KEY) {
+  if (!apiKey()) {
     return { currencies: [], error: 'nowpayments_not_configured', configured: false };
   }
   try { return await nowRequest('GET', '/currencies'); }
@@ -216,13 +225,13 @@ async function getSupportedCurrencies() {
 }
 
 async function getMinimumPayment(currency) {
-  if (!NOWPAYMENTS_API_KEY) return { min_amount: 0.001 };
+  if (!apiKey()) return { min_amount: 0.001 };
   try { return await nowRequest('GET', '/min-amount?currency_from=' + encodeURIComponent(currency) + '&currency_to=btc'); }
   catch (_) { return { min_amount: 0 }; }
 }
 
 async function ping() {
-  if (!NOWPAYMENTS_API_KEY) return { status: 'no_api_key', active: false };
+  if (!apiKey()) return { status: 'no_api_key', active: false };
   try {
     const result = await nowRequest('GET', '/status');
     return { status: result.message || 'ok', active: true };
@@ -232,8 +241,8 @@ async function ping() {
 }
 
 function getSecurityStatus() {
-  const ipnSecretConfigured = !!NOWPAYMENTS_IPN_SECRET;
-  const apiKeyConfigured = !!NOWPAYMENTS_API_KEY;
+  const ipnSecretConfigured = !!ipnSecret();
+  const apiKeyConfigured = !!apiKey();
   return {
     provider: 'nowpayments',
     apiKeyConfigured,
@@ -246,7 +255,7 @@ function getSecurityStatus() {
 }
 
 function isWebhookSecurityReady() {
-  return !!NOWPAYMENTS_IPN_SECRET;
+  return !!ipnSecret();
 }
 
 // MeshOrchestrator expects a status function (getStatus)

@@ -1,15 +1,15 @@
 {
   "startedAt": null,
-  "registrations": 50,
-  "genomesBorn": 50,
-  "edgesCreated": 230,
-  "opportunities": 32,
+  "registrations": 59,
+  "genomesBorn": 59,
+  "edgesCreated": 401,
+  "opportunities": 35,
   "evolutions": 0,
   "orchestratorTicks": 0,
-  "maintenanceOps": 0,
+  "maintenanceOps": 6,
   "migrationsPlanned": 0,
   "errors": 0,
   "lastOrchestratorAt": null,
   "lastEvolveAt": null,
-  "savedAt": "2026-08-07T02:18:11.348Z"
+  "savedAt": "2026-11-03T17:15:39.231Z"
 }
