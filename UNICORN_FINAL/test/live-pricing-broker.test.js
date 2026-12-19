@@ -57,6 +57,18 @@ process.env.LIVE_PRICING_DISABLED = '1';
   assert.ok(typeof entry.priceUsd === 'number' && entry.priceUsd >= 0);
   assert.ok(entry.btc == null || typeof entry.btc === 'number');
 
+  // 1b) BTC consistency guardrail: displayed BTC is the amount payable
+  // (list USD minus the 10% Bitcoin discount), matching checkout.
+  // usd 12.5 at rate 50000 -> pay $11.25 -> 0.000225 BTC / 22500 sats.
+  assert.strictEqual(entry.btcPayUsd, 11.25, 'btcPayUsd must be list USD minus 10%');
+  assert.strictEqual(entry.priceBtc, 0.000225, 'priceBtc must be payable BTC, not full-list BTC');
+  assert.strictEqual(entry.sats, 22500, 'sats must match payable BTC');
+  assert.strictEqual(entry.listPriceBtc, 0.00025, 'listPriceBtc keeps the full-list figure, labelled');
+  assert.ok(
+    Math.abs(entry.priceBtc * 50000 - entry.priceUsd * 0.9) < 0.01,
+    'priceBtc * spot must equal 90% of list USD within rounding'
+  );
+
   // 2) Bounded refresh without marketplace — publishes items[] alias.
   // Re-enable the broker for an explicit start; NODE_ENV=test still skips
   // the marketplace walk inside `_refresh`.

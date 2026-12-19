@@ -50,6 +50,16 @@ const LIMITS = [
   },
 ];
 
+// Bitcoin pays COMMERCE_BTC_DISCOUNT_PCT under the list price (default
+// 10%), matching checkout in sovereign-commerce.js. priceBtc is the
+// amount payable, never the full-list conversion.
+const BTC_DISCOUNT_PCT = Math.max(0, Math.min(50, +(process.env.COMMERCE_BTC_DISCOUNT_PCT || 10)));
+function btcPayUsd(listUsd) {
+  const cents = Math.round(Number(listUsd) * 100);
+  if (!Number.isFinite(cents) || cents <= 0) return 0;
+  return Math.round(cents * (100 - BTC_DISCOUNT_PCT) / 100) / 100;
+}
+
 function spotUsd() {
   try {
     const cache = global.__btcSpotCache || global._btcSpotCache;
@@ -128,7 +138,9 @@ function toRecord(raw) {
     deliveryMinutes: raw.deliveryMinutes != null ? Number(raw.deliveryMinutes) : null,
     deliveryDays: raw.deliveryDays != null ? Number(raw.deliveryDays) : null,
     livePrice: priced.livePrice,
-    priceBtc: priced.priceUsd > 0 ? Number((priced.priceUsd / spotUsd()).toFixed(8)) : 0,
+    priceBtcPayUsd: btcPayUsd(priced.priceUsd),
+    priceBtc: priced.priceUsd > 0 ? Number((btcPayUsd(priced.priceUsd) / spotUsd()).toFixed(8)) : 0,
+    listPriceBtc: priced.priceUsd > 0 ? Number((priced.priceUsd / spotUsd()).toFixed(8)) : 0,
   };
   let assessed = { mode: 'unavailable', buyable: false, ctaLabel: 'Unavailable', ctaHref: null };
   try {

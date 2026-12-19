@@ -686,7 +686,9 @@ function renderAcademyPageHtml(nonce = '') {
         var totalUsd = baseUsd * teamSeats;
         if (teamSeats >= 10) totalUsd = Math.round(totalUsd * 0.80 * 100) / 100;
         if (refCode) totalUsd = Math.round(totalUsd * 0.90 * 100) / 100;
-        var btcEst = pricingData.btcRateUsd > 0 ? (totalUsd / pricingData.btcRateUsd).toFixed(6) : t.btcAmount;
+        // BTC estimate is the amount payable: total minus the 10%
+        // Bitcoin discount applied at checkout, not the full total.
+        var btcEst = pricingData.btcRateUsd > 0 ? ((totalUsd * 0.90) / pricingData.btcRateUsd).toFixed(6) : t.btcAmount;
         if (pEl) pEl.textContent = '$' + totalUsd.toLocaleString('en-US') + (billingMode === 'annual' ? '/yr' : '/mo');
         if (bEl) bEl.textContent = btcEst + ' BTC ' + (billingMode === 'annual' ? '(save 25% · ' + teamSeats + ' seat' + (teamSeats > 1 ? 's' : '') + ')' : '(live BTC $' + Number(pricingData.btcRateUsd).toLocaleString('en-US') + ')');
         var railWrap = document.querySelector('[data-tier-rails="' + t.id + '"]');

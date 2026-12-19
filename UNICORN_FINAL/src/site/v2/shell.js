@@ -117,11 +117,13 @@ function _btcSpotUsd() {
   return 95000;
 }
 function _toBtc(usd) {
+  // Amount payable in BTC: list price minus the 10% Bitcoin discount
+  // applied at checkout (see _btcPayUsd), never the full-list amount.
   const r = _btcSpotUsd();
   if (!(r > 0)) return 0;
   const u = Number(usd || 0);
   if (!(u > 0)) return 0;
-  return Number((u / r).toFixed(8));
+  return Number((_btcPayUsd(u) / r).toFixed(8));
 }
 // Catalog figure is the list price. Bitcoin checkout multiplies by 0.90
 // (COMMERCE_BTC_DISCOUNT_PCT default). Card and PayPal pay the list price.
