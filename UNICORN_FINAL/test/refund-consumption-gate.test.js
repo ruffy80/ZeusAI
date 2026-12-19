@@ -31,7 +31,7 @@ check('an empty or unpaid record can still be refunded', () => {
   }
 });
 
-check('an issued file, license, download, or activation closes the refund', () => {
+check('an issued file, license, download, or activation refuses change-of-mind', () => {
   const cases = [
     [{ deliveredAt: '2026-10-24T00:00:00.000Z' }, 'deliveredAt'],
     [{ delivered_at: '2026-10-24T00:00:00.000Z' }, 'deliveredAt'],
@@ -85,7 +85,53 @@ check('the admin refund and the provider revoke both consult the gate', () => {
   assert.ok(commerce.indexOf("verdict.action === 'refuse'") < commerce.indexOf("order.status = 'refunded'"));
 });
 
-check('the public guarantee no longer offers a no-questions refund after use', () => {
+check('exception claims are allowed after issue within 14 days, duplicate always', () => {
+  const deliveredAt = '2026-12-01T00:00:00.000Z';
+  const within = '2026-12-10T00:00:00.000Z';
+  const after = '2026-12-20T00:00:00.000Z';
+  for (const reason of ['not_delivered', 'material_mismatch', 'wrong_product']) {
+    const ok = gate.assessRefund({ deliveredAt }, { reason, claimedAt: within });
+    assert.strictEqual(ok.allowed, true, reason);
+    assert.strictEqual(ok.reason, reason);
+    assert.strictEqual(ok.revokeAccess, false);
+    const late = gate.assessRefund({ deliveredAt }, { reason, claimedAt: after });
+    assert.strictEqual(late.allowed, false, reason);
+    assert.strictEqual(late.reason, 'claim_window_expired');
+  }
+  const dup = gate.assessRefund({ deliveredAt, license: { key: 'lic_1' } }, { reason: 'duplicate_charge', claimedAt: after });
+  assert.strictEqual(dup.allowed, true);
+  assert.strictEqual(dup.reason, 'duplicate_charge');
+  const remorse = gate.assessRefund({ deliveredAt }, { reason: 'change_of_mind', claimedAt: within });
+  assert.strictEqual(remorse.allowed, false);
+  assert.strictEqual(remorse.reason, 'deliverable_already_issued');
+  const verdict = gate.decideRevoke({ deliveredAt }, { provider: 'paypal', providerRef: 'cap_2', claimReason: 'material_mismatch', claimedAt: within });
+  assert.strictEqual(verdict.action, 'refund');
+  assert.strictEqual(verdict.revokeAccess, false);
+});
+
+check('no public surface still says the refund closes on issue', () => {
+  const surfaces = [
+    'src/seo/merchant-offer.js',
+    'src/commerce/refund-consumption-gate.js',
+    'src/commerce/money-catalog.js',
+    'src/commerce/enterprise-proposal-pack.js',
+    'src/frontier-engine.js',
+    'src/site/v2/shell.js',
+    'src/site/v2/discover-trust-os.js',
+    'src/site/v2/authority-desk.js',
+    'src/site/template.js',
+    'src/index.js',
+    'backend/modules/growth-engine.js',
+    'backend/modules/world-standard/proof-of-outcome-protocol.js',
+    'client/src/pages/Terms.jsx',
+  ];
+  const banned = /refund (closes|is closed) once|refund closes when|closed once the file is issued|crypto payments are non-refundable|refunds are not available after activation/i;
+  for (const rel of surfaces) {
+    assert.ok(!banned.test(read(rel)), rel + ' still carries the old refund copy');
+  }
+});
+
+check('the public guarantee offers fix-or-refund, not a no-questions refund after use', () => {
   const guarantee = frontier.refundGuarantee();
   const text = JSON.stringify(guarantee);
   assert.ok(Array.isArray(guarantee.rules) && guarantee.rules.length >= 4);
@@ -94,7 +140,9 @@ check('the public guarantee no longer offers a no-questions refund after use', (
   assert.ok(!/no questions asked/i.test(text));
   assert.ok(!/money-back/i.test(text));
   assert.ok(!/auto-issued/i.test(text));
-  assert.ok(/closes when the file/i.test(text));
+  assert.ok(/fix it or refund in full within 14 days/i.test(text));
+  assert.ok(/duplicate charges are always refunded/i.test(text));
+  assert.ok(/change-of-mind after a conforming delivery is not refunded/i.test(text));
   assert.ok(/not reversed/i.test(guarantee.selfExecution));
 });
 

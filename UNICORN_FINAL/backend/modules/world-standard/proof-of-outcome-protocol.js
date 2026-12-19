@@ -193,11 +193,13 @@ function openRefundIntent(input = {}) {
   const escrowId = String(input.escrowId || '').trim();
   const escrow = _escrows.get(escrowId);
   if (!escrow) return { ok: false, reason: 'escrow_not_found' };
-  if (escrow.deliveryHash) {
+  const claimReason = String(input.reason || '').toLowerCase().replace(/[\s-]+/g, '_');
+  const exceptionReasons = ['not_delivered', 'material_mismatch', 'duplicate_charge', 'wrong_product', 'not_as_described', 'defective'];
+  if (escrow.deliveryHash && !exceptionReasons.includes(claimReason)) {
     return {
       ok: false,
       reason: 'deliverable_already_issued',
-      note: 'The refund is closed once the file or work is issued.',
+      note: 'Change-of-mind after a conforming delivery is not refunded. Non-delivery, wrong product, duplicate charge, or material mismatch can claim fix-or-refund within 14 days of delivery; see /refund.',
     };
   }
   if (escrow.status === 'released') return { ok: false, reason: 'already_released' };

@@ -72,7 +72,8 @@ async function run() {
     assert.strictEqual(tool.deliverableType, 'frontier-pack');
     assert.ok(tool.content.includes('/refund'));
     assert.ok(/orbital compute/i.test(tool.content));
-    assert.ok(/refund eligibility closes once issued/i.test(tool.content));
+    assert.ok(/fix-or-refund within 14 days/i.test(tool.content));
+    assert.ok(!/refund eligibility closes once issued/i.test(tool.content));
     const pack = await engine.fulfillService({ id: 'ord_os', amount: 5999 }, 'govtech-os');
     assert.strictEqual(pack.deliverableType, 'industry-pack');
     assert.ok(/CREATE TABLE IF NOT EXISTS gov_public_records/i.test(pack.content));

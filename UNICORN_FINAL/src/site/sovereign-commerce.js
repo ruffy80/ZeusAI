@@ -1598,14 +1598,14 @@ function revokeOrderFromProvider(orderId, proof) {
   const providerRef = String((proof && (proof.providerRef || proof.paymentId || proof.paypalOrderId)) || '').slice(0, 128);
   order.status = 'refunded';
   order.refunded_at = new Date().toISOString();
-  order.entitlement_revoked = true;
+  order.entitlement_revoked = verdict.action === 'revoke_access';
   order.refund = {
     provider,
     providerRef: providerRef || null,
     reason: String((proof && proof.reason) || 'provider_refund').slice(0, 80),
     at: order.refunded_at,
     consumption: verdict.decision.signals,
-    access: verdict.action === 'revoke_access' ? 'revoked' : 'unused',
+    access: verdict.action === 'revoke_access' ? 'revoked' : (verdict.decision && verdict.decision.signals && verdict.decision.signals.length ? 'kept_pending_resolution' : 'unused'),
   };
   if (order.amount_sats) AMT_INDEX.delete(order.amount_sats);
   persistOrder(order);
@@ -3581,6 +3581,7 @@ async function handle(req, res, ctx) {
       provider: (body && body.provider) || 'alt-rail',
       providerRef: (body && (body.providerRef || body.paymentId || body.paypalOrderId)) || null,
       reason: (body && body.reason) || 'provider_refund',
+      claimReason: (body && (body.claimReason || body.refundReason)) || null,
     });
     return sendJson(res, revoked.ok ? 200 : 409, revoked), true;
   }

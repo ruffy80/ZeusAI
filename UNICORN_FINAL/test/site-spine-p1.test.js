@@ -196,9 +196,11 @@ check('a buyable service is a merchant listing and a proposal is not', () => {
   assert.ok(refund.includes('id="merchantReturnFacts"'));
   assert.ok(refund.includes('>' + merchant.RETURN_DAYS + ' days<'));
   assert.ok(refund.includes(merchant.RETURN_DAYS + '-day window'));
-  assert.ok(refund.includes('The refund is closed once the file is issued'));
-  assert.ok(refund.includes('The refund closes when the file, license, or work is issued.'));
-  assert.ok(refund.includes('When the file is issued'));
+  assert.ok(refund.includes('Fix-or-refund within 14 days'));
+  assert.ok(refund.includes('Duplicate charges are always refunded'));
+  assert.ok(refund.includes('Change-of-mind after a conforming delivery is not refunded'));
+  assert.ok(!refund.includes('The refund is closed once the file is issued'));
+  assert.ok(!refund.includes('The refund closes when the file, license, or work is issued.'));
   assert.ok(!refund.includes('no questions asked'));
   assert.ok(!refund.includes('money-back remains available'));
   const home = shell.getHtml('/');

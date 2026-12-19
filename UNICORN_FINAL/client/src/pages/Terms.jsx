@@ -88,9 +88,9 @@ export default function Terms() {
           </p>
           <ul style={{ marginTop: 12, paddingLeft: 20 }}>
             <li>Subscriptions auto-renew unless cancelled before the renewal date.</li>
-            <li>Refunds are available within 14 days of initial purchase for new subscribers.</li>
+            <li>Subscriptions can be cancelled anytime; a month is refunded if monitoring was down more than 7 days in that month. Instant deliverables that are not delivered, are the wrong product, or are materially not as described/sampled are fixed or refunded in full within 14 days of delivery. Duplicate charges are always refunded. Change-of-mind after a conforming delivery is not refunded. See /refund.</li>
             <li>Downgrades take effect at the end of the current billing period.</li>
-            <li>Payment via BTC is accepted at the address listed on the Platform; crypto payments are non-refundable.</li>
+            <li>Payment via BTC is accepted at the address listed on the Platform. Bitcoin cannot be pulled back automatically; an approved BTC refund is sent at the purchase USD value within 7 days after approval.</li>
             <li>We reserve the right to suspend accounts with overdue balances after a 7-day grace period.</li>
           </ul>
         </Section>

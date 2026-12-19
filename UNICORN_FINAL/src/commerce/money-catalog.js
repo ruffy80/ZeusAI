@@ -17,7 +17,8 @@ const FRONTIER_WHEN = 'Instant live protocol SDK + ASPE API workspace';
 const LISTING_NOTE = 'Immediately delivers curated supplier listing sheets with landed-cost and 2.5x retail profit-margin tables, a Shopify/WooCommerce-ready import CSV, and live ZACC commerce workspace (physical parcel dispatch activates once you connect your own CJ, Printful, or Printify API key).';
 const LISTING_WHEN = 'Instant curated catalog CSV + margin workbook + ZACC workspace';
 const LISTING_DESK_USD = 49;
-const REFUND_CLOSES = 'Digital deliverables and workspace access activate immediately upon settlement; refund eligibility closes once issued.';
+const REFUND_POLICY_LINE = 'Digital deliverables and workspace access activate immediately upon settlement. Fix-or-refund within 14 days if a deliverable is not delivered, is the wrong product, or is materially not as described/sampled. Duplicate charges are always refunded. See /refund.';
+const REFUND_CLOSES = REFUND_POLICY_LINE; // legacy alias; value is the current policy
 
 const FRONTIER = [
   { id: 'frontier-refund-shield', title: 'Crypto Refund Guarantee Shield', priceUSD: 199, route: '/refund', kpi: 'refund-trust', tool: 'Records cryptographically signed refund intents on /refund with consumption-proof gating and dispute audit records (on-chain BTC settlement remains owner-controlled).' },
