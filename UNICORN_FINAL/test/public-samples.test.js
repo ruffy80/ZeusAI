@@ -88,7 +88,8 @@ assert.ok(indexSrc.includes("v2Path.startsWith('/samples/')"), '/samples/<catego
 assert.ok(!indexSrc.includes('priceBtcNum = priceUsd / spot'), 'service fallback BTC must be discounted');
 
 const sitemapHelpers = require('../src/seo/sitemap-helpers');
-assert.ok(sitemapHelpers.corePublicPaths().includes('/samples'), '/samples in sitemap core paths');
+assert.ok(sitemapHelpers.TOOL_HUB_PAGES.some((e) => e.path === '/samples'), '/samples in sitemap tool-hub pages');
+assert.ok(sitemapHelpers.toolsUrlset('https://zeusai.pro').includes('/samples'), '/samples in tools sitemap');
 const frontier = fs.readFileSync(path.join(__dirname, '..', 'src', 'frontier-engine.js'), 'utf8');
 assert.ok(/SITE_ROUTES = \[[^\]]*'\/samples'/.test(frontier), '/samples in frontier SITE_ROUTES');
 assert.ok(shell.includes('href="/samples" data-link>Sample deliverables'), 'footer nav links /samples');

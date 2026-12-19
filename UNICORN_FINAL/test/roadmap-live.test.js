@@ -290,7 +290,7 @@ function mockRes() {
     assert.ok(funnel.includes('No visits recorded'));
     assert.ok(funnel.includes('href="/go"'));
     const paths = seo.MARKETING_PAGES.map((row) => row.path);
-    assert.strictEqual(paths.length, 8); // + /samples (PR5)
+    assert.strictEqual(paths.length, 7);
     ['/funnel', '/recovery', '/pq', '/replicas', '/byo', '/module-registry'].forEach((href) => {
       assert.ok(!paths.includes(href), href);
     });
