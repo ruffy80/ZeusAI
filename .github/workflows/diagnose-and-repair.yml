@@ -32,7 +32,7 @@ on:
     types: [completed]
 
 concurrency:
-  group: zeusai-diagnose-repair
+  group: unicorn-stable-deploy-main
   cancel-in-progress: false
 
 jobs:
