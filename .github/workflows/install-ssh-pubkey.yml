@@ -19,6 +19,10 @@ on:
         default: 'workflow-installed'
         type: string
 
+concurrency:
+  group: unicorn-stable-deploy-main
+  cancel-in-progress: false
+    
 permissions:
   contents: read
 
