@@ -1124,6 +1124,12 @@ class AutonomousClientMagnetEngine {
         pulsesCompleted: this.pulses.length,
       },
       latestPulse: this.pulses[0] || null,
+      // Resolved audit persistence location, so a split writer/reader
+      // data dir is diagnosable from /api/magnet/status on each process.
+      auditPersistence: {
+        dataDir: resolveDataDir(),
+        auditsPath: this._auditsPath(),
+      },
     };
   }
 

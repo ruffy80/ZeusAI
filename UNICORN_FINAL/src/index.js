@@ -10142,6 +10142,9 @@ seedSsrMap();if(document.getElementById("ds-sort")&&!document.getElementById("ds
           usd: Number(quote.usd),
           ok: true,
           btc: String(quote.btc),
+          btcPayUsd: Number(quote.btcPayUsd || 0),
+          listBtc: quote.listBtc != null ? String(quote.listBtc) : null,
+          btcDiscountPct: Number(quote.btcDiscountPct || 0),
           profitMargin: Number(quote.profitMargin || 1.30),
           source: quote.source || 'priceNegotiator',
           // backward-compatible fields
@@ -10229,7 +10232,8 @@ seedSsrMap();if(document.getElementById("ds-sort")&&!document.getElementById("ds
       if (!(priceBtcNum > 0) && priceUsd > 0) {
         try {
           const spot = await getBtcUsdSpot();
-          if (spot > 0) priceBtcNum = priceUsd / spot;
+          // Amount payable: 10% Bitcoin discount, as at checkout.
+          if (spot > 0) priceBtcNum = (priceUsd * 0.9) / spot;
         } catch (_) {}
       }
       const priceBtc = Number(priceBtcNum || 0).toFixed(8);
@@ -13933,11 +13937,15 @@ a{color:#8a5cff;text-decoration:none}
     '/orchestrator', '/orchestrator/docs', '/orchestrator/playground',
     '/snm', '/snm/docs', '/snm/verify',
     '/ledger',
+    // Public sample deliverables (PR4): shell.js renders /samples and
+    // /samples/<category>, but without this allowlist entry the
+    // dispatcher fell through to the real-404 handler.
+    '/samples',
   ];
   // Normalize trailing slash so '/checkout/' '/pricing/' etc. resolve to the
   // same SSR page instead of falling through to the homepage clone.
   const v2Path = (urlPath.length > 1 && urlPath.endsWith('/')) ? urlPath.replace(/\/+$/, '') : urlPath;
-  const isV2Route = v2Routes.includes(v2Path) || v2Path.startsWith('/services/') || v2Path.startsWith('/order/') || v2Path.startsWith('/twin/') || v2Path.startsWith('/origin/') || v2Path.startsWith('/from/') || v2Path.startsWith('/insights/') || v2Path.startsWith('/guides/') || v2Path.startsWith('/blog/') || v2Path.startsWith('/delivery/') || v2Path.startsWith('/products/') || v2Path.startsWith('/api-product/') || v2Path.startsWith('/orchestrator/') || v2Path.startsWith('/snm/') || require('./site/v2/authority-desk').has(v2Path) || require('./site/v2/geo-desk').has(v2Path);
+  const isV2Route = v2Routes.includes(v2Path) || v2Path.startsWith('/services/') || v2Path.startsWith('/order/') || v2Path.startsWith('/twin/') || v2Path.startsWith('/origin/') || v2Path.startsWith('/from/') || v2Path.startsWith('/insights/') || v2Path.startsWith('/guides/') || v2Path.startsWith('/blog/') || v2Path.startsWith('/delivery/') || v2Path.startsWith('/products/') || v2Path.startsWith('/api-product/') || v2Path.startsWith('/orchestrator/') || v2Path.startsWith('/snm/') || v2Path.startsWith('/samples/') || require('./site/v2/authority-desk').has(v2Path) || require('./site/v2/geo-desk').has(v2Path);
   if (isV2Route) {
     if (v2Path.startsWith('/delivery/')) {
       const deliveryId = decodeURIComponent(v2Path.slice('/delivery/'.length).split('/')[0] || '');

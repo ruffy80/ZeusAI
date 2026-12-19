@@ -518,7 +518,7 @@ function openApiSpec(extraPaths={}) {
 // ═══════════════════════════════════════════════════════════════════════════
 // SITEMAP + ROBOTS
 // ═══════════════════════════════════════════════════════════════════════════
-const SITE_ROUTES = ['/', '/services', '/pricing', '/checkout', '/dashboard', '/how', '/docs', '/about', '/legal', '/store', '/enterprise', '/account', '/innovations', '/wizard', '/status', '/changelog', '/terms', '/privacy', '/refund', '/sla', '/pledge', '/cancel', '/gift', '/aura', '/api-explorer', '/transparency', '/trust', '/security', '/responsible-ai', '/dpa', '/payment-terms', '/frontier'];
+const SITE_ROUTES = ['/', '/services', '/pricing', '/checkout', '/dashboard', '/how', '/docs', '/about', '/legal', '/store', '/enterprise', '/account', '/innovations', '/wizard', '/status', '/changelog', '/terms', '/privacy', '/refund', '/sla', '/pledge', '/cancel', '/gift', '/aura', '/api-explorer', '/transparency', '/trust', '/security', '/responsible-ai', '/dpa', '/payment-terms', '/frontier', '/samples'];
 const VERTICAL_SLUGS = ['fintech-os','health-os','retail-os','logistics-os','manufacturing-os','energy-os','agri-os','edu-os','govtech-os','legaltech-os','hospitality-os','media-os','gaming-os','realestate-os','mobility-os','biotech-os','security-os','climate-os'];
 // sitemapXml() — emit a SITEMAP INDEX (with XSL for humans) pointing at
 // /sitemap.xml (urlset from sovereign-extensions) + /seo/sitemap-services.xml.

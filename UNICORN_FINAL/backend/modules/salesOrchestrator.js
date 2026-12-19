@@ -93,6 +93,10 @@ async function createOrder({ serviceId, email = null, qty = 1, metadata = {}, dr
   if (!pq.ok) return { ok: false, error: 'unpriceable', serviceId: sid };
 
   const totalUsd = Math.round(pq.usd * q * 100) / 100;
+  // Bitcoin-payable total (10% BTC discount), matching quote.btc and
+  // sovereign checkout. The ledger converts priceUsd at spot with no
+  // discount of its own, so it must receive the payable USD.
+  const totalBtcPayUsd = priceNegotiator.btcPayUsd(totalUsd);
   const orderBase = {
     serviceId: sid,
     serviceTitle: (catalogItem && (catalogItem.title || catalogItem.name)) || sid,
@@ -100,6 +104,7 @@ async function createOrder({ serviceId, email = null, qty = 1, metadata = {}, dr
     qty: q,
     unitUsd: pq.usd,
     totalUsd,
+    totalBtcPayUsd,
     profitMargin: pq.profitMargin,
     priceSource: pq.source,
     email: email ? String(email).slice(0, 200) : null,
@@ -114,9 +119,9 @@ async function createOrder({ serviceId, email = null, qty = 1, metadata = {}, dr
   try {
     const inv = await btcLedger.createInvoice({
       service: sid,
-      priceUsd: totalUsd,
+      priceUsd: totalBtcPayUsd,
       customerEmail: orderBase.email,
-      metadata: { ...metadata, qty: q, unitUsd: pq.usd, via: 'salesOrchestrator' },
+      metadata: { ...metadata, qty: q, unitUsd: pq.usd, totalUsd, btcDiscountPct: pq.btcDiscountPct, via: 'salesOrchestrator' },
     });
     stats.orders += 1;
     stats.lastOrderAt = orderBase.createdAt;
