@@ -183,13 +183,20 @@ function _isForbiddenKey(k) {
 
 function _stripForbidden(obj) {
   if (!obj || typeof obj !== 'object') return {};
+  if (Array.isArray(obj)) return obj.map((v) => _stripForbiddenValue(v));
   const out = {};
   for (const [k, v] of Object.entries(obj)) {
     if (_isForbiddenKey(k)) continue;
-    if (v && typeof v === 'object' && !Array.isArray(v)) out[k] = _stripForbidden(v);
-    else out[k] = v;
+    out[k] = _stripForbiddenValue(v);
   }
   return out;
+}
+
+/** Recurse into nested objects AND arrays so forbidden traits cannot hide in lists. */
+function _stripForbiddenValue(v) {
+  if (Array.isArray(v)) return v.map((item) => _stripForbiddenValue(item));
+  if (v && typeof v === 'object') return _stripForbidden(v);
+  return v;
 }
 
 function _cacheGet(key) {
@@ -744,8 +751,18 @@ function personalize(context) {
   }
 }
 
-function getDna(emailOrId) {
+/**
+ * getDna(emailOrId[, { create }]) — by default a missing strand is created
+ * (historical behaviour). Pass { create: false } for a strict read that
+ * returns { ok: false, reason: 'not_found' } instead of minting a strand.
+ */
+function getDna(emailOrId, opts) {
   if (DISABLED) return { ok: false, reason: 'disabled' };
+  if (opts && opts.create === false) {
+    const email = _normEmail(emailOrId);
+    const key = email.includes('@') ? _customerKey(email) : String(emailOrId || '');
+    if (!key || !strands[key]) return { ok: false, reason: 'not_found' };
+  }
   const keyGuess = String(emailOrId || '');
   const cacheKey = `dna:${keyGuess}`;
   const cached = _cacheGet(cacheKey);
