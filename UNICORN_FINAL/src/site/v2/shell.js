@@ -3971,6 +3971,7 @@ function pageServices() {
       <a class="chip" href="/marketplace/unicorn" style="border-color:rgba(0,255,163,.45);color:#00ffa3">⚡ Unicorn Modules &amp; Bundles (-25%) →</a>
       <a class="btn btn-primary" href="/#concierge" data-link>Ask ZeusAI</a>
       <a class="chip" href="/wizard" data-link>Find my plan →</a>
+      <a class="chip" href="/samples" data-link>📄 Sample deliverables →</a>
     </div>
   </div>
   <div class="card" style="margin:16px 0 22px;background:linear-gradient(135deg,rgba(247,147,26,.10),rgba(127,90,240,.10));border:1px solid rgba(247,147,26,.45)">
@@ -4028,6 +4029,41 @@ function pageServices() {
     <a class="chip" href="/wizard" data-link style="background:linear-gradient(135deg,rgba(255,211,106,.15),rgba(247,147,26,.15));border-color:rgba(255,211,106,.4);color:var(--gold)">Find my plan →</a>
   </div>
   ${_homeAtlasHtml()}
+</section>`;
+}
+
+function _sampleLinkHtml(id, price) {
+  try {
+    const samples = require('../../commerce/public-samples');
+    const sample = samples.sampleForSku(id, price);
+    if (!sample) return '';
+    return `<p data-sample-link="${_esc(sample.id)}" style="margin:10px 0 4px"><a class="btn" href="${_esc(sample.url)}" data-link style="width:100%;justify-content:center">See a sample deliverable</a></p>`
+      + `<p style="color:var(--ink-dim);font-size:12.5px;line-height:1.55;margin:6px 0 0">Dated sample excerpt (${_esc(sample.date)}), same structure as the paid deliverable. ${_esc(samples.FIX_OR_REFUND_LINE)}</p>`;
+  } catch (_) { return ''; }
+}
+
+function pageSamples() {
+  let rows = [];
+  try { rows = require('../../commerce/public-samples').listSamples(); } catch (_) { rows = []; }
+  const cards = rows.map((s) => `<article class="card" style="padding:18px"><span class="kicker">${_esc(s.priceLabel)} · sample ${_esc(s.date)}</span><h2 style="margin:8px 0;font-size:20px">${_esc(s.title)}</h2><p style="color:var(--ink-dim);line-height:1.65">${_esc(s.source)}</p><p style="color:var(--ink-dim);font-size:13px;line-height:1.6">${_esc(s.redacted)}</p><p><a class="btn btn-primary" href="${_esc(s.url)}" data-link>Read the sample</a></p></article>`).join('');
+  return `<section style="padding-top:140px;max-width:980px">
+  <span class="kicker">Public samples · read before you pay</span>
+  <h1 style="font-size:clamp(32px,4vw,50px);margin:10px 0 16px">Sample deliverables, dated and labelled.</h1>
+  <p style="color:var(--ink-dim);line-height:1.7">Every offer at $349+ and the $49 Website Audit link to a sample excerpt in the same structure as the paid deliverable. Samples are excerpts, not the full paid file, and they make no unmeasured result claims. Fix-or-refund within 14 days if a paid deliverable is materially not as described/sampled. See <a href="/refund" data-link>/refund</a>.</p>
+  <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:22px">${cards}</div>
+</section>`;
+}
+
+function pageSample(id) {
+  let sample = null;
+  try { sample = require('../../commerce/public-samples').getSample(String(id || '').replace(/[^a-z0-9-]/gi, '').slice(0, 60)); } catch (_) { sample = null; }
+  if (!sample) return pageNotFound('/samples/' + String(id || ''));
+  return `<section style="padding-top:140px;max-width:880px" data-sample-page="${_esc(sample.id)}">
+  <span class="kicker">Sample deliverable · ${_esc(sample.date)} · ${_esc(sample.priceLabel)}</span>
+  <h1 style="font-size:clamp(28px,3.6vw,44px);margin:10px 0 14px">${_esc(sample.title)}</h1>
+  <p style="color:var(--ink-dim);line-height:1.7">${_esc(sample.source)} ${_esc(sample.redacted)}</p>
+  <pre style="white-space:pre-wrap;line-height:1.65;margin-top:20px">${_esc(sample.text)}</pre>
+  <p style="margin-top:22px"><a class="btn" href="/samples" data-link>All samples</a> <a class="btn btn-primary" href="/services" data-link>See services</a></p>
 </section>`;
 }
 
@@ -4141,6 +4177,7 @@ function pageService(id) { const params = arguments[1];
     <aside class="co-box">
       <span class="kicker">Pricing</span>
       <h3 style="margin:6px 0 10px">${_esc(title)}</h3>
+      ${_sampleLinkHtml(safeId, price)}
       <div class="price" id="svcLivePrice" data-pricing-value="${_esc(safeId)}" style="font-size:42px;font-weight:700;background:linear-gradient(120deg,#fff,var(--violet2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">
         ${priceTxt}${s.billing === 'monthly' ? '<small style="font-size:14px;color:var(--ink-dim);-webkit-text-fill-color:var(--ink-dim)">/mo</small>' : (s.billing === 'annual' ? '<small style="font-size:14px;color:var(--ink-dim);-webkit-text-fill-color:var(--ink-dim)">/yr</small>' : '')}
       </div>
@@ -6711,6 +6748,7 @@ function renderRoute(route, params = {}) {
     case '/commercial': return commercialDesk.page();
     case '/social-network': return pageSocialNetwork();
     case '/services': return pageServices();
+    case '/samples': return pageSamples();
     case '/pricing': return pagePricing();
     case '/report': return pageReport();
     case '/solutions/ai-pricing': return pageSolution('pricing');
@@ -6791,6 +6829,7 @@ function renderRoute(route, params = {}) {
       if (route.startsWith('/insights/')) return discoverTrust.pageArticle(route.slice('/insights/'.length));
       if (route.startsWith('/blog/') && route !== '/blog') return discoverTrust.pageArticle(route.slice('/blog/'.length));
       if (route.startsWith('/guides/')) return pageGuide(params.id || route.slice('/guides/'.length));
+      if (route.startsWith('/samples/')) return pageSample(route.slice('/samples/'.length).split('/')[0]);
       if (route.startsWith('/services/')) return pageService(params.id || route.slice(10), params);
       if (route.startsWith('/order/')) return pageOrderPassport(params.id || route.slice(7));
       if (route.startsWith('/twin/')) return sellSurface.pageTwin(params.twinId || params.id || route.slice(6));
@@ -10244,6 +10283,8 @@ function routeTitle(route) {
     } catch (_) { /* keep fallback */ }
     return 'Offer guide';
   }
+  if (route === '/samples') return 'Sample Deliverables';
+  if (route.startsWith('/samples/')) return 'Sample Deliverable';
   if (route.startsWith('/services/')) {
     const id = route.slice('/services/'.length);
     try {
@@ -10290,6 +10331,7 @@ function routeDescription(route) {
     '/seo': 'ZeusAI SEO desk — sitemap.xml, offer guides, IndexNow, and the seven discovery checks. Indexed status is never invented.',
     '/commercial': 'Measured visits, checkouts, payments, and deliveries from the stored funnel. Null means that store did not load. The audit price is not copied on this page.',
     '/guides': 'One public article per ZeusAI shelf offer: deliverable, clock, live price, and the same checkout as the card.',
+    '/samples': 'Dated, labelled sample deliverables for every ZeusAI offer at $349+ and the $49 Website Audit. Read the structure before you pay; fix-or-refund if materially not as sampled.',
     '/services': 'Browse the ZeusAI marketplace: model router offers, self-healing packs, and LLM cost tools. Each card shows the live shelf price and the file you receive.',
     '/pricing': 'Transparent ZeusAI pricing ($9–$199) across 87 AI services & 6-Campus Academy. Pay by Card, PayPal, NOWPayments or Bitcoin (-10%) with Ed25519 receipts.',
     '/solutions/ai-pricing': 'AI pricing engine for real-time quote optimization, conversion-aware offer ranking and auditable checkout revalidation.',

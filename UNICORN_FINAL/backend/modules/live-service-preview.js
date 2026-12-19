@@ -154,8 +154,15 @@ async function generateLivePreview({ serviceId, domain = '', goal = '', runLiveS
     `4. Cryptographic Ed25519 receipt sealed & publicly verifiable at /witness/:receiptId + printable B2B Tax Invoice.`,
   ];
 
+  let publicSample = null;
+  try {
+    publicSample = require('../../src/commerce/public-samples')
+      .sampleForSku(item.id, priceUsd);
+  } catch (_) { publicSample = null; }
+
   const sampleArtifactLines = [
     `# ZeusAI Live Preview Blueprint — ${item.title}`,
+    ...(publicSample ? [`Public sample deliverable (${publicSample.date}): ${DOMAIN}${publicSample.url}`] : []),
     `SKU: ${item.id} | Tier: ${item.tier || 'pro'} | Group: ${item.group || 'unicorn'}`,
     cleanHost ? `Target Domain: https://${cleanHost}` : 'Target Domain: (add your domain for live 12-pt gap injection)',
     userGoal ? `Declared Objective: ${userGoal}` : 'Declared Objective: Autonomous production deployment & measurable ROI',
@@ -282,6 +289,9 @@ async function generateLivePreview({ serviceId, domain = '', goal = '', runLiveS
       : (cleanHost ? { host: cleanHost, note: 'No cached scan yet — run live scan at /tools/ai-readiness-audit' } : null),
     deliverySteps,
     sampleDeliverablePreview,
+    sampleUrl: publicSample ? `${DOMAIN}${publicSample.url}` : null,
+    sampleCategory: publicSample ? publicSample.id : null,
+    sampleDate: publicSample ? publicSample.date : null,
     synergyBundle,
     checkoutRails: {
       bitcoinDirect: {

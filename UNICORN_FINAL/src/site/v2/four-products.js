@@ -102,6 +102,8 @@ function pageProduct(id) {
     + '<p class="kicker">' + esc(item.category) + '</p>'
     + '<h1>' + esc(item.name) + '</h1>'
     + '<p>' + esc(item.description) + '</p>'
+    + ((sample && sample.url) ? '<p><a class="btn" href="' + esc(sample.url) + '" data-link>See a sample deliverable</a></p>'
+      + '<p>Fix-or-refund within 14 days if the paid deliverable is not delivered, is the wrong product, or is materially not as described/sampled. Duplicate charges are always refunded. See <a href="/refund" data-link>/refund</a>.</p>' : '')
     + '<p>Live price ' + money(item.usd, item.btc) + '</p>'
     + trustBadge()
     + '<h2>Sample output</h2>' + sampleHtml

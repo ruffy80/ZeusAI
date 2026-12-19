@@ -136,12 +136,25 @@ function relatedProducts(id, category) {
 
 function sampleFor(id) {
   const dir = path.join(__dirname, '..', '..', 'samples', String(id || ''));
-  if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) return null;
-  const files = fs.readdirSync(dir).filter((name) => fs.statSync(path.join(dir, name)).isFile());
-  if (!files.length) return null;
-  const file = files[0];
-  const text = fs.readFileSync(path.join(dir, file), 'utf8').slice(0, 2000);
-  return { file, text };
+  if (fs.existsSync(dir) && fs.statSync(dir).isDirectory()) {
+    const files = fs.readdirSync(dir).filter((name) => fs.statSync(path.join(dir, name)).isFile());
+    if (files.length) {
+      const file = files[0];
+      const text = fs.readFileSync(path.join(dir, file), 'utf8').slice(0, 2000);
+      return { file, text };
+    }
+  }
+  // Category sample fallback: every $349+ offer (and the $49 audit) maps to
+  // a dated public sample excerpt via the shared registry.
+  try {
+    const samples = require('../../src/commerce/public-samples');
+    const item = productById(id);
+    const sample = samples.sampleForSku(id, item ? item.usd : 0);
+    if (sample) {
+      return { file: sample.file, text: sample.text.slice(0, 2000), url: sample.url, category: sample.id, date: sample.date };
+    }
+  } catch (_) { /* no sample */ }
+  return null;
 }
 
 function proof() {

@@ -141,6 +141,10 @@ function toRecord(raw) {
     priceBtcPayUsd: btcPayUsd(priced.priceUsd),
     priceBtc: priced.priceUsd > 0 ? Number((btcPayUsd(priced.priceUsd) / spotUsd()).toFixed(8)) : 0,
     listPriceBtc: priced.priceUsd > 0 ? Number((priced.priceUsd / spotUsd()).toFixed(8)) : 0,
+    // Public sample deliverable (refund-policy reference). Every $349+
+    // offer and the $49 audit resolve to a dated sample excerpt.
+    sampleCategory: require('./public-samples').sampleCategoryForSku(String(raw.id), priced.priceUsd),
+    sampleUrl: require('./public-samples').sampleUrlForSku(String(raw.id), priced.priceUsd),
   };
   let assessed = { mode: 'unavailable', buyable: false, ctaLabel: 'Unavailable', ctaHref: null };
   try {
