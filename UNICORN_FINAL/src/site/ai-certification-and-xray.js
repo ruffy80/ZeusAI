@@ -10,6 +10,7 @@
 
 const crypto = require('crypto');
 const liveInspect = require('./live-inspect-bootstrap');
+const { computeFourEngineXray } = require('./four-engine-xray');
 
 const DOMAIN = String(process.env.PUBLIC_APP_URL || process.env.APP_BASE_URL || 'https://zeusai.pro')
   .replace(/^['"]|['"]$/g, '')
@@ -32,109 +33,6 @@ function sanitizeHost(raw) {
     .split('/')[0]
     .replace(/[^a-z0-9.-]/g, '')
     .slice(0, 120);
-}
-
-/**
- * Deterministic 4-Engine AI-Search Citation X-Ray computed strictly from live
- * audit signals (zero fabricated numbers, 100% WIVP/1.0 compliant).
- */
-function computeFourEngineXray(auditRecord) {
-  const rec = auditRecord || {};
-  const checks = Array.isArray(rec.checks) ? rec.checks : [];
-  const gaps = Array.isArray(rec.detectedGaps) ? rec.detectedGaps : [];
-  const blockedRaw = Array.isArray(rec.aiBotsBlocked)
-    ? rec.aiBotsBlocked.map((b) => String(b || '').toLowerCase())
-    : [];
-
-  const gapText = gaps.map((g) => `${g.issue || ''} ${g.remediation || ''} ${g.label || ''}`).join(' ').toLowerCase();
-  const hasCheck = (re) => {
-    const hit = checks.find((c) => re.test(`${c.id || ''} ${c.label || ''}`));
-    return hit ? Boolean(hit.pass) : null;
-  };
-
-  const hasLlms = hasCheck(/llms\.txt/i) !== null
-    ? hasCheck(/llms\.txt/i)
-    : (rec.hasLlmsTxt != null ? Boolean(rec.hasLlmsTxt) : !/llms\.txt/.test(gapText));
-  const hasJsonLd = hasCheck(/json-?ld|schema/i) !== null
-    ? hasCheck(/json-?ld|schema/i)
-    : (rec.hasJsonLd != null ? Boolean(rec.hasJsonLd) : !/json-?ld|schema/.test(gapText));
-  const hasRobotsAllow = hasCheck(/robots|ai.*bot|crawler/i) !== null
-    ? hasCheck(/robots|ai.*bot|crawler/i)
-    : blockedRaw.length === 0;
-  const baseScore = Number.isFinite(Number(rec.score)) ? Number(rec.score) : 70;
-
-  const isBotBlocked = (needles) => needles.some((n) => blockedRaw.some((b) => b.includes(n)) || gapText.includes(`block`) && gapText.includes(n));
-
-  const engines = [
-    {
-      id: 'chatgpt',
-      name: 'ChatGPT Search',
-      bot: 'OAI-SearchBot · GPTBot',
-      blocked: isBotBlocked(['oai-searchbot', 'gptbot', 'openai']),
-      needsLlms: true,
-      needsSchema: true,
-    },
-    {
-      id: 'perplexity',
-      name: 'Perplexity AI',
-      bot: 'PerplexityBot',
-      blocked: isBotBlocked(['perplexity']),
-      needsLlms: true,
-      needsSchema: false,
-    },
-    {
-      id: 'claude',
-      name: 'Claude Search',
-      bot: 'ClaudeBot · anthropic-ai',
-      blocked: isBotBlocked(['claude', 'anthropic']),
-      needsLlms: true,
-      needsSchema: true,
-    },
-    {
-      id: 'gemini',
-      name: 'Google Gemini',
-      bot: 'Google-Extended · Googlebot',
-      blocked: isBotBlocked(['google-extended', 'googlebot']),
-      needsLlms: false,
-      needsSchema: true,
-    },
-  ];
-
-  return engines.map((e) => {
-    if (e.blocked) {
-      return {
-        id: e.id,
-        name: e.name,
-        bot: e.bot,
-        status: 'BLOCKED',
-        score: Math.min(30, Math.max(10, Math.round(baseScore * 0.3))),
-        summary: `robots.txt blocks ${e.bot}`,
-      };
-    }
-    const missing = [];
-    if (e.needsLlms && !hasLlms) missing.push('missing /llms.txt');
-    if (e.needsSchema && !hasJsonLd) missing.push('missing JSON-LD');
-    if (!hasRobotsAllow) missing.push('restrictive robots.txt');
-
-    if (missing.length === 0 && baseScore >= 80) {
-      return {
-        id: e.id,
-        name: e.name,
-        bot: e.bot,
-        status: 'OPEN',
-        score: Math.max(85, Math.min(100, Math.round(baseScore))),
-        summary: 'Citation-ready (crawler allowed + structured)',
-      };
-    }
-    return {
-      id: e.id,
-      name: e.name,
-      bot: e.bot,
-      status: 'PARTIAL',
-      score: Math.max(40, Math.min(84, Math.round(baseScore - (missing.length * 8)))),
-      summary: missing.length ? missing.join(' · ') : 'Improve security & metadata signals',
-    };
-  });
 }
 
 function renderFourEngineXrayHtml(auditRecord, host, opts = {}) {

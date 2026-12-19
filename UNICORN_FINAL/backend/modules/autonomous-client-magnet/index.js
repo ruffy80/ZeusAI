@@ -11,6 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { AUDIT_TTL_MS, isAuditStale, annotateAuditRecord, computeFourEngineXray } = require('../../../src/site/four-engine-xray');
 
 const PROTOCOL = 'ACME/1.0';
 const APP_ROOT = path.resolve(__dirname, '..', '..', '..');
@@ -115,7 +116,9 @@ function resolveDataDir() {
   const dir = process.env.ACME_DATA_DIR
     || (process.env.ZEUS_STATE_DIR ? path.join(process.env.ZEUS_STATE_DIR, 'client-magnet') : null)
     || path.join(APP_ROOT, 'data', 'client-magnet');
-  try { fs.mkdirSync(dir, { recursive: true }); } catch (_) {}
+  try { fs.mkdirSync(dir, { recursive: true }); } catch (e) {
+    console.error('[ACME] audit data dir not writable', { dir, error: String(e && e.message || e) });
+  }
   return dir;
 }
 
@@ -177,6 +180,10 @@ class AutonomousClientMagnetEngine {
     this.validatePublicBattleHost = validatePublicBattleHost;
     this.reconstructChecksFromAudit = reconstructChecksFromAudit;
     this.CANONICAL_CHECKS = CANONICAL_CHECKS;
+    this.AUDIT_TTL_MS = AUDIT_TTL_MS;
+    this.isAuditStale = isAuditStale;
+    this.annotateAuditRecord = annotateAuditRecord;
+    this.computeFourEngineXray = computeFourEngineXray;
     this._loadState();
   }
 
@@ -213,13 +220,19 @@ class AutonomousClientMagnetEngine {
       const sig = `${ap}:${st.mtimeMs}:${st.size}`;
       if (sig === this._lastAuditsSig) return;
       this._lastAuditsSig = sig;
+      let corrupt = 0;
       for (const line of fs.readFileSync(ap, 'utf8').split('\n').filter(Boolean)) {
         try {
           const a = JSON.parse(line);
           if (a && a.host) this.recentAudits.set(String(a.host).toLowerCase(), a);
-        } catch (_) {}
+        } catch (_) { corrupt += 1; }
       }
-    } catch (_) {}
+      if (corrupt > 0) console.error('[ACME] skipped corrupt audit records', { file: ap, corrupt });
+    } catch (e) {
+      if (!e || e.code !== 'ENOENT') {
+        console.error('[ACME] audit store read failed', { error: String(e && e.message || e) });
+      }
+    }
   }
 
   _loadState() {
@@ -242,13 +255,19 @@ class AutonomousClientMagnetEngine {
       fs.appendFileSync(ap, JSON.stringify(rec) + '\n', 'utf8');
       const st = fs.statSync(ap);
       this._lastAuditsSig = `${ap}:${st.mtimeMs}:${st.size}`;
-    } catch (_) {}
+      return { persisted: true };
+    } catch (e) {
+      const error = String(e && e.message || e).slice(0, 200);
+      console.error('[ACME] audit persistence failed', { host: rec && rec.host, error });
+      return { persisted: false, error };
+    }
   }
 
   getPersistedAudit(domain) {
     this._syncAuditsFromDisk();
     const clean = String(domain || '').trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0];
-    return clean ? (this.recentAudits.get(clean) || null) : null;
+    const rec = clean ? (this.recentAudits.get(clean) || null) : null;
+    return rec ? annotateAuditRecord(rec) : null;
   }
 
   listPersistedAudits({ limit = 100, sort = 'score_desc', query = '' } = {}) {
@@ -270,7 +289,7 @@ class AutonomousClientMagnetEngine {
         || String(b.scannedAt || '').localeCompare(String(a.scannedAt || '')));
     }
     const cap = Math.max(1, Math.min(500, Number(limit) || 100));
-    return list.slice(0, cap);
+    return list.slice(0, cap).map((a) => annotateAuditRecord(a));
   }
 
   /**
@@ -401,6 +420,10 @@ class AutonomousClientMagnetEngine {
     const badgeMarkdown = `[![ZeusAI AI-Readiness ${score}/100](${badgeUrl})](${shareableReportUrl})`;
 
     this.teasersRun += 1;
+    const checkPass = (id) => {
+      const c = checks.find((x) => x.id === id);
+      return c ? Boolean(c.pass) : false;
+    };
     const auditRecord = {
       host: parsed.host,
       url: parsed.url,
@@ -408,16 +431,25 @@ class AutonomousClientMagnetEngine {
       score,
       passedCount,
       checksTotal: checks.length,
+      checks,
       detectedGaps,
       aiBotsBlocked,
+      hasLlmsTxt: checkPass('llms_txt_present'),
+      hasJsonLd: checkPass('structured_jsonld'),
+      hasSitemap: checkPass('sitemap_present'),
+      evidence: { httpStatus: statusCode, latencyMs, hasLlmsTxt, hasSitemap },
       freeTailoredFix,
       scannedAt: new Date().toISOString(),
     };
-    this.recentAudits.set(parsed.host.toLowerCase(), auditRecord);
-    this._persistAudit(auditRecord);
-    if (this.recentAudits.size > 500) {
+    auditRecord.engines = computeFourEngineXray(auditRecord);
+    const hostKey = parsed.host.toLowerCase();
+    this.recentAudits.delete(hostKey); // refresh insertion order before eviction
+    this.recentAudits.set(hostKey, auditRecord);
+    const persistence = this._persistAudit(auditRecord);
+    while (this.recentAudits.size > 500) {
       const oldestKey = this.recentAudits.keys().next().value;
-      if (oldestKey) this.recentAudits.delete(oldestKey);
+      if (!oldestKey || oldestKey === hostKey) break;
+      this.recentAudits.delete(oldestKey);
     }
     try {
       const aiwi = require('../ai-readiness-world-index');
@@ -441,8 +473,11 @@ class AutonomousClientMagnetEngine {
       checksPassed: passedCount,
       checksTotal: checks.length,
       checks,
+      engines: auditRecord.engines,
       detectedGaps,
       aiBotsBlocked,
+      stale: false,
+      persistence,
       freeTailoredFix,
       deployableFixPackIncluded: [
         'Tailored /llms.txt generated for ' + parsed.host,
@@ -650,7 +685,7 @@ class AutonomousClientMagnetEngine {
       : (score >= 92 ? 'SOVEREIGN A+' : (score >= 75 ? 'STRONG AI-READY' : (score >= 50 ? 'GAPS DETECTED' : 'CRITICAL GAPS')));
     const gaps = hasScore && Array.isArray(rec.detectedGaps) ? rec.detectedGaps.slice(0, 4) : [];
     const scannedStamp = hasScore && rec.scannedAt
-      ? `Verified Live Scan · ${String(rec.scannedAt).slice(0, 19).replace('T', ' ')} UTC`
+      ? `${isAuditStale(rec) ? 'Cached result from' : 'Verified Live Scan ·'} ${String(rec.scannedAt).slice(0, 19).replace('T', ' ')} UTC`
       : 'Live HTTP + /llms.txt + /robots.txt + Schema + HSTS/CSP Verification';
 
     const barFillW = hasScore ? Math.max(12, Math.round((score / 100) * 620)) : 310;
@@ -1043,6 +1078,8 @@ class AutonomousClientMagnetEngine {
           score: live.liveScore,
           passedCount: live.checksPassed,
           checksTotal: live.checksTotal,
+          checks: live.checks,
+          engines: live.engines,
           detectedGaps: live.detectedGaps,
           aiBotsBlocked: live.aiBotsBlocked,
           scannedAt: live.scannedAt,

@@ -2428,9 +2428,29 @@ async function handle(req, res, ctx) {
     const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
     const out = hub.renderPublicAuditReportHtml(domain, rec, nonce);
     if (out && out.html) {
-      const headers = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' };
+      // Empty state must never be cached: a pre-scan visit would otherwise
+      // pin "No cached scan found yet" after the scan populates the report.
+      const headers = { 'Content-Type': 'text/html; charset=utf-8' };
       if (nonce) headers['X-CSP-Nonce'] = nonce;
-      if (!out.indexed) headers['X-Robots-Tag'] = 'noindex, follow';
+      if (!rec || !out.indexed) {
+        headers['Cache-Control'] = 'no-store';
+        headers['X-Robots-Tag'] = 'noindex, follow';
+        res.writeHead(200, headers);
+        res.end(out.html);
+        recordMetric(urlPath, 200, out.html.length);
+        return true;
+      }
+      const etag = `W/"audit-${domain.toLowerCase()}-${String(rec.scannedAt || '')}-${Number(rec.score || 0)}"`;
+      headers['Cache-Control'] = 'public, max-age=300, must-revalidate';
+      headers.ETag = etag;
+      headers['X-Audit-Stale'] = rec.stale ? '1' : '0';
+      const inm = String((req && req.headers && req.headers['if-none-match']) || '').trim();
+      if (inm && inm.split(',').some((t) => t.trim() === etag || t.trim() === '*')) {
+        res.writeHead(304, headers);
+        res.end();
+        recordMetric(urlPath, 304, 0);
+        return true;
+      }
       res.writeHead(200, headers);
       res.end(out.html);
       recordMetric(urlPath, 200, out.html.length);
