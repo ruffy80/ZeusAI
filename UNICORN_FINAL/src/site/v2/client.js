@@ -3655,7 +3655,16 @@ async function hydrateMasterCatalog(){
         segment: p.tier || p.group || 'service',
         kpi: p.deliverable || ((p.tier || 'instant') + ' delivery'),
         priceUsd,
-        priceBtc: btcSpot && btcSpot.usdPerBtc ? Number((priceUsd / btcSpot.usdPerBtc).toFixed(8)) : 0,
+        // priceBtc is the discounted amount payable. Preserve the API
+        // value (public-shelf already applies the BTC discount); only
+        // recompute as a fallback, with the same 10% Bitcoin discount
+        // checkout applies — never the full-list conversion.
+        priceBtc: Number(p.priceBtc != null ? p.priceBtc : p.price_btc) > 0
+          ? Number(p.priceBtc != null ? p.priceBtc : p.price_btc)
+          : (btcSpot && btcSpot.usdPerBtc ? Number(((priceUsd * 0.9) / btcSpot.usdPerBtc).toFixed(8)) : 0),
+        priceBtcPayUsd: Number(p.priceBtcPayUsd != null ? p.priceBtcPayUsd : p.btcPayUsd) > 0
+          ? Number(p.priceBtcPayUsd != null ? p.priceBtcPayUsd : p.btcPayUsd)
+          : Math.round(priceUsd * 90) / 100,
         // Buy Immortal OS — preserve server honesty so CTAs never invent Buy.
         buyable: p.buyable,
         buyMode: p.buyMode,
@@ -6090,7 +6099,7 @@ window.addEventListener('DOMContentLoaded', () => {
   bindConcierge();
   const _sseRoute = String(STATE.route || location.pathname || '/');
   if (/^\/(status|operator|dashboard|client-dashboard|live-hud)/.test(_sseRoute)) openStream();
-  if (/^\/(services|pricing|store|products|checkout|buy|flagship)/.test(_sseRoute)) {
+  if (_sseRoute === '/' || /^\/(services|pricing|store|products|checkout|buy|flagship)/.test(_sseRoute)) {
     openPricingStream();
     subscribeAutonomousEvents();
   }

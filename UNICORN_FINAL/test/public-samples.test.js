@@ -78,4 +78,36 @@ const lsp = fs.readFileSync(path.join(__dirname, '..', 'backend', 'modules', 'li
 assert.ok(lsp.includes('sampleUrl:'), 'live preview exposes sampleUrl');
 assert.ok(lsp.includes('Public sample deliverable'), 'live preview artifact references the public sample');
 
+
+// 5) PR5 dispatcher-level regressions: /samples must survive the
+// src/index.js v2Routes allowlist (PR4 registered it only in shell.js,
+// so live /samples 404'd), plus sitemap/nav/llms/ecosystem/client gaps.
+const indexSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'index.js'), 'utf8');
+assert.ok(/'\/samples'/.test(indexSrc), '/samples in v2Routes allowlist');
+assert.ok(indexSrc.includes("v2Path.startsWith('/samples/')"), '/samples/<category> dispatcher prefix');
+assert.ok(!indexSrc.includes('priceBtcNum = priceUsd / spot'), 'service fallback BTC must be discounted');
+
+const sitemapHelpers = require('../src/seo/sitemap-helpers');
+assert.ok(sitemapHelpers.TOOL_HUB_PAGES.some((e) => e.path === '/samples'), '/samples in sitemap tool-hub pages');
+assert.ok(sitemapHelpers.toolsUrlset('https://zeusai.pro').includes('/samples'), '/samples in tools sitemap');
+const frontier = fs.readFileSync(path.join(__dirname, '..', 'src', 'frontier-engine.js'), 'utf8');
+assert.ok(/SITE_ROUTES = \[[^\]]*'\/samples'/.test(frontier), '/samples in frontier SITE_ROUTES');
+assert.ok(shell.includes('href="/samples" data-link>Sample deliverables'), 'footer nav links /samples');
+
+const extensions = fs.readFileSync(path.join(__dirname, '..', 'src', 'site', 'sovereign-extensions.js'), 'utf8');
+assert.ok(extensions.includes('priceBtc on the card is the discounted amount payable'), 'llms.txt priceBtc definition discounted');
+assert.ok(!extensions.includes('priceBtc on the card is that list price divided'), 'llms.txt must not define priceBtc as full list');
+
+const ecosystem = fs.readFileSync(path.join(__dirname, '..', 'ecosystem.config.js'), 'utf8');
+const acmePins = ecosystem.match(/ACME_DATA_DIR: process\.env\.ACME_DATA_DIR \|\| '\/var\/www\/unicorn\/shared\/data\/client-magnet'/g) || [];
+assert.strictEqual(acmePins.length, 2, 'ACME_DATA_DIR pinned in backend + site env blocks');
+
+const client = fs.readFileSync(path.join(__dirname, '..', 'src', 'site', 'v2', 'client.js'), 'utf8');
+assert.ok(!client.includes('priceBtc: btcSpot && btcSpot.usdPerBtc ? Number((priceUsd / btcSpot.usdPerBtc)'), 'hydrateMasterCatalog must not recompute full-list BTC');
+assert.ok(client.includes("(priceUsd * 0.9) / btcSpot.usdPerBtc"), 'hydrateMasterCatalog fallback is discounted');
+assert.ok(client.includes("_sseRoute === '/'"), 'pricing SSE hydration runs on homepage');
+
+const magnet = fs.readFileSync(path.join(__dirname, '..', 'backend', 'modules', 'autonomous-client-magnet', 'index.js'), 'utf8');
+assert.ok(magnet.includes('auditPersistence'), 'magnet status exposes resolved audits path');
+
 console.log('public-samples.test.js ok —', list.length, 'samples,', expensive.length, 'expensive shelf offers linked');

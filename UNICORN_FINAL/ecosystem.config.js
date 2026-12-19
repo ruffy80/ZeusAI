@@ -138,6 +138,10 @@ module.exports = {
         // Enable explicitly on the host via QIS_AUTO_HEAL_ENABLED=true only
         // after cold-boot settle is proven stable.
         QIS_AUTO_HEAL_ENABLED: process.env.QIS_AUTO_HEAL_ENABLED || 'false',
+        // Audit persistence: writer (backend) and reader (site) must
+        // share one durable dir, or /audit/<domain> never sees scans.
+        // Pinned to the deploy shared root (scripts/deploy-atomic-forward.sh).
+        ACME_DATA_DIR: process.env.ACME_DATA_DIR || '/var/www/unicorn/shared/data/client-magnet',
         QIS_REQUIRED_PROCESSES: 'unicorn-backend,unicorn-site',
         // Ops dashboard used to execSync('pm2 jlist') on every /api/ops/dashboard
         // poll and freeze the event loop (live outage 2026-08-11). Keep the
@@ -310,6 +314,9 @@ module.exports = {
         OPS_PM2_BOOT_GRACE_MS: process.env.OPS_PM2_BOOT_GRACE_MS || '120000',
         OPS_PM2_CACHE_TTL_MS: process.env.OPS_PM2_CACHE_TTL_MS || '15000',
         OPS_PM2_CHECK_DISABLED: process.env.OPS_PM2_CHECK_DISABLED || '0',
+        // Same pinned audit dir as unicorn-backend: the site reads
+        // audits.jsonl the backend writes; split dirs = empty reports.
+        ACME_DATA_DIR: process.env.ACME_DATA_DIR || '/var/www/unicorn/shared/data/client-magnet',
         DOMAIN: 'zeusai.pro',
         SITE_DOMAIN: 'zeusai.pro',
         PUBLIC_APP_URL: 'https://zeusai.pro',

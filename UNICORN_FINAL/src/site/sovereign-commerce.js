@@ -1153,9 +1153,12 @@ async function createOrder(ctx, input) {
     const commercial = require('../../backend/modules/commercial-layer');
     const locked = commercial.validLock(input && input.clientIp, serviceId);
     if (!isBundle && locked && locked.locked_price_usd > 0 && amountUsdOverride == null) {
+      // The lock pins the list USD; the BTC discount still applies on
+      // the Bitcoin rail (btcFactor is 1 when the rail/virtual-SKU
+      // rules already skipped it). Previously the lock silently
+      // charged the full list price in BTC.
       unitFull = Number(locked.locked_price_usd);
-      skipBtcDiscount = true;
-      unit = Number((unitFull * preorderFactor).toFixed(2));
+      unit = Number((unitFull * preorderFactor * btcFactor).toFixed(2));
       subtotalFiat = Number((unit * q).toFixed(2));
     }
     const refCode = affiliateRef;

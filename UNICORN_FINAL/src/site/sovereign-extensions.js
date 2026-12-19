@@ -632,7 +632,7 @@ async function handle(req, res, ctx) {
       '- Model router: /solutions/model-routing describes routing a request to a capable model. The homepage slogan is not a measured customer saving.',
       '- Self-healing: /solutions/self-healing describes guarded remediation with an operator-visible record.',
       '- Marketplace: /services lists shelf offers. /pricing groups the same shelf by delivery clock. /marketplace/unicorn lists all 84+ modules & bundles (-25%).',
-      '- Price: each offer has a USD list price. priceBtc on the card is that list price divided by the spot rate on the page. The live quote is GET /api/price/{id}.',
+      '- Price: each offer has a USD list price (card/PayPal). priceBtc on the card is the discounted amount payable in Bitcoin: list price minus the 10% Bitcoin discount, divided by the spot rate on the page. The full-list conversion, when shown, is labelled listPriceBtc. The live quote is GET /api/price/{id}.',
       '- Live Settlement Rails: Bitcoin Direct (-10% automatic discount), PayPal, Visa/Mastercard Guest Card Checkout, and NOWPayments (300+ crypto). Every order issues an Ed25519 cryptographic receipt.',
       '- The marketing sitemap /sitemap.xml has seven URLs. Tools, index & battles are in /sitemap-tools.xml; shelf URLs are in /seo/sitemap-services.xml.',
       '- This document is server-rendered text. No analytics script is required to read it.',
