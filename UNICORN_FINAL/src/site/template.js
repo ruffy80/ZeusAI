@@ -1786,8 +1786,11 @@ function submitLead(ev){
 }
 
 function usdToBtc(usd){
+  // Displayed BTC is the amount payable: list price minus the 10%
+  // Bitcoin discount applied at checkout (COMMERCE_BTC_DISCOUNT_PCT
+  // default), not the full-list conversion.
   if(!STATE.btcRate||STATE.btcRate<=0) return '—';
-  return (usd/STATE.btcRate).toFixed(6)+' BTC';
+  return ((usd*0.90)/STATE.btcRate).toFixed(6)+' BTC';
 }
 
 // Render a USD amount safely. Returns a non-jagged string with up to 2 decimals
@@ -5551,7 +5554,7 @@ async function checkoutBtc(){
   }
   STATE.checkoutPaymentTxId=created.txId||null;
   var addr=created.walletAddress;
-  var btcAmount=(created.cryptoAmount!=null)?Number(created.cryptoAmount).toFixed(8):(STATE.btcRate>0?(price/STATE.btcRate).toFixed(8):'0.00100000');
+  var btcAmount=(created.cryptoAmount!=null)?Number(created.cryptoAmount).toFixed(8):(STATE.btcRate>0?((price*0.90)/STATE.btcRate).toFixed(8):'0.00100000');
   var qrData=await api('GET','/api/payment/btc-qr?address='+encodeURIComponent(addr)+'&amount='+encodeURIComponent(btcAmount));
   var qrSrc=qrData.qr||('https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=bitcoin:'+addr+'%3Famount%3D'+btcAmount);
   var seconds=1800;
