@@ -25,7 +25,9 @@ const offerings = require('../backend/modules/product-offerings');
 
   const detail = shell.getHtml('/products/instant-website-audit');
   assert.match(detail, /Buy with BTC/);
-  assert.match(detail, /No sample file is stored for this offer/);
+  assert.match(detail, /See a sample deliverable/);
+  assert.match(detail, /href="\/samples\/website-audit"/);
+  assert.match(detail, /SAMPLE/);
   assert.match(detail, /Signed delivery/);
   assert.match(detail, /"@type":"Product"/);
   assert.match(detail, /<title>Instant Website SEO, AI-Search (&amp;|&) Security Audit — ZeusAI service — ZEUSAI<\/title>/);
