@@ -1,0 +1,81 @@
+'use strict';
+/**
+ * Public samples guardrail (PR4): every $349+ shelf offer and the $49
+ * Website Audit must link to a dated, labelled sample excerpt, because the
+ * refund policy references "as described/sampled".
+ */
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+
+process.env.NODE_ENV = 'test';
+process.env.DISABLE_SELF_MUTATION = '1';
+
+const samples = require('../src/commerce/public-samples');
+
+// 1) Registry: all samples exist on disk, dated, labelled, honest.
+const list = samples.listSamples();
+assert.strictEqual(list.length, samples.SAMPLES.length, 'every registered sample file must exist');
+for (const s of list) {
+  assert.ok(s.text.includes('SAMPLE'), s.id + ' must be labelled SAMPLE');
+  assert.ok(s.text.includes(samples.SAMPLE_DATE), s.id + ' must carry the sample date');
+  assert.ok(/excerpt/i.test(s.text), s.id + ' must say it is an excerpt');
+  assert.ok(s.text.includes('Fix-or-refund within 14 days'), s.id + ' must carry the fix-or-refund line');
+  assert.ok(!/guarantee[ds]? (revenue|sales|traffic|rankings|roi)/i.test(s.text), s.id + ' must not promise unmeasured results');
+  assert.ok(!/\b\d+(\.\d+)?%\s+(more|increase|growth|roi|savings)\b/i.test(s.text), s.id + ' must not claim unmeasured percentages');
+  assert.strictEqual(s.url, '/samples/' + s.id);
+}
+
+// 2) SKU mapping: representative expensive offers resolve.
+const cases = [
+  ['instant-website-audit', 49, 'website-audit'],
+  ['professional-ai-chatbot', 1499, 'rag-chatbot'],
+  ['professional-ai-agent', 2999, 'unicorn-agent'],
+  ['unicorn:ai-cfo-agent', 399, 'unicorn-agent'],
+  ['unicorn:mcp-a2a-enterprise-bridge', 349, 'unicorn-agent'],
+  ['fintech-os', 4999, 'industry-os'],
+  ['govtech-os', 5999, 'industry-os'],
+  ['ent-engagement-kickoff', 2500, 'enterprise-sandbox'],
+  ['ent-platform-license', 250000, 'enterprise-sandbox'],
+  ['professional-saas-mvp', 1999, 'professional-kit'],
+  ['instant-security-program', 349, 'professional-kit'],
+  ['frontier-outcome-pricing', 399, 'professional-kit'],
+];
+for (const [id, price, category] of cases) {
+  assert.strictEqual(samples.sampleCategoryForSku(id, price), category, id + ' -> ' + category);
+  assert.ok(samples.sampleForSku(id, price), id + ' sample must resolve to a file');
+}
+assert.strictEqual(samples.sampleCategoryForSku('instant-resume-makeover', 39), null, 'cheap offers without a category stay unmapped');
+
+// 3) Every $349+ shelf offer carries a resolving sampleUrl.
+const shelf = require('../src/commerce/public-shelf').publicShelf();
+const expensive = shelf.filter((row) => Number(row.priceUsd) >= 349);
+assert.ok(expensive.length > 0, 'shelf must contain $349+ offers');
+for (const row of expensive) {
+  assert.ok(row.sampleUrl, row.id + ' ($' + row.priceUsd + ') must have sampleUrl');
+  const category = row.sampleUrl.replace('/samples/', '');
+  assert.ok(samples.getSample(category), row.id + ' sampleUrl must resolve: ' + row.sampleUrl);
+}
+const audit = shelf.find((row) => row.id === 'instant-website-audit');
+assert.ok(audit && audit.sampleUrl === '/samples/website-audit', 'audit hero links its sample');
+
+// 4) Surfaces: sample link + fix-or-refund render above price.
+const shell = fs.readFileSync(path.join(__dirname, '..', 'src', 'site', 'v2', 'shell.js'), 'utf8');
+assert.ok(shell.includes('See a sample deliverable'), 'shell renders sample link');
+assert.ok(shell.includes("case '/samples': return pageSamples();"), 'samples index route exists');
+assert.ok(shell.includes("route.startsWith('/samples/')"), 'sample detail route exists');
+const aside = shell.slice(shell.indexOf('<aside class="co-box">'));
+assert.ok(aside.indexOf('_sampleLinkHtml(safeId, price)') > -1
+  && aside.indexOf('_sampleLinkHtml(safeId, price)') < aside.indexOf('id="svcLivePrice"'),
+  'sample link renders above the price in the pricing aside');
+
+const four = fs.readFileSync(path.join(__dirname, '..', 'src', 'site', 'v2', 'four-products.js'), 'utf8');
+assert.ok(four.indexOf('See a sample deliverable') > -1
+  && four.indexOf('See a sample deliverable') < four.indexOf('Live price'),
+  'four-products sample link renders above price');
+
+const lsp = fs.readFileSync(path.join(__dirname, '..', 'backend', 'modules', 'live-service-preview.js'), 'utf8');
+assert.ok(lsp.includes('sampleUrl:'), 'live preview exposes sampleUrl');
+assert.ok(lsp.includes('Public sample deliverable'), 'live preview artifact references the public sample');
+
+console.log('public-samples.test.js ok —', list.length, 'samples,', expensive.length, 'expensive shelf offers linked');
