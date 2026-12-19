@@ -117,7 +117,7 @@ const ARTICLES = [
       'Instant services name a delivery window in minutes. The resume makeover is listed at about 10 minutes. The website audit is listed at about 5 minutes. Those clocks start from settlement, not from the moment you open the page.',
       'Professional suites immediately unlock your live ASPE/1.0 workspace, tailored architecture blueprint, runnable starter codebase, and phased milestone plan — while optional custom production engineering beyond the starter executes cleanly across the stated milestones.',
       'Every paid order is supposed to carry an Ed25519-signed receipt. You can verify it offline with the public key. Verification proves the platform signed the record. It does not replace reading the deliverable.',
-      'The refund contract lives at /refund. The refund closes once the file, license, or work is issued. An order whose file was never issued can be reported within 30 days. Settlement of that case is an owner action, not an automatic clawback of Bitcoin. Read that sentence before you pay. Bitcoin payments are hard to reverse, which is why the contract and the owner email are the protection, not a card network.',
+      'The refund contract lives at /refund. Fix-or-refund within 14 days if a deliverable is not delivered, is the wrong product, or is materially not as described/sampled. Duplicate charges are always refunded. An order whose file was never issued can be reported within 30 days. Change-of-mind after a conforming delivery is not refunded. Settlement is an owner action, not an automatic clawback of Bitcoin; an approved BTC refund is sent at the purchase USD value within 7 days. Read that before you pay.',
       'Cancellation of a subscription intent is /cancel. There is a separate anti-dark-pattern pledge at /pledge. None of these pages invent a satisfaction score. They are the rules.',
     ],
   },
@@ -204,11 +204,11 @@ const ARTICLES = [
 const OBJECTIONS = [
   {
     q: 'Who operates ZeusAI, and how does support work?',
-    a: 'Vladoi Ionut operates ZeusAI. Email the address on /contact. Before you pay, compare the Bitcoin address with /trust and read the deliverable on the shelf card. Delivery follows a matched payment. The refund at /refund closes once the file is issued. An unissued order can be reported within 30 days.',
+    a: 'Vladoi Ionut operates ZeusAI. Email the address on /contact. Before you pay, compare the Bitcoin address with /trust and read the deliverable on the shelf card. Delivery follows a matched payment. Fix-or-refund within 14 days if a deliverable is not delivered, is the wrong product, or is materially not as described/sampled. Duplicate charges are always refunded. An unissued order can be reported within 30 days. See /refund.',
   },
   {
     q: 'How does the refund work?',
-    a: 'Read /refund before you pay. The refund closes once the file, license, or work is issued. An order whose file was never issued can be reported within 30 days. Email the owner with your order id. Bitcoin is not automatically reversible, so the contract and the named operator are the protection.',
+    a: 'Read /refund before you pay. Fix-or-refund within 14 days if a deliverable is not delivered, is the wrong product, or is materially not as described/sampled. Duplicate charges are always refunded. An order whose file was never issued can be reported within 30 days. Email the owner with your order id and claim reason. Bitcoin is not automatically reversible; an approved BTC refund is sent at the purchase USD value within 7 days.',
   },
   {
     q: 'Do I need to pay with Bitcoin?',
@@ -683,7 +683,7 @@ function howBuyerHtml() {
     <div class="card"><span class="tag">1 · Choose</span><p style="color:var(--ink-dim);line-height:1.65">Say what you do, or pick a named shelf item. Minute files are paid now, including the listing desk, frontier tool packs, and industry architecture packs. A day row buys that kickoff file. The enterprise price is the kickoff file. None of them is a finished company in a download.</p></div>
     <div class="card"><span class="tag">2 · Quote</span><p style="color:var(--ink-dim);line-height:1.65">Checkout locks one dollar price. Bitcoin is the primary rail and shows the owner wallet. Other rails appear only when configured.</p></div>
     <div class="card"><span class="tag">3 · Settle</span><p style="color:var(--ink-dim);line-height:1.65">Delivery follows a matched payment. Instant SKUs quote minutes (resume about 10, website audit about 5). Engagements quote days. A signed receipt is the record.</p></div>
-    <div class="card"><span class="tag">4 · Refund</span><p style="color:var(--ink-dim);line-height:1.65">The refund closes once the file is issued. If the file was never issued, use <a href="/refund" data-link>/refund</a> within 30 days and email ${esc(OWNER.email)}. Bitcoin is not auto-reversed. Operator, wallet, and delivery notes are on <a href="/trust-safety" data-link>/trust-safety</a>.</p></div>
+    <div class="card"><span class="tag">4 · Refund</span><p style="color:var(--ink-dim);line-height:1.65">Fix-or-refund within 14 days if a deliverable is not delivered, is the wrong product, or is materially not as described/sampled. Duplicate charges are always refunded. If the file was never issued, use <a href="/refund" data-link>/refund</a> within 30 days and email ${esc(OWNER.email)}. Bitcoin is not auto-reversed. Operator, wallet, and delivery notes are on <a href="/trust-safety" data-link>/trust-safety</a>.</p></div>
   </div>
 </section>`;
 }
@@ -697,7 +697,7 @@ function homeLandingHtml() {
 </section>
 <section id="homeTrust" class="home-trust" aria-label="Trust and safety">
   <a class="trust-badge" href="/trust" data-link><b>Secure payment</b><span>Bitcoin to the published wallet. Card and PayPal when that checkout is live.</span></a>
-  <a class="trust-badge" href="/refund" data-link><b>Refund guarantee</b><span>Closed once the file is issued. Unissued orders can be reported within 30 days.</span></a>
+  <a class="trust-badge" href="/refund" data-link><b>Refund guarantee</b><span>Fix-or-refund within 14 days for non-delivery or material mismatch. Duplicate charges always refunded.</span></a>
   <a class="trust-badge" href="/privacy" data-link><b>Privacy and GDPR rights</b><span>Export and delete from your account. No resale of your brief.</span></a>
 </section>
 <section id="howItWorks">

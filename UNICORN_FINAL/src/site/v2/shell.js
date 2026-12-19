@@ -612,7 +612,7 @@ function buildJsonLd(title, route, canonical, desc, opts) {
     const faq = (route === '/faq' || route === '/trust-safety') ? FAQ_ITEMS.map((f) => ({ q: f.q, a: f.a }))
     : route === '/pricing' ? [
       { q: 'How do I pay?', a: 'Every product checkout offers Bitcoin, PayPal, card, and NOWPayments. Bitcoin is 10% under the list price. PayPal, card, and NOWPayments charge the list price. Every receipt is Ed25519-signed and stored in your account.' },
-      { q: 'Is there a refund?', a: 'The refund closes once the file, license, or work is issued. An order whose file was never issued can be reported within 30 days. Settlement is an owner action, not an automatic clawback. See /refund.' },
+      { q: 'Is there a refund?', a: merchantOffer.REFUND_POLICY.faqAnswer },
       { q: 'Do you store my data?', a: 'Minimal data, no resale, no model training on personal data. See our DPA and Privacy Policy for full details.' }
     ] : [
       { q: 'What is ZeusAI?', a: 'A sovereign autonomous AI operating system that ships signed outcomes, BTC-native commerce, and self-healing automation.' },
@@ -2534,7 +2534,7 @@ function _payReceiptHtml(listUsd, opts) {
     + extra
     + '<div><dt>Delivery</dt><dd>$0</dd></div>'
     + '</dl>'
-    + (o.note === false ? '' : '<p class="pay-receipt-note">Bitcoin is 10% under the list price. Card and PayPal pay the list price when they are configured. The file delivery is $0. You keep the file. The refund closes once it is issued.</p>');
+    + (o.note === false ? '' : '<p class="pay-receipt-note">Bitcoin is 10% under the list price. Card and PayPal pay the list price when they are configured. The file delivery is $0. You keep the file. ' + merchantOffer.REFUND_POLICY.shortLine + ' See /refund.</p>');
 }
 function _atlasMoney(n) {
   const price = Number(n) || 0;
@@ -4135,7 +4135,7 @@ function pageService(id) { const params = arguments[1];
       <div class="panels" style="margin-top:20px">
         <div class="panel"><div class="ic">⚡</div><p class="card-title">Autonomous Execution</p><p>Unicorn activates the dedicated backend modules, live workspace, and API access automatically upon payment — plus signed deliverables.</p></div>
         <div class="panel"><div class="ic">₿</div><p class="card-title">Multi-Rail Settlement</p><p>Bitcoin (-10%) is primary on-chain. Card, PayPal, and NOWPayments are ready on the same checkout.</p></div>
-        <div class="panel"><div class="ic">↩</div><p class="card-title">Refund &amp; Portal</p><p>The refund closes once the autonomous service &amp; file are issued. No social account is required to pay. <a href="/account" data-link>/account</a> keeps your workspace &amp; deliverables.</p></div>
+        <div class="panel"><div class="ic">↩</div><p class="card-title">Refund &amp; Portal</p><p>Fix-or-refund within 14 days if a deliverable is not delivered or is materially not as described/sampled; duplicate charges are always refunded. See <a href="/refund" data-link>/refund</a>. No social account is required to pay. <a href="/account" data-link>/account</a> keeps your workspace &amp; deliverables.</p></div>
       </div>
     </div>
     <aside class="co-box">
@@ -9155,6 +9155,7 @@ function pagePrivacy() { return _legalSub('Privacy Policy', 'We store the minimu
 function pageRefund(params)  {
   const policyJson = JSON.stringify(merchantOffer.policyDocument(OWNER.domain)).replace(/</g, '\\u003c');
   const days = merchantOffer.RETURN_DAYS;
+  const policy = merchantOffer.REFUND_POLICY;
   const nonce = params && params.nonce ? String(params.nonce).replace(/"/g, '') : '';
   const N = nonce ? ` nonce="${nonce}"` : '';
   const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -9169,8 +9170,9 @@ function pageRefund(params)  {
   <script type="application/ld+json">${policyJson}</script>
   <span class="kicker">Refund Guarantee · F1</span>
   <h1 style="font-size:clamp(34px,4.4vw,56px);margin:10px 0 18px">Cryptographic <span class="grad">refund guarantee.</span></h1>
-  <p style="color:var(--ink-dim);font-size:16px;line-height:1.7">The refund is closed once the file is issued. You keep that file. Using it and then asking for the money back is refused.</p>
-  <p style="color:var(--ink-dim);font-size:16px;line-height:1.7">There is a ${days}-day window only for an order whose file, license, or work was never issued. Email ${OWNER.email} with the order id. A signed <code class="inline">REFUND_INTENT</code> can be recorded for that unissued order. The owner settles it. Bitcoin cannot be pulled back automatically. If a card network forces a payment back, access to the order is revoked.</p>
+  <p style="color:var(--ink-dim);font-size:16px;line-height:1.7">${policy.shortLine} You keep the issued file.</p>
+  <p style="color:var(--ink-dim);font-size:16px;line-height:1.7">Kits at $${policy.kitThresholdUsd.toLocaleString('en-US')}+ can be cancelled in full before issue; after issue, a materially nonconforming or undelivered portion is fixed or refunded within ${policy.mismatchWindowDays} days. Subscriptions and monitors can be cancelled anytime; a month is refunded if monitoring was down more than ${policy.subscriptionDowntimeDays} days in that month. Enterprise engagements refund per SOW milestones. ${policy.changeOfMind}</p>
+  <p style="color:var(--ink-dim);font-size:16px;line-height:1.7">There is a ${days}-day window to report an order whose file, license, or work was never issued. Email ${OWNER.email} with the order id and the claim reason. A signed <code class="inline">REFUND_INTENT</code> can be recorded. The owner settles it. Bitcoin cannot be pulled back automatically; an approved BTC refund is sent at the purchase USD value within ${policy.btcRefundDays} days after approval. If a card network forces a payment back outside this policy, access to the order is revoked.</p>
   ${merchantOffer.policyFactsHtml(OWNER.domain)}
   <pre class="code" id="rfOut" style="margin-top:18px">Signed promise will appear here.</pre>
   <div id="rfRules" style="margin-top:16px;display:grid;gap:10px">${rulesHtml}</div>
@@ -9182,7 +9184,7 @@ function pageRefund(params)  {
     const title = d && d.title || 'Refund guarantee';
     const sig = d && d.signature ? String(d.signature).slice(0,18)+'…' : 'n/a';
     const hash = d && d.hash ? String(d.hash).slice(0,18)+'…' : 'n/a';
-    out.textContent = title+'\\nIssued: '+(d.issuedAt||'—')+'\\nHash: '+hash+'\\nSignature: '+sig+'\\nSelf-execution: '+(d.selfExecution||'An issued file is not reversed.');
+    out.textContent = title+'\\nIssued: '+(d.issuedAt||'—')+'\\nHash: '+hash+'\\nSignature: '+sig+'\\nSelf-execution: '+(d.selfExecution||'See /refund for the fix-or-refund policy.');
     const host = document.getElementById('rfRules');
     const rules = Array.isArray(d && d.rules) ? d.rules : [];
     if (host) host.innerHTML = rules.map(function(r){ return '<div class="card" style="padding:14px"><span class="tag">'+(r.id||'rule')+'</span><p style="margin:8px 0 0;color:var(--ink-dim);font-size:14px">'+(r.text||'')+'</p></div>'; }).join('');
@@ -9200,7 +9202,7 @@ function pageSla() { return `<section style="padding-top:140px;max-width:880px">
     <li><b style="color:#fff">Latency</b> · p95 &lt; 800ms global, p99 &lt; 1500ms</li>
     <li><b style="color:#fff">Receipt</b> · every paid receipt is eligible for inclusion in the next daily signed Merkle root</li>
     <li><b style="color:#fff">Incident disclosure</b> · &lt; 72h public, sealed at /api/incidents</li>
-    <li><b style="color:#fff">Refund</b> · closed once the file is issued. An unissued order can be reported within 30 days (see /refund)</li>
+    <li><b style="color:#fff">Refund</b> · fix-or-refund within 14 days for non-delivery, wrong product, or material mismatch; duplicate charges always refunded; a monitor month is refunded if monitoring was down more than 7 days (see /refund)</li>
   </ul>
   <a class="btn btn-primary" href="/trust" data-link>Trust Center</a>
 </section>`; }
@@ -9686,7 +9688,7 @@ const FAQ_ITEMS = [
   { q: 'Is the card price the same as the checkout price?', a: 'Yes — one canonical price engine quotes the card, the /pricing page and checkout. The quote is locked for 90 seconds so it never shifts mid-purchase.' },
   { q: 'What happens right after I pay?', a: 'The server watches the mempool, auto-confirms settlement, then issues the signed receipt, license token and delivery credentials — typically within one confirmation.' },
   { q: 'Can I verify my receipt independently?', a: 'Yes. Receipts are Ed25519-signed and Merkle-chained. Fetch the public key from /api/v50/keys.json (also /.well-known/keys.json) and verify offline — no trust in us required.' },
-  { q: 'Is there a refund?', a: 'The refund closes once the file, license, or work is issued. An order whose file was never issued can be reported within 30 days. The owner settles that case. See /refund.' },
+  { q: 'Is there a refund?', a: merchantOffer.REFUND_POLICY.faqAnswer },
   { q: 'Can I cancel anytime?', a: 'Yes — /cancel records a signed cancellation intent in one click. No retention flows, no dark patterns (see /pledge). The owner processes active subscriptions and sends confirmation.' },
   { q: 'Do you train AI models on my data?', a: 'No. Minimal data collection, no resale, no model training on personal data. Full details in /privacy and /dpa.' },
   { q: 'Can software agents buy from you autonomously?', a: 'Yes — the catalog is machine-readable (/agents.json, /openapi.json) and checkout is a single signed POST. Agent-to-agent commerce is a first-class flow.' },

@@ -766,7 +766,7 @@ const ILLUSTRATIONS = [
   ['bitcoin-receipt', 'A Bitcoin receipt', 'A buyer pays Bitcoin at 10% under the list price and receives a signed receipt after settlement. This is an illustration, not a recorded order.'],
   ['card-list-price', 'Card at the list price', 'When card or PayPal is configured, that rail pays the list price, not the Bitcoin figure. This is an illustration, not a transaction.'],
   ['proposal', 'A proposal', 'An enterprise enquiry produces a proposal. The proposal is not a cart and not an annual contract value. This is an illustration, not a deal.'],
-  ['refund-closed', 'A closed refund', 'After the file is issued, the refund closes. The buyer keeps the file. This is the published rule, not a story about a named buyer.'],
+  ['refund-policy', 'A fix-or-refund claim', 'A buyer whose deliverable was not delivered or was materially not as described can claim fix-or-refund within 14 days; duplicate charges are always refunded. The buyer keeps the file. This is the published rule, not a story about a named buyer.'],
   ['cost-demo', 'The cost demo', 'A visitor types a prompt into the homepage demo. The demo does not store it and does not call a provider. This is how the page works, not a case study of savings.'],
   ['owner-email', 'A note to the owner', 'A buyer writes vladoi_ionut@yahoo.com. The note reaches Vladoi Ionut. This is the contact path, not a testimonial.'],
   ['no-repo', 'No repository', 'Someone asks for a code review of a private repo. The honest reply is that the site does not accept the repo. This is an illustration of a refusal, not a customer.'],

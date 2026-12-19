@@ -5626,7 +5626,7 @@ async function unicornHandler(req, res) {
           const subject = Object.assign({}, receipt);
           const delivery = deliveryRegistry && typeof deliveryRegistry.get === 'function' ? deliveryRegistry.get(receipt.id) : null;
           if (delivery && !subject.delivery) subject.delivery = delivery;
-          const decision = refundGate.assessRefund(subject);
+          const decision = refundGate.assessRefund(subject, { reason: p.claimReason || p.reason || '', claimedAt: p.claimedAt || '' });
           if (!decision.allowed) {
             res.writeHead(409, { 'Content-Type':'application/json' });
             return res.end(JSON.stringify({ ok:false, error: decision.reason, signals: decision.signals, note: decision.note }));
@@ -10503,7 +10503,7 @@ document.getElementById('buyBtn').addEventListener('click', async function(){
       body = `<h2>1. Service</h2><p>ZeusAI offers AI-as-a-service products on demand. By using zeusai.pro you agree to these terms.</p>
 <h2>2. Payment · BTC self-custody</h2><p>Payments settle in Bitcoin to the owner-controlled wallet <code>${btcAddr}</code>. Smaller orders settle on 0-confirmation, larger orders require on-chain confirmations before activation. There are no chargebacks.</p>
 <h2>3. Activation</h2><p>Upon payment confirmation, your service is activated automatically and an entitlement is signed and recorded.</p>
-<h2>4. No refunds after activation</h2><p>Because activation is automatic and software/AI usage is metered immediately, refunds are not available after activation. See <a href="/refund">Refund Policy</a> for the limited pre-activation refund window.</p>
+<h2>4. Refunds</h2><p>Fix-or-refund within 14 days of delivery if a deliverable is not delivered, is the wrong product, or is materially not as described/sampled. Duplicate charges are always refunded. Subscriptions can be cancelled anytime; a month is refunded if monitoring was down more than 7 days in that month. Change-of-mind after a conforming delivery is not refunded. See <a href="/refund">Refund Policy</a>.</p>
 <h2>5. Acceptable use</h2><p>No illegal use, no abuse, no resale without explicit written permission.</p>
 <h2>6. Liability</h2><p>Service provided AS-IS. Owner liability capped at the amount paid in the last 30 days.</p>
 <h2>7. Changes</h2><p>Terms may evolve. Material changes will be announced on this page.</p>`;
@@ -10514,7 +10514,7 @@ document.getElementById('buyBtn').addEventListener('click', async function(){
 <h2>Contact</h2><p>Email: <a href="mailto:${ownerEmail}">${ownerEmail}</a> · Operator: ${owner}.</p>`;
     } else if (slug.startsWith('refund')) {
       body = `<h2>Before the file is issued</h2><p>If your order is still in <code>awaiting_payment</code> state, simply do not send Bitcoin. The order auto-cancels after 60 minutes. An order whose file, license, or work was never issued can be reported within 30 days.</p>
-<h2>After the file is issued</h2><p>The refund is closed once the file is issued. Using the deliverable and then asking for the money back is refused. Bitcoin is not pulled back automatically.</p>
+<h2>After the file is issued</h2><p>Fix-or-refund within 14 days of delivery if the deliverable was not delivered, is the wrong product, or is materially not as described/sampled. Duplicate charges are always refunded. Kits at $1,499+ can be cancelled in full before issue; after issue, a materially nonconforming or undelivered portion is fixed or refunded within 14 days. Subscriptions and monitors can be cancelled anytime; a month is refunded if monitoring was down more than 7 days in that month. Enterprise engagements refund per SOW milestones. Change-of-mind after a conforming delivery is not refunded. Bitcoin is not pulled back automatically; an approved BTC refund is sent at the purchase USD value within 7 days after approval.</p>
 <h2>Card-network dispute</h2><p>A processor chargeback is outside this site. If one forces the payment back, access to that order is revoked so the file cannot keep being used.</p>`;
     } else if (slug === 'imprint' || slug === 'legal') {
       body = `<h2>Operator</h2><p>${owner}</p>

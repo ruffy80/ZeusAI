@@ -71,7 +71,7 @@ function buildMsa(ctx) {
 ## 2. Definitions
 - **Services** means the ZeusAI / Unicorn Platform modules, licenses, and professional services described in the SOW.
 - **ACV** means Annual Contract Value equal to ${_fmt(acv.mid || acv.accepted || 0)}.
-- **Kickoff Fee** means the non-refundable engagement deposit of ${_fmt(ctx.kickoffUsd)} credited toward the first invoice.
+- **Kickoff Fee** means the engagement deposit of ${_fmt(ctx.kickoffUsd)} credited toward the first invoice; refunds follow the SOW milestones below.
 - **Deliverables** means items listed in the SOW Acceptance Criteria.
 
 ## 3. Services
@@ -341,7 +341,7 @@ function buildPaymentSchedule(ctx) {
 
 ## Notes
 - This payment buys the engagement pack. The license, the source, and a private cloud are milestones in the statement of work. They are not in this download.
-- The refund closes once the pack is issued. The amount is credited toward the contract value named above.
+- Enterprise refunds follow the SOW milestones: undelivered or materially nonconforming milestone work is fixed or refunded for that portion. The kickoff amount is credited toward the contract value named above. Duplicate charges are always refunded.
 - BTC invoices use deal-desk spot rate at mint time.
 - Failure to pay within 15 days of due date may suspend non-critical work (MSA §5).
 

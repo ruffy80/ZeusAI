@@ -6,12 +6,16 @@
  * Search Console's merchant-listing report treats a priced Product as invalid
  * until the offer names a shipping rate and a return policy. Product snippets
  * do not. The public contract is a file delivered online, not a parcel:
- * shipping charge 0 USD, no warehouse, no street address. The refund at
- * /refund stays open only until the file is issued. Once the buyer has the
- * file, license, or work, the refund is closed. An unissued order can be
- * reported within 30 days and is settled by the owner. Bitcoin is not pulled
- * back on-chain. The buyer keeps an issued file. There is no mail, store,
- * or kiosk return, and no free buyer's-remorse return. Google's merchant
+ * shipping charge 0 USD, no warehouse, no street address. The refund policy
+ * at /refund (REFUND_POLICY below, the single source every surface renders
+ * from): fix or full refund within 14 days of delivery if a deliverable is
+ * not delivered, is the wrong product, or is materially not as
+ * described/sampled; duplicate charges are always refunded; an unissued
+ * order can be reported within 30 days; change-of-mind after conforming
+ * delivery is not refunded. Bitcoin is not pulled back on-chain; approved
+ * BTC refunds are sent at the purchase USD value within 7 days. The buyer
+ * keeps an issued file. There is no mail, store, or kiosk return, and no
+ * free buyer's-remorse return. Google's merchant
  * listing enum accepts only ReturnByMail, ReturnInStore, and ReturnAtKiosk.
  * schema.org/KeepProduct is the true method and Search Console rejects it
  * as an invalid enum, so the structured data omits returnMethod. The refund
@@ -29,6 +33,21 @@
 
 const RETURN_DAYS = 30;
 const RETURN_PATH = '/refund';
+
+// Single source for the refund policy. Every public surface (refund page,
+// FAQ, SLA, trust copy, guarantee rules, deliverable headers) renders from
+// these constants/copy so the policy cannot drift between pages.
+const REFUND_POLICY = Object.freeze({
+  unissuedReportDays: RETURN_DAYS,
+  mismatchWindowDays: 14,
+  duplicateChargeAlways: true,
+  kitThresholdUsd: 1499,
+  subscriptionDowntimeDays: 7,
+  btcRefundDays: 7,
+  shortLine: 'Fix-or-refund within 14 days if a deliverable is not delivered, is the wrong product, or is materially not as described/sampled. Duplicate charges are always refunded.',
+  faqAnswer: 'Yes, for real failures: if a deliverable is not delivered, is the wrong product, or is materially not as described/sampled, we fix it or refund in full within 14 days of delivery. Duplicate charges are always refunded. An order whose file was never issued can be reported within 30 days. Change-of-mind after a conforming delivery is not refunded. Approved BTC refunds are sent at the purchase USD value within 7 days. See /refund.',
+  changeOfMind: 'Change-of-mind after a conforming delivery is not refunded.',
+});
 
 const DELIVERY_COUNTRIES = Object.freeze([
   // Americas (9)
@@ -218,7 +237,12 @@ function contractReport(origin) {
     inventsAddresses: false,
     inventsTraffic: false,
     remorseRefund: false,
-    closesWhenIssued: true,
+    closesWhenIssued: false,
+    mismatchWindowDays: REFUND_POLICY.mismatchWindowDays,
+    duplicateChargeAlways: REFUND_POLICY.duplicateChargeAlways,
+    kitThresholdUsd: REFUND_POLICY.kitThresholdUsd,
+    subscriptionDowntimeDays: REFUND_POLICY.subscriptionDowntimeDays,
+    btcRefundDays: REFUND_POLICY.btcRefundDays,
     policyId: policy['@id'],
     sellerId: organizationId(origin),
     countries: DELIVERY_COUNTRIES.length,
@@ -234,8 +258,8 @@ function contractReport(origin) {
       { field: 'streetAddress', because: 'The file is delivered online. There is no warehouse address.' },
       { field: 'ReturnByMail', because: 'The buyer keeps the file. A mail return would be false.' },
       { field: 'KeepProduct', because: 'schema.org/KeepProduct is the true method. Google merchant listings reject it as an invalid enum, so structured data omits returnMethod. The refund page says the buyer keeps the file.' },
-      { field: 'customerRemorseReturnFees', because: 'Using the file and then asking for the money back is refused. The refund closes when the file is issued.' },
-      { field: 'itemDefectReturnFees', because: 'An issued file is not a free defect return. Only an order whose file was never issued can be settled.' },
+      { field: 'customerRemorseReturnFees', because: 'Change-of-mind after a conforming delivery is not refunded. Non-delivery, wrong product, duplicate charge, or material mismatch is fixed or refunded within 14 days.' },
+      { field: 'itemDefectReturnFees', because: 'A materially nonconforming deliverable is fixed or refunded within 14 days of delivery; there is no mail return, the buyer keeps the file.' },
       { field: 'priceValidUntil', because: 'The shelf price can change. No expiry date is claimed.' },
       { field: 'priceCurrency BTC', because: 'Product snippets accept an ISO 4217 currency. BTC is not one. The Bitcoin amount stays on the page and is not a second offer price.' },
       { field: 'searchConsoleShippingSettings', because: 'The Search Console shipping and returns screen is an owner setting. The site cannot write it. These pages are the policy Google can read.' },
@@ -247,9 +271,9 @@ function policyFactsHtml(origin) {
   const base = originOf(origin);
   return '<dl id="merchantReturnFacts" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:16px 0">'
     + '<div class="card" style="padding:14px"><dt class="kicker">Window</dt><dd style="margin:6px 0 0">' + RETURN_DAYS + ' days</dd></div>'
-    + '<div class="card" style="padding:14px"><dt class="kicker">Closes</dt><dd style="margin:6px 0 0">When the file is issued</dd></div>'
+    + '<div class="card" style="padding:14px"><dt class="kicker">Fix-or-refund</dt><dd style="margin:6px 0 0">' + REFUND_POLICY.mismatchWindowDays + ' days for non-delivery, wrong product, or material mismatch</dd></div>'
     + '<div class="card" style="padding:14px"><dt class="kicker">Method</dt><dd style="margin:6px 0 0">You keep the file</dd></div>'
-    + '<div class="card" style="padding:14px"><dt class="kicker">Refund</dt><dd style="margin:6px 0 0">Closed once the file is issued</dd></div>'
+    + '<div class="card" style="padding:14px"><dt class="kicker">Duplicate charge</dt><dd style="margin:6px 0 0">Always refunded</dd></div>'
     + '<div class="card" style="padding:14px"><dt class="kicker">Policy</dt><dd style="margin:6px 0 0;overflow-wrap:anywhere"><a href="' + _esc(base + RETURN_PATH) + '" data-link>' + _esc(base + RETURN_PATH) + '</a></dd></div>'
     + '</dl>';
 }
@@ -263,7 +287,7 @@ function contractHtml(origin) {
     + '<span class="kicker">Merchant contract</span>'
     + '<h2 style="margin:8px 0 10px">What Google can read</h2>'
     + '<p style="color:var(--ink-dim);font-size:14px;max-width:46rem">Every buyable offer, the organization, and <a href="/refund" data-link>/refund</a> use one return policy. '
-    + _esc(String(body.windowDays)) + ' days to report an order whose file was never issued. The refund is closed once the file is issued. The buyer keeps the file. Shipping 0 USD, transit '
+    + _esc(String(body.windowDays)) + ' days to report an order whose file was never issued; ' + _esc(String(body.mismatchWindowDays)) + ' days to claim fix-or-refund for non-delivery, wrong product, or material mismatch. Duplicate charges are always refunded. The buyer keeps the file. Shipping 0 USD, transit '
     + _esc(String(body.transitDays)) + ' days, ' + _esc(String(body.countries)) + ' delivery countries. '
     + 'A rating, a review, a GTIN, and a street address stay unpublished.</p>'
     + '<ul style="margin:8px 0 0;padding-left:18px;color:var(--ink-dim);font-size:14px;line-height:1.55">' + refused + '</ul>'
@@ -273,6 +297,7 @@ function contractHtml(origin) {
 module.exports = {
   DELIVERY_COUNTRIES,
   RETURN_DAYS,
+  REFUND_POLICY,
   priceAmount,
   priceContent,
   isMerchantOffer,
