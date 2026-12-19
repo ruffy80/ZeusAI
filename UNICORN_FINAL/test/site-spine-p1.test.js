@@ -203,6 +203,10 @@ check('a buyable service is a merchant listing and a proposal is not', () => {
   assert.ok(!refund.includes('The refund closes when the file, license, or work is issued.'));
   assert.ok(!refund.includes('no questions asked'));
   assert.ok(!refund.includes('money-back remains available'));
+  assert.ok(!refund.includes('Signed promise will appear here'), '/refund SSR must not ship the signed-promise placeholder');
+  assert.ok(refund.includes('id="rfOut"'), '/refund renders the signed-promise block');
+  assert.ok(/Hash: [0-9a-f]{18}\u2026/.test(refund), '/refund SSR includes the signed guarantee hash');
+  assert.ok(/Signature: [0-9a-f]{18}\u2026/.test(refund), '/refund SSR includes the signed guarantee signature');
   const home = shell.getHtml('/');
   assert.ok(home.includes('"@id":"https://zeusai.pro/#organization"'));
   const contract = merchant.contractReport('https://zeusai.pro');

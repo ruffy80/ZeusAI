@@ -9200,12 +9200,33 @@ function pageRefund(params)  {
   const N = nonce ? ` nonce="${nonce}"` : '';
   const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   let rulesHtml = '';
+  let promiseText = '';
   try {
     const guarantee = require('../../frontier-engine').refundGuarantee();
     rulesHtml = (Array.isArray(guarantee.rules) ? guarantee.rules : []).map((rule) => (
       '<div class="card" style="padding:14px"><span class="tag">' + esc(rule.id || 'rule') + '</span><p style="margin:8px 0 0;color:var(--ink-dim);font-size:14px">' + esc(rule.text || '') + '</p></div>'
     )).join('');
-  } catch (_) { rulesHtml = ''; }
+    // Render the real signed promise server-side (same fields the client
+    // refresh below shows) so /refund never ships a placeholder to crawlers,
+    // no-JS visitors, or SPA navigation where the inline script may not run.
+    const sig = guarantee && guarantee.signature ? String(guarantee.signature) : '';
+    const hash = guarantee && guarantee.hash ? String(guarantee.hash) : '';
+    if (sig && hash && sig.indexOf('sig-error') !== 0) {
+      promiseText = [
+        guarantee.title || 'Refund guarantee',
+        'Issued: ' + (guarantee.issuedAt || '—'),
+        'Hash: ' + hash.slice(0, 18) + '…',
+        'Signature: ' + sig.slice(0, 18) + '…',
+        'Self-execution: ' + (guarantee.selfExecution || 'See /refund for the fix-or-refund policy.'),
+      ].join('\n');
+    }
+  } catch (_) { rulesHtml = ''; promiseText = ''; }
+  if (!promiseText) {
+    // Signing unavailable: show the policy itself, never an empty promise slot
+    // and never a fabricated signature.
+    promiseText = 'Refund guarantee\n' + policy.shortLine
+      + '\nThe signed guarantee record is available at /api/refund/guarantee.';
+  }
   return `<section style="padding-top:140px;max-width:880px">
   <script type="application/ld+json">${policyJson}</script>
   <span class="kicker">Refund Guarantee · F1</span>
@@ -9214,7 +9235,7 @@ function pageRefund(params)  {
   <p style="color:var(--ink-dim);font-size:16px;line-height:1.7">Kits at $${policy.kitThresholdUsd.toLocaleString('en-US')}+ can be cancelled in full before issue; after issue, a materially nonconforming or undelivered portion is fixed or refunded within ${policy.mismatchWindowDays} days. Subscriptions and monitors can be cancelled anytime; a month is refunded if monitoring was down more than ${policy.subscriptionDowntimeDays} days in that month. Enterprise engagements refund per SOW milestones. ${policy.changeOfMind}</p>
   <p style="color:var(--ink-dim);font-size:16px;line-height:1.7">There is a ${days}-day window to report an order whose file, license, or work was never issued. Email ${OWNER.email} with the order id and the claim reason. A signed <code class="inline">REFUND_INTENT</code> can be recorded. The owner settles it. Bitcoin cannot be pulled back automatically; an approved BTC refund is sent at the purchase USD value within ${policy.btcRefundDays} days after approval. If a card network forces a payment back outside this policy, access to the order is revoked.</p>
   ${merchantOffer.policyFactsHtml(OWNER.domain)}
-  <pre class="code" id="rfOut" style="margin-top:18px">Signed promise will appear here.</pre>
+  <pre class="code" id="rfOut" style="margin-top:18px">${esc(promiseText)}</pre>
   <div id="rfRules" style="margin-top:16px;display:grid;gap:10px">${rulesHtml}</div>
   <p style="color:var(--ink-dim);font-size:13px;margin-top:14px">Audit: <button type="button" class="btn" data-live-inspect="/api/refund/audit" data-live-title="Refund audit" style="padding:6px 10px;font-size:12px">Inspect refund audit</button></p>
   <script${N}>
@@ -9228,10 +9249,7 @@ function pageRefund(params)  {
     const host = document.getElementById('rfRules');
     const rules = Array.isArray(d && d.rules) ? d.rules : [];
     if (host) host.innerHTML = rules.map(function(r){ return '<div class="card" style="padding:14px"><span class="tag">'+(r.id||'rule')+'</span><p style="margin:8px 0 0;color:var(--ink-dim);font-size:14px">'+(r.text||'')+'</p></div>'; }).join('');
-  }).catch(e=>{
-    const out = document.getElementById('rfOut');
-    if (out) out.textContent = 'Refund guarantee unavailable: '+(e && e.message || e);
-  });
+  }).catch(function(){ /* keep the server-rendered signed promise */ });
   </script>
 </section>`; }
 function pageSla() { return `<section style="padding-top:140px;max-width:880px">
