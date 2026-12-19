@@ -9,6 +9,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 process.env.ZEUS_STATE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'commercial-'));
+process.env.COMMERCIAL_BTC_RATE = '50000';
 
 const layer = require('../backend/modules/commercial-layer');
 const shell = require('../src/site/v2/shell');
@@ -21,6 +22,11 @@ const shell = require('../src/site/v2/shell');
   assert.match(storage.redis, /ECONNREFUSED|timeout|connect/);
 
   const audit = layer.quoteSync('website-audit');
+  // PR5: quote.btc is the discounted payable amount (49 * 0.9 / 50000).
+  assert.equal(audit.usd, 49);
+  assert.equal(audit.btcPayUsd, 44.1);
+  assert.equal(audit.btc, (44.1 / 50000).toFixed(8));
+  assert.equal(audit.listBtc, (49 / 50000).toFixed(8));
   const priced = layer.priceServices([{ id: 'instant-website-audit', title: 'Instant Website Audit', description: 'File.' }]);
   const alias = priced.find((row) => row.id === 'website-audit');
   assert.equal(alias.priceBtc, audit.btc);
@@ -40,12 +46,19 @@ const shell = require('../src/site/v2/shell');
   for (const bundle of bundles.bundles) {
     assert.ok(bundle.usd < bundle.sumUsd, bundle.id);
     assert.equal(bundle.belowSum, true);
+    // Bundle discount first, then BTC discount: btc is payable.
+    assert.equal(bundle.btcPayUsd, Math.round(bundle.usd * 90) / 100, bundle.id);
+    assert.equal(bundle.btc, (bundle.btcPayUsd / 50000).toFixed(8), bundle.id);
+    assert.ok(bundle.btcUri.includes(bundle.btc), bundle.id);
   }
 
   const firstLock = layer.priceLock('203.0.113.5', 'website-audit');
   const secondLock = layer.priceLock('203.0.113.5', 'website-audit');
   assert.equal(secondLock.locked_price_btc, firstLock.locked_price_btc);
   assert.equal(secondLock.expires_at, firstLock.expires_at);
+  assert.equal(firstLock.locked_price_usd, 49);
+  assert.equal(firstLock.locked_price_btc, audit.btc);
+  assert.equal(firstLock.locked_btc_pay_usd, 44.1);
   assert.match(String(storage.redis), /ECONNREFUSED|timeout|connect/);
 
   const paid = layer.onConfirmedPayment({
@@ -118,6 +131,7 @@ const shell = require('../src/site/v2/shell');
   assert.equal(btcHits[0], btcHits[1]);
   assert.equal(btcHits[1], btcHits[2]);
   assert.equal(btcHits[0], audit.btc + ' BTC');
+  assert.notEqual(btcHits[0], audit.listBtc + ' BTC', 'homepage must not show full-list BTC');
   assert.match(home, new RegExp('See all ' + shelfCount + ' services'));
   assert.doesNotMatch(home, /Test the Router Live/);
   assert.match(home, /Buy the website audit/);

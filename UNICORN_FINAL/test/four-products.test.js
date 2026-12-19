@@ -9,6 +9,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 process.env.ZEUS_STATE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'products-'));
+process.env.COMMERCIAL_BTC_RATE = '50000';
 
 const shell = require('../src/site/v2/shell');
 const offerings = require('../backend/modules/product-offerings');
@@ -67,6 +68,16 @@ const offerings = require('../backend/modules/product-offerings');
   assert.ok(note.attempts.every((row) => row.simulated === true && row.ok === false));
   const check = offerings.verifyPosted(note.signed);
   assert.equal(check.valid, true);
+
+  // PR5 live-verification: expensive product page shows discounted
+  // payable BTC (1499 * 0.9 / 50000) and sample link above the price.
+  const rag = shell.getHtml('/products/professional-ai-chatbot');
+  assert.match(rag, /See a sample deliverable/);
+  assert.ok(rag.indexOf('See a sample deliverable') < rag.indexOf('Live price'), 'sample above price');
+  assert.match(rag, /Fix-or-refund within 14 days/);
+  assert.ok(rag.includes('$1499.00 · 0.02698200 BTC'), 'discounted payable BTC on product page');
+  assert.ok(!rag.includes('0.02998000 BTC'), 'full-list BTC must not render');
+  assert.doesNotMatch(rag, /No sample file is (attached|stored)/);
 
   const missing = shell.getHtml('/products/not-a-real-offer');
   assert.match(missing, /Service not found/);

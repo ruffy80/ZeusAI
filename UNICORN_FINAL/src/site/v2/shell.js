@@ -1089,6 +1089,7 @@ function footer(route, opts) {
     </div>
     <div><h3 class="footer-col-title">Product</h3><ul>
       <li><a href="/services" data-link>Marketplace</a></li>
+      <li><a href="/samples" data-link>Sample deliverables</a></li>
       <li><a href="/pricing" data-link>Pricing</a></li>
       <li><a href="/solutions/model-routing" data-link>Model Routing</a></li>
       <li><a href="/solutions/self-healing" data-link>Self-Healing</a></li>

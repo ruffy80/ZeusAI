@@ -390,11 +390,16 @@ function bundleRows() {
       return { id, usd: quote.usd, btc: quote.btc };
     });
     const sumUsd = Math.round(parts.reduce((sum, part) => sum + Number(part.usd || 0), 0) * 100) / 100;
+    // part.btc is already the discounted payable amount (priceNegotiator),
+    // so sumBtc is the sum of payable parts before the bundle discount.
     const sumBtc = parts.reduce((sum, part) => sum + Number(part.btc || 0), 0);
     const factor = 1 - (Number(row.discount_pct) / 100);
     const usd = Math.round(sumUsd * factor * 100) / 100;
+    // Bundle discount first, then the Bitcoin discount — same order as
+    // sovereign checkout. btc is the amount payable, never usd/rate.
+    const payUsd = priceNegotiator.btcPayUsd(usd);
     const rate = sharedRateSync();
-    const btc = rate > 0 ? (usd / rate).toFixed(8) : (sumBtc * factor).toFixed(8);
+    const btc = rate > 0 ? (payUsd / rate).toFixed(8) : (sumBtc * factor).toFixed(8);
     return {
       id: row.id,
       name: row.name,
@@ -404,6 +409,8 @@ function bundleRows() {
       sumUsd,
       sumBtc: sumBtc.toFixed(8),
       usd,
+      btcPayUsd: payUsd,
+      btcDiscountPct: priceNegotiator.BTC_DISCOUNT_PCT,
       btc,
       btcUri: btcUri(row.id, btc),
       belowSum: Number(btc) < Number(sumBtc.toFixed(8)) - 1e-12,
@@ -469,8 +476,14 @@ function priceLock(ip, offerId) {
   return {
     ok: true,
     offerId: id,
+    // locked_price_usd is the locked list USD; locked_price_btc is the
+    // discounted amount payable in BTC at lock time. Checkout applies
+    // the BTC discount to the locked list USD (no double discount:
+    // it never consumes locked_price_btc as an amount).
     locked_price_btc: quote.btc,
     locked_price_usd: quote.usd,
+    locked_btc_pay_usd: quote.btcPayUsd,
+    btc_discount_pct: quote.btcDiscountPct,
     expires_at: new Date(expires).toISOString(),
     storage: engine,
     redisError: probes.redis,
@@ -1059,11 +1072,14 @@ async function dispatch(req, urlPath) {
       const email = String((body && body.email) || '').trim().toLowerCase();
       let invoice;
       try {
+        // Invoice the Bitcoin-payable USD (bundle discount, then BTC
+        // discount) so amount_btc matches the quoted bundle btc. The
+        // ledger converts priceUsd at spot with no discount of its own.
         invoice = await require('./btcInvoiceLedger').createInvoice({
           service: 'bundle-' + found.id,
-          priceUsd: found.usd,
+          priceUsd: found.btcPayUsd,
           customerEmail: email || null,
-          metadata: { bundleId: found.id },
+          metadata: { bundleId: found.id, bundleUsd: found.usd, btcDiscountPct: found.btcDiscountPct },
         });
       } catch (err) {
         return { status: 500, body: { ok: false, error: String(err && err.message || err) }, cache: 'no-store' };
@@ -1077,6 +1093,7 @@ async function dispatch(req, urlPath) {
           quote_btc: found.btc,
           amount_btc: invoice.amountBtc,
           usd: found.usd,
+          btc_pay_usd: found.btcPayUsd,
           btc_address: invoice.payoutAddress,
           bip21: 'bitcoin:' + invoice.payoutAddress + '?amount=' + invoice.amountBtc,
           expires_at: invoice.expiresAt,

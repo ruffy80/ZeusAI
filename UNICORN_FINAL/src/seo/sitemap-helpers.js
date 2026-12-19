@@ -20,6 +20,7 @@ const MARKETING_PAGES = Object.freeze([
   { path: '/', changefreq: 'weekly', priority: '1.0', source: 'shell' },
   { path: '/about', changefreq: 'monthly', priority: '0.8', source: 'shell' },
   { path: '/pricing', changefreq: 'weekly', priority: '0.9', source: 'shell' },
+  { path: '/samples', changefreq: 'weekly', priority: '0.85', source: 'shell' },
   { path: '/contact', changefreq: 'monthly', priority: '0.8', source: 'shell' },
   { path: '/solutions/model-routing', changefreq: 'weekly', priority: '0.9', source: 'shell' },
   { path: '/solutions/self-healing', changefreq: 'weekly', priority: '0.9', source: 'shell' },
