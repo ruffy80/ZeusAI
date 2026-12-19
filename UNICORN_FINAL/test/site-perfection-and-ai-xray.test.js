@@ -117,3 +117,76 @@ test('ZAIC/1.0 4-Engine AI-Search Citation X-Ray, Ed25519 Signed Certificate (/c
   assert.ok(audOut.html.includes('Share on X'));
   assert.ok(audOut.html.includes('/cert/example.com'));
 });
+
+test('PR2 shared four-engine status: one derivation for report, widget and scan API', () => {
+  const { computeFourEngineXray, isAuditStale } = require('../src/site/four-engine-xray');
+  const zaic = require('../src/site/ai-certification-and-xray');
+  assert.equal(zaic.computeFourEngineXray, computeFourEngineXray, 'certificate/report re-export the shared function');
+
+  const perfect = computeFourEngineXray({
+    score: 100,
+    checks: [
+      { id: 'llms_txt_present', pass: true },
+      { id: 'structured_jsonld', pass: true },
+      { id: 'robots_txt_ai_crawlers', pass: true },
+    ],
+    detectedGaps: [],
+    aiBotsBlocked: [],
+  });
+  assert.deepEqual(perfect.map((e) => e.status), ['OPEN', 'OPEN', 'OPEN', 'OPEN']);
+
+  // Stripe-like: llms + JSON-LD present, score 75 -> PARTIAL everywhere (no GAP/OPEN drift).
+  const mid = computeFourEngineXray({
+    score: 75,
+    checks: [
+      { id: 'llms_txt_present', pass: true },
+      { id: 'structured_jsonld', pass: true },
+      { id: 'robots_txt_ai_crawlers', pass: true },
+    ],
+    detectedGaps: [{ id: 'security_csp', issue: 'Security Headers', remediation: 'Add CSP' }],
+    aiBotsBlocked: [],
+  });
+  assert.deepEqual(mid.map((e) => e.status), ['PARTIAL', 'PARTIAL', 'PARTIAL', 'PARTIAL']);
+
+  // NYT-like: ClaudeBot blocked, llms missing -> BLOCKED/PARTIAL, never OPEN.
+  const blocked = computeFourEngineXray({
+    score: 25,
+    checks: [
+      { id: 'llms_txt_present', pass: false },
+      { id: 'structured_jsonld', pass: true },
+      { id: 'robots_txt_ai_crawlers', pass: false },
+    ],
+    detectedGaps: [{ id: 'llms_txt_present', issue: 'AI Search Discovery (/llms.txt)', remediation: 'Publish /llms.txt' }],
+    aiBotsBlocked: ['ClaudeBot'],
+  });
+  assert.equal(blocked.find((e) => e.id === 'claude').status, 'BLOCKED');
+  assert.equal(blocked.find((e) => e.id === 'gemini').status, 'PARTIAL');
+
+  // Legacy gaps-only record: gap ids drive signals.
+  const legacy = computeFourEngineXray({
+    score: 92,
+    detectedGaps: [{ id: 'llms_txt_present', issue: 'AI Search Discovery (/llms.txt)', remediation: 'Publish /llms.txt' }],
+    aiBotsBlocked: [],
+  });
+  assert.equal(legacy.find((e) => e.id === 'chatgpt').status, 'PARTIAL');
+  assert.equal(legacy.find((e) => e.id === 'gemini').status, 'OPEN');
+
+  assert.equal(isAuditStale({ scannedAt: new Date().toISOString() }), false);
+  assert.equal(isAuditStale({ scannedAt: '2026-12-10T00:00:00.000Z' }), true);
+  assert.equal(isAuditStale({}), true);
+
+  const partners = require('../src/site/partners-widget-page');
+  const widgetJs = partners.buildEmbedAiCheckerJs();
+  assert.ok(widgetJs.includes('d.engines'), 'partners widget consumes API engine status');
+  assert.ok(!widgetJs.includes('score >= 75'), 'no local engine thresholds in partners widget');
+
+  const hub = require('../src/site/revenue-tools-hub');
+  const perfectReport = hub.renderPublicAuditReportHtml('perfect.example.com', {
+    host: 'perfect.example.com', url: 'https://perfect.example.com', score: 100,
+    passedCount: 12, checksTotal: 12, detectedGaps: [], aiBotsBlocked: [],
+    scannedAt: new Date().toISOString(),
+  }, 'n12');
+  assert.ok(!perfectReport.html.includes('5-File Fix Pack'));
+  assert.ok(!perfectReport.html.includes('Express /llms.txt'));
+  assert.ok(perfectReport.html.includes('Weekly Monitor'));
+});

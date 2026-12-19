@@ -275,3 +275,82 @@ test('Discovery & Sitemap Invariants: MARKETING_PAGES untouched (7), TOOL_HUB_PA
   assert.ok(smithery.installGuideUrl.endsWith('/install/mcp'));
   assert.ok(smithery.worldIndexUrl.endsWith('/index/ai-readiness'));
 });
+
+test('PR2 audit persistence: fresh scan populates permanent report, stale is labelled cached, empty state is no-store', async () => {
+  const goodHtml = '<!doctype html><html><head><title>PR2 Fresh Example Site</title><meta name="description" content="A sufficiently long meta description for the PR2 fresh scan test fixture site."><link rel="canonical" href="https://pr2-fresh.example.com"><meta property="og:title" content="PR2"><script type="application/ld+json">{"@type":"WebSite"}</script></head><body><h1>PR2 Fresh</h1></body></html>';
+  const scan = await acme.runProofBeforePayTeaser('https://pr2-fresh.example.com', { dryRunHtml: goodHtml });
+  assert.equal(scan.ok, true);
+  assert.equal(scan.persistence.persisted, true, 'scan must surface persistence success');
+  assert.equal(scan.engines.length, 4, 'scan API returns shared engine status');
+  assert.equal(scan.stale, false);
+
+  const rec = acme.getPersistedAudit('pr2-fresh.example.com');
+  assert.ok(rec, 'permanent report record must exist immediately after scan');
+  assert.equal(rec.checks.length, 12, 'full check evidence is persisted');
+  assert.equal(rec.engines.length, 4, 'computed engines are persisted');
+  assert.equal(rec.stale, false);
+  assert.ok(Date.now() - Date.parse(rec.scannedAt) < 60000, 'scannedAt is from this scan');
+
+  const perfectReport = revenueToolsHub.renderPublicAuditReportHtml('pr2-fresh.example.com', rec, 'pr2nonce');
+  assert.ok(perfectReport.html.includes('Verified Live Scan'));
+  if (rec.score >= 100) {
+    assert.ok(!perfectReport.html.includes('5-File Fix Pack'), 'no fix upsell at 100/100');
+    assert.ok(!perfectReport.html.includes('Express /llms.txt'), 'no llms upsell when llms.txt present');
+    assert.ok(perfectReport.html.includes('Weekly Monitor'), 'monitor offer shown instead');
+  }
+
+  // Legacy gaps-only record from another process: stale + honest cached label.
+  const auditsFile = path.join(process.env.ACME_DATA_DIR, 'audits.jsonl');
+  const oldRecord = {
+    host: 'pr2-stale.example.com',
+    url: 'https://pr2-stale.example.com',
+    title: 'PR2 Stale',
+    score: 75,
+    passedCount: 9,
+    checksTotal: 12,
+    detectedGaps: [{ id: 'llms_txt_present', issue: 'AI Search Discovery (/llms.txt)', remediation: 'Publish /llms.txt' }],
+    aiBotsBlocked: [],
+    scannedAt: '2026-12-10T00:00:00.000Z',
+  };
+  fs.appendFileSync(auditsFile, JSON.stringify(oldRecord) + '\n', 'utf8');
+  const staleRec = acme.getPersistedAudit('pr2-stale.example.com');
+  assert.ok(staleRec, 'legacy gaps-only record still readable');
+  assert.equal(staleRec.stale, true, 'record older than TTL is stale');
+  const staleReport = revenueToolsHub.renderPublicAuditReportHtml('pr2-stale.example.com', staleRec, 'pr2nonce');
+  assert.ok(staleReport.html.includes('Cached result from 2026-12-10'), 'stale report labelled cached');
+  assert.ok(staleReport.html.includes('Rescan'), 'stale report offers rescan');
+  assert.ok(!staleReport.html.includes('Verified Live Scan'), 'stale report not presented as live');
+
+  // Rescan forces refresh and updates the timestamp.
+  const rescan = await acme.runProofBeforePayTeaser('https://pr2-stale.example.com', { dryRunHtml: goodHtml });
+  assert.equal(rescan.ok, true);
+  const refreshed = acme.getPersistedAudit('pr2-stale.example.com');
+  assert.ok(refreshed.scannedAt > oldRecord.scannedAt, 'rescan updates scannedAt');
+  assert.equal(refreshed.stale, false);
+
+  // Route cache contract: empty = no-store; populated = ETag + 304.
+  const sov = require('../src/site/sovereign-extensions');
+  const callRoute = async (url, headers = {}) => {
+    let status = 0;
+    let body = '';
+    let hdrs = {};
+    const res = {
+      writeHead: (c, h) => { status = c; hdrs = h || {}; },
+      end: (b) => { body = String(b || ''); },
+      setHeader: () => {},
+    };
+    const handled = await sov.handle({ url, method: 'GET', headers: { 'x-csp-nonce': 'pr2nonce', ...headers } }, res, {});
+    return { handled, status, body, hdrs };
+  };
+  const empty = await callRoute('/audit/pr2-never-scanned.example.com');
+  assert.equal(empty.handled, true);
+  assert.equal(empty.hdrs['Cache-Control'], 'no-store', 'empty audit state must not be cached');
+  assert.ok(empty.body.includes('No cached scan found yet'));
+
+  const populated = await callRoute('/audit/pr2-fresh.example.com');
+  assert.equal(populated.status, 200);
+  assert.ok(String(populated.hdrs['Cache-Control']).includes('public'));
+  assert.ok(populated.hdrs.ETag, 'populated report carries ETag from scannedAt');
+  const notModified = await callRoute('/audit/pr2-fresh.example.com', { 'if-none-match': populated.hdrs.ETag });
+  assert.equal(notModified.status, 304);
+});

@@ -103,17 +103,16 @@ function buildEmbedAiCheckerJs() {
       btn.disabled = false;
       while (out.firstChild) out.removeChild(out.firstChild);
       if (!d || !d.ok) { out.textContent = 'Could not scan domain (' + ((d && d.error) || 'unreachable') + ').'; return; }
-      var checks = Array.isArray(d.checks) ? d.checks : [];
-      var hasLlms = checks.some(function(c){ return /llms/i.test(c.id || c.label || '') && c.pass; });
-      var hasLd = checks.some(function(c){ return /json|schema/i.test(c.id || c.label || '') && c.pass; });
       var score = Number(d.liveScore || 0);
       var refQ = ref ? ('&ref=' + encodeURIComponent(ref)) : '';
-      var engines = [
-        { name: 'ChatGPT Search', st: (hasLlms && hasLd && score >= 80) ? 'OPEN' : 'PARTIAL' },
-        { name: 'Perplexity AI', st: (hasLlms && score >= 75) ? 'OPEN' : 'PARTIAL' },
-        { name: 'Claude Search', st: (hasLlms && hasLd && score >= 80) ? 'OPEN' : 'PARTIAL' },
-        { name: 'Google Gemini', st: (hasLd && score >= 75) ? 'OPEN' : 'PARTIAL' }
-      ];
+      // Engine status comes from the scan API (shared computeFourEngineXray);
+      // never re-derive it here with local thresholds.
+      var engines = (Array.isArray(d.engines) ? d.engines : []).map(function(e){
+        return { name: e.name, st: e.status };
+      });
+      var gapIds = (Array.isArray(d.detectedGaps) ? d.detectedGaps : []).map(function(g){ return String(g.id || ''); });
+      var isPerfect = score >= 100 || gapIds.length === 0;
+      var hasLlmsGap = gapIds.indexOf('llms_txt_present') !== -1;
       var hdr = el('div', { css: 'font-weight:800;font-size:15px;color:#fff' });
       hdr.appendChild(document.createTextNode(String(d.host || '') + ' — '));
       hdr.appendChild(el('span', { css: 'color:#00ffa3' }, score + '/100'));
@@ -123,7 +122,7 @@ function buildEmbedAiCheckerJs() {
       engines.forEach(function(e){
         var card = el('div', { className: 'eng' });
         card.appendChild(el('b', null, e.name));
-        card.appendChild(el('span', { className: e.st === 'OPEN' ? 'ok' : 'warn' }, e.st));
+        card.appendChild(el('span', { className: e.st === 'OPEN' ? 'ok' : (e.st === 'BLOCKED' ? 'bad' : 'warn') }, e.st));
         grid.appendChild(card);
       });
       out.appendChild(grid);
@@ -132,8 +131,12 @@ function buildEmbedAiCheckerJs() {
       var fixUrl = apiBase + '/checkout/?plan=unicorn%3Aai-fix-pack&url=' + encodeURIComponent(d.url) + '&rail=btc' + refQ;
       var expUrl = apiBase + '/checkout/?plan=unicorn%3Allms-express&url=' + encodeURIComponent(d.url) + '&rail=btc' + refQ;
       var actions = el('div');
-      actions.appendChild(el('a', { className: 'cta cta-g', href: fixUrl, target: '_blank', rel: 'noopener' }, '⚡ 5-File Fix Pack ($17.10 BTC / $19) →'));
-      actions.appendChild(el('a', { className: 'cta cta-b', href: expUrl, target: '_blank', rel: 'noopener' }, 'Express /llms.txt ($9)'));
+      if (isPerfect) {
+        actions.appendChild(el('a', { className: 'cta cta-g', href: apiBase + '/checkout/?plan=instant-website-audit&url=' + encodeURIComponent(d.url) + '&rail=btc' + refQ, target: '_blank', rel: 'noopener' }, '🛡️ Audit + Weekly Monitor ($49) →'));
+      } else {
+        actions.appendChild(el('a', { className: 'cta cta-g', href: fixUrl, target: '_blank', rel: 'noopener' }, '⚡ 5-File Fix Pack ($17.10 BTC / $19) →'));
+        if (hasLlmsGap) actions.appendChild(el('a', { className: 'cta cta-b', href: expUrl, target: '_blank', rel: 'noopener' }, 'Express /llms.txt ($9)'));
+      }
       actions.appendChild(el('a', { className: 'cta cta-b', href: reportUrl, target: '_blank', rel: 'noopener' }, 'Full Audit & X-Ray'));
       actions.appendChild(el('a', { className: 'cta cta-b', href: certUrl, target: '_blank', rel: 'noopener' }, '🛡️ Ed25519 Cert'));
       out.appendChild(actions);

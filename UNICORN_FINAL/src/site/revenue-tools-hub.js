@@ -7,6 +7,8 @@
 
 'use strict';
 
+const { isAuditStale } = require('./four-engine-xray');
+
 const DOMAIN = (process.env.PUBLIC_APP_URL || 'https://zeusai.pro')
   .replace(/^['"]|['"]$/g, '')
   .replace(/\/+$/, '');
@@ -381,6 +383,13 @@ function renderToolPageHtml(slug, nonce = '') {
               + (beatenOn.length ? ('<ul style="margin:10px 0 0;padding-left:18px;font-size:13px;color:#fca5a5">' + beatenOn.map(function(b){ return '<li><b>' + escH(b.label) + '</b> — ' + escH(b.fix) + '</li>'; }).join('') + '</ul>') : '')
               + '</div>';
           }
+          var enginesHtml = (d.engines || []).map(function(e){
+            var col = e.status === 'OPEN' ? '#6ee7b7' : (e.status === 'BLOCKED' ? '#fca5a5' : '#ffd166');
+            return '<div style="padding:10px 12px;border-radius:10px;background:#0e0d1d;border:1px solid rgba(255,255,255,.08)">'
+              + '<strong>' + escH(e.name) + '</strong> <span style="color:' + col + ';font-weight:800;font-size:12px">' + escH(e.status) + ' · ' + escH(e.score) + '%</span>'
+              + '<div class="muted" style="font-size:12.5px;margin-top:4px">' + escH(e.summary || '') + '</div></div>';
+          }).join('');
+          var isPerfect = Number(d.liveScore || 0) >= 100 || !(d.detectedGaps || []).length;
           var checksHtml = (d.checks || []).map(function(chk){
             return '<div style="padding:10px 12px;border-radius:10px;background:#0e0d1d;border:1px solid rgba(255,255,255,.08)">'
               + '<span class="pill ' + (chk.pass ? 'pass' : 'fail') + '">' + (chk.pass ? 'PASS' : 'GAP') + '</span> '
@@ -400,11 +409,14 @@ function renderToolPageHtml(slug, nonce = '') {
             + '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:16px;border-radius:12px;background:rgba(138,92,255,.12);border:1px solid rgba(138,92,255,.35)">'
             + '<div><div class="muted">Live AI-Search &amp; Security Score for ' + escH(d.host) + '</div><div class="score-big">' + d.liveScore + '/100 <span style="font-size:16px;color:#a9b4d4">(' + d.checksPassed + '/' + d.checksTotal + ' passed)</span></div></div>'
             + '<div style="display:flex;gap:8px;flex-wrap:wrap">'
-            + '<a class="btn btn-green" href="' + directBtc + '">⚡ Drop-In Fix Pack BTC ($17.10 · -10%)</a>'
-            + '<a class="btn btn-ghost" href="' + directPp + '">PayPal ($19)</a>'
-            + '<a class="btn btn-ghost" href="' + directCard + '">💳 Card ($19)</a>'
-            + '<a class="btn" href="' + bundleCo + '">Agency 10-Site Pack ($71.10 BTC) →</a>'
+            + (isPerfect
+              ? '<a class="btn btn-green" href="/checkout/?plan=instant-website-audit&url=' + encodeURIComponent(d.url) + '&rail=btc">🛡️ Keep 100/100 — Audit + Weekly Monitor ($49) →</a>'
+              : '<a class="btn btn-green" href="' + directBtc + '">⚡ Drop-In Fix Pack BTC ($17.10 · -10%)</a>'
+                + '<a class="btn btn-ghost" href="' + directPp + '">PayPal ($19)</a>'
+                + '<a class="btn btn-ghost" href="' + directCard + '">💳 Card ($19)</a>'
+                + '<a class="btn" href="' + bundleCo + '">Agency 10-Site Pack ($71.10 BTC) →</a>')
             + '</div></div>'
+            + (enginesHtml ? '<div class="grid">' + enginesHtml + '</div>' : '')
             + '<div class="grid">' + checksHtml + '</div>'
             + '<div style="margin-top:18px"><h3>🎁 Free Instant Tailored Fix for ' + escH(d.host) + '</h3><pre>' + escH(d.freeTailoredFix || '') + '</pre></div>'
             + '<div style="margin-top:14px"><h3>🛡️ Embed Live Verified Trust Badge (Free Backlink &amp; Proof)</h3>'
@@ -415,7 +427,7 @@ function renderToolPageHtml(slug, nonce = '') {
             + '<a class="btn btn-ghost" href="' + escH(d.shareableReportUrl) + '">Open Permanent Report →</a>'
             + '</div><pre>' + escH(badgeMdSnippet) + '</pre></div>'
             + '<div style="margin-top:14px" id="toolDiffPreviewBox"></div>'
-            + '<div style="margin-top:14px"><h3>📦 Full Deployable Fix Pack Included at Checkout</h3><ul class="muted">' + packList + '</ul></div>';
+            + (isPerfect ? '' : '<div style="margin-top:14px"><h3>📦 Full Deployable Fix Pack Included at Checkout</h3><ul class="muted">' + packList + '</ul></div>');
           out.style.display = 'block';
           fetch('/api/magnet/fix-preview?domain=' + encodeURIComponent(d.host)).then(function(r){ return r.json(); }).then(function(fp){
             var box = document.getElementById('toolDiffPreviewBox');
@@ -562,6 +574,20 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
 
   const currentScoreNum = Math.max(0, Math.min(100, Number(auditRecord.score || 0)));
   const gapCount = (auditRecord.detectedGaps || []).length;
+  const gapIds = new Set((auditRecord.detectedGaps || []).map((g) => String((g && g.id) || '').toLowerCase()));
+  const hasLlmsGap = gapIds.has('llms_txt_present')
+    || (auditRecord.detectedGaps || []).some((g) => /llms\.txt/i.test(String((g && (g.issue || g.label)) || '')));
+  const isPerfect = currentScoreNum >= 100 || gapCount === 0;
+  const stale = typeof auditRecord.stale === 'boolean' ? auditRecord.stale : isAuditStale(auditRecord);
+  const rescanUrl = `/tools/ai-readiness-audit?url=${encodeURIComponent(targetUrl)}&autorun=1`;
+  const scanLabelHtml = stale
+    ? `Cached result from ${esc(auditRecord.scannedAt || '')} · <a href="${rescanUrl}">Rescan →</a>`
+    : `Verified Live Scan · ${esc(auditRecord.scannedAt || '')}`;
+  const monitorHtml = isPerfect ? `<div style="margin:18px 0;padding:18px;border-radius:14px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.35)">
+    <h3 style="margin:0 0 8px">🛡️ All checks passed — keep it that way</h3>
+    <p class="muted" style="margin:0 0 12px;font-size:13.5px">No fix pack needed for ${esc(cleanHost)}. The Instant Website Audit adds a weekly regression monitor so a future deploy cannot silently drop your AI-search readiness.</p>
+    <a class="btn btn-green" href="${auditBtcUrl}">Audit + Weekly Monitor · $49 →</a>
+  </div>` : '';
   const simProjected = Math.min(100, Math.max(currentScoreNum, currentScoreNum < 100 ? Math.min(100, currentScoreNum + Math.max(12, gapCount * 9)) : 100));
   const simDelta = Math.max(0, simProjected - currentScoreNum);
 
@@ -574,7 +600,7 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
     const files = (fp && Array.isArray(fp.files) && fp.files.length > 0) ? fp.files : [];
     const projScore = (fp && fp.projectedScore) ? fp.projectedScore : simProjected;
     const deltaPts = (fp && fp.scoreDelta != null) ? fp.scoreDelta : simDelta;
-    if (files.length > 0 || currentScoreNum < 100) {
+    if (!isPerfect && (files.length > 0 || currentScoreNum < 100)) {
       fixPreviewHtml = `<div style="margin:18px 0;padding:18px;border-radius:14px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.35)">
         <h3 style="margin:0 0 8px">🎯 Before → After Score Simulator (${currentScoreNum}/100 → <span style="color:#6ee7b7">${projScore}/100, +${deltaPts} pts</span>)</h3>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 14px">
@@ -601,7 +627,7 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
     }
   } catch (_) {}
 
-  const agencyUpsellHtml = `<div style="margin:18px 0;padding:18px;border-radius:14px;background:linear-gradient(135deg,rgba(138,92,255,.14),rgba(0,212,255,.08));border:1px solid rgba(138,92,255,.45)">
+  const agencyUpsellHtml = isPerfect ? '' : `<div style="margin:18px 0;padding:18px;border-radius:14px;background:linear-gradient(135deg,rgba(138,92,255,.14),rgba(0,212,255,.08));border:1px solid rgba(138,92,255,.45)">
     <div style="font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#c4b5fd">🏢 For SEO &amp; Web Agencies · B2B White-Label</div>
     <h3 style="margin:6px 0">Agency 10-Domain White-Label AI-Readiness Pack — $79 <span style="color:#6ee7b7;font-size:15px">(₿ $71.10 · -10%)</span></h3>
     <p class="muted" style="margin:0 0 12px;font-size:13.5px">Deploy tailored <code>/llms.txt</code>, AI-crawler <code>robots.txt</code>, JSON-LD, and security headers across <b>10 client websites</b> with a <b>zero-ZeusAI-branding HTML/PDF Client Report template</b> + automated GitHub Action CI workflow.</p>
@@ -612,7 +638,7 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
     </div>
   </div>`;
 
-  const teaserSnippet = auditRecord.freeTailoredFix
+  const teaserSnippet = (!isPerfect && auditRecord.freeTailoredFix)
     ? String(auditRecord.freeTailoredFix).split('\n').slice(0, 6).join('\n')
       + '\n# ... Full 5-file Drop-In Fix Pack (llms.txt + robots.txt + Schema JSON-LD + HSTS/CSP + GitHub Action) unlocked immediately after $19 checkout'
     : '';
@@ -633,7 +659,7 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
 
   const bodyHtml = `
   <div class="card">
-    <div class="muted" style="font-size:13px">Verified Live Scan · ${esc(auditRecord.scannedAt)}</div>
+    <div class="muted" style="font-size:13px">${scanLabelHtml}</div>
     <h1>${esc(cleanHost)} — AI-Readiness &amp; Security Report</h1>
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;margin:16px 0">
       <div>
@@ -641,9 +667,11 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
         <div class="muted">${Number(auditRecord.passedCount || 0)} of ${Number(auditRecord.checksTotal || 12)} live checks passed</div>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <a class="btn btn-green" href="${fixBtcUrl}">⚡ 5-File Fix Pack · ₿ $17.10 (-10%)</a>
+        ${isPerfect
+          ? `<a class="btn btn-green" href="${auditBtcUrl}">🛡️ Audit + Weekly Monitor · $49</a>`
+          : `<a class="btn btn-green" href="${fixBtcUrl}">⚡ 5-File Fix Pack · ₿ $17.10 (-10%)</a>
         <a class="btn" href="${fixPaypalUrl}">PayPal ($19)</a>
-        <a class="btn btn-ghost" href="${expressBtcUrl}">Express /llms.txt ($8.10 BTC / $9)</a>
+        ${hasLlmsGap ? `<a class="btn btn-ghost" href="${expressBtcUrl}">Express /llms.txt ($8.10 BTC / $9)</a>` : ''}`}
         <a class="btn btn-ghost" href="/cert/${encodeURIComponent(cleanHost)}">🛡️ Ed25519 Certificate</a>
       </div>
     </div>
@@ -652,6 +680,7 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
     <h3>Detected Gaps &amp; Remediation Summary</h3>
     <ul>${gapsHtml}</ul>
     ${fixPreviewHtml}
+    ${monitorHtml}
     ${agencyUpsellHtml}
     ${teaserSnippet ? `<h3>🎁 Free Code Preview for ${esc(cleanHost)}</h3><pre>${esc(teaserSnippet)}</pre>` : ''}
     <h3>📣 Shareable 1200×630 PNG Social Scorecard (X / LinkedIn / Slack / Discord)</h3>
