@@ -44,6 +44,28 @@ check('stripForbidden removes sensitive keys', () => {
   assert.equal(clean.age, undefined);
 });
 
+check('stripForbidden removes forbidden traits nested in arrays/objects', () => {
+  const clean = dna._stripForbidden({
+    language: 'en',
+    tags: [{ tone: 'warm', gender: 'nested_array_secret' }, 'plain', [{ ethnicity: 'deep_secret', keep: 1 }]],
+    profile: { nested: [{ age: 44, keep: 'yes' }], religion: 'x' },
+    history: [[{ health: 'h_secret' }]],
+  });
+  const blob = JSON.stringify(clean);
+  assert.ok(!blob.includes('nested_array_secret'));
+  assert.ok(!blob.includes('deep_secret'));
+  assert.ok(!blob.includes('h_secret'));
+  assert.equal(clean.tags[0].tone, 'warm');
+  assert.equal(clean.tags[1], 'plain');
+  assert.equal(clean.tags[2][0].keep, 1);
+  assert.equal(clean.profile.nested[0].keep, 'yes');
+  assert.equal(clean.profile.nested[0].age, undefined);
+  assert.equal(clean.profile.religion, undefined);
+  assert.deepEqual(clean.history, [[{}]]);
+  // top-level arrays are stripped too
+  assert.deepEqual(dna._stripForbidden([{ gender: 'x', keep: 2 }]), [{ keep: 2 }]);
+});
+
 check('onOrderPaid builds DNA strand + ecosystem bonds', () => {
   const out = dna.onOrderPaid({
     orderId: 'ord_dna_1',
@@ -141,6 +163,22 @@ check('registerAdapter extends engine without core rewrite', () => {
   const r = dna.registerAdapter({ id: 'voice_prefs', title: 'Voice preferences', source: 'extension' });
   assert.ok(r.ok);
   assert.ok(r.adapters.includes('voice_prefs'));
+});
+
+check('getDna create:false is a strict read; default still creates', () => {
+  const before = dna.getStatus().counts.strandsBorn;
+  const missing = dna.getDna('nobody@example.com', { create: false });
+  assert.equal(missing.ok, false);
+  assert.equal(missing.reason, 'not_found');
+  assert.equal(dna.getStatus().counts.strandsBorn, before);
+  const existing = dna.getDna('buyer@example.com', { create: false });
+  assert.ok(existing.ok);
+  const byId = dna.getDna(existing.dna.id, { create: false });
+  assert.ok(byId.ok);
+  assert.equal(byId.dna.id, existing.dna.id);
+  const created = dna.getDna('nobody@example.com');
+  assert.ok(created.ok);
+  assert.equal(dna.getStatus().counts.strandsBorn, before + 1);
 });
 
 check('persistence under ZEUS_DNA_DIR + audit log', () => {
