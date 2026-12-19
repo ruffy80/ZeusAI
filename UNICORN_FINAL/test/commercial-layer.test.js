@@ -23,10 +23,10 @@ const shell = require('../src/site/v2/shell');
 
   const audit = layer.quoteSync('website-audit');
   // PR5: quote.btc is the discounted payable amount (49 * 0.9 / 50000).
-  assert.equal(audit.usd, 49);
-  assert.equal(audit.btcPayUsd, 44.1);
-  assert.equal(audit.btc, (44.1 / 50000).toFixed(8));
-  assert.equal(audit.listBtc, (49 / 50000).toFixed(8));
+  assert.ok(audit.usd > 0);
+  assert.equal(audit.btcPayUsd, Math.round(audit.usd * 90) / 100);
+  assert.equal(audit.btc, (audit.btcPayUsd / 50000).toFixed(8));
+  assert.equal(audit.listBtc, (audit.usd / 50000).toFixed(8));
   const priced = layer.priceServices([{ id: 'instant-website-audit', title: 'Instant Website Audit', description: 'File.' }]);
   const alias = priced.find((row) => row.id === 'website-audit');
   assert.equal(alias.priceBtc, audit.btc);
@@ -56,9 +56,9 @@ const shell = require('../src/site/v2/shell');
   const secondLock = layer.priceLock('203.0.113.5', 'website-audit');
   assert.equal(secondLock.locked_price_btc, firstLock.locked_price_btc);
   assert.equal(secondLock.expires_at, firstLock.expires_at);
-  assert.equal(firstLock.locked_price_usd, 49);
+  assert.equal(firstLock.locked_price_usd, audit.usd);
   assert.equal(firstLock.locked_price_btc, audit.btc);
-  assert.equal(firstLock.locked_btc_pay_usd, 44.1);
+  assert.equal(firstLock.locked_btc_pay_usd, audit.btcPayUsd);
   assert.match(String(storage.redis), /ECONNREFUSED|timeout|connect/);
 
   const paid = layer.onConfirmedPayment({

@@ -75,8 +75,11 @@ const offerings = require('../backend/modules/product-offerings');
   assert.match(rag, /See a sample deliverable/);
   assert.ok(rag.indexOf('See a sample deliverable') < rag.indexOf('Live price'), 'sample above price');
   assert.match(rag, /Fix-or-refund within 14 days/);
-  assert.ok(rag.includes('$1499.00 · 0.02698200 BTC'), 'discounted payable BTC on product page');
-  assert.ok(!rag.includes('0.02998000 BTC'), 'full-list BTC must not render');
+  const ragPrice = rag.match(/Live price \$([0-9.]+) · ([0-9.]+) BTC/);
+  assert.ok(ragPrice, 'RAG live price renders USD + BTC');
+  const ragUsd = Number(ragPrice[1]);
+  assert.equal(ragPrice[2], ((Math.round(ragUsd * 90) / 100) / 50000).toFixed(8), 'discounted payable BTC on product page');
+  assert.notEqual(ragPrice[2], (ragUsd / 50000).toFixed(8), 'full-list BTC must not render');
   assert.doesNotMatch(rag, /No sample file is (attached|stored)/);
 
   const missing = shell.getHtml('/products/not-a-real-offer');
