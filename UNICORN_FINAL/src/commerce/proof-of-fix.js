@@ -126,7 +126,7 @@ function verifyDocs() {
       invalid: { ok: false, reason: 'missing_receipt | wrong_type | missing_fields | evidence_unchanged | bad_signature | invalid_receipt' },
     },
     publicKey: 'https://zeusai.pro/witness.json',
-    issuedBy: ['instant-dfy-fix-starter', 'instant-dfy-fix-growth', 'instant-dfy-fix-scale', 'instant-agency-audit-5', 'instant-agency-audit-20', 'instant-agency-audit-50', 'instant-citation-monitor-starter', 'instant-citation-monitor-growth', 'instant-citation-monitor-scale'],
+    issuedBy: ['instant-dfy-fix-starter', 'instant-dfy-fix-growth', 'instant-dfy-fix-scale', 'instant-agency-audit-5', 'instant-agency-audit-20', 'instant-agency-audit-50', 'instant-citation-monitor-starter', 'instant-citation-monitor-growth', 'instant-citation-monitor-scale', 'instant-website-audit-monitor'],
   };
 }
 
