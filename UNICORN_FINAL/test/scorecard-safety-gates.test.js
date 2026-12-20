@@ -1,6 +1,6 @@
 'use strict';
 
-// Scorecard criticals PR-1: idempotent starters, fail-closed viralizer
+// Scorecard criticals PR-1 (CI re-trigger after cancelled run): idempotent starters, fail-closed viralizer
 // router, master kill switch, social auto-post default OFF, outbound
 // default dry-run. Negative tests: no token/no env = no post.
 
