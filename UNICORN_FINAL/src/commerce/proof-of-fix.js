@@ -53,6 +53,9 @@ function issueReceipt(input) {
     orderId: opts.orderId ? String(opts.orderId) : null,
     serviceId: opts.serviceId ? String(opts.serviceId) : null,
     issuedAt: opts.issuedAt || new Date().toISOString(),
+    iat: Math.floor(Date.now() / 1000),
+    exp: Math.floor(Date.now() / 1000) + 365 * 24 * 3600,
+    jti: 'pof_' + crypto.randomBytes(9).toString('hex'),
     verifyUrl: VERIFY_URL,
   };
   const signed = signer().signContract(payload);
@@ -60,6 +63,7 @@ function issueReceipt(input) {
     payload: signed.payload,
     signature: signed.signature,
     pubkey: signed.pubkey,
+    kid: signed.kid,
     signed_at: signed.signed_at,
     algorithm: 'Ed25519',
   };
@@ -75,6 +79,8 @@ function verifyReceipt(receipt) {
     return { ok: false, reason: 'missing_fields' };
   }
   if (p.beforeHash === p.afterHash) return { ok: false, reason: 'evidence_unchanged' };
+  if (p.exp != null && !(Number(p.exp) > Math.floor(Date.now() / 1000))) return { ok: false, reason: 'expired' };
+  if (p.issuedAt && Date.parse(p.issuedAt) > Date.now() + 5 * 60 * 1000) return { ok: false, reason: 'future_issued_at' };
   const ok = signer().verifyContract(receipt);
   return ok
     ? { ok: true, domain: p.domain, gapId: p.gapId, rescanScore: p.rescanScore, issuedAt: p.issuedAt }
