@@ -94,26 +94,17 @@ async function generateLlmsTxtForUrl(rawUrl) {
   let status = 0;
   let existingLlms = false;
   try {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 7000);
-    const res = await fetch(validated.url, {
-      redirect: 'follow',
-      signal: ctrl.signal,
-      headers: { 'User-Agent': 'ZeusAI-LlmsTxtGenerator/1.0 (+https://zeusai.pro/tools/llms-txt-generator)' },
-    });
-    clearTimeout(t);
-    status = res.status;
-    html = (await res.text()).slice(0, 120000);
+    const fetched = await require('../commerce/audit-scan').fetchPublic(validated.url, { maxBytes: 120000, deadlineMs: 7000 });
+    if (!fetched.ok) return { ok: false, error: fetched.reason || 'fetch_failed' };
+    status = fetched.status;
+    html = String(fetched.body || '').slice(0, 120000);
   } catch (err) {
     return { ok: false, error: 'fetch_failed', detail: String((err && err.message) || err).slice(0, 120) };
   }
 
   try {
-    const c2 = new AbortController();
-    const t2 = setTimeout(() => c2.abort(), 3000);
-    const r2 = await fetch(`${origin}/llms.txt`, { method: 'HEAD', signal: c2.signal });
-    clearTimeout(t2);
-    existingLlms = r2.ok;
+    const r2 = await require('../commerce/audit-scan').fetchPublic(`${origin}/llms.txt`, { maxBytes: 30000, deadlineMs: 3000 });
+    existingLlms = !!(r2.ok && r2.status >= 200 && r2.status < 300);
   } catch (_) {}
 
   const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
