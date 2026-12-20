@@ -638,6 +638,19 @@ function renderBadgeStudioHtml(nonce = '') {
       </div>
     </div>
     <div style="margin-top:16px">
+      <strong>5. AI-Readiness Certificate (ZAIC/1.0, Ed25519, 90-day expiry)</strong>
+      <p style="margin:6px 0">Issued only from a real persisted scan at <code>/cert/&lt;domain&gt;</code>; verify any certificate at <a href="/witness/certificate/verify">/witness/certificate/verify</a>. No scan yet = unsigned not-yet-issued template, never a signed score. <a href="/certificate">How certificates work</a></p>
+    </div>
+    <div style="margin-top:16px">
+      <strong>6. Agency Leaderboard Widget (white-label)</strong>
+      <p style="margin:6px 0">Embed your client leaderboard under your agency name and brand color: <a href="/agency-leaderboard">/agency-leaderboard</a> (scores from persisted scans only; unscanned clients show not measured).</p>
+      <pre>&lt;iframe src="${DOMAIN}/embed/agency-leaderboard?agency=Your%20Agency&amp;domains=client-one.com,client-two.com" width="100%" height="420" style="border:0;border-radius:14px" loading="lazy"&gt;&lt;/iframe&gt;</pre>
+    </div>
+    <div style="margin-top:16px">
+      <strong>7. Score Drop Feed</strong>
+      <p style="margin:6px 0">Measured AI-readiness regressions between dated scans: <a href="/score-drops">/score-drops</a> (<a href="/score-drops.xml">RSS</a> · <a href="/score-drops.json">JSON</a>). Nothing is auto-posted.</p>
+    </div>
+    <div style="margin-top:16px">
       <strong>4. Live Head-to-Head Competitor Duel Card (Markdown)</strong>
       <pre id="badgeDuelOut">${esc(defDuel)}</pre>
       <button type="button" class="btn btn-ghost" data-copy-el="badgeDuelOut">📋 Copy Duel Card Markdown</button>

@@ -88,6 +88,19 @@ function mount(app) {
       return send(res, 400, 'application/json; charset=utf-8', { ok: false, reason: 'invalid_receipt' });
     }
   });
+  app.get('/witness/certificate/verify', (req, res) => {
+    const av = require('../../../src/commerce/auto-viral');
+    return send(res, 200, 'application/json; charset=utf-8', av.certificateVerifyDocs());
+  });
+  app.post('/witness/certificate/verify', (req, res) => {
+    try {
+      const av = require('../../../src/commerce/auto-viral');
+      const cert = req.body && req.body.certificate ? req.body.certificate : req.body;
+      return send(res, 200, 'application/json; charset=utf-8', av.verifyCertificate(cert));
+    } catch (err) {
+      return send(res, 400, 'application/json; charset=utf-8', { ok: false, reason: 'invalid_certificate' });
+    }
+  });
   app.post('/witness/sync', async (req, res) => {
     if (!authorized(req)) return send(res, 401, 'application/json; charset=utf-8', { error: 'unauthorized' });
     try {
@@ -166,6 +179,25 @@ function handleSite(req, res, urlPath) {
         send(res, 200, 'application/json; charset=utf-8', pof.verifyReceipt(body.receipt || body));
       } catch (_) {
         send(res, 400, 'application/json; charset=utf-8', { ok: false, reason: 'invalid_receipt' });
+      }
+    });
+    return true;
+  }
+  if (urlPath === '/witness/certificate/verify' && method === 'GET') {
+    const av = require('../../../src/commerce/auto-viral');
+    send(res, 200, 'application/json; charset=utf-8', av.certificateVerifyDocs());
+    return true;
+  }
+  if (urlPath === '/witness/certificate/verify' && method === 'POST') {
+    let raw = '';
+    req.on('data', (chunk) => { raw += chunk; if (raw.length > 65536) req.destroy(); });
+    req.on('end', () => {
+      try {
+        const body = JSON.parse(raw || '{}');
+        const av = require('../../../src/commerce/auto-viral');
+        send(res, 200, 'application/json; charset=utf-8', av.verifyCertificate(body.certificate || body));
+      } catch (_) {
+        send(res, 400, 'application/json; charset=utf-8', { ok: false, reason: 'invalid_certificate' });
       }
     });
     return true;
