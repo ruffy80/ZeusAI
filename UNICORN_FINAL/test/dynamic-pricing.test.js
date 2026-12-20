@@ -67,19 +67,41 @@ check('finalPrice is clamped to 10,000,000 max', () => {
 // ── Coupons ─────────────────────────────────────────────────────────────────
 console.log('\nDynamic Pricing — Coupons');
 
-check('UNICORN2026 coupon applies 30% discount', () => {
-  const base = pricing.getPrice('pro', { basePrice: 100, fresh: true });
-  const discounted = pricing.getPrice('pro', { basePrice: 100, coupon: 'UNICORN2026', fresh: true });
-  // The coupon multiplies by 0.7, so discounted.finalPrice < base.finalPrice
-  assert.ok(discounted.finalPrice < base.finalPrice,
-    `Expected coupon price (${discounted.finalPrice}) < base price (${base.finalPrice})`);
+check('hardcoded coupons give NO discount by default (env-gated, fail-closed)', () => {
+  delete process.env.ZEUS_COUPON_UNICORN2026_ENABLED;
+  delete process.env.ZEUS_COUPON_UNICORN2026_EXPIRES_AT;
+  delete process.env.ZEUS_COUPON_LAUNCH50_ENABLED;
+  delete process.env.ZEUS_COUPON_LAUNCH50_EXPIRES_AT;
+  for (const coupon of ['UNICORN2026', 'LAUNCH50']) {
+    const base = pricing.getPrice('pro', { basePrice: 100, fresh: true });
+    const withCoupon = pricing.getPrice('pro', { basePrice: 100, coupon, fresh: true });
+    assert.strictEqual(withCoupon.finalPrice, base.finalPrice,
+      `${coupon} must not discount without env enable + expiry`);
+  }
 });
 
-check('LAUNCH50 coupon applies 50% discount', () => {
-  const base = pricing.getPrice('starter', { basePrice: 100, fresh: true });
-  const discounted = pricing.getPrice('starter', { basePrice: 100, coupon: 'LAUNCH50', fresh: true });
-  assert.ok(discounted.finalPrice < base.finalPrice,
-    `Expected coupon price (${discounted.finalPrice}) < base price (${base.finalPrice})`);
+check('coupon discounts only when env-enabled with a future expiry', () => {
+  process.env.ZEUS_COUPON_UNICORN2026_ENABLED = '1';
+  process.env.ZEUS_COUPON_UNICORN2026_EXPIRES_AT = new Date(Date.now() + 86400000).toISOString();
+  try {
+    const base = pricing.getPrice('pro', { basePrice: 100, fresh: true });
+    const discounted = pricing.getPrice('pro', { basePrice: 100, coupon: 'UNICORN2026', fresh: true });
+    assert.ok(discounted.finalPrice < base.finalPrice);
+    // Expired coupon: no discount even when enabled.
+    process.env.ZEUS_COUPON_UNICORN2026_EXPIRES_AT = new Date(Date.now() - 1000).toISOString();
+    const expired = pricing.getPrice('pro', { basePrice: 100, coupon: 'UNICORN2026', fresh: true });
+    assert.strictEqual(expired.finalPrice, base.finalPrice);
+  } finally {
+    delete process.env.ZEUS_COUPON_UNICORN2026_ENABLED;
+    delete process.env.ZEUS_COUPON_UNICORN2026_EXPIRES_AT;
+  }
+});
+
+check('BTC discount still applies (coupon gating does not break BTC)', () => {
+  const usd = pricing.getPrice('pro', { basePrice: 100, fresh: true });
+  const btc = pricing.getPrice('pro', { basePrice: 100, paymentMethod: 'btc', fresh: true });
+  assert.ok(btc.finalPrice < usd.finalPrice);
+  assert.strictEqual(btc.discountApplied, true);
 });
 
 check('unknown coupon has no effect', () => {
@@ -243,6 +265,76 @@ check('exports known duration keys', () => {
   assert.strictEqual(durations['30min'], 1800000);
   assert.strictEqual(durations['1h'], 3600000);
   assert.strictEqual(durations['24h'], 86400000);
+});
+
+// ── Autonomy guardrails (PR-A) ──────────────────────────────────────────────
+console.log('\nAutonomy guardrails — leader lock / stable gating / unsubscribe HMAC');
+
+check('autonomy-guard: non-primary worker never schedules crons', () => {
+  const guard = require('../backend/modules/autonomy-guard');
+  assert.strictEqual(guard.isPrimaryInstance({ NODE_APP_INSTANCE: '1' }), false);
+  assert.strictEqual(guard.isPrimaryInstance({ NODE_APP_INSTANCE: '0' }), true);
+  assert.strictEqual(guard.isPrimaryInstance({}), true);
+  const gate = guard.shouldScheduleCron('billing', { env: { NODE_APP_INSTANCE: '2' } });
+  assert.strictEqual(gate.ok, false);
+  assert.strictEqual(gate.reason, 'non_primary_instance');
+});
+
+check('autonomy-guard: stable profile blocks stableBlocked crons unless forced', () => {
+  const guard = require('../backend/modules/autonomy-guard');
+  const stable = { UNICORN_RUNTIME_PROFILE: 'stable' };
+  assert.strictEqual(
+    guard.shouldScheduleCron('orchestrator-v4', { env: stable, stableBlocked: true, forceEnv: 'ORCHESTRATOR_CRON_FORCE' }).ok,
+    false
+  );
+  assert.strictEqual(
+    guard.shouldScheduleCron('orchestrator-v4', { env: { ...stable, ORCHESTRATOR_CRON_FORCE: '1' }, stableBlocked: true, forceEnv: 'ORCHESTRATOR_CRON_FORCE' }).ok,
+    true
+  );
+  // Billing (not stableBlocked) still schedules on the primary under stable.
+  assert.strictEqual(guard.shouldScheduleCron('billing', { env: stable }).ok, true);
+  assert.strictEqual(
+    guard.shouldScheduleCron('billing', { env: { ...stable, ZEUS_CRONS_DISABLED: '1' } }).ok, false);
+});
+
+check('autonomy-guard: leader lock is exclusive and releasable', () => {
+  const guard = require('../backend/modules/autonomy-guard');
+  const fs = require('fs'); const os = require('os'); const path = require('path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zeus-lock-test-'));
+  const env = { ZEUS_LOCK_DIR: dir };
+  const release = guard.tryAcquireLock('billing-cycle', { env });
+  assert.strictEqual(typeof release, 'function');
+  assert.strictEqual(guard.tryAcquireLock('billing-cycle', { env }), null);
+  release();
+  const release2 = guard.tryAcquireLock('billing-cycle', { env });
+  assert.strictEqual(typeof release2, 'function');
+  release2();
+});
+
+check('unsubscribe HMAC fails closed without a configured secret', () => {
+  const saved = {
+    EMAIL_UNSUB_SECRET: process.env.EMAIL_UNSUB_SECRET,
+    SESSION_SECRET: process.env.SESSION_SECRET,
+    ADMIN_API_KEY: process.env.ADMIN_API_KEY,
+  };
+  delete process.env.EMAIL_UNSUB_SECRET;
+  delete process.env.SESSION_SECRET;
+  delete process.env.ADMIN_API_KEY;
+  try {
+    const delivery = require('../src/site/audit-email-delivery');
+    assert.strictEqual(delivery.computeUnsubscribeToken('w_1', 'a@b.co'), '');
+    assert.strictEqual(delivery.verifyUnsubscribeToken('w_1', 'a@b.co', 'anything'), false);
+    assert.strictEqual(delivery.buildUnsubscribeUrl('w_1', 'a@b.co'), '');
+    process.env.EMAIL_UNSUB_SECRET = 'test-secret-at-least-16-chars';
+    const tok = delivery.computeUnsubscribeToken('w_1', 'a@b.co');
+    assert.ok(tok.length >= 16);
+    assert.strictEqual(delivery.verifyUnsubscribeToken('w_1', 'a@b.co', tok), true);
+    assert.strictEqual(delivery.verifyUnsubscribeToken('w_1', 'a@b.co', 'deadbeef'), false);
+  } finally {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    }
+  }
 });
 
 console.log(`\n✅ dynamic-pricing: ${passed} tests passed\n`);

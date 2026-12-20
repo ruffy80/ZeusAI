@@ -31,6 +31,7 @@ const cron         = require('node-cron');
 const express      = require('express');
 const tenantEngine = require('./tenant-engine');
 const billingEngine = require('./billing-engine');
+const autonomyGuard = require('./autonomy-guard');
 
 // ---------------------------------------------------------------------------
 // Shared constants / Constante partajate
@@ -280,9 +281,12 @@ function scheduleJob(tenantId, jobName, fn, cronExpr) {
   }
 
   const task = cron.schedule(cronExpr, () => {
-    Promise.resolve().then(fn).catch(err => {
-      tenantEngine.logTenantLog(tenantId, 'error', `Scheduled job '${jobName}' failed: ${err.message}`);
-    });
+    // Per-run leader lock: duplicate instances must not run the same
+    // tenant job concurrently.
+    autonomyGuard.withLeaderLock(`tenant-job-${tenantId}-${jobName}`, async () => fn())
+      .catch(err => {
+        tenantEngine.logTenantLog(tenantId, 'error', `Scheduled job '${jobName}' failed: ${err.message}`);
+      });
   });
 
   tenantJobs.set(jobName, { task, cronExpr, fn });
@@ -804,21 +808,35 @@ const _legacyOrch = {
    * Pornește toate job-urile cron ale sub-sistemelor și job-urile built-in
    */
   init() {
+    // Scheduler/AHE/WDS/GOB crons: primary instance only, stable-blocked
+    // unless ORCHESTRATOR_CRON_FORCE=1, per-run leader lock below.
+    const gate = autonomyGuard.shouldScheduleCron('orchestrator-v4', {
+      stableBlocked: true,
+      forceEnv: 'ORCHESTRATOR_CRON_FORCE',
+      disableEnv: 'ORCHESTRATOR_CRONS_DISABLED',
+    });
+    if (!gate.ok) {
+      console.log(`[orchestrator-v4] crons not scheduled (${gate.reason})`);
+      return { ok: false, scheduled: false, reason: gate.reason };
+    }
     _scheduleBuiltinJobs();
 
     // AHE every 5 min / AHE la fiecare 5 min
     _cronAhe = cron.schedule('*/5 * * * *', () => {
-      try { autoHealCycle(); } catch (_) { /* non-critical */ }
+      autonomyGuard.withLeaderLock('orchestrator-ahe', async () => autoHealCycle())
+        .catch(() => { /* non-critical */ });
     });
 
     // WDS every 1 min / WDS la fiecare minut
     _cronWds = cron.schedule('* * * * *', () => {
-      try { watchdogCycle(); } catch (_) { /* non-critical */ }
+      autonomyGuard.withLeaderLock('orchestrator-wds', async () => watchdogCycle(), { ttlMs: 55 * 1000 })
+        .catch(() => { /* non-critical */ });
     });
 
     // GOB health every 10 min / GOB sănătate la fiecare 10 min
     _cronGob = cron.schedule('*/10 * * * *', () => {
-      try { runGlobalBrain(); } catch (_) { /* non-critical */ }
+      autonomyGuard.withLeaderLock('orchestrator-gob', async () => runGlobalBrain())
+        .catch(() => { /* non-critical */ });
     });
   },
 

@@ -63,17 +63,23 @@ function sanitizeHost(raw) {
 }
 
 function _unsubSecret() {
-  return String(
+  // Fail-closed: no hardcoded fallback. Without a real configured secret
+  // (min 16 chars) unsubscribe tokens are neither minted nor accepted, so
+  // a public source tree can never be used to forge an unsubscribe link.
+  const secret = String(
     process.env.EMAIL_UNSUB_SECRET
     || process.env.SESSION_SECRET
     || process.env.ADMIN_API_KEY
-    || 'zeusai-optin-unsub-v1-key'
-  );
+    || ''
+  ).trim();
+  return secret.length >= 16 ? secret : null;
 }
 
 function computeUnsubscribeToken(id, email) {
+  const secret = _unsubSecret();
+  if (!secret) return '';
   return crypto
-    .createHmac('sha256', _unsubSecret())
+    .createHmac('sha256', secret)
     .update(`${String(id || '')}|${String(email || '').toLowerCase()}`)
     .digest('hex')
     .slice(0, 32);
@@ -81,6 +87,7 @@ function computeUnsubscribeToken(id, email) {
 
 function verifyUnsubscribeToken(id, email, token) {
   const expected = computeUnsubscribeToken(id, email);
+  if (!expected) return false;
   const actual = String(token || '').trim().toLowerCase();
   if (actual.length !== expected.length) return false;
   try {
@@ -92,6 +99,7 @@ function verifyUnsubscribeToken(id, email, token) {
 
 function buildUnsubscribeUrl(id, email) {
   const tok = computeUnsubscribeToken(id, email);
+  if (!tok) return '';
   return `${DOMAIN}/tools/email-report/unsubscribe?id=${encodeURIComponent(id)}&token=${encodeURIComponent(tok)}`;
 }
 
