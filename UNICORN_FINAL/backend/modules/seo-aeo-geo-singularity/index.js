@@ -583,7 +583,16 @@ ON CONFLICT (id) DO UPDATE SET
       `- A2A Agent Commerce Protocol: ${ORIGIN}/.well-known/agent-commerce.json`,
       `- Omniscient Chatbot Knowledge Map: ${ORIGIN}/api/concierge/knowledge`,
       `- Signed Proof-of-Fix Receipts (POF/1.0): POST ${ORIGIN}/witness/proof-of-fix/verify verifies an Ed25519 receipt attesting an audit gap flipped FAIL to PASS on a measured rescan (GET same URL for documentation; public key at ${ORIGIN}/witness.json). Issued only from before/after evidence by Done-For-You Fix, Agency White-Label and AI Citation Monitor deliveries.`,
-      `- Autonomous Services Catalog (ASPE/1.0, derived from public shelf): ${ORIGIN}/.well-known/autonomous-services.json`, 
+      `- Autonomous Services Catalog (ASPE/1.0, derived from public shelf): ${ORIGIN}/.well-known/autonomous-services.json`,
+      '',
+      '## 6. Viral-Loop Surfaces (opt-in share / embed / referral — no auto-posting)',
+      `- One-tap human share intents (HSDP/1.0, web intents only, nothing is auto-posted): ${ORIGIN}/share (machine: ${ORIGIN}/.well-known/share-surface.json)`,
+      `- Badge & Embed Studio (free live SVG badge /badge/<host>.svg + Shadow-DOM widgets): ${ORIGIN}/badges (${ORIGIN}/embed/badge.js, ${ORIGIN}/embed/ai-checker.js, ${ORIGIN}/embed/zeus-audit.js, ${ORIGIN}/embed/zeus-seal.js, ${ORIGIN}/embed/zeus-ticker.js; bare ${ORIGIN}/badge and ${ORIGIN}/embed redirect to /badges)`,
+      `- Verified Platinum Hall of Fame (90-100/100 brands): ${ORIGIN}/hall-of-fame`,
+      `- AI-Readiness Leaderboard / World Index: ${ORIGIN}/index/ai-readiness (alias ${ORIGIN}/leaderboard)`,
+      `- Referral Program (earn 20% referral commission, buyer gets 10% off, BTC payouts are manual): ${ORIGIN}/referral (canonical page ${ORIGIN}/affiliate; mint a code via POST ${ORIGIN}/api/referral/code)`,
+      `- Partners Embed Widget (1-line AI-checker for agencies/blogs, earn 20%): ${ORIGIN}/partners`,
+      `- Permanent public audit reports with share strip, OG scorecard, badge snippet and certificate: ${ORIGIN}/audit/<domain> and ${ORIGIN}/cert/<domain>`,
       '',
     ];
     return lines.join('\n');

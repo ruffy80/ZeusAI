@@ -316,7 +316,7 @@ function renderToolPageHtml(slug, nonce = '') {
       <div id="toolResult" style="display:none;margin-top:18px"></div>
     </div>
     <div class="card" style="border-color:rgba(16,185,129,.35)">
-      <h2 style="margin:0 0 6px;font-size:20px">🤝 Instant Partner Kit — Earn 10% BTC Commission + Give 10% Off</h2>
+      <h2 style="margin:0 0 6px;font-size:20px">🤝 Instant Partner Kit — Earn 20% BTC Commission + Give 10% Off</h2>
       <p class="muted" style="margin:0 0 12px;font-size:14px">Share this free scanner or embed the live trust badge on client sites. Mint your instant cryptographic partner code below (no login required):</p>
       <form id="partnerMintForm" class="row">
         <input id="partnerEmail" class="inp" type="email" required placeholder="your@email.com (for referral tracking &amp; payouts)" />
@@ -470,7 +470,7 @@ function renderToolPageHtml(slug, nonce = '') {
             var link = window.location.origin + '/flagship?ref=' + encodeURIComponent(code);
             pOut.style.display = 'block';
             pOut.innerHTML = '<div style="padding:12px;border-radius:10px;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.35)">'
-              + '<b>✅ Your Partner Code:</b> <code>' + escH(code) + '</code> (10% client discount + 10% BTC commission)<br/>'
+              + '<b>✅ Your Partner Code:</b> <code>' + escH(code) + '</code> (10% client discount + 20% BTC commission, paid manually)<br/>'
               + '<div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><code>' + escH(link) + '</code>'
               + '<button type="button" class="btn btn-ghost" id="copyPartnerLinkBtn" style="padding:6px 12px;font-size:12.5px">Copy Link</button></div></div>';
             var cb = document.getElementById('copyPartnerLinkBtn');
@@ -688,6 +688,46 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
     <h3>Embed Live Score Badge</h3>
     <p><img src="${esc(badgeUrl)}" alt="ZeusAI AI-Readiness Badge for ${esc(cleanHost)}" /></p>
     <pre>${esc(badgeMd)}</pre>
+    <form id="auditReferralForm" style="margin:16px 0;padding:16px;border-radius:14px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.35)">
+      <div style="font-weight:800;margin-bottom:8px;color:#6ee7b7">🤝 Earn 20% referral commission — mint your code (opt-in, no login)</div>
+      <p class="muted" style="margin:0 0 10px;font-size:13.5px">Share this scorecard with your referral link: buyers get <b>10% off</b>, you earn <b>20% commission</b> on referred orders. BTC payouts are manual (pending ledger, owner sends BTC, txid stored) — terms at <a href="/referral">/referral</a>.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <input id="auditReferralEmail" type="email" required placeholder="your@email.com (for referral tracking &amp; payouts)" style="flex:1;min-width:220px;padding:10px 12px;border-radius:10px;border:1px solid rgba(148,163,184,.35);background:#090f20;color:#fff;font-size:14px" />
+        <button id="auditReferralBtn" type="submit" class="btn btn-green">Mint Referral Code →</button>
+      </div>
+      <div id="auditReferralMsg" class="muted" style="margin-top:8px;font-size:13px"></div>
+    </form>
+    <script${nonce ? ` nonce="${esc(nonce)}"` : ''}>
+    (function(){
+      var f = document.getElementById('auditReferralForm');
+      if (!f) return;
+      f.addEventListener('submit', function(ev){
+        ev.preventDefault();
+        var em = String((document.getElementById('auditReferralEmail') || {}).value || '').trim();
+        var msg = document.getElementById('auditReferralMsg');
+        var btn = document.getElementById('auditReferralBtn');
+        if (!em || !msg) return;
+        if (btn) btn.disabled = true;
+        msg.textContent = 'Minting your referral code…';
+        fetch('/api/referral/code', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: em })
+        }).then(function(r){ return r.json(); }).then(function(d){
+          if (btn) btn.disabled = false;
+          var code = d && (d.code || (d.referral && d.referral.code));
+          if (!code) { msg.style.color = '#fda4af'; msg.textContent = 'Could not mint a code — check the email and retry.'; return; }
+          var link = window.location.origin + '/flagship?ref=' + encodeURIComponent(code);
+          msg.style.color = '#6ee7b7';
+          msg.textContent = '✓ Your code: ' + code + ' (20% commission, buyer 10% off, manual BTC payout) — share link: ' + link;
+        }).catch(function(){
+          if (btn) btn.disabled = false;
+          msg.style.color = '#fda4af';
+          msg.textContent = 'Network error — no code was minted. Please retry.';
+        });
+      });
+    })();
+    </script>
     <form id="auditEmailForm" style="margin:16px 0;padding:16px;border-radius:14px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.32)">
       <div style="font-weight:800;margin-bottom:8px;color:#7dd3fc">📩 Email Me This Full Report + Free Weekly Score-Drop Alerts for ${esc(cleanHost)} (Opt-In · 1-Click Unsubscribe)</div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -728,7 +768,12 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
       <a class="btn btn-ghost" href="/tools/llms-txt-generator">⚡ Free /llms.txt Generator</a>
       <a class="btn btn-ghost" href="${vsZeusUrl}">⚔️ Head-to-Head Battle vs ZeusAI</a>
       <a class="btn btn-ghost" href="${duelUrl}">⚔️ Duel ${esc(cleanHost)} vs Your Site</a>
-      <a class="btn btn-ghost" href="/index/ai-readiness">🌍 World AI-Readiness Index</a>
+      <a class="btn btn-ghost" href="/index/ai-readiness">🌍 World AI-Readiness Index — see where ${esc(cleanHost)} ranks</a>
+      <a class="btn btn-ghost" href="/hall-of-fame">🏆 Platinum Hall of Fame (90–100/100)</a>
+      <a class="btn btn-ghost" href="/badges">🏅 Badge &amp; Embed Studio</a>
+      <a class="btn btn-ghost" href="/partners">🤝 Partners Widget — Earn 20%</a>
+      <a class="btn btn-ghost" href="/share">📣 Share Scorecard</a>
+      <a class="btn btn-ghost" href="/referral">💸 Referral — Earn 20%</a>
       <a class="btn btn-ghost" href="/install/github-action">⚙️ Automate via GitHub Action</a>
     </div>
   </div>`;

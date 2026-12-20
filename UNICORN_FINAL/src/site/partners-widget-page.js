@@ -163,7 +163,7 @@ function renderPartnersPageHtml(nonce = '') {
 <meta name="business-profile-verification" content="493GEy6S9jOZHkTSGs_BdiVZD4I2mRoJYKfe7lHH97o">
 <link rel="me" href="https://mastodon.social/@zeusai">
 <title>Embed Free AI-Readiness Checker &amp; Earn Partner Commissions | ZeusAI Partners</title>
-<meta name="description" content="Embed a free 1-line interactive ChatGPT/Perplexity/Claude AI-Readiness scanner widget on your blog or agency site and earn automatic affiliate commissions on every upgrade.">
+<meta name="description" content="Embed a free 1-line interactive ChatGPT/Perplexity/Claude AI-Readiness scanner widget on your blog or agency site and earn 20% affiliate commission on every upgrade (buyer gets 10% off; BTC payouts are manual).">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="${esc(DOMAIN)}/partners">
 <meta property="og:title" content="Embed Free 4-Engine AI-Readiness Widget on Your Site | ZeusAI Partners">
@@ -201,9 +201,9 @@ function renderPartnersPageHtml(nonce = '') {
 </header>
 <main>
   <section class="hero">
-    <div style="font-size:11.5px;font-weight:800;color:#00ffa3;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px">Zero-Backend Embeddable Lead Magnet · Instant Partner Payouts</div>
+    <div style="font-size:11.5px;font-weight:800;color:#00ffa3;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px">Zero-Backend Embeddable Lead Magnet · Earn 20% · Buyer 10% Off · Manual BTC Payouts</div>
     <h1 style="margin:0 0 10px;font-size:clamp(24px,3.8vw,38px);line-height:1.15">Give Your Readers a Free Live AI-Readiness Scanner — Earn Commission on Every Fix Pack</h1>
-    <p style="margin:0 0 16px;color:#93a8cf">Paste 1 line of HTML into your SEO agency website, blog post, or newsletter hub. Your visitors get a real-time 12-point AI-Search audit right on your page, get <b>10% off</b> automatically via your code, and every upgrade credits your partner account.</p>
+    <p style="margin:0 0 16px;color:#93a8cf">Paste 1 line of HTML into your SEO agency website, blog post, or newsletter hub. Your visitors get a real-time 12-point AI-Search audit right on your page, get <b>10% off</b> via your code, and every upgrade credits your partner account with <b>20% commission</b> (BTC payouts are manual — pending ledger, owner sends BTC, txid stored).</p>
     <form id="ptMintForm" class="row">
       <input id="ptEmail" class="inp" type="email" required placeholder="agency@yourdomain.com (mint instant partner code)" />
       <button id="ptBtn" class="btn btn-acc" type="submit">Mint My Partner Embed Code →</button>
@@ -261,13 +261,12 @@ function renderPartnersPageHtml(nonce = '') {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: em })
       }).then(function(r){ return r.json(); }).then(function(d){
-        var code = (d && (d.code || (d.referral && d.referral.code))) || ('ZEUS-' + Math.random().toString(36).slice(2, 8).toUpperCase());
+        var code = (d && (d.code || (d.referral && d.referral.code))) || '';
+        if (!code) { if (statusEl) statusEl.textContent = 'Could not mint a partner code — check the email and retry.'; return; }
         pre.textContent = '<script src="${DOMAIN}/embed/ai-checker.js" data-ref="' + code + '"><' + '/script>';
-        if (statusEl) statusEl.textContent = '✅ Partner code ' + code + ' ready! Paste the 1-line snippet below onto any webpage.';
+        if (statusEl) statusEl.textContent = '✅ Partner code ' + code + ' ready (20% commission, buyer 10% off, manual BTC payout)! Paste the 1-line snippet below onto any webpage.';
       }).catch(function(){
-        var code = 'ZEUS-' + Math.random().toString(36).slice(2, 8).toUpperCase();
-        pre.textContent = '<script src="${DOMAIN}/embed/ai-checker.js" data-ref="' + code + '"><' + '/script>';
-        if (statusEl) statusEl.textContent = '✅ Partner embed code ' + code + ' generated!';
+        if (statusEl) statusEl.textContent = 'Network error — no code was minted. Please retry.';
       });
     });
   }

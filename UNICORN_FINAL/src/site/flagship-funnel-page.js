@@ -230,8 +230,8 @@ function renderFlagshipHtml(nonce = '') {
   <section class="partner">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap">
       <div style="max-width:640px">
-        <h2 style="margin:0 0 6px;font-size:21px">🤝 Instant Partner &amp; Affiliate Distribution Kit (10% Off + 10% Commission)</h2>
-        <p class="mut">Refer businesses or AI developers to <code>/flagship</code> or the free Competitor Duel tool. Your link automatically applies a <b>10% friend discount</b> at checkout and credits <b>10% partner commission</b>. Zero approval delay.</p>
+        <h2 style="margin:0 0 6px;font-size:21px">🤝 Instant Partner &amp; Affiliate Distribution Kit (10% Off + 20% Commission)</h2>
+        <p class="mut">Refer businesses or AI developers to <code>/flagship</code> or the free Competitor Duel tool. Your link automatically applies a <b>10% friend discount</b> at checkout and credits <b>20% partner commission</b> (BTC payout is manual). Zero approval delay.</p>
       </div>
       <form id="flPartnerForm" class="row" style="flex:1;min-width:280px">
         <input id="flPartnerEmail" class="inp" type="email" required placeholder="partner@company.com" style="flex:1;min-width:190px">

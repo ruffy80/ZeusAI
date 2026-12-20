@@ -217,6 +217,23 @@ function sendJson(res, code, obj) {
 async function handle(req, res, ctx) {
   const urlPath = (req.url || '/').split('?')[0];
   res.__pathForMetric = urlPath;
+  // Bare-route aliases for the viral surfaces. Exact matches only, so
+  // /badge/:host.svg and /embed/*.js keep serving. 301 + day cache matches
+  // the existing permanent-alias pattern (/marketplace -> /services).
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    const viralAliasMap = {
+      '/leaderboard': '/index/ai-readiness',
+      '/badge': '/badges',
+      '/embed': '/badges',
+    };
+    const viralDest = viralAliasMap[urlPath.replace(/\/+$/, '') || '/'];
+    if (viralDest) {
+      res.writeHead(301, { Location: viralDest, 'Cache-Control': 'public, max-age=86400' });
+      if (req.method === 'HEAD') { res.end(); } else { res.end('Redirecting to ' + viralDest); }
+      recordMetric(urlPath, 301, 0);
+      return true;
+    }
+  }
   if (urlPath === '/newsletter' && req.method === 'POST') {
     const raw = await new Promise((resolve) => {
       let data = '';
@@ -657,7 +674,10 @@ async function handle(req, res, ctx) {
       '- Open CC-BY-4.0 Research Dataset (GitHub + GitHub Pages): https://github.com/ruffy80/ai-readiness-open-dataset | https://ruffy80.github.io/ai-readiness-open-dataset/',
       `- Live 2026 State of AI-Search Research Study: ${OWNER.domain}/research/state-of-ai-search`,
       `- Verified Platinum Hall of Fame (90-100/100 Brands): ${OWNER.domain}/hall-of-fame`,
-      `- Free Live SVG Badge & Shadow-DOM Widget Studio: ${OWNER.domain}/badges (${OWNER.domain}/embed/badge.js)`,
+      `- Free Live SVG Badge & Shadow-DOM Widget Studio: ${OWNER.domain}/badges (${OWNER.domain}/embed/badge.js, ${OWNER.domain}/embed/ai-checker.js, ${OWNER.domain}/embed/zeus-audit.js, ${OWNER.domain}/embed/zeus-seal.js, ${OWNER.domain}/embed/zeus-ticker.js)`,
+      `- Referral Program (earn 20% referral commission, buyer gets 10% off, BTC payouts are manual): ${OWNER.domain}/referral (canonical page ${OWNER.domain}/affiliate)`,
+      `- Partners Embed Widget (1-line AI-checker for agencies/blogs, earn 20%): ${OWNER.domain}/partners`,
+      `- AI-Readiness Leaderboard: ${OWNER.domain}/index/ai-readiness (alias ${OWNER.domain}/leaderboard)`,
       `- Research RSS & JSON Syndication Feeds: ${OWNER.domain}/research/feed.xml | ${OWNER.domain}/research/feed.json`,
       `- Autonomous 6h Social Syndication Bridge (IFTTT/Make/Zapier/Buffer RSS): ${OWNER.domain}/social/autoviral-feed.xml | ${OWNER.domain}/social/autoviral-feed.json`,
       '',
@@ -772,7 +792,7 @@ async function handle(req, res, ctx) {
       `- Ed25519 Supply-Chain & Runtime Immunity Attestation (ASRI/1.0): ${OWNER.domain}/.well-known/runtime-immunity.json`,
       `- Autonomous Post-Payment Service Provisioning Capabilities (ASPE/1.0): ${OWNER.domain}/.well-known/autonomous-services.json`,
       `- Self-Healing Multi-LLM Frontier Swarm & Ollama Cascade (NSC/1.0): ${OWNER.domain}/.well-known/llm-swarm.json`,
-      `- Autonomous Proof-Before-Pay Client Magnet & 10% Referral Bounty (ACME/1.0): ${OWNER.domain}/.well-known/client-magnet.json`,
+      `- Autonomous Proof-Before-Pay Client Magnet & Referral (ACME/1.0 — earn 20% referral commission, buyer gets 10% off, BTC payouts are manual): ${OWNER.domain}/.well-known/client-magnet.json`,
       `- Cognitive Evolution Genome & Ed25519 Hash-Chained Self-Innovation Ledger (CEGE/1.0): ${OWNER.domain}/.well-known/evolution-ledger.json`,
       `- Live MCP 2025-03-26 JSON-RPC 2.0 Streamable HTTP Server (UMAP/1.0): POST ${OWNER.domain}/api/mcp (discovery: ${OWNER.domain}/.well-known/mcp.json)`,
       `- Google A2A Agent Card (UMAP/1.0): ${OWNER.domain}/.well-known/agent.json`,

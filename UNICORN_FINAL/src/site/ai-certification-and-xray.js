@@ -88,7 +88,7 @@ function renderViralShareStripHtml({ host, score, passedCount = 0, checksTotal =
   const whopHref = 'https://whop.com/curious-minds-hub-15e8/';
 
   return `<div style="margin:14px 0;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
-    <div style="font-size:13px;font-weight:700;color:#e2e8f0">📣 Share Live ${esc(String(sc))}/100 Scorecard &amp; Earn 30%:</div>
+    <div style="font-size:13px;font-weight:700;color:#e2e8f0">📣 Share Live ${esc(String(sc))}/100 Scorecard &amp; Earn 20% referral commission (buyer 10% off, manual BTC payout):</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="${esc(xHref)}" target="_blank" rel="noopener">𝕏 Share on X</a>
       <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="${esc(fbShareHref)}" target="_blank" rel="noopener">Facebook</a>
@@ -99,6 +99,9 @@ function renderViralShareStripHtml({ host, score, passedCount = 0, checksTotal =
       <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="${esc(discordHref)}" target="_blank" rel="noopener">💬 Discord</a>
       <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="${esc(fbPageHref)}" target="_blank" rel="noopener">⚡ ZeusAI FB</a>
       <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px;border-color:rgba(0,255,163,.4);color:#00ffa3" href="${esc(whopHref)}" target="_blank" rel="noopener">💸 Whop · 30% Affiliates</a>
+      <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="/referral">🤝 Earn 20% — Referral</a>
+      <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="/badges">🏅 Badge Studio</a>
+      <a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="/hall-of-fame">🏆 Hall of Fame</a>
       ${pageType === 'cert'
         ? `<a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="/audit/${encodeURIComponent(cleanHost)}">🔍 Full 12-Point Audit</a>`
         : `<a class="btn btn-ghost" style="padding:6px 11px;font-size:12px" href="/cert/${encodeURIComponent(cleanHost)}">🛡️ Ed25519 Certificate</a>`}

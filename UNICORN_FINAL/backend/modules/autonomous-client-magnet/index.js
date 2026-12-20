@@ -504,13 +504,13 @@ class AutonomousClientMagnetEngine {
       referralBounty: {
         code: ref.code,
         shareUrl: ref.shareUrl,
-        incentive: '10% off for your friend + 10% automated credit for you',
+        incentive: '10% off for your friend + 20% referral commission for you (manual BTC payout)',
       },
     };
   }
 
   /**
-   * 2. Cryptographic 10%/10% Viral Referral Bounty Generator
+   * 2. Cryptographic referral generator (friend 10% off / referrer 20% commission, manual BTC payout)
    */
   createReferralLink(ownerIdentifier = 'visitor') {
     const cleanOwner = String(ownerIdentifier || 'visitor').trim().toLowerCase().slice(0, 80);
@@ -526,7 +526,7 @@ class AutonomousClientMagnetEngine {
       clicks: 0,
       conversions: 0,
       friendDiscountPct: 10,
-      referrerBountyPct: 10,
+      referrerBountyPct: 20,
     };
     this.referrals.set(code, rec);
     this._persistReferral(rec);
@@ -1115,7 +1115,7 @@ class AutonomousClientMagnetEngine {
       paymentRailsOperational: ['Bitcoin (-10% direct on-chain)', 'PayPal (live)', 'NOWPayments (live multi-crypto + card)'],
       referralBountyProgram: {
         friendDiscountPct: 10,
-        referrerCreditPct: 10,
+        referrerCreditPct: 20,
         createEndpoint: `${DOMAIN}/api/magnet/referral`,
       },
       totals: {

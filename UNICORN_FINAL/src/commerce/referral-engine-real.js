@@ -30,6 +30,15 @@ function dbFile() {
   return path.join(DATA_DIR, 'referrals.sqlite');
 }
 
+// Canonical public referral terms (single source of truth for every
+// surface): referrer earns 20% of the referred order, buyer gets 10% off,
+// BTC payouts are manual (pending ledger -> owner sends BTC -> txid stored).
+// Env overrides (REFERRAL_PAYOUT_PCT / REFERRAL_DISCOUNT_PCT) still win at
+// mint time; these defaults are what public copy must state.
+const DEFAULT_PAYOUT_PCT = 20;
+const DEFAULT_DISCOUNT_PCT = 10;
+const REFERRAL_TERMS_LABEL = 'Earn 20% referral commission (buyer gets 10% off; BTC payouts are manual)';
+
 let db = null;
 let usingSqlite = false;
 let memoryStore = { codes: [], redemptions: [] };
@@ -95,8 +104,8 @@ function getOrCreateCode(email, customerId = null) {
   const ownerEmail = String(email || '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail)) throw new Error('invalid_email');
   const code = _newCode(ownerEmail);
-  const discountPct = Math.max(1, Math.min(50, parseInt(_secret('REFERRAL_DISCOUNT_PCT', '10'), 10)));
-  const payoutPct = Math.max(1, Math.min(50, parseInt(_secret('REFERRAL_PAYOUT_PCT', '20'), 10)));
+  const discountPct = Math.max(1, Math.min(50, parseInt(_secret('REFERRAL_DISCOUNT_PCT', String(DEFAULT_DISCOUNT_PCT)), 10)));
+  const payoutPct = Math.max(1, Math.min(50, parseInt(_secret('REFERRAL_PAYOUT_PCT', String(DEFAULT_PAYOUT_PCT)), 10)));
 
   if (usingSqlite && db) {
     const existing = db.prepare('SELECT * FROM referral_codes WHERE code = ?').get(code);
@@ -136,8 +145,8 @@ function ensureTrackedCode(code, opts) {
   if (existing) return { ...existing, isNew: false };
   const ownerEmail = String((opts && opts.ownerEmail) || process.env.OWNER_EMAIL || process.env.ADMIN_EMAIL || 'affiliate@zeusai.pro')
     .trim().toLowerCase().slice(0, 254);
-  const discountPct = Math.max(1, Math.min(50, parseInt(_secret('REFERRAL_DISCOUNT_PCT', '10'), 10)));
-  const payoutPct = Math.max(1, Math.min(50, parseInt(_secret('REFERRAL_PAYOUT_PCT', '10'), 10)));
+  const discountPct = Math.max(1, Math.min(50, parseInt(_secret('REFERRAL_DISCOUNT_PCT', String(DEFAULT_DISCOUNT_PCT)), 10)));
+  const payoutPct = Math.max(1, Math.min(50, parseInt(_secret('REFERRAL_PAYOUT_PCT', String(DEFAULT_PAYOUT_PCT)), 10)));
   const now = new Date().toISOString();
   if (usingSqlite && db) {
     db.prepare(`INSERT OR IGNORE INTO referral_codes (code, owner_email, owner_customer_id, created_at, discount_pct, payout_pct, active) VALUES (?,?,?,?,?,?,1)`)
@@ -159,7 +168,7 @@ function recordRedemption({ code, referredEmail, orderId, amountUsd }) {
   // Prevent self-referral.
   if (refEmail && refEmail === c.owner_email) throw new Error('self_referral_forbidden');
   const usd = Math.max(0, Number(amountUsd || 0));
-  const payoutUsd = Math.round(usd * (Number(c.payout_pct || 20) / 100) * 100) / 100;
+  const payoutUsd = Math.round(usd * (Number(c.payout_pct || DEFAULT_PAYOUT_PCT) / 100) * 100) / 100;
   const now = new Date().toISOString();
 
   // Idempotent on order_id — never double-pay a commission for one invoice.
@@ -327,4 +336,5 @@ function _resetForTests() {
 module.exports = {
   getOrCreateCode, lookupCode, ensureTrackedCode, recordRedemption,
   statsFor, globalStats, listPendingPayouts, markPaid, publicProofs, _resetForTests,
+  DEFAULT_PAYOUT_PCT, DEFAULT_DISCOUNT_PCT, REFERRAL_TERMS_LABEL,
 };

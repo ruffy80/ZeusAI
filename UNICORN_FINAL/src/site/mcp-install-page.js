@@ -6,7 +6,7 @@
  * Lets developers, agencies, and AI power users connect ZeusAI's 24 live MCP
  * JSON-RPC 2.0 tools into ChatGPT Business, Claude Desktop/Code, Cursor,
  * Windsurf/Cline/VS Code, Node.js (@zeusai/sdk), Python (zeusai), or embed the
- * 1-line Viral Partner Audit Widget on any website with automatic 10% BTC referral attribution.
+ * 1-line Viral Partner Audit Widget on any website with 20% BTC referral attribution (manual payout).
  *
  * Live checkout rails: Bitcoin Direct (-10%), PayPal, NOWPayments (Card & 300+ Crypto).
  * Trusted Types & strict CSP nonce compliant.
@@ -94,7 +94,7 @@ function renderMcpInstallHtml(nonce = '') {
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="${esc(DOMAIN)}/install/mcp">
 <meta property="og:title" content="Install ZeusAI MCP Server (27 Live Tools) &amp; Viral Embed Widget">
-<meta property="og:description" content="1-click copy configs for Claude, Cursor, ChatGPT, Windsurf, Node &amp; Python + 1-line viral affiliate audit widget earning 10% BTC commissions.">
+<meta property="og:description" content="1-click copy configs for Claude, Cursor, ChatGPT, Windsurf, Node &amp; Python + 1-line viral affiliate audit widget earning 20% BTC commissions.">
 <meta property="og:url" content="${esc(DOMAIN)}/install/mcp">
 <meta property="og:type" content="website">
 <meta property="og:image" content="${esc(ogImg)}">
@@ -167,7 +167,7 @@ function renderMcpInstallHtml(nonce = '') {
 
   <section class="card" style="border-color:rgba(0,255,163,.42)">
     <h2>🧩 1-Line Viral Partner Audit Widget (WordPress · Shopify · Webflow · Any HTML)</h2>
-    <p class="mut-sm">Embed a free live 12-point AI-Readiness scanner on your blog, agency site, or SaaS docs. Every visitor who upgrades to a Fix Pack or Bundle via your widget gets <b>10% off</b> and credits you <b>10% BTC partner commission</b>. Cross-origin CORS is open worldwide.</p>
+    <p class="mut-sm">Embed a free live 12-point AI-Readiness scanner on your blog, agency site, or SaaS docs. Every visitor who upgrades to a Fix Pack or Bundle via your widget gets <b>10% off</b> and credits you <b>20% BTC partner commission</b> (manual BTC payout). Cross-origin CORS is open worldwide.</p>
     <form id="mcpPartnerForm" class="row" style="margin-bottom:10px" novalidate>
       <input id="mcpPartnerEmail" class="inp" type="email" required placeholder="your@email.com — personalize embed snippet with your 20% partner code">
       <button class="btn btn-acc" type="submit">Inject My Partner Code →</button>
