@@ -67,7 +67,7 @@ async function check(name, fn) {
     }
   });
 
-  await check('ACME/1.0 Proof-Before-Pay teaser diagnoses real HTML gaps, generates 4-rail checkout & 10%/10% referral bounty', async () => {
+  await check('ACME/1.0 Proof-Before-Pay teaser diagnoses real HTML gaps, generates 4-rail checkout & 10%-off/20%-commission referral', async () => {
     const res = await acme.runProofBeforePayTeaser('https://prospect-example.com', {
       dryRunHtml: '<html><head><title>Short</title></head><body><h1>First</h1><h1>Second</h1><p>Hello</p></body></html>',
     });
@@ -78,6 +78,7 @@ async function check(name, fn) {
     assert.ok(res.instantActivation.paypalCheckoutUrl.includes('rail=paypal'));
     assert.ok(res.instantActivation.nowpaymentsCheckoutUrl.includes('rail=nowpayments'));
     assert.ok(res.referralBounty.code.startsWith('zeus_'));
+    assert.ok(res.referralBounty.incentive.includes('20% referral commission'), 'canonical 20% referral rate');
     assert.ok(Array.isArray(res.compoundingUpgrades) && res.compoundingUpgrades.length >= 2);
   });
 

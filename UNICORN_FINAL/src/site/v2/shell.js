@@ -2929,6 +2929,23 @@ function pageHome() {
     </div>
   </div>
 </section>`;
+  // Viral-loop activation strip: free scan -> share scorecard / embed badge /
+  // hall of fame / referral. Opt-in links only; nothing is auto-posted.
+  const _viralLoopStrip = `<section id="homeViralLoop" class="card" style="margin:26px 0 0;padding:18px 24px;border:1px solid rgba(0,255,163,.35);background:linear-gradient(135deg,rgba(0,255,163,.07),rgba(138,92,255,.07))">
+  <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;justify-content:space-between">
+    <div style="min-width:240px;flex:1">
+      <span class="kicker" style="color:#00ffa3">Free scan · share · earn 20%</span>
+      <h2 style="margin:8px 0 6px;font-size:clamp(16px,2.2vw,22px);line-height:1.25">Scan your site free, <span class="grad">share the scorecard,</span> embed the badge.</h2>
+      <p style="margin:0;color:var(--ink-dim);font-size:14px;line-height:1.55;max-width:680px">Run the free 12-point AI-readiness scan, share your live scorecard, embed the auto-updating badge, and aim for the Platinum Hall of Fame. Refer buyers and earn 20% commission (they get 10% off; BTC payouts are manual).</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;min-width:200px">
+      <a class="btn btn-primary" href="/tools/ai-readiness-audit" data-link>Free scan → share scorecard</a>
+      <a class="btn btn-ghost" href="/badges" data-link>Embed badge →</a>
+      <a class="btn btn-ghost" href="/hall-of-fame" data-link>Hall of Fame →</a>
+      <a class="btn btn-ghost" href="/referral" data-link>Earn 20% referral →</a>
+    </div>
+  </div>
+</section>`;
   // Hero quick-buy — First-Dollar Gravity: default SKU is the cheapest
   // honest instant deliverable (instant-resume-makeover), never api-call
   // or global-giants. Checkout path: /checkout/?plan=instant-resume-makeover
@@ -3044,6 +3061,8 @@ ${merchantStandardSurface.homeStripHtml()}
 ${_featuredHtml}
 
 ${_homeProofRail}
+
+${_viralLoopStrip}
 
 ${_zaccBanner}
 
@@ -5226,7 +5245,7 @@ function pageAccount(opts) {
         </div>
         <a class="btn btn-ghost" href="/affiliate/desk" data-link style="padding:6px 12px;font-size:12px">Affiliate Ledger →</a>
       </div>
-      <p style="color:var(--ink-dim);font-size:13.5px;line-height:1.55;margin:8px 0 12px">Every order attributed to your <code class="inline">?ref=</code> link records a pending 10% commission in the sovereign referral ledger. Direct Bitcoin payouts.</p>
+      <p style="color:var(--ink-dim);font-size:13.5px;line-height:1.55;margin:8px 0 12px">Every order attributed to your <code class="inline">?ref=</code> link records a pending 20% commission in the sovereign referral ledger (buyer gets 10% off). Bitcoin payouts are manual.</p>
       <input id="affLink" readonly placeholder="Generating your unique referral link…" style="width:100%;box-sizing:border-box;padding:12px 14px;border-radius:10px;border:1px solid rgba(124,255,184,.3);background:rgba(5,4,10,.65);color:#7cffb8;font-family:ui-monospace,monospace;font-size:13px;cursor:pointer" onclick="this.select();navigator.clipboard&amp;&amp;navigator.clipboard.writeText(this.value);" title="Click to copy referral link">
     </div>
 
@@ -9851,7 +9870,7 @@ function pageAffiliate() {
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:22px">
     <div class="card" style="padding:18px"><span class="tag">1 · Share</span><p style="color:var(--ink-dim);font-size:14px;margin:10px 0 0">Your link points at any ZeusAI page with <code class="inline">?ref=you</code>. The tracker beacon fires automatically on landing.</p></div>
     <div class="card" style="padding:18px"><span class="tag">2 · Tracked</span><p style="color:var(--ink-dim);font-size:14px;margin:10px 0 0">Hits are appended to a server-side ledger (timestamp + ref). Honest infrastructure: no cookies-of-doom, no third-party pixels.</p></div>
-    <div class="card" style="padding:18px"><span class="tag">3 · Paid</span><p style="color:var(--ink-dim);font-size:14px;margin:10px 0 0">Commission terms agreed per partner (typ. 10–25% of first-year revenue). <strong style="color:#fff">Payouts are currently manual</strong> — the owner settles directly in BTC to your wallet (early-access). <a href="/contact" data-link>Apply via contact</a> — mention your ref code.</p></div>
+    <div class="card" style="padding:18px"><span class="tag">3 · Paid</span><p style="color:var(--ink-dim);font-size:14px;margin:10px 0 0">You earn <strong style="color:#fff">20% referral commission</strong> on referred orders and the buyer gets 10% off. <strong style="color:#fff">Payouts are manual</strong> — the owner settles directly in BTC to your wallet, then stores the txid. <a href="/contact" data-link>Apply via contact</a> — mention your ref code.</p></div>
   </div>
   <p style="color:var(--ink-dim);font-size:13px;margin-top:18px">Program status: tracking is live and the <a href="/affiliate/desk" data-link>desk</a> shows a txid only after one is recorded. Payouts stay manual. Nothing else is promised.</p>
   <script>

@@ -10,7 +10,7 @@
  * and optionally enforces a minimum AI-Readiness quality score threshold.
  *
  * Also includes GitHub README Badge Generator, Self-Updating Trust Seal (/embed/zeus-seal.js),
- * and Global World-Index Ticker (/embed/zeus-ticker.js) with 10% BTC partner attribution.
+ * and Global World-Index Ticker (/embed/zeus-ticker.js) with 20% BTC partner attribution.
  *
  * Live checkout rails: Bitcoin Direct (-10%), PayPal, NOWPayments (Card & 300+ Crypto).
  * Trusted Types & strict CSP nonce compliant.
@@ -105,7 +105,7 @@ function renderGithubActionInstallHtml(nonce = '') {
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="${esc(DOMAIN)}/install/github-action">
 <meta property="og:title" content="ZeusAI GitHub Action AI-Readiness CI Gate &amp; Embeddable Trust Seals">
-<meta property="og:description" content="Zero-key GitHub Actions workflow + live README badge generator + Shadow-DOM Trust Seal &amp; World Index Ticker earning 10% BTC partner commissions.">
+<meta property="og:description" content="Zero-key GitHub Actions workflow + live README badge generator + Shadow-DOM Trust Seal &amp; World Index Ticker earning 20% BTC partner commissions.">
 <meta property="og:url" content="${esc(DOMAIN)}/install/github-action">
 <meta property="og:type" content="website">
 <meta property="og:image" content="${esc(ogImg)}">
@@ -158,7 +158,7 @@ function renderGithubActionInstallHtml(nonce = '') {
   <section class="hero">
     <span class="kicker">Zero-Key CI/CD Gate · Live PR Scorecards · Self-Updating Trust Seals</span>
     <h1>Automate AI-Readiness Audits in Every GitHub PR &amp; Website</h1>
-    <p>Drop a <b>zero-API-key GitHub Action</b> into any repository to enforce 12-point AI-Search (<code>/llms.txt</code>, GPTBot/PerplexityBot/ClaudeBot, Schema JSON-LD, HSTS/CSP) quality gates on every pull request — and embed our self-updating <b>Trust Seal</b> or <b>Global World-Index Ticker</b> with automatic <b>10% BTC partner commissions</b>.</p>
+    <p>Drop a <b>zero-API-key GitHub Action</b> into any repository to enforce 12-point AI-Search (<code>/llms.txt</code>, GPTBot/PerplexityBot/ClaudeBot, Schema JSON-LD, HSTS/CSP) quality gates on every pull request — and embed our self-updating <b>Trust Seal</b> or <b>Global World-Index Ticker</b> with <b>20% BTC partner commissions</b> (manual BTC payout).</p>
     <div class="row">
       <a class="btn btn-acc" href="/install/github-action.yml" download="zeusai-ai-readiness.yml">⬇️ Download Workflow YAML</a>
       <button type="button" class="btn btn-ghost" data-copy-target="ghCurlPre">📋 Copy 1-Line Terminal Install</button>
@@ -169,7 +169,7 @@ function renderGithubActionInstallHtml(nonce = '') {
 
   <section class="card" style="border-color:rgba(0,255,163,.4)">
     <h2 style="margin:0 0 8px">⚙️ Customize Your <code>.github/workflows/zeusai-ai-readiness.yml</code></h2>
-    <p class="mut-sm">Customize your production domain, optional score threshold (0 = summary only), competitor duel URL, and optional 10% BTC partner code:</p>
+    <p class="mut-sm">Customize your production domain, optional score threshold (0 = summary only), competitor duel URL, and optional 20% BTC partner code:</p>
     <div class="row" style="margin-bottom:10px">
       <input id="ghDomain" class="inp" type="text" value="https://your-site.com" placeholder="https://your-site.com">
       <input id="ghMinScore" class="inp" style="max-width:160px" type="number" min="0" max="100" value="80" placeholder="Min Score (80)">
@@ -193,7 +193,7 @@ function renderGithubActionInstallHtml(nonce = '') {
 
     <section class="card" style="margin:0">
       <h2 style="margin:0 0 8px">📡 Live World-Index Ticker (<code>/embed/zeus-ticker.js</code>)</h2>
-      <p class="mut-sm">Horizontal live Top-8 AI-Readiness ticker for AI newsletters, engineering blogs, and agency portals (10% BTC partner credit on clicks):</p>
+      <p class="mut-sm">Horizontal live Top-8 AI-Readiness ticker for AI newsletters, engineering blogs, and agency portals (20% BTC partner credit on referred orders, manual payout):</p>
       <pre id="tickerPre">${esc(tickerDefault)}</pre>
       <button type="button" class="btn btn-ghost" data-copy-target="tickerPre">📋 Copy World Ticker Snippet</button>
     </section>
