@@ -81,7 +81,14 @@ const BASE_TIERS = [
       'White-label Ed25519 certificate issuance',
       'Dedicated SLA & GDPR DPA compliance pack',
     ],
-    campusesIncluded: ['crypto-trading-fundamentals', 'ai-automation-business', 'defi-onchain-analysis', 'risk-management', 'ai-monetization-agency', 'macro-cycles-psychology'],
+    campusesIncluded: [
+      'crypto-trading-fundamentals',
+      'ai-automation-business',
+      'defi-onchain-analysis',
+      'risk-management',
+      'ai-agency-client-acquisition',
+      'ecommerce-automated-storefronts',
+    ],
   },
 ];
 
