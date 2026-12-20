@@ -146,7 +146,7 @@ function main() {
   let passed = 0;
   let retried = 0;
 
-  for (const file of files.slice(130, 165)) { // DIAGNOSTIC BISECT - revert
+  for (const file of files.slice(130, 148)) { // DIAGNOSTIC BISECT - revert
     let result = runOne(file);
     if (result.status === 0) {
       passed += 1;
