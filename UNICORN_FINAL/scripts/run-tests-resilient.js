@@ -163,6 +163,10 @@ function main() {
       }
     }
     console.error(`[tts] FAILED ${file} (exit ${result.status}${result.signal ? ` signal=${result.signal}` : ''}${result.timedOut ? ' timedOut' : ''})`);
+    if (process.env.GITHUB_ACTIONS === 'true') {
+      const tail = String(result.out || '').split('\n').filter(Boolean).slice(-6).join(' | ').slice(0, 800);
+      console.log(`::error title=Failing test file::${file} exit=${result.status} :: ${tail}`);
+    }
     process.exit(result.status || 1);
   }
 
