@@ -20,6 +20,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { EventEmitter } = require('events');
+const { autonomyKillSwitch } = require('./autonomy-kill-switch');
 
 const PROTOCOL = 'AACOS/1.0';
 const NAME = 'autonomy-action-continuum-os';
@@ -213,6 +214,13 @@ function buildIntent(evidence, source) {
 }
 
 async function drainIntent(intent, opts = {}) {
+  if (autonomyKillSwitch()) {
+    state.skipped += 1;
+    state.lastSkipReason = 'autonomy_kill_switch';
+    const action = { at: isoNow(), type: 'skipped', intentId: intent && intent.id, reason: 'autonomy_kill_switch', via: 'autonomy-kill-switch' };
+    record(action);
+    return action;
+  }
   const at = isoNow();
   const outbound = _safeRequire('./marketing-innovations/outbound-publisher');
   const vuk = _safeRequire('./viral-unification-os');
@@ -255,7 +263,7 @@ async function drainIntent(intent, opts = {}) {
         url: intent.url,
       });
       const published = Array.isArray(result.results)
-        ? result.results.filter((r) => r && r.ok).length
+        ? result.results.filter((r) => r && r.ok && !r.dryRun).length
         : 0;
       const skipped = Array.isArray(result.results)
         ? result.results.filter((r) => r && !r.ok)
@@ -337,6 +345,10 @@ async function handleIntent(intent, opts) {
 }
 
 async function tick(opts = {}) {
+  if (autonomyKillSwitch()) {
+    state.lastSkipReason = 'autonomy_kill_switch';
+    return { ok: true, skipped: true, reason: 'autonomy_kill_switch', killSwitch: true, protocol: PROTOCOL, tick: state.ticks, drain: null };
+  }
   state.ticks += 1;
   state.lastTickAt = isoNow();
   const evidence = collectEvidence();
@@ -494,6 +506,9 @@ function linkModules() {
 }
 
 function start(opts = {}) {
+  if (autonomyKillSwitch()) {
+    return { ok: false, skipped: true, reason: 'autonomy_kill_switch', killSwitch: true, protocol: PROTOCOL };
+  }
   if (state.armed && !(opts && opts.force)) {
     return { ok: true, already: true, protocol: PROTOCOL };
   }

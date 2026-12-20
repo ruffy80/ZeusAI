@@ -15,11 +15,10 @@
 // simply records the intent in the JSONL ledger (`data/marketing/
 // outbound-ledger.jsonl`).
 //
-// Dry-run is only forced when explicit (OUTBOUND_DRY_RUN=1 or the legacy
-// MARKETING_OUTBOUND_DRYRUN=1) or when NODE_ENV=test. Otherwise the module
-// attempts real network I/O when credentials are configured and returns
-// {ok:false, reason:'no_credentials'} when they are missing — we NEVER
-// fake a "posted" result.
+// Dry-run is the DEFAULT. Real network I/O requires explicit
+// OUTBOUND_LIVE=1 (and no kill switch / dry-run flag / NODE_ENV=test).
+// With credentials missing adapters return {ok:false,
+// reason:'no_credentials'} — we NEVER fake a "posted" result.
 //
 // Adapters:
 //   - telegram   (TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID; legacy: TG_BOT_TOKEN + TG_CHAT_ID)
@@ -38,6 +37,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { autonomyKillSwitch } = require('../autonomy-kill-switch');
 
 const DATA_DIR = path.join(__dirname, '..', '..', '..', 'data', 'marketing');
 const LEDGER = process.env.MARKETING_OUTBOUND_LEDGER
@@ -50,19 +50,26 @@ const RSS_FILE = process.env.MARKETING_OUTBOUND_RSS
 //     for EVERY outbound adapter (never touches the network).
 //   • `MARKETING_OUTBOUND_DRYRUN=1` — legacy alias, kept for back-compat.
 //   • `NODE_ENV=test` — always dry-run so the unit suite is hermetic.
-//   • Otherwise: no dry-run — real network is attempted when credentials are
-//     present, and adapters return `{ok:false, reason:'no_credentials'}`
+//   • Default (no OUTBOUND_LIVE=1): dry-run — no real network.
+//   • OUTBOUND_LIVE=1: real network when credentials are present, and
+//     adapters return `{ok:false, reason:'no_credentials'}`
 //     when they are missing. We NEVER fake a "posted" outcome.
 //
 // RO: dry-run se activeaza doar explicit (OUTBOUND_DRY_RUN=1) sau in teste;
 //     nu simulam niciodata trimiterea unui mesaj real.
 function _isDryRun() {
+  // Default dry-run: real network only with explicit OUTBOUND_LIVE=1.
+  // Explicit dry-run flags, tests, and the master kill switch always win.
+  if (autonomyKillSwitch()) return true;
   if (String(process.env.OUTBOUND_DRY_RUN || '') === '1') return true;
   if (String(process.env.MARKETING_OUTBOUND_DRYRUN || '') === '1') return true;
   if (String(process.env.NODE_ENV || '').toLowerCase() === 'test') return true;
-  return false;
+  return String(process.env.OUTBOUND_LIVE || '') !== '1';
 }
-const DISABLED = process.env.MARKETING_OUTBOUND_DISABLED === '1';
+function _isDisabled() {
+  // Read dynamically on every call — never cached at module load.
+  return process.env.MARKETING_OUTBOUND_DISABLED === '1' || autonomyKillSwitch();
+}
 const RATE_LIMIT_PER_MIN = Math.max(1, Number(process.env.MARKETING_OUTBOUND_RATE_PER_MIN) || 30);
 
 // Canonical Telegram credential resolver. Matches the pair used everywhere
@@ -372,7 +379,7 @@ const ADAPTERS = {
  *   intent = { platform, title?, body, url? }
  */
 async function publish(intent) {
-  if (DISABLED) return { ok: false, reason: 'pack_disabled' };
+  if (_isDisabled()) return { ok: false, skipped: true, reason: autonomyKillSwitch() ? 'autonomy_kill_switch' : 'pack_disabled' };
   const platform = String((intent && intent.platform) || '').toLowerCase();
   const adapter = ADAPTERS[platform];
   if (!adapter) return { ok: false, reason: 'unknown_platform' };
@@ -443,7 +450,9 @@ async function broadcast(intent) {
 function status() {
   const tg = _telegramCreds();
   return {
-    disabled: DISABLED,
+    disabled: _isDisabled(),
+    killSwitch: autonomyKillSwitch(),
+    live: !_isDryRun(),
     dryRun: _isDryRun(),
     rateLimitPerMin: RATE_LIMIT_PER_MIN,
     adapters: Object.keys(ADAPTERS),
