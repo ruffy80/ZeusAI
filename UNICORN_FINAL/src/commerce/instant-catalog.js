@@ -381,6 +381,194 @@ const SEED = [
     ]
   },
 
+  // ---------- MONEY SERVICES B (12) — hosted runtime, RAG hosting, brand monitor, MCP credits (PR-B) ----------
+  {
+    id: 'instant-hosted-agent-starter',
+    title: 'Hosted Agent Runtime — Starter',
+    tier: 'instant',
+    priceUSD: 99,
+    billing: 'monthly',
+    deliveryMinutes: 5,
+    when: 'Runtime workspace config + enrollment in ~5 min · founding-assisted runs',
+    description: 'Hosted agent runtime workspace for 1 agent and up to 100 runs/month: runtime workspace config with tool allowlist, usage limits, run-log structure and status instructions issued immediately. Execution is founding-assisted and operator-reviewed, labelled honestly in the deliverable. $99/month, cancel any time.',
+    inputs: [
+      { key: 'agentName', label: 'Agent name', required: true, type: 'text' },
+      { key: 'useCase', label: 'Agent job / use case', required: true, type: 'textarea' },
+      { key: 'toolsAllowlist', label: 'Allowed tools (comma-separated)', required: false, type: 'textarea' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-hosted-agent-growth',
+    title: 'Hosted Agent Runtime — Growth',
+    tier: 'instant',
+    priceUSD: 299,
+    billing: 'monthly',
+    deliveryMinutes: 5,
+    when: 'Runtime workspace config + enrollment in ~5 min · founding-assisted runs',
+    description: 'Hosted agent runtime workspace for up to 5 agents and 1,000 runs/month: runtime workspace config with tool allowlist, usage limits, run-log structure and status instructions issued immediately. Execution is founding-assisted and operator-reviewed, labelled honestly in the deliverable. $299/month, cancel any time.',
+    inputs: [
+      { key: 'agentName', label: 'Agent name', required: true, type: 'text' },
+      { key: 'useCase', label: 'Agent job / use case', required: true, type: 'textarea' },
+      { key: 'toolsAllowlist', label: 'Allowed tools (comma-separated)', required: false, type: 'textarea' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-hosted-agent-scale',
+    title: 'Hosted Agent Runtime — Scale',
+    tier: 'instant',
+    priceUSD: 999,
+    billing: 'monthly',
+    deliveryMinutes: 5,
+    when: 'Runtime workspace config + enrollment in ~5 min · founding-assisted runs',
+    description: 'Hosted agent runtime workspace for up to 25 agents and 10,000 runs/month: runtime workspace config with tool allowlist, usage limits, run-log structure and status instructions issued immediately. Execution is founding-assisted and operator-reviewed, labelled honestly in the deliverable. $999/month, cancel any time.',
+    inputs: [
+      { key: 'agentName', label: 'Agent name', required: true, type: 'text' },
+      { key: 'useCase', label: 'Agent job / use case', required: true, type: 'textarea' },
+      { key: 'toolsAllowlist', label: 'Allowed tools (comma-separated)', required: false, type: 'textarea' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-rag-hosted-starter',
+    title: 'RAG Chatbot Hosted — Starter',
+    tier: 'instant',
+    priceUSD: 149,
+    billing: 'monthly',
+    deliveryMinutes: 5,
+    when: 'Corpus intake + eval structure in ~5 min · monthly refresh',
+    description: 'Hosted add-on to the $1,499 RAG Chatbot setup: corpus hosting for up to 500 pages with monthly refresh, dated change manifest, and an eval report with citations and unanswered questions measured on your real corpus. No secrets in intake — public docs URLs only. $149/month, cancel any time.',
+    inputs: [
+      { key: 'corpusSource', label: 'Corpus source (public docs URL or sitemap — no secrets)', required: true, type: 'url' },
+      { key: 'evalQuestions', label: 'Eval questions (comma-separated)', required: false, type: 'textarea' },
+      { key: 'refreshCadence', label: 'Refresh cadence note (optional)', required: false, type: 'text' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-rag-hosted-growth',
+    title: 'RAG Chatbot Hosted — Growth',
+    tier: 'instant',
+    priceUSD: 299,
+    billing: 'monthly',
+    deliveryMinutes: 5,
+    when: 'Corpus intake + eval structure in ~5 min · weekly refresh',
+    description: 'Hosted add-on to the $1,499 RAG Chatbot setup: corpus hosting for up to 2,500 pages with weekly refresh, dated change manifest, and an eval report with citations and unanswered questions measured on your real corpus. No secrets in intake — public docs URLs only. $299/month, cancel any time.',
+    inputs: [
+      { key: 'corpusSource', label: 'Corpus source (public docs URL or sitemap — no secrets)', required: true, type: 'url' },
+      { key: 'evalQuestions', label: 'Eval questions (comma-separated)', required: false, type: 'textarea' },
+      { key: 'refreshCadence', label: 'Refresh cadence note (optional)', required: false, type: 'text' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-rag-hosted-scale',
+    title: 'RAG Chatbot Hosted — Scale',
+    tier: 'instant',
+    priceUSD: 499,
+    billing: 'monthly',
+    deliveryMinutes: 5,
+    when: 'Corpus intake + eval structure in ~5 min · daily refresh',
+    description: 'Hosted add-on to the $1,499 RAG Chatbot setup: corpus hosting for up to 10,000 pages with daily refresh, dated change manifest, and an eval report with citations and unanswered questions measured on your real corpus. No secrets in intake — public docs URLs only. $499/month, cancel any time.',
+    inputs: [
+      { key: 'corpusSource', label: 'Corpus source (public docs URL or sitemap — no secrets)', required: true, type: 'url' },
+      { key: 'evalQuestions', label: 'Eval questions (comma-separated)', required: false, type: 'textarea' },
+      { key: 'refreshCadence', label: 'Refresh cadence note (optional)', required: false, type: 'text' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-brand-monitor-starter',
+    title: 'Brand Impersonation & Phishing Monitor — Starter',
+    tier: 'instant',
+    priceUSD: 249,
+    billing: 'monthly',
+    deliveryMinutes: 5,
+    when: 'Variant check set + monitor enrollment in ~5 min · weekly checks',
+    description: 'Brand impersonation monitor for 1 brand domain: up to 200 typosquat variants (homoglyph, hyphen, TLD swap, keyword append) checked weekly with lawful public DNS and HTTP-status signals only, dated presence alerts, and evidence for your own registrar process. No takedown is claimed. $249/month, cancel any time.',
+    inputs: [
+      { key: 'brandName', label: 'Brand name', required: true, type: 'text' },
+      { key: 'brandDomains', label: 'Brand domains (comma-separated, up to 1)', required: true, type: 'textarea' },
+      { key: 'keywords', label: 'Keywords to watch (comma-separated, optional)', required: false, type: 'textarea' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-brand-monitor-growth',
+    title: 'Brand Impersonation & Phishing Monitor — Growth',
+    tier: 'instant',
+    priceUSD: 499,
+    billing: 'monthly',
+    deliveryMinutes: 5,
+    when: 'Variant check set + monitor enrollment in ~5 min · weekly checks',
+    description: 'Brand impersonation monitor for up to 3 brand domains: up to 1,000 typosquat variants (homoglyph, hyphen, TLD swap, keyword append) checked weekly with lawful public DNS and HTTP-status signals only, dated presence alerts, and evidence for your own registrar process. No takedown is claimed. $499/month, cancel any time.',
+    inputs: [
+      { key: 'brandName', label: 'Brand name', required: true, type: 'text' },
+      { key: 'brandDomains', label: 'Brand domains (comma-separated, up to 3)', required: true, type: 'textarea' },
+      { key: 'keywords', label: 'Keywords to watch (comma-separated, optional)', required: false, type: 'textarea' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-brand-monitor-scale',
+    title: 'Brand Impersonation & Phishing Monitor — Scale',
+    tier: 'instant',
+    priceUSD: 999,
+    billing: 'monthly',
+    deliveryMinutes: 5,
+    when: 'Variant check set + monitor enrollment in ~5 min · daily checks',
+    description: 'Brand impersonation monitor for up to 10 brand domains: up to 5,000 typosquat variants (homoglyph, hyphen, TLD swap, keyword append) checked daily with lawful public DNS and HTTP-status signals only, dated presence alerts, and evidence for your own registrar process. No takedown is claimed. $999/month, cancel any time.',
+    inputs: [
+      { key: 'brandName', label: 'Brand name', required: true, type: 'text' },
+      { key: 'brandDomains', label: 'Brand domains (comma-separated, up to 10)', required: true, type: 'textarea' },
+      { key: 'keywords', label: 'Keywords to watch (comma-separated, optional)', required: false, type: 'textarea' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-mcp-credits-starter',
+    title: 'MCP API Paid Credits — Starter Pack',
+    tier: 'instant',
+    priceUSD: 49,
+    deliveryMinutes: 5,
+    when: 'Credit account record + API instructions in ~5 min',
+    description: '500 MCP API credits for bulk operations on the ZeusAI MCP server (bulk audit, competitor duel, drift check) with an idempotent metering ledger and API usage instructions. Zero-auth single-domain tools stay free and rate-limited. $49 one-time.',
+    inputs: [
+      { key: 'mcpClient', label: 'MCP client (Claude, Cursor, ChatGPT, other)', required: false, type: 'text' },
+      { key: 'useCase', label: 'Bulk operations you plan to run', required: false, type: 'textarea' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-mcp-credits-growth',
+    title: 'MCP API Paid Credits — Growth Pack',
+    tier: 'instant',
+    priceUSD: 149,
+    deliveryMinutes: 5,
+    when: 'Credit account record + API instructions in ~5 min',
+    description: '2,000 MCP API credits for bulk operations on the ZeusAI MCP server (bulk audit, competitor duel, drift check) with an idempotent metering ledger and API usage instructions. Zero-auth single-domain tools stay free and rate-limited. $149 one-time.',
+    inputs: [
+      { key: 'mcpClient', label: 'MCP client (Claude, Cursor, ChatGPT, other)', required: false, type: 'text' },
+      { key: 'useCase', label: 'Bulk operations you plan to run', required: false, type: 'textarea' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-mcp-credits-scale',
+    title: 'MCP API Paid Credits — Scale Pack',
+    tier: 'instant',
+    priceUSD: 499,
+    deliveryMinutes: 5,
+    when: 'Credit account record + API instructions in ~5 min',
+    description: '10,000 MCP API credits for bulk operations on the ZeusAI MCP server (bulk audit, competitor duel, drift check) with an idempotent metering ledger and API usage instructions. Zero-auth single-domain tools stay free and rate-limited. $499 one-time.',
+    inputs: [
+      { key: 'mcpClient', label: 'MCP client (Claude, Cursor, ChatGPT, other)', required: false, type: 'text' },
+      { key: 'useCase', label: 'Bulk operations you plan to run', required: false, type: 'textarea' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
+
   // ---------- PROFESSIONAL (8) — live ASPE workspace + runnable starter codebase + milestone build ----------
   {
     id: 'professional-saas-mvp',

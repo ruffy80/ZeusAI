@@ -88,6 +88,38 @@ const SAMPLES = Object.freeze([
     source: 'Excerpt in the paid weekly-report structure with example queries and competitors, labelled as such in the file.',
     redacted: 'Example inputs only. Paid reports use dated scans; actual AI citations are labelled not measured.',
   },
+  {
+    id: 'hosted-agent-runtime',
+    title: 'Hosted Agent Runtime — sample workspace pack',
+    priceLabel: '$99–$999/mo',
+    date: '2026-12-20',
+    source: 'Excerpt in the paid workspace-pack structure with a fictional agent name, labelled as such in the file.',
+    redacted: 'Example workspace only. Paid packs carry the buyer agent config, limits and run log.',
+  },
+  {
+    id: 'rag-hosted',
+    title: 'RAG Chatbot Hosted — sample corpus + eval report',
+    priceLabel: '$149–$499/mo',
+    date: '2026-12-20',
+    source: 'Excerpt in the paid monthly-report structure with example corpus and questions, labelled as such in the file.',
+    redacted: 'Example inputs only. Paid reports measure the buyer corpus; unanswered questions stay unanswered.',
+  },
+  {
+    id: 'brand-impersonation-monitor',
+    title: 'Brand Impersonation & Phishing Monitor — sample report',
+    priceLabel: '$249–$999/mo',
+    date: '2026-12-20',
+    source: 'Excerpt in the paid monitor-report structure with example brand domains, labelled as such in the file.',
+    redacted: 'Example domains only. Paid reports check the buyer brand variants with dated public signals.',
+  },
+  {
+    id: 'mcp-api-credits',
+    title: 'MCP API Paid Credits — sample account pack',
+    priceLabel: '$49–$499',
+    date: '2026-12-20',
+    source: 'Excerpt in the paid credit-pack structure with an example account id, labelled as such in the file.',
+    redacted: 'Example account only. Paid packs carry the buyer credit account record and ledger.',
+  },
 ]);
 
 const BY_ID = new Map(SAMPLES.map((s) => [s.id, s]));
@@ -127,6 +159,10 @@ function sampleCategoryForSku(id, priceUsd) {
   if (sku.startsWith('instant-agency-audit-')) return 'agency-audit-monitor';
   if (sku.startsWith('instant-dfy-fix-')) return 'dfy-fix-implementation';
   if (sku.startsWith('instant-citation-monitor-')) return 'citation-competitor-monitor';
+  if (sku.startsWith('instant-hosted-agent-')) return 'hosted-agent-runtime';
+  if (sku.startsWith('instant-rag-hosted-')) return 'rag-hosted';
+  if (sku.startsWith('instant-brand-monitor-')) return 'brand-impersonation-monitor';
+  if (sku.startsWith('instant-mcp-credits-')) return 'mcp-api-credits';
   if (sku === 'professional-ai-chatbot' || /(^|[-:])rag([-:]|$)/.test(sku) || sku.includes('chatbot')) return 'rag-chatbot';
   if (sku.startsWith('ent-')) return 'enterprise-sandbox';
   if (/-os$/.test(sku) || sku.includes('industry')) return 'industry-os';

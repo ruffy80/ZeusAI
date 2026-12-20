@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Money services (PR-A) — deterministic deliverable generators for the three
+ * Money services (PR-A + PR-B) — deterministic deliverable generators for the
  * audit-adjacent services sold next to the $49 Website Audit hero:
  *
  *   1. Agency White-Label Audit + Monitor  (instant-agency-audit-*)
@@ -41,11 +41,36 @@ const CITATION_TIERS = Object.freeze({
   'instant-citation-monitor-scale': { priceUSD: 249, queries: 75, competitors: 10 },
 });
 
+const HOSTED_AGENT_TIERS = Object.freeze({
+  'instant-hosted-agent-starter': { priceUSD: 99, agents: 1, runsPerMonth: 100 },
+  'instant-hosted-agent-growth': { priceUSD: 299, agents: 5, runsPerMonth: 1000 },
+  'instant-hosted-agent-scale': { priceUSD: 999, agents: 25, runsPerMonth: 10000 },
+});
+const RAG_HOSTED_TIERS = Object.freeze({
+  'instant-rag-hosted-starter': { priceUSD: 149, pages: 500, refresh: 'monthly' },
+  'instant-rag-hosted-growth': { priceUSD: 299, pages: 2500, refresh: 'weekly' },
+  'instant-rag-hosted-scale': { priceUSD: 499, pages: 10000, refresh: 'daily' },
+});
+const BRAND_MONITOR_TIERS = Object.freeze({
+  'instant-brand-monitor-starter': { priceUSD: 249, brandDomains: 1, variants: 200, cadence: 'weekly' },
+  'instant-brand-monitor-growth': { priceUSD: 499, brandDomains: 3, variants: 1000, cadence: 'weekly' },
+  'instant-brand-monitor-scale': { priceUSD: 999, brandDomains: 10, variants: 5000, cadence: 'daily' },
+});
+const MCP_CREDIT_TIERS = Object.freeze({
+  'instant-mcp-credits-starter': { priceUSD: 49, credits: 500 },
+  'instant-mcp-credits-growth': { priceUSD: 149, credits: 2000 },
+  'instant-mcp-credits-scale': { priceUSD: 499, credits: 10000 },
+});
+
 function familyOf(serviceId) {
   const id = String(serviceId || '');
   if (AGENCY_TIERS[id]) return 'agency';
   if (DFY_TIERS[id]) return 'dfy';
   if (CITATION_TIERS[id]) return 'citation';
+  if (HOSTED_AGENT_TIERS[id]) return 'hosted-agent';
+  if (RAG_HOSTED_TIERS[id]) return 'rag-hosted';
+  if (BRAND_MONITOR_TIERS[id]) return 'brand-monitor';
+  if (MCP_CREDIT_TIERS[id]) return 'mcp-credits';
   return null;
 }
 
@@ -197,6 +222,54 @@ function monitorEnrollment(serviceId, receipt, subject, cadence, alertRules) {
   ];
 }
 
+/* ------------- Signed Proof-of-Fix Receipts (innovation) ------------- */
+
+/**
+ * Issue signed receipts only from measured before/after evidence:
+ * opts.proofs = [{domain, gapId, before, after, rescanScore}], or a
+ * rescan audit (opts.rescans[domain]) whose checks flip FAIL -> PASS
+ * versus the recorded audit. Otherwise the unsigned template renders.
+ */
+function proofOfFixLines(serviceId, receipt, domain, opts) {
+  const out = ['## Signed Proof-of-Fix Receipts', ''];
+  const issued = [];
+  try {
+    const pof = require('./proof-of-fix');
+    const proofs = (opts && Array.isArray(opts.proofs)) ? opts.proofs : [];
+    for (const proof of proofs) {
+      if (domain && proof.domain && normalizeDomain(proof.domain) !== domain) continue;
+      const r = pof.issueReceipt(Object.assign({}, proof, {
+        orderId: orderIdOf(receipt), serviceId,
+      }));
+      if (r) issued.push(r);
+    }
+    const rescans = (opts && opts.rescans) || {};
+    const rescan = domain ? rescans[domain] : null;
+    const before = domain ? auditFor(domain, opts && opts.audits) : null;
+    if (rescan && before && Array.isArray(rescan.checks) && Array.isArray(before.checks)) {
+      for (const check of rescan.checks) {
+        const prev = before.checks.find((c) => c && c.id === check.id);
+        if (prev && !prev.pass && check.pass) {
+          const r = pof.issueReceipt({
+            domain, gapId: check.id, before: prev, after: check,
+            rescanScore: rescan.score, orderId: orderIdOf(receipt), serviceId,
+          });
+          if (r) issued.push(r);
+        }
+      }
+    }
+    if (issued.length) {
+      for (const r of issued) out.push(...pof.receiptLines(r), '');
+      return out;
+    }
+    out.push(...pof.templateLines(domain), '');
+    return out;
+  } catch (_) {
+    out.push('Signed Proof-of-Fix Receipts: issued after the verification rescan shows a gap flipped from FAIL to PASS; no receipt is signed over an unmeasured fix.', '');
+    return out;
+  }
+}
+
 /* ---------------- 1. Agency White-Label Audit + Monitor ---------------- */
 
 function agencyBundle(serviceId, lines, receipt, opts) {
@@ -241,6 +314,7 @@ function agencyBundle(serviceId, lines, receipt, opts) {
       'new gap appears that was passing last run',
     ]),
     '',
+    ...proofOfFixLines(serviceId, receipt, domains[0] || '', opts),
     REFUND_LINE,
   );
   return out.join('\n');
@@ -374,6 +448,7 @@ function dfyPack(serviceId, lines, receipt, opts) {
     '3. Expected result: each applied fix flips its check to PASS and the engine statuses update from the new scan. A score is only claimed from that dated rescan — not promised in advance.',
     '4. Send the rescan link back on the delivery email thread; the founding-assisted review confirms each checklist item or issues a corrected file.',
     '',
+    ...proofOfFixLines(serviceId, receipt, domain, opts),
     REFUND_LINE,
   );
   return out.join('\n');
@@ -455,8 +530,257 @@ function citationReport(serviceId, lines, receipt, opts) {
       'signal_lost',
     ]),
     '',
+    '## Alert resolution',
+    '',
+    'When an alert clears on a dated rescan (score recovered, engine unblocked, competitor no longer ahead), the resolution is recorded with the before/after scan evidence below. An alert is never marked resolved without that rescan.',
+    '',
+    ...proofOfFixLines(serviceId, receipt, domain, opts),
     REFUND_LINE,
   );
+  return out.join('\n');
+}
+
+/* ---------------- 4. Hosted Agent Runtime ---------------- */
+
+function hostedAgentPack(serviceId, lines, receipt, opts) {
+  const tier = HOSTED_AGENT_TIERS[serviceId];
+  const agentName = clip(field(lines, 'agentName') || 'hosted-agent', 80);
+  const useCase = clip(field(lines, 'useCase'), 500);
+  const tools = parseList(field(lines, 'toolsAllowlist'), 25);
+  const workspaceId = 'agent_' + enrollmentId(serviceId, receipt, agentName).slice(4);
+  const config = {
+    workspaceId,
+    agentName,
+    serviceId,
+    orderId: orderIdOf(receipt),
+    limits: { agents: tier.agents, runsPerMonth: tier.runsPerMonth },
+    toolsAllowlist: tools,
+    status: 'enrolled',
+    runMode: 'founding-assisted execution: runs are queued from the workspace and executed with operator review until the autonomous scheduler owns this workspace; every run is logged below, none is claimed before it runs',
+  };
+  const out = [
+    '## Hosted Agent Runtime workspace — ' + agentName,
+    '',
+    'Plan: up to ' + tier.agents + ' agent(s) · up to ' + tier.runsPerMonth + ' runs/month · $' + tier.priceUSD + '/month, cancel any time.',
+    '',
+    'Use case on the order: ' + (useCase || '(none supplied — reply to the delivery email with the agent job description; the workspace below is enrolled either way)'),
+    '',
+    '## Runtime workspace config',
+    '',
+    '```json',
+    JSON.stringify(config, null, 2),
+    '```',
+    '',
+    '## Usage limits',
+    '',
+    '- Agents: ' + tier.agents + ' concurrent agent definition(s) in this workspace.',
+    '- Runs: ' + tier.runsPerMonth + ' runs per month; a run is one queued agent execution with a run-log entry.',
+    '- Tools: only the allowlisted tools above may be called; anything else is refused and logged.',
+    '- Over-limit runs queue to the next month or a higher tier — they are never silently dropped or billed.',
+    '',
+    '## Run log',
+    '',
+    'Every run appends one entry in this structure (JSONL). No entry exists for a run that did not happen:',
+    '',
+    '```json',
+    JSON.stringify({
+      runId: 'run_<id>', workspaceId, agentName, queuedAt: '<iso>', startedAt: '<iso|null>',
+      finishedAt: '<iso|null>', status: 'queued|running|done|failed|refused',
+      toolsCalled: [], outputSummary: '<text|null>', error: '<text|null>',
+    }, null, 2),
+    '```',
+    '',
+    '## Status and next steps',
+    '',
+    '- Workspace status and run log: sign in at https://zeusai.pro/account with the delivery email; reference workspace ' + workspaceId + '.',
+    '- Founding-assisted labelling: execution is operator-reviewed founding-assisted tonight; the config, limits and run-log above are the real deliverable issued now, and autonomous scheduling is not claimed until it owns this workspace.',
+    '- Cancel any time from /cancel; cancelling stops future monthly billing and future runs. Run logs already delivered stay yours.',
+    '',
+    ...monitorEnrollment(serviceId, receipt, workspaceId, 'monthly', [
+      'runs_used >= 80% of monthly limit',
+      'run_failed',
+      'tool_refused_not_allowlisted',
+    ]),
+    '',
+    REFUND_LINE,
+  ];
+  return out.join('\n');
+}
+
+/* ---------------- 5. RAG Chatbot Hosted (add-on) ---------------- */
+
+function ragHostedReport(serviceId, lines, receipt, opts) {
+  const tier = RAG_HOSTED_TIERS[serviceId];
+  const corpus = clip(field(lines, 'corpusSource') || field(lines, 'docsUrl'), 300);
+  const questions = parseList(field(lines, 'evalQuestions'), 25);
+  const cadence = clip(field(lines, 'refreshCadence'), 60) || tier.refresh;
+  const evalRows = (opts && Array.isArray(opts.evalRows)) ? opts.evalRows : [];
+  const out = [
+    '## RAG Chatbot Hosted — corpus update + eval report',
+    '',
+    'Plan: up to ' + tier.pages + ' corpus pages · ' + tier.refresh + ' refresh · $' + tier.priceUSD + '/month, cancel any time. This is the hosted add-on to the $1,499 RAG Chatbot setup (professional-ai-chatbot); the setup itself is not included in this monthly price.',
+    '',
+    '## Corpus intake',
+    '',
+    '- Corpus source on the order: ' + (corpus || '(none supplied — reply with a public docs URL or sitemap; no corpus is invented)'),
+    '- Refresh cadence: ' + cadence + ' (plan default: ' + tier.refresh + '). Each refresh records pages added/changed/removed with a dated manifest.',
+    '- No secrets: never send API keys, passwords or private documents through intake. Public URLs and sitemaps only; private corpus transfer is arranged separately over a secure channel.',
+    '- Corpus status: ' + (evalRows.length ? 'eval rows supplied with this report (below)' : 'awaiting first ingestion — no answer quality is claimed until the eval below runs on the real corpus'),
+    '',
+    '## Eval report',
+    '',
+  ];
+  if (evalRows.length) {
+    out.push('| Question | Answer grounded | Citations |', '|---|---|---|');
+    for (const row of evalRows.slice(0, 50)) {
+      out.push('| ' + clip(row.question, 120) + ' | ' + (row.grounded ? 'yes' : 'no')
+        + ' | ' + (Array.isArray(row.citations) && row.citations.length ? row.citations.map((c) => clip(c, 120)).join('; ') : 'none') + ' |');
+    }
+    const unanswered = evalRows.filter((r) => !r.grounded);
+    out.push('', 'Unanswered / ungrounded: ' + unanswered.length + ' of ' + evalRows.length
+      + (unanswered.length ? ' — ' + unanswered.map((r) => clip(r.question, 80)).join('; ') : ''));
+  } else {
+    out.push('Eval structure (populated from the real corpus after ingestion; nothing is scored before then):');
+    out.push('');
+    const qs = questions.length ? questions : ['<your eval question 1>', '<your eval question 2>'];
+    qs.forEach((q, i) => out.push((i + 1) + '. ' + q + ' — answer: not yet measured · citations: pending ingestion'));
+    out.push('', 'Unanswered questions are reported as unanswered, never filled with invented citations.');
+  }
+  out.push(
+    '',
+    '## What repeats monthly',
+    '',
+    '- Corpus refresh on the cadence above with a dated change manifest.',
+    '- Eval re-run on the same question set; grounded rate and unanswered list compared with the previous dated report.',
+    '- Founding-assisted labelling: ingestion and eval runs are operator-reviewed founding-assisted until the scheduler owns this corpus; each report is dated and cached results are never presented as fresh.',
+    '',
+    ...monitorEnrollment(serviceId, receipt, corpus || serviceId, tier.refresh, [
+      'corpus_refresh_failed',
+      'grounded_rate_drop >= 10 points',
+      'new_unanswered_question',
+    ]),
+    '',
+    REFUND_LINE,
+  );
+  return out.join('\n');
+}
+
+/* ---------------- 6. Brand Impersonation & Phishing Monitor ---------------- */
+
+function brandMonitorReport(serviceId, lines, receipt, opts) {
+  const tier = BRAND_MONITOR_TIERS[serviceId];
+  const brandName = clip(field(lines, 'brandName') || 'Your Brand', 80);
+  const domains = parseDomains(field(lines, 'brandDomains'), tier.brandDomains);
+  const keywords = parseList(field(lines, 'keywords'), 10);
+  const presence = (opts && opts.presence) || {};
+  const brand = require('./brand-impersonation');
+  const out = [
+    '## Brand Impersonation & Phishing Monitor — ' + brandName,
+    '',
+    'Plan: up to ' + tier.brandDomains + ' brand domain(s) · up to ' + tier.variants + ' variants checked · ' + tier.cadence + ' checks · $' + tier.priceUSD + '/month, cancel any time.',
+    '',
+    '## Brand domains and keywords',
+    '',
+    '- Brand domains enrolled: ' + (domains.length ? domains.join(', ') : '(none supplied — reply with your real brand domains; no variant is generated for a domain we do not have)'),
+    '- Keywords watched in variants: ' + (keywords.length ? keywords.join(', ') : 'login, secure, support, verify, account, billing (defaults)'),
+    '',
+    '## Typosquat variants checked',
+    '',
+  ];
+  let totalVariants = 0;
+  const alerts = [];
+  for (const domain of domains) {
+    const variants = brand.variantsFor(domain, {
+      max: Math.floor(tier.variants / Math.max(1, domains.length)),
+      keywords: keywords.length ? keywords : undefined,
+    });
+    totalVariants += variants.length;
+    out.push('### ' + domain + ' — ' + variants.length + ' variants', '');
+    const byKind = {};
+    for (const v of variants) byKind[v.kind] = (byKind[v.kind] || 0) + 1;
+    out.push('- Variant kinds: ' + Object.keys(byKind).map((k) => k + ' ' + byKind[k]).join(' · '));
+    out.push('- Sample variants: ' + variants.slice(0, 12).map((v) => v.domain).join(', '));
+    for (const v of variants) {
+      const hit = presence[v.domain];
+      if (hit && hit.present) alerts.push({ variant: v, hit });
+    }
+    out.push('');
+  }
+  out.push(
+    'Total variants in this check set: ' + totalVariants + '.',
+    '',
+    '## Presence alerts',
+    '',
+  );
+  if (alerts.length) {
+    out.push('| Variant | Kind | DNS present | HTTP status | Checked |', '|---|---|---|---|---|');
+    for (const a of alerts) {
+      out.push('| ' + a.variant.domain + ' | ' + a.variant.kind + ' | yes | '
+        + (a.hit.httpStatus == null ? 'not checked' : a.hit.httpStatus) + ' | ' + clip(a.hit.checkedAt, 40) + ' |');
+    }
+  } else {
+    out.push('No presence result is claimed in this first report: variants above are the generated check set, and the first dated DNS/HTTP-status check runs on enrollment. A variant with no DNS record is reported absent; a resolving variant is reported with its status signal only.');
+  }
+  out.push(
+    '',
+    '## Method and limits',
+    '',
+    '- Lawful public signals only: DNS resolution and HTTP HEAD status. Suspected phishing page content is never fetched, stored or reproduced.',
+    '- No takedown is claimed or promised: alerts give you dated evidence for your own registrar/host abuse process.',
+    '- Founding-assisted labelling: checks are operator-reviewed founding-assisted until the scheduler owns this monitor; every alert is dated, cached results are never presented as fresh.',
+    '',
+    ...monitorEnrollment(serviceId, receipt, domains.join(','), tier.cadence, [
+      'variant_dns_present',
+      'variant_http_200',
+      'new_variant_resolving',
+    ]),
+    '',
+    REFUND_LINE,
+  );
+  return out.join('\n');
+}
+
+/* ---------------- 7. MCP API Paid Credits ---------------- */
+
+function mcpCreditsPack(serviceId, lines, receipt, opts) {
+  const tier = MCP_CREDIT_TIERS[serviceId];
+  const mcpClient = clip(field(lines, 'mcpClient'), 80);
+  const useCase = clip(field(lines, 'useCase'), 400);
+  const credits = require('./mcp-credits');
+  const account = credits.createAccount(serviceId, orderIdOf(receipt));
+  const costs = credits.OPERATION_COSTS;
+  const out = [
+    '## MCP API Paid Credits — account record',
+    '',
+    'Pack: ' + tier.credits + ' credits · $' + tier.priceUSD + ' one-time. Credits meter bulk operations on the ZeusAI MCP server; they do not expire while the account is active.',
+    '',
+    '```json',
+    JSON.stringify(account, null, 2),
+    '```',
+    '',
+    '## Credit costs',
+    '',
+    '| Operation | Credits |',
+    '|---|---|',
+    '| Single-domain audit (zero-auth free tool) | ' + costs.single_audit + ' |',
+    '| /llms.txt generation (zero-auth free tool) | ' + costs.llms_txt_generate + ' |',
+    '| Bulk audit, per domain | ' + costs.bulk_audit_per_domain + ' |',
+    '| Competitor duel | ' + costs.competitor_duel + ' |',
+    '| Drift check, per domain | ' + costs.drift_check_per_domain + ' |',
+    '| Citation snapshot | ' + costs.citation_snapshot + ' |',
+    '',
+    'Free tier: ' + credits.FREE_TIER.note,
+    '',
+    '## API usage instructions',
+    '',
+    '- MCP endpoint: POST https://zeusai.pro/api/mcp (Streamable HTTP, JSON-RPC 2.0). Discovery: https://zeusai.pro/.well-known/mcp.json .',
+    '- Reference account ' + account.accountId + ' on bulk-operation requests' + (mcpClient ? ' from your ' + mcpClient + ' client' : '') + '; each debit is idempotent per operation id, so retries never double-charge.',
+    '- Use case on the order: ' + (useCase || '(none supplied)'),
+    '- Balance and ledger: the account record above is the opening ledger; debits append dated entries and the balance never goes negative — insufficient credits refuse the bulk operation, free tools keep working.',
+    '- Founding-assisted labelling: credit activation and bulk-operation metering are operator-reviewed founding-assisted until the gateway enforces balances automatically; the metering counter and ledger structure above are real, and enforcement on the free zero-auth tools is not claimed.',
+    '',
+    REFUND_LINE,
+  ];
   return out.join('\n');
 }
 
@@ -465,20 +789,32 @@ function write(serviceId, lines, receipt, opts) {
   if (family === 'agency') return agencyBundle(serviceId, lines || [], receipt || {}, opts || {});
   if (family === 'dfy') return dfyPack(serviceId, lines || [], receipt || {}, opts || {});
   if (family === 'citation') return citationReport(serviceId, lines || [], receipt || {}, opts || {});
+  if (family === 'hosted-agent') return hostedAgentPack(serviceId, lines || [], receipt || {}, opts || {});
+  if (family === 'rag-hosted') return ragHostedReport(serviceId, lines || [], receipt || {}, opts || {});
+  if (family === 'brand-monitor') return brandMonitorReport(serviceId, lines || [], receipt || {}, opts || {});
+  if (family === 'mcp-credits') return mcpCreditsPack(serviceId, lines || [], receipt || {}, opts || {});
   return null;
 }
 
 const FILE_SECTIONS = Object.freeze(Object.assign(
   {},
-  ...Object.keys(AGENCY_TIERS).map((id) => ({ [id]: ['White-label report bundle', 'Client domains', 'Monitor enrollment record'] })),
-  ...Object.keys(DFY_TIERS).map((id) => ({ [id]: ['Fix checklist', 'Implementation files', 'Verification rescan'] })),
-  ...Object.keys(CITATION_TIERS).map((id) => ({ [id]: ['Tracked queries/topics', 'Four-engine xray', 'Competitor duel', 'Alert rules'] })),
+  ...Object.keys(AGENCY_TIERS).map((id) => ({ [id]: ['White-label report bundle', 'Client domains', 'Monitor enrollment record', 'Signed Proof-of-Fix Receipts'] })),
+  ...Object.keys(DFY_TIERS).map((id) => ({ [id]: ['Fix checklist', 'Implementation files', 'Verification rescan', 'Signed Proof-of-Fix Receipts'] })),
+  ...Object.keys(CITATION_TIERS).map((id) => ({ [id]: ['Tracked queries/topics', 'Four-engine xray', 'Competitor duel', 'Alert rules', 'Alert resolution', 'Signed Proof-of-Fix Receipts'] })),
+  ...Object.keys(HOSTED_AGENT_TIERS).map((id) => ({ [id]: ['Runtime workspace config', 'Usage limits', 'Run log', 'Status and next steps'] })),
+  ...Object.keys(RAG_HOSTED_TIERS).map((id) => ({ [id]: ['Corpus intake', 'Eval report', 'What repeats monthly'] })),
+  ...Object.keys(BRAND_MONITOR_TIERS).map((id) => ({ [id]: ['Brand domains and keywords', 'Typosquat variants checked', 'Presence alerts', 'Method and limits'] })),
+  ...Object.keys(MCP_CREDIT_TIERS).map((id) => ({ [id]: ['MCP API Paid Credits — account record', 'Credit costs', 'API usage instructions'] })),
 ));
 
 module.exports = {
   AGENCY_TIERS,
   DFY_TIERS,
   CITATION_TIERS,
+  HOSTED_AGENT_TIERS,
+  RAG_HOSTED_TIERS,
+  BRAND_MONITOR_TIERS,
+  MCP_CREDIT_TIERS,
   REFUND_LINE,
   FILE_SECTIONS,
   familyOf,
@@ -486,6 +822,11 @@ module.exports = {
   agencyBundle,
   dfyPack,
   citationReport,
+  hostedAgentPack,
+  ragHostedReport,
+  brandMonitorReport,
+  mcpCreditsPack,
+  proofOfFixLines,
   parseDomains,
   normalizeDomain,
 };
