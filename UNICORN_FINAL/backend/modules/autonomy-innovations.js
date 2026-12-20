@@ -246,6 +246,7 @@ const GUARDIAN_DEFAULTS = {
   conversionCollapseRatio: 0.4,
   paidUndeliveredSlaHours: 24,
   stuckPaymentHours: 6,
+  stuckPaymentMaxAgeHours: 168, // unpaid checkouts older than 7d are abandoned, not an eternal alert
   refundSpikeMinCount: 3,
   refundSpikeRateFloor: 0.2,
   refundSpikeBaselineMultiple: 3,
@@ -309,6 +310,7 @@ function evaluateGuardian(input, opts) {
   const orders = Array.isArray(inp.orders) ? inp.orders : [];
   const undelivered = [];
   const stuck = [];
+  let abandonedUnpaid = 0;
   for (const ord of orders) {
     if (!ord) continue;
     const status = String(ord.status || '').toLowerCase();
@@ -322,7 +324,16 @@ function evaluateGuardian(input, opts) {
     if (['pending', 'processing', 'awaiting_payment'].includes(status)) {
       const since = Number.isFinite(createdAt) ? createdAt : paidAt;
       if (Number.isFinite(since) && now - since > o.stuckPaymentHours * 3600e3) {
-        stuck.push({ id: ord.id || null, status, ageHours: +((now - since) / 3600e3).toFixed(1) });
+        const ageHours = +((now - since) / 3600e3).toFixed(1);
+        // Money evidence (paidAt set) is stuck at any age. A purely unpaid
+        // checkout older than the actionable window is abandoned: the ledger
+        // has no expiry transition, so without this bound one abandoned
+        // checkout pins the guardian at alert forever and masks new issues.
+        if (Number.isFinite(paidAt) || ageHours <= o.stuckPaymentMaxAgeHours) {
+          stuck.push({ id: ord.id || null, status, ageHours });
+        } else {
+          abandonedUnpaid += 1;
+        }
       }
     }
   }
@@ -333,7 +344,8 @@ function evaluateGuardian(input, opts) {
   }
   if (stuck.length) {
     add('stuck_payment', 'medium',
-      { count: stuck.length, thresholdHours: o.stuckPaymentHours },
+      { count: stuck.length, thresholdHours: o.stuckPaymentHours,
+        maxAgeHours: o.stuckPaymentMaxAgeHours, abandonedUnpaidCount: abandonedUnpaid },
       { orders: stuck });
   }
 
@@ -351,14 +363,28 @@ function evaluateGuardian(input, opts) {
 
   const anySample = guards.sessionsSampleOk || guards.paidSampleOk || orders.length > 0;
   const status = findings.length ? 'alert' : (anySample ? 'ok' : 'insufficient_data');
+  // insufficient_data only when data is truly missing/below sample —
+  // always with explicit machine-readable reasons.
+  const reasons = [];
+  if (status === 'insufficient_data') {
+    if (!guards.sessionsSampleOk) {
+      reasons.push(sessions > 0 ? 'sessions_sample_below_minimum' : 'sessions_not_measured');
+    }
+    if (!guards.baselineSampleOk) reasons.push('baseline_not_measured');
+    if (!guards.paidSampleOk) {
+      reasons.push(paid > 0 ? 'paid_sample_below_minimum' : 'no_paid_orders_in_window');
+    }
+    if (!orders.length) reasons.push('no_order_ledger_rows');
+  }
   return {
     status,
+    reasons,
     findings,
     guards,
     metrics: {
       windowHours: num(inp.windowHours, null),
       sessions, checkoutsStarted: checkouts, ordersPaid: paid,
-      ordersDelivered: delivered, refunds,
+      ordersDelivered: delivered, refunds, abandonedUnpaidCount: abandonedUnpaid,
       conversionRate: +conversionRate.toFixed(6),
       refundRate: +refundRate.toFixed(4),
     },
@@ -382,6 +408,7 @@ async function runGuardian(input, opts) {
     version: 1,
     at,
     status: evaluation.status,
+    reasons: evaluation.reasons || [],
     metrics: evaluation.metrics,
     guards: evaluation.guards,
     findings: evaluation.findings.map((f) => ({
@@ -396,6 +423,7 @@ async function runGuardian(input, opts) {
     kind: 'revenue_guardian',
     status: evaluation.status,
     rules: evaluation.findings.map((f) => f.rule),
+    reasons: evaluation.reasons || [],
     attestationHash,
     signed: !!signed,
     signature: signed ? signed.signature : null,
@@ -440,18 +468,74 @@ async function runGuardian(input, opts) {
   return { at, evaluation, attestationHash, signed: !!signed, chain: entry, alert };
 }
 
+/**
+ * Backup marker wiring — honest, never fabricated.
+ * Sources checked in order: ZEUS_BACKUP_MARKER_FILE env, state dir
+ * marker, app backups/.last-backup-marker (written by create-backup.sh).
+ * Public view carries status/age/remediation only, never a full path.
+ */
+function backupMarkerStatus(env, now) {
+  const e = env || process.env;
+  const candidates = [];
+  if (e.ZEUS_BACKUP_MARKER_FILE) candidates.push({ source: 'env', file: e.ZEUS_BACKUP_MARKER_FILE });
+  candidates.push({ source: 'state_dir', file: path.join(stateDir(e), 'backup-marker') });
+  candidates.push({ source: 'app_backups', file: path.join(__dirname, '..', '..', 'backups', '.last-backup-marker') });
+  const t = now ? new Date(now).getTime() : Date.now();
+  for (const c of candidates) {
+    try {
+      const st = fs.statSync(c.file);
+      const ageHours = +(((t - st.mtimeMs) / 3600e3)).toFixed(2);
+      const stale = ageHours > 48;
+      return {
+        configured: true, present: true, source: c.source,
+        ageHours, status: stale ? 'stale' : 'ok',
+        reason: stale ? 'backup_marker_older_than_48h' : null,
+        remediation: stale
+          ? 'Run a fresh backup (scripts/create-backup.sh) and verify offsite copy retention >=7 days.'
+          : null,
+      };
+    } catch (_) { /* try next candidate */ }
+  }
+  return {
+    configured: !!e.ZEUS_BACKUP_MARKER_FILE, present: false, source: 'none',
+    ageHours: null, status: 'missing',
+    reason: e.ZEUS_BACKUP_MARKER_FILE ? 'backup_marker_file_not_found' : 'backup_marker_not_configured',
+    remediation: 'Run scripts/create-backup.sh (writes backups/.last-backup-marker) '
+      + 'or set ZEUS_BACKUP_MARKER_FILE to the marker your backup job touches; '
+      + 'keep an offsite copy with >=7 days retention. Age is reported null until a real marker exists.',
+  };
+}
+
 /** Public redacted guardian status: no metrics detail, no order ids. */
 function guardianPublicStatus(env) {
   const entries = readChain(env).filter((e) => e.kind === 'revenue_guardian');
   const last = entries[entries.length - 1] || null;
+  const status = last ? last.status : 'insufficient_data';
+  const attestedMs = last ? Date.parse(last.at) : NaN;
+  const ageHours = Number.isFinite(attestedMs)
+    ? +(((Date.now() - attestedMs) / 3600e3)).toFixed(2) : null;
   return {
     service: 'zeus.revenue_guardian',
-    status: last ? last.status : 'insufficient_data',
+    status,
+    reasons: last
+      ? (Array.isArray(last.reasons) ? last.reasons : [])
+      : ['no_guardian_attestation_yet'],
+    remediation: last ? null
+      : 'Guardian loop has not attested yet on this host; check ZEUS_GUARDIAN_DISABLED / owner pause and the hourly loop.',
     rulesFired: last ? last.rules : [],
     attestedAt: last ? last.at : null,
+    attestationAgeHours: ageHours,
+    attestationStale: ageHours != null && ageHours > 2,
     signed: last ? !!last.signed : false,
     chainHead: chainHead(env),
     chainEntries: entries.length,
+    backupMarker: backupMarkerStatus(env),
+    endpoints: {
+      public: '/api/autonomy/guardian',
+      status: '/api/autonomy/guardian/status',
+      heartbeat: '/api/autonomy/heartbeat',
+      registry: '/api/autonomy/registry',
+    },
     note: 'Redacted public view. Detail requires the owner token.',
   };
 }
@@ -516,6 +600,9 @@ function startGuardianLoop(opts) {
   };
   const timer = setInterval(() => { tick().catch(() => {}); }, intervalMs);
   if (timer.unref) timer.unref();
+  // Attest immediately on (re)start instead of leaving the public status
+  // stale/absent for a full interval after every deploy.
+  tick().catch(() => {});
   return { started: true, intervalMs, tick, stop: () => clearInterval(timer) };
 }
 
@@ -583,14 +670,7 @@ function verifyHealingReceipt(receipt) {
 // ---------------------------------------------------------------------------
 
 function backupMarkerAgeHours(env, now) {
-  const e = env || process.env;
-  const file = e.ZEUS_BACKUP_MARKER_FILE;
-  if (!file) return null;
-  try {
-    const st = fs.statSync(file);
-    const t = now ? new Date(now).getTime() : Date.now();
-    return +(((t - st.mtimeMs) / 3600e3)).toFixed(2);
-  } catch (_) { return null; }
+  return backupMarkerStatus(env, now).ageHours;
 }
 
 /**
@@ -614,6 +694,7 @@ function buildHeartbeat(input, opts) {
     killSwitches: registry.subsystems.map((s) => ({ id: s.id, state: s.state })),
     ownerPaused: registry.ownerPaused,
     backupMarkerAgeHours: backupMarkerAgeHours(env, o.now),
+    backupMarker: backupMarkerStatus(env, o.now),
     chainHead: chainHead(env),
   };
   const heartbeatHash = sha256(canonical(payload));
@@ -650,6 +731,7 @@ function publicHeartbeat(opts) {
     ownerPaused: hb.payload.ownerPaused,
     anyKillSwitchPaused: anyPaused,
     backupMarkerAgeHours: hb.payload.backupMarkerAgeHours,
+    backupMarker: hb.payload.backupMarker || backupMarkerStatus(o.env, o.now),
     chainHead: hb.payload.chainHead,
     heartbeatHash: hb.heartbeatHash,
     signed: hb.signed,
@@ -704,7 +786,7 @@ function handleSite(req, res, urlPath) {
   const method = String(req.method || 'GET').toUpperCase();
   const env = process.env;
 
-  if (urlPath === '/api/autonomy/guardian/status' && method === 'GET') {
+  if ((urlPath === '/api/autonomy/guardian' || urlPath === '/api/autonomy/guardian/status') && method === 'GET') {
     sendJson(res, 200, guardianPublicStatus(env));
     return true;
   }
@@ -787,7 +869,7 @@ function handleSite(req, res, urlPath) {
 
 function mount(app) {
   const paths = [
-    '/api/autonomy/guardian/status', '/api/autonomy/guardian/detail',
+    '/api/autonomy/guardian', '/api/autonomy/guardian/status', '/api/autonomy/guardian/detail',
     '/api/autonomy/guardian/evaluate', '/api/autonomy/heartbeat',
     '/api/autonomy/heartbeat/detail', '/api/autonomy/registry',
     '/api/autonomy/pause', '/api/autonomy/resume',
@@ -807,7 +889,7 @@ module.exports = {
   evaluateGuardian, runGuardian, guardianPublicStatus,
   startGuardianLoop, defaultCollect, collectRealOrders, GUARDIAN_DEFAULTS,
   buildHealingReceipt, verifyHealingReceipt,
-  buildHeartbeat, publicHeartbeat, backupMarkerAgeHours,
+  buildHeartbeat, publicHeartbeat, backupMarkerAgeHours, backupMarkerStatus,
   ownerAuthorized, handleSite, mount,
   _setDeps,
 };
