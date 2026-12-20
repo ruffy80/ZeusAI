@@ -189,7 +189,7 @@ function mockRes() {
   await check('public affiliate lookup hides commission amounts and txids', () => {
     const ref = require('../src/commerce/referral-engine-real');
     ref._resetForTests();
-    ref.ensureTrackedCode('ROADMAPTEST');
+    ref.ensureTrackedCode('ROADMAPTEST', { ownerEmail: 'partner-roadmap@example.com' });
     const rec = ref.recordRedemption({
       code: 'ROADMAPTEST',
       referredEmail: 'buyer@example.com',

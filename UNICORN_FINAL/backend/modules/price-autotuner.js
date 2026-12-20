@@ -14,7 +14,9 @@
 //
 // Persists state to data/price-autotuner.json so restarts don't reset the
 // learned offsets. Honors a hard ceiling (max 2x of seed) and a floor
-// (min 0.25x of seed) to avoid runaway feedback.
+// (min 0.7x of the pinned catalog seed) to avoid runaway feedback.
+// Gated OFF unless PRICE_AUTOTUNER_ENABLED=1: an unattended price cutter
+// must be an explicit operator decision, never a boot default.
 //
 // Romanian / English bilingual comments — păstrate (regula #10).
 
@@ -28,7 +30,7 @@ const STATE_FILE = path.join(STATE_DIR, 'price-autotuner.json');
 
 const TICK_MS = 24 * 60 * 60 * 1000;      // 24h — o data pe zi
 const ADJUST_PCT = 0.05;                  // ±5% per zi
-const FLOOR_MULT = 0.25;                  // minim 25% din seed
+const FLOOR_MULT = 0.7;                   // minim 70% din seed-ul pinned de catalog
 const CEIL_MULT = 2.0;                    // maxim 200% din seed
 const HIGH_CONV = 0.06;                   // > 6% conv → +5%
 const LOW_CONV = 0.01;                    // < 1% conv → -5%
@@ -82,7 +84,14 @@ function conversionFor(serviceId) {
   return paid / attempts;
 }
 
+function isEnabled() {
+  return ['1', 'true', 'yes', 'on'].includes(
+    String(process.env.PRICE_AUTOTUNER_ENABLED || '').trim().toLowerCase()
+  );
+}
+
 function tuneOnce() {
+  if (!isEnabled()) return { adjusted: 0, total: 0, disabled: true };
   if (!pricer || !pricer.BASE_PRICES || typeof pricer.registerService !== 'function') {
     console.warn('[price-autotuner] dynamic-pricing module not available, skipping tick');
     return { adjusted: 0, total: 0 };
@@ -95,9 +104,14 @@ function tuneOnce() {
     const current = Number(pricer.BASE_PRICES[id]);
     if (!Number.isFinite(current) || current <= 0) continue;
 
-    // Seed (preț inițial) memorat la prima vizitare
-    if (state.seeds[id] == null) state.seeds[id] = current;
+    // Seed = pinned catalog price only. A persisted seed below the pinned
+    // catalog price (poisoned/stale state) is discarded, never trusted:
+    // tuning from a lowered seed would compound below the floor.
+    const pinned = pricer.PINNED_BASE_PRICES && Number(pricer.PINNED_BASE_PRICES[id]);
+    if (!(pinned > 0)) continue;
+    state.seeds[id] = pinned;
     if (state.multipliers[id] == null) state.multipliers[id] = 1.0;
+    state.multipliers[id] = Math.max(FLOOR_MULT, Math.min(CEIL_MULT, Number(state.multipliers[id]) || 1));
 
     const conv = conversionFor(id);
     if (conv == null) continue; // fără date → fără modificare
@@ -108,7 +122,7 @@ function tuneOnce() {
     else continue;
 
     state.multipliers[id] = mult;
-    const newBase = state.seeds[id] * mult;
+    const newBase = Math.ceil(state.seeds[id] * mult * 100) / 100;
     if (Math.abs(newBase - current) / current >= 0.001) {
       pricer.registerService(id, newBase, { force: true });
       adjusted++;
@@ -123,6 +137,10 @@ function tuneOnce() {
 }
 
 function start(opts = {}) {
+  if (!isEnabled()) {
+    console.log('[price-autotuner] disabled (set PRICE_AUTOTUNER_ENABLED=1 to enable)');
+    return false;
+  }
   pricer = opts.pricer || (() => { try { return require('./dynamic-pricing'); } catch (_) { return null; } })();
   orderStore = opts.orderStore || null;
   attemptStore = opts.attemptStore || null;
@@ -136,7 +154,7 @@ function start(opts = {}) {
   if (timer) clearInterval(timer);
   timer = setInterval(tuneOnce, TICK_MS);
   if (timer.unref) timer.unref();
-  console.log('[price-autotuner] active · every 24h · ±5% adjust · floor x0.25 / ceil x2.0');
+  console.log('[price-autotuner] active · every 24h · ±5% adjust · floor x0.7 pinned / ceil x2.0');
   return true;
 }
 
@@ -150,8 +168,9 @@ function getStatus() {
     lastRunIso: state.lastRunIso,
     services: Object.keys(state.multipliers).length,
     multipliers: state.multipliers,
+    enabled: isEnabled(),
     config: { adjustPct: ADJUST_PCT, floorMult: FLOOR_MULT, ceilMult: CEIL_MULT, highConv: HIGH_CONV, lowConv: LOW_CONV, tickMs: TICK_MS },
   };
 }
 
-module.exports = { start, stop, tuneOnce, getStatus };
+module.exports = { start, stop, tuneOnce, getStatus, isEnabled, FLOOR_MULT, CEIL_MULT };

@@ -513,10 +513,15 @@ function referralPayload(code) {
   return { ok: true, valid: true, discount_pct: 10, code: row.code };
 }
 
-function previewReferral(code, amountUsd) {
+function previewReferral(code, amountUsd, buyerEmail) {
   const row = referralByCode(code);
   const usd = Number(amountUsd);
   if (!row || !(usd > 0)) return { ok: false, valid: false, discountedUsd: usd };
+  // Self-referral never discounts: code owner must differ from buyer.
+  const buyer = String(buyerEmail || '').trim().toLowerCase();
+  if (buyer && row.owner_email && buyer === String(row.owner_email).trim().toLowerCase()) {
+    return { ok: false, valid: false, selfReferral: true, discountedUsd: usd };
+  }
   const discountedUsd = Math.round(usd * 90) / 100;
   return { ok: true, valid: true, code: row.code, discount_pct: 10, discountedUsd };
 }
@@ -564,7 +569,8 @@ function onConfirmedPayment(input) {
   if (body.refCode && !creditedAlready) {
     const ref = referralByCode(body.refCode);
     const credit = Math.round((Number(body.amountUsd) || 0) * 10) / 100;
-    if (ref && credit > 0) {
+    const selfReferral = ref && email && String(ref.owner_email || '').trim().toLowerCase() === email;
+    if (ref && credit > 0 && !selfReferral) {
       db().prepare('UPDATE referrals SET uses = uses + 1, credit_usd = credit_usd + ? WHERE code = ?')
         .run(credit, ref.code);
       if (existing) {

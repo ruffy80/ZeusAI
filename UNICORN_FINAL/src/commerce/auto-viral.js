@@ -790,7 +790,7 @@ function recordAgentReferralCommission(engine, input) {
   const o = input || {};
   const eng = engine || require('./referral-engine-real');
   const code = o.code ? String(o.code) : agentReferralCode(o.agentId);
-  if (typeof eng.ensureTrackedCode === 'function') eng.ensureTrackedCode(code);
+  if (typeof eng.ensureTrackedCode === 'function') eng.ensureTrackedCode(code, { issued: true, ownerEmail: 'agents@zeusai.pro', source: 'agent-referral' });
   return eng.recordRedemption({
     code,
     referredEmail: o.referredEmail || 'agent-referral@zeusai.pro',

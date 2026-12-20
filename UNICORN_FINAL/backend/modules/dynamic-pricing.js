@@ -237,6 +237,13 @@ const BASE_PRICES = {
   'global-giants': 99999,
 };
 
+// Pinned catalog seeds: the first price a service is registered with in
+// this process is its catalog seed. The autotuner may never tune below
+// 0.7x of the pinned seed, and registerService refuses to reprice a
+// priced SKU to 0 or below 0.7x pinned (catalog repricing happens on
+// restart, when the first seed is the new catalog price).
+const PINNED_BASE_PRICES = Object.assign({}, BASE_PRICES);
+
 const DEMAND_FACTOR_HISTORY = [];
 let currentDemandFactor = 1.0;
 let peakHoursActive = false;
@@ -288,9 +295,15 @@ function _computePrice(serviceId, options = {}) {
   //   2. registered BASE_PRICES[serviceId] (seeded at boot from catalog)
   //   3. legacy $99 fallback (only for truly unknown ids — emits warning)
   const overrideBase = Number(options && options.basePrice);
+  const registeredBase = Object.prototype.hasOwnProperty.call(BASE_PRICES, serviceId)
+    ? Number(BASE_PRICES[serviceId]) : null;
   let base;
   let baseSource;
-  if (Number.isFinite(overrideBase) && overrideBase >= 0) {
+  if (Number.isFinite(overrideBase) && overrideBase > 0
+    && !(registeredBase > 0 && overrideBase < registeredBase)) {
+    // A caller-supplied basePrice may raise a quote, never lower it below
+    // the registered catalog price; basePrice:0 on a priced SKU is
+    // rejected and falls through to the catalog price below.
     base = overrideBase;
     baseSource = 'override';
   } else if (Object.prototype.hasOwnProperty.call(BASE_PRICES, serviceId)) {
@@ -329,6 +342,7 @@ function _computePrice(serviceId, options = {}) {
       realBase = probe(unified) || probe(instant) || probe(ent) || probe(money) || null;
       if (realBase && realBase > 0) {
         BASE_PRICES[serviceId] = realBase;
+        if (!(PINNED_BASE_PRICES[serviceId] > 0)) PINNED_BASE_PRICES[serviceId] = realBase;
         base = realBase;
         baseSource = 'auto-registered-catalog';
       }
@@ -351,12 +365,16 @@ function _computePrice(serviceId, options = {}) {
   const effectiveDemand = currentDemandFactor * svcFactor;
   let price = base * effectiveDemand;
 
-  // Volume discounts
-  if (quantity >= 10) price *= 0.85;
-  else if (quantity >= 5) price *= 0.92;
+  // Volume + loyalty discounts only from server-verified context (an
+  // authenticated user / server-side cart). Client-supplied userId or
+  // quantity on a public quote must never discount by itself; internal
+  // callers pass verifiedContext:true after verifying identity/cart.
+  const verifiedContext = Boolean(options && options.verifiedContext === true);
+  if (verifiedContext && quantity >= 10) price *= 0.85;
+  else if (verifiedContext && quantity >= 5) price *= 0.92;
 
-  // Loyalty discount (returning user)
-  if (userId) price *= 0.95;
+  // Loyalty discount (returning user, server-verified only)
+  if (verifiedContext && userId) price *= 0.95;
 
   // Surge only when a real paid-order / cart signal exists. Default off.
   if (surgeActive && hasMeasuredDemandSignal()) price *= 1.2;
@@ -375,10 +393,18 @@ function _computePrice(serviceId, options = {}) {
   price *= _couponMultiplier(coupon);
 
   const unclampedPrice = Math.round(price * 100) / 100;
-  const finalPrice = Math.max(0, Math.min(10000000, unclampedPrice));
+  // Floor clamp: a priced SKU never quotes below its category payable
+  // floor (pricing-floors), not merely above 0. Free SKUs (base 0) stay 0.
+  let floorPrice = 0;
+  if (base > 0) {
+    try {
+      floorPrice = require('../../src/commerce/pricing-floors').floorFor({ id: serviceId }, base);
+    } catch (_) { floorPrice = Math.round(base * 0.6 * 100) / 100; }
+  }
+  const finalPrice = Math.max(Math.min(floorPrice, 10000000), Math.min(10000000, unclampedPrice));
   if (finalPrice !== unclampedPrice) {
     try {
-      console.warn('[DynamicPricing] unrealistic price clamped', JSON.stringify({ serviceId, unclampedPrice, finalPrice, min: 0, max: 10000000 }));
+      console.warn('[DynamicPricing] price clamped to floor/ceiling', JSON.stringify({ serviceId, unclampedPrice, finalPrice, min: floorPrice, max: 10000000 }));
     } catch (_) {}
   }
 
@@ -386,6 +412,7 @@ function _computePrice(serviceId, options = {}) {
     serviceId,
     basePrice: base,
     baseSource,
+    floorPrice,
     finalPrice,
     demandFactor: Math.round(effectiveDemand * 1000) / 1000,
     globalDemand: Math.round(currentDemandFactor * 1000) / 1000,
@@ -417,6 +444,7 @@ function _snapshotKey(serviceId, options) {
     o.quantity || 1,
     o.coupon || '',
     o.userId || '',
+    o.verifiedContext === true ? 'verified' : '',
     String(o.paymentMethod || '').toLowerCase(),
     discountActive ? 1 : 0,
   ].join('|');
@@ -449,6 +477,14 @@ function registerService(serviceId, basePrice, opts = {}) {
   const n = Number(basePrice);
   if (!Number.isFinite(n) || n < 0) return false;
   if (opts && opts.force === false && Object.prototype.hasOwnProperty.call(BASE_PRICES, serviceId)) return false;
+  const pinned = PINNED_BASE_PRICES[serviceId];
+  if (pinned > 0 && n < pinned * 0.7 && !(opts && opts.pinUpdate === true)) {
+    // Never reprice a priced SKU to 0 / below 0.7x its pinned catalog
+    // seed at runtime (autotuner floor). Catalog changes re-pin on boot.
+    return false;
+  }
+  if (!(pinned > 0) && n > 0) PINNED_BASE_PRICES[serviceId] = n;
+  if (opts && opts.pinUpdate === true && n > 0) PINNED_BASE_PRICES[serviceId] = n;
   BASE_PRICES[serviceId] = n;
   return true;
 }
@@ -539,4 +575,4 @@ function getFallbackStatus() {
   };
 }
 
-module.exports = { getPrice, _couponMultiplier, getAllPrices, activateSurge, setDiscount, getMarketConditions, BASE_PRICES, ALLOWED_SURGE_DURATIONS_MS, registerService, registerServices, hasService, getFallbackStatus };
+module.exports = { getPrice, _couponMultiplier, getAllPrices, activateSurge, setDiscount, getMarketConditions, BASE_PRICES, PINNED_BASE_PRICES, ALLOWED_SURGE_DURATIONS_MS, registerService, registerServices, hasService, getFallbackStatus };
