@@ -22,6 +22,7 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const { autonomyKillSwitch } = require('./autonomy-kill-switch');
 
 const PROTOCOL = 'VUK/1.0';
 const NAME = 'viral-unification-os';
@@ -158,6 +159,16 @@ function _recentHit(channel, kind, contentHash) {
 }
 
 function admit(opts) {
+  // Master kill switch overrides force and exemptions.
+  if (autonomyKillSwitch()) {
+    _state.skipped += 1;
+    return {
+      ok: false, skipped: true, reason: 'autonomy_kill_switch',
+      channel: normalizeChannel(opts && opts.channel),
+      source: String((opts && opts.source) || 'unknown').slice(0, 48),
+      kind: String((opts && opts.kind) || 'site-viral'), protocol: PROTOCOL,
+    };
+  }
   const kind = String((opts && opts.kind) || 'site-viral');
   const channel = normalizeChannel(opts && opts.channel);
   const source = String((opts && opts.source) || 'unknown').slice(0, 48);
@@ -319,7 +330,7 @@ function liveReady() {
 }
 
 function getStatus() {
-  if (!_state.running && process.env.NODE_ENV !== 'test' && process.env.VUK_DISABLED !== '1') {
+  if (!_state.running && process.env.NODE_ENV !== 'test' && process.env.VUK_DISABLED !== '1' && !autonomyKillSwitch()) {
     _state.running = true;
     _state.startedAt = _state.startedAt || new Date().toISOString();
   }
@@ -406,6 +417,7 @@ function unificationHeaders() {
 }
 
 function start() {
+  if (autonomyKillSwitch()) { _state.running = false; return getStatus(); }
   if (_state.running) return getStatus();
   _state.running = true;
   _state.startedAt = new Date().toISOString();
