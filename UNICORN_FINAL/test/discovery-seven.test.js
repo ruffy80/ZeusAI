@@ -203,7 +203,7 @@ check('the homepage and account lead with the offer, and social stays secondary'
   const home = getHtml('/');
   assert.ok(home.includes('id="heroExecutiveCard"'));
   assert.ok(!home.includes('id="costDemo"'));
-  assert.ok(home.includes('Get Enterprise Access'));
+  assert.ok(home.includes('ZeusAI Social'));
   assert.ok(home.includes('href="/services"'));
   assert.ok(!/sign in with (google|x|twitter|facebook)/i.test(home));
   const landing = require('../src/site/v2/discover-trust-os').homeLandingHtml();

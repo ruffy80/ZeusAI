@@ -282,7 +282,7 @@ test('MCP Tools #25-#27, Embeddable Trust Seal/Ticker, GitHub Action Gate & Site
   }
 
   // Sitemap & AODE invariants
-  assert.equal(sitemapHelpers.MARKETING_PAGES.length, 7);
+  assert.equal(sitemapHelpers.MARKETING_PAGES.length, 10);
   const hubPaths = new Set(sitemapHelpers.TOOL_HUB_PAGES.map((p) => p.path));
   assert.ok(hubPaths.has('/install/github-action'));
   assert.ok(hubPaths.has('/vs/zeusai.pro-vs-openai.com'));

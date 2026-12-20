@@ -47,7 +47,7 @@ check('the marketplace renders the same ids and the same buttons as the shelf', 
   assert.ok(!html.includes('$4,000,000'));
   assert.ok(html.includes('/checkout/?plan=ent-engagement-kickoff'));
   const home = shell.getHtml('/');
-  assert.ok(home.includes('Get Enterprise Access'));
+  assert.ok(home.includes('ZeusAI Social'));
   assert.ok(home.includes('href="/solutions/model-routing"'));
   assert.ok(!home.includes('data-product-id="instant-resume-makeover"'));
 });

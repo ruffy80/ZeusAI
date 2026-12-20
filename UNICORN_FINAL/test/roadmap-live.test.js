@@ -277,7 +277,7 @@ function mockRes() {
     assert.ok(!/API_KEY|SECRET|PRIVATE KEY/.test(script));
   });
 
-  await check('roadmap page links every shipped desk and the marketing sitemap stays at seven', () => {
+  await check('roadmap page links every shipped desk and the marketing sitemap stays at ten', () => {
     const html = shell.getHtml('/roadmap');
     ['/funnel', '/recovery', '/affiliate/desk', '/agents/quote', '/pq', '/replicas', '/byo', '/module-registry'].forEach((href) => {
       assert.ok(html.includes('href="' + href + '"'), href);
