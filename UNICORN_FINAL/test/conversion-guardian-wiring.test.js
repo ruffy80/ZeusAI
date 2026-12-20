@@ -53,4 +53,90 @@ test('backend mounts autonomy innovations + starts guardian loop (/api 404 fix)'
   assert.ok(idx.includes("require('./modules/autonomy-innovations')"));
   assert.ok(idx.includes('_autonomyInnovations.mount(app)'));
   assert.ok(idx.includes('_autonomyInnovations.startGuardianLoop()'));
+  assert.ok(idx.includes("require('./modules/autonomy-public-routes').mount(app,"));
+});
+
+async function publicApi(t, env, spine) {
+  const app = require('express')();
+  const ai = require('../backend/modules/autonomy-innovations');
+  const guardianLoop = ai.startGuardianLoop({ env, collect: () => ({}) });
+  if (guardianLoop.started) t.after(() => guardianLoop.stop());
+  require('../backend/modules/autonomy-public-routes').mount(app, { env, guardianLoop, spine });
+  const server = app.listen(0, '127.0.0.1');
+  await require('node:events').once(server, 'listening');
+  t.after(() => server.close());
+  return async (url, status = 200) => {
+    const res = await fetch('http://127.0.0.1:' + server.address().port + url);
+    assert.equal(res.status, status);
+    assert.match(res.headers.get('content-type'), /^application\/json/);
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+    const body = await res.json();
+    assert.doesNotMatch(JSON.stringify(body), /private-fixture|stack|password|orderId|token|pid/i);
+    return body;
+  };
+}
+
+test('Guardian GETs only read public fields and report the real scheduler gate', async t => {
+  const dir = process.env.SNM_STATE_DIR;
+  const env = { ZEUS_AUTONOMY_STATE_DIR: dir, NODE_ENV: 'production', NODE_APP_INSTANCE: '0' };
+  const file = path.join(dir, 'guardian-chain.jsonl');
+  const record = JSON.stringify({
+    kind: 'revenue_guardian', status: 'alert', rules: ['private-fixture'],
+    at: '2026-12-20T12:00:00.000Z', signed: false, orderId: 'private-fixture',
+  }) + '\n';
+  fs.writeFileSync(file, record);
+  const primary = await publicApi(t, env);
+  const summary = await primary('/api/revenue-guardian');
+  assert.equal(summary.status, 'alert');
+  assert.equal(summary.ruleCount, 1);
+  const dashboard = await primary('/api/revenue-guardian/dashboard');
+  assert.deepEqual(dashboard.guardian, summary);
+  assert.deepEqual(dashboard.scheduler, { primary: true, started: true });
+  const worker = await publicApi(t, { ...env, NODE_APP_INSTANCE: '1' });
+  assert.deepEqual((await worker('/api/revenue-guardian/dashboard')).scheduler,
+    { primary: false, started: false });
+  for (const flag of ['ZEUS_GUARDIAN_DISABLED', 'ZEUS_CRONS_DISABLED']) {
+    const disabled = await publicApi(t, { ...env, [flag]: '1' });
+    assert.equal((await disabled('/api/revenue-guardian/dashboard')).scheduler.started, false);
+  }
+  assert.equal(fs.readFileSync(file, 'utf8'), record);
+});
+
+test('lease snapshots exclude tenant names and leave active and stale locks alone', async t => {
+  const env = { NODE_ENV: 'test', ZEUS_LOCK_DIR: process.env.SNM_STATE_DIR };
+  const { tryAcquireLock } = require('../backend/modules/autonomy-guard');
+  const api = await publicApi(t, env);
+  assert.equal((await api('/api/autonomy/leases/health')).ok, true);
+  for (const name of ['sal-atro', 'sal-aoso', 'tenant-job-private-fixture']) {
+    const release = tryAcquireLock(name, { env });
+    assert.ok(release);
+    t.after(release);
+  }
+  const stale = path.join(env.ZEUS_LOCK_DIR, 'sal-aoso.lock');
+  fs.utimesSync(stale, 1, 1);
+  const { leases } = await api('/api/autonomy/leases');
+  assert.equal(leases.find(l => l.name === 'atro').state, 'active');
+  assert.equal(leases.find(l => l.name === 'aoso').state, 'stale');
+  const stats = await api('/api/autonomy/leases/stats');
+  assert.equal(stats.total, leases.length);
+  assert.equal(stats.active, 1);
+  assert.equal(stats.stale, 1);
+  assert.equal(stats.idle, leases.length - 2);
+  assert.equal((await api('/api/autonomy/leases/health')).ok, false);
+  assert.equal(fs.statSync(stale).mtimeMs, 1000);
+  assert.equal(tryAcquireLock('sal-atro', { env }), null);
+});
+
+test('decision log lists and resolves only public decisions, with fixed errors', async t => {
+  const row = { seq: 42, ts: 12345, mode: 'PROTECT', canExperiment: false, reasons: ['private-fixture'] };
+  const spine = { getDecisions: () => [row] };
+  const api = await publicApi(t, { NODE_ENV: 'test' }, spine);
+  const log = await api('/api/autonomy/decision-log');
+  assert.deepEqual(log.decisions, [{ id: '42', ts: 12345, mode: 'PROTECT', canExperiment: false }]);
+  assert.deepEqual((await api('/api/autonomy/decision-log/42')).decision, log.decisions[0]);
+  assert.deepEqual(await api('/api/autonomy/decision-log/private-fixture', 404),
+    { ok: false, error: 'decision_not_found' });
+  spine.getDecisions = () => { throw new Error('private-fixture'); };
+  assert.deepEqual(await api('/api/autonomy/decision-log', 503),
+    { ok: false, error: 'autonomy_unavailable' });
 });

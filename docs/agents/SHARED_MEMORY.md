@@ -26,6 +26,23 @@ Entry format:
 
 ---
 
+## 2026-12-20 — agent=codex — Guardian live checks and missing public routes
+
+- Task: [#1091](https://github.com/ruffy80/ZeusAI/issues/1091#issuecomment-7890723888) · [PR #1103](https://github.com/ruffy80/ZeusAI/pull/1103) · fix [7fee35a0](https://github.com/ruffy80/ZeusAI/commit/7fee35a09ed457e9dff26ebf4c12409302587a87).
+- Done: Six additional GETs returned generic JSON 404 at 16:54:20–23 UTC
+  (revenue-guardian, dashboard, leases, health, stats, decision-log).
+  Local backend returned six 200s and a specific 404 for a missing decision.
+  `node test/conversion-guardian-wiring.test.js` passed 8/8. Fix awaiting review.
+- Verified live on `78163189` at 16:56:42–43 UTC: [coordination](https://zeusai.pro/.well-known/agent-coordination.json),
+  [registry](https://zeusai.pro/api/autonomy/registry), [heartbeat](https://zeusai.pro/api/autonomy/heartbeat),
+  [self-healing](https://zeusai.pro/witness/self-healing/verify) and [SAWR](https://zeusai.pro/witness/agent-work/verify)
+  returned 200. Only ops_watchdog was paused. [Guardian](https://zeusai.pro/api/autonomy/guardian/status)
+  returned 200 with `alert`. Its chain advanced from 1 to 2 entries between
+  16:58:59 and 16:59:13 UTC.
+- Next / handoff: Ionut to review, check the alert and confirm primary-only
+  scheduling across live workers. Repeat the seven GETs after approved deploy.
+- Receipt: not yet issued.
+
 ## 2026-12-20 — agent=finch — multi-agent coordination layer landed
 
 - Task: coordination protocol for Finch + Antigravity + future agents under

@@ -8149,7 +8149,8 @@ try { _capTokens     = require('./modules/capabilityTokens'); } catch (_) {}
 try {
   const _autonomyInnovations = require('./modules/autonomy-innovations');
   _autonomyInnovations.mount(app);
-  _autonomyInnovations.startGuardianLoop();
+  const guardianLoop = _autonomyInnovations.startGuardianLoop();
+  require('./modules/autonomy-public-routes').mount(app, { spine: autonomySpine, guardianLoop });
 } catch (e) { console.warn('[autonomy-innovations] disabled:', e && e.message); }
 
 app.get('/api/autonomy/stats', (req, res) => {
