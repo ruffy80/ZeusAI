@@ -246,6 +246,7 @@ function installHtmlTransform(req, res, opts) {
     delete finalHeaders.etag;
     finalHeaders['Cache-Control'] = finalHeaders['Cache-Control'] || 'public, max-age=60, stale-while-revalidate=300';
     finalHeaders['X-ZeusAI-Rearrangement'] = '1';
+    if (typeof res.removeHeader === 'function') { try { res.removeHeader('Content-Length'); res.removeHeader('ETag'); } catch (_) {} }
     if (origWriteHead) origWriteHead(status, finalHeaders);
     const done = typeof chunk === 'function' ? chunk : (typeof enc === 'function' ? enc : cb);
     return origEnd(body, 'utf8', done);
