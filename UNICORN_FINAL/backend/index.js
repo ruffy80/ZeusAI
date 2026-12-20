@@ -143,6 +143,23 @@ async function buildLiveSaasCatalogWithBtc() {
 // Orice copiere, modificare sau distribuție neautorizată este interzisă.
 // =====================================================================
 
+// Only the isolated deploy child owns its listener and safety switches.
+// Take the snapshot before dotenv, never from a shared production file.
+const canaryOverrides = {};
+if (process.env.UNICORN_DEPLOY_CANARY === '1') {
+  for (const key of [
+    'PORT', 'BIND_HOST', 'NODE_ENV', 'UNICORN_RUNTIME_PROFILE',
+    'DISABLE_SELF_MUTATION', 'ENABLE_FILE_MUTATORS', 'ENABLE_AUTO_DEPLOY',
+    'ENABLE_UI_AUTOBUILDER', 'ENABLE_AUTO_REPAIR', 'ENABLE_SELF_CONSTRUCTION',
+    'ENABLE_CODE_OPTIMIZER', 'ENABLE_AUTO_EVOLVE', 'ENABLE_AUTO_RESTART',
+    'WATCHDOG_DISABLED', 'AUTH_GUARDIAN_ENABLED', 'UNICORN_REVENUE_AUTOPILOT_DISABLED',
+    'OPS_PM2_CHECK_DISABLED', 'QIS_REQUIRED_PROCESSES', 'QIS_AUTO_HEAL_ENABLED',
+    'QIS_HEAP_WARN_PCT', 'QIS_HEAP_WARN_MIN_MB', 'QIS_PM2_CHECK_DISABLED',
+  ]) {
+    if (process.env[key] !== undefined) canaryOverrides[key] = process.env[key];
+  }
+}
+
 // Production PM2 can retain stale placeholder values from older ecosystem
 // env blocks. Always let the canonical `.env` file replace those first, then
 // resolve aliases / wipe placeholders below.
@@ -189,6 +206,8 @@ try {
     require('dotenv').config({ path: '/var/www/unicorn/shared/search-console.env', override: false });
   }
 } catch (_) { /* non-fatal */ }
+
+Object.assign(process.env, canaryOverrides);
 
 const QIS_PROCESS_ALIASES = {
   unicorn: 'unicorn-backend',

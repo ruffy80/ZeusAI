@@ -136,5 +136,27 @@ check('both deployers preserve the live release, aliases, state and newest direc
   assert.ok(fs.statSync(link).isDirectory());
 });
 
+check('shared dotenv cannot redirect a deploy canary onto the production listener', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../backend/index.js'), 'utf8');
+  const script = fs.readFileSync(path.join(__dirname, '../scripts/deploy-atomic-forward.sh'), 'utf8');
+  assert.ok(script.includes('UNICORN_DEPLOY_CANARY=1 PORT="$CANARY_PORT" BIND_HOST=127.0.0.1'));
+  const bootstrap = src.slice(src.indexOf('const canaryOverrides ='), src.indexOf('const QIS_PROCESS_ALIASES'));
+  const dotenv = require('dotenv');
+  for (const marked of [false, true]) {
+    const env = { NODE_ENV: 'test', PORT: '3100', BIND_HOST: '127.0.0.1', DISABLE_SELF_MUTATION: '1' };
+    if (marked) env.UNICORN_DEPLOY_CANARY = '1';
+    const config = ({ override }) => dotenv.populate(env, {
+      PORT: '3000', BIND_HOST: '0.0.0.0', DISABLE_SELF_MUTATION: '0', TEST_SETTING: 'loaded',
+    }, { override });
+    require('node:vm').runInNewContext(bootstrap, {
+      process: { env }, __dirname, require: name => name === 'dotenv' ? { config } : require(name),
+    });
+    assert.strictEqual(env.PORT, marked ? '3100' : '3000');
+    assert.strictEqual(env.BIND_HOST, marked ? '127.0.0.1' : '0.0.0.0');
+    assert.strictEqual(env.DISABLE_SELF_MUTATION, marked ? '1' : '0');
+    assert.strictEqual(env.TEST_SETTING, 'loaded');
+  }
+});
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`\n✅ deploy-freshness: ${passed} tests passed\n`);
