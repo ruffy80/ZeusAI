@@ -217,6 +217,13 @@ function sendJson(res, code, obj) {
 async function handle(req, res, ctx) {
   const urlPath = (req.url || '/').split('?')[0];
   res.__pathForMetric = urlPath;
+  // Auto-viralization surfaces (certificate verify, score-drop feed,
+  // agency leaderboard widget, discovery). Opt-in artifacts from
+  // persisted scans only; returns false for every other route.
+  try {
+    const avHandled = await require('../commerce/auto-viral').handle(req, res);
+    if (avHandled) { recordMetric(urlPath, res.statusCode || 200, 0); return true; }
+  } catch (_) { /* fall through to sovereign routes */ }
   // Bare-route aliases for the viral surfaces. Exact matches only, so
   // /badge/:host.svg and /embed/*.js keep serving. 301 + day cache matches
   // the existing permanent-alias pattern (/marketplace -> /services).
@@ -780,6 +787,10 @@ async function handle(req, res, ctx) {
       `- Security: ${OWNER.domain}/.well-known/security.txt`,
       `- Receipts are W3C Verifiable Credentials signed Ed25519`,
       `- Signed Proof-of-Fix Receipts (POF/1.0): Ed25519 attestation that an audit gap flipped FAIL to PASS on a measured rescan. Verify: POST ${OWNER.domain}/witness/proof-of-fix/verify (GET same URL for documentation). Issued by Done-For-You Fix, Agency White-Label and AI Citation Monitor deliveries; never signed over an unmeasured fix.`,
+      `- AI-Readiness Certificate (ZAIC/1.0): Ed25519-signed score certificate issued only from a real persisted scan, expires 90 days after the scan (re-scan to renew). Page ${OWNER.domain}/cert/<domain>, JSON ${OWNER.domain}/cert/<domain>.json, verify POST ${OWNER.domain}/witness/certificate/verify (GET for documentation). No scan = unsigned not-yet-issued template, no score claimed. Embed snippet in ${OWNER.domain}/badges.`,
+      `- Score Drop Feed (measured regressions only, nothing auto-posted): ${OWNER.domain}/score-drops (RSS ${OWNER.domain}/score-drops.xml, JSON ${OWNER.domain}/score-drops.json). Only drops between consecutive dated persisted scans are listed; empty when none qualify.`,
+      `- Agency Leaderboard Widget (white-label embed of client scores from persisted scans; unscanned = not measured): ${OWNER.domain}/agency-leaderboard, embed ${OWNER.domain}/embed/agency-leaderboard?agency=<name>&color=<hex>&domains=<a.com,b.com>, JSON ${OWNER.domain}/embed/agency-leaderboard.json.`,
+      `- Auto-viral discovery (opt-in share/embed artifacts, no auto-posting): ${OWNER.domain}/.well-known/auto-viral.json`,
       '',
       require('./v2/geo-desk').llmsExtra(OWNER.domain),
       '',

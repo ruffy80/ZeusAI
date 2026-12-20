@@ -112,49 +112,26 @@ function renderViralShareStripHtml({ host, score, passedCount = 0, checksTotal =
 function buildSignedCertificatePayload(rawHost, auditRecord) {
   const host = sanitizeHost(rawHost);
   if (!host) return null;
-  const rec = auditRecord && typeof auditRecord === 'object' ? auditRecord : {};
-  const score = Number.isFinite(Number(rec.score)) ? Math.round(Number(rec.score)) : 0;
-  const passedCount = Number(rec.passedCount || 0);
-  const checksTotal = Number(rec.checksTotal || 12);
-  const tier = score >= 90 ? 'PLATINUM' : (score >= 75 ? 'GOLD' : (score >= 60 ? 'VERIFIED' : 'ACTION_REQUIRED'));
-  const xray = computeFourEngineXray(rec);
-  const issuedAt = rec.scannedAt || new Date().toISOString();
-
-  const payload = {
-    protocol: 'ZAIC/1.0',
-    host,
-    score,
-    passedCount,
-    checksTotal,
-    tier,
-    issuedAt,
-    fourEngineXray: xray,
-    certificateUrl: `${DOMAIN}/cert/${encodeURIComponent(host)}`,
-    auditUrl: `${DOMAIN}/audit/${encodeURIComponent(host)}`,
-    badgeSvgUrl: `${DOMAIN}/badge/${encodeURIComponent(host)}.svg`,
-    jsonProofUrl: `${DOMAIN}/cert/${encodeURIComponent(host)}.json`,
-  };
-
-  const canonical = JSON.stringify(payload);
-  const sha256 = crypto.createHash('sha256').update(canonical).digest('hex');
-
-  let signature = null;
-  let algorithm = 'SHA-256';
-  try {
-    const commerce = require('./sovereign-commerce');
-    if (commerce && typeof commerce.sign === 'function') {
-      signature = commerce.sign(sha256);
-      algorithm = 'Ed25519-or-HMAC';
-    }
-  } catch (_) {}
-
-  return {
-    ok: true,
-    ...payload,
-    sha256,
-    algorithm,
-    signature: signature || crypto.createHash('sha256').update(`zaic:${sha256}`).digest('hex'),
-  };
+  // Honesty contract: a certificate is signed (Ed25519, witness key)
+  // only from a real persisted scan record, and expires 90 days after
+  // that scan. No scan -> unsigned "not yet issued" template with no
+  // score claimed. Verify at POST /witness/certificate/verify.
+  const av = require('../commerce/auto-viral');
+  const cert = av.issueCertificate(auditRecord, { domain: host });
+  if (!cert) {
+    const t = av.certificateTemplate(host);
+    return Object.assign({}, t, {
+      passedCount: null,
+      checksTotal: null,
+      issuedAt: null,
+      expiresAt: null,
+      fourEngineXray: computeFourEngineXray(null),
+      badgeSvgUrl: `${DOMAIN}/badge/${encodeURIComponent(host)}.svg`,
+      jsonProofUrl: `${DOMAIN}/cert/${encodeURIComponent(host)}.json`,
+      sha256: null,
+    });
+  }
+  return Object.assign({}, cert, { fourEngineXray: computeFourEngineXray(auditRecord) });
 }
 
 function renderCertificateHtml(rawHost, auditRecord, nonce = '') {
@@ -163,6 +140,20 @@ function renderCertificateHtml(rawHost, auditRecord, nonce = '') {
   const safeNonce = String(nonce || '').replace(/[^a-zA-Z0-9+/=_-]/g, '');
   const N = safeNonce ? ` nonce="${safeNonce}"` : '';
   const cert = buildSignedCertificatePayload(host, auditRecord);
+  if (!cert.issued) {
+    return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(host)} — AI-Readiness Certificate not yet issued | ZeusAI</title>
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="${esc(cert.certificateUrl)}">
+<style${N}>body{margin:0;background:#050812;color:#eaf0ff;font:15px/1.6 -apple-system,Segoe UI,Roboto,sans-serif}main{max-width:760px;margin:0 auto;padding:36px 18px}a{color:#38bdf8}.card{background:#0c1224;border:1px solid #1d2a44;border-radius:16px;padding:24px}</style>
+</head><body><main><section class="card">
+<h1>${esc(host)} — certificate not yet issued</h1>
+<p>${esc(cert.message)}</p>
+<p><a href="/audit/${encodeURIComponent(host)}">Run the free 12-point scan</a> · <a href="/badges">Badge &amp; Embed Studio</a> · <a href="/witness/certificate/verify">Certificate verification docs</a></p>
+</section></main></body></html>`;
+  }
   const ogImg = `${DOMAIN}/og/audit/${encodeURIComponent(host)}.png`;
   const embedHtml = `<a href="${DOMAIN}/cert/${encodeURIComponent(host)}" target="_blank" rel="noopener"><img src="${DOMAIN}/badge/${encodeURIComponent(host)}.svg" alt="ZeusAI Verified AI-Readiness Certificate for ${host}" height="24"/></a>`;
   const embedMarkdown = `[![ZeusAI AI-Readiness ${cert.score}/100](${DOMAIN}/badge/${encodeURIComponent(host)}.svg)](${DOMAIN}/cert/${encodeURIComponent(host)})`;
@@ -283,6 +274,7 @@ ${certJsonLd}
     <div style="margin-top:18px;padding:12px 14px;background:rgba(4,7,17,.7);border:1px solid #1d2a44;border-radius:12px;font-family:ui-monospace,monospace;font-size:11.5px;color:#cbd5e1;word-break:break-all">
       <div><strong>SHA-256 Digest:</strong> ${esc(cert.sha256)}</div>
       <div><strong>Signature (${esc(cert.algorithm)}):</strong> ${esc(String(cert.signature).slice(0, 96))}…</div>
+      <div><strong>Expires:</strong> ${esc(cert.expiresAt || '')} (90 days after the scan${cert.expired ? ' — <strong>expired, re-scan to renew</strong>' : ''}) · Verify: POST <a href="/witness/certificate/verify">/witness/certificate/verify</a></div>
       <div style="margin-top:8px"><button type="button" class="btn btn-ghost" data-live-inspect="/cert/${encodeURIComponent(host)}.json" data-live-title="Ed25519 Signed Certificate JSON Proof">🔍 Inspect Signed JSON Proof →</button></div>
     </div>
   </section>

@@ -771,6 +771,9 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
       <a class="btn btn-ghost" href="/index/ai-readiness">🌍 World AI-Readiness Index — see where ${esc(cleanHost)} ranks</a>
       <a class="btn btn-ghost" href="/hall-of-fame">🏆 Platinum Hall of Fame (90–100/100)</a>
       <a class="btn btn-ghost" href="/badges">🏅 Badge &amp; Embed Studio</a>
+      <a class="btn btn-ghost" href="/cert/${encodeURIComponent(cleanHost)}">🛡️ AI-Readiness Certificate (Ed25519, 90 days)</a>
+      <a class="btn btn-ghost" href="/score-drops">📉 Score Drop Feed</a>
+      <a class="btn btn-ghost" href="/agency-leaderboard">🏆 Agency Leaderboard Widget</a>
       <a class="btn btn-ghost" href="/partners">🤝 Partners Widget — Earn 20%</a>
       <a class="btn btn-ghost" href="/share">📣 Share Scorecard</a>
       <a class="btn btn-ghost" href="/referral">💸 Referral — Earn 20%</a>
