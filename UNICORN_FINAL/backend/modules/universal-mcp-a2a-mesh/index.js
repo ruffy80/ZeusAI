@@ -1168,8 +1168,21 @@ class UniversalMcpA2aMesh {
         methods: ['initialize', 'ping', 'tools/list', 'tools/call', 'resources/list', 'resources/read', 'prompts/list', 'prompts/get'],
       },
       capabilities: { tools: true, resources: true, prompts: true },
-      tools: [
-        // Preserve all 7 legacy REST descriptors for 100% backwards compatibility
+      // Counts derived from the real registries — exactly what
+      // tools/list and resources/list return (27 tools / 12 resources).
+      toolsCount: MCP_TOOLS.length,
+      resourcesCount: MCP_RESOURCES.length,
+      tools: MCP_TOOLS.map((t) => ({
+        name: t.name,
+        description: t.description,
+        endpoint: `${DOMAIN}/api/mcp`,
+        method: 'POST',
+        transport: 'jsonrpc-2.0',
+        inputSchema: t.inputSchema,
+      })),
+      resources: MCP_RESOURCES,
+      // Legacy REST descriptors kept discoverable, but NOT MCP tools:
+      legacyHttpEndpoints: [
         { name: 'origin_gravity', description: 'Public paid-human ledger. paidHumans is never invented. When 0, Origin #1 is open.', endpoint: `${DOMAIN}/.well-known/origin-gravity.json`, method: 'GET' },
         { name: 'first_dollar', description: 'Honest first-dollar SKU + why paidHumans is 0. Never invents GMV.', endpoint: `${DOMAIN}/.well-known/first-dollar.json`, method: 'GET' },
         { name: 'world_index', description: 'Honest visibility protocol. inventsVisitors is always false. IndexNow is not traffic.', endpoint: `${DOMAIN}/.well-known/world-index.json`, method: 'GET' },
@@ -1177,20 +1190,10 @@ class UniversalMcpA2aMesh {
         { name: 'service_quote', description: 'Get signed quote for a specific service', endpoint: `${DOMAIN}/api/agent/quote`, method: 'POST' },
         { name: 'service_order', description: 'Place an order; returns W3C Verifiable Credential receipt', endpoint: `${DOMAIN}/api/agent/order`, method: 'POST' },
         { name: 'payment_route', description: 'Recommend cheapest/fastest payment rail', endpoint: `${DOMAIN}/api/pay/route`, method: 'POST' },
-        // Plus live JSON-RPC 2.0 MCP tools
-        ...MCP_TOOLS.map((t) => ({
-          name: t.name,
-          description: t.description,
-          endpoint: `${DOMAIN}/api/mcp`,
-          method: 'POST',
-          transport: 'jsonrpc-2.0',
-          inputSchema: t.inputSchema,
-        })),
       ],
-      resources: [
+      extraHttpResources: [
         { uri: `${DOMAIN}/catalog.json`, name: 'Signed service catalog', mimeType: 'application/json' },
         { uri: `${DOMAIN}/feed.json`, name: 'Service update feed (JSON Feed 1.1)', mimeType: 'application/feed+json' },
-        ...MCP_RESOURCES,
       ],
       prompts: MCP_PROMPTS,
     };
