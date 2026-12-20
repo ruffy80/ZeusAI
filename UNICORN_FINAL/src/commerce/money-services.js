@@ -25,6 +25,9 @@ const crypto = require('crypto');
 
 const REFUND_LINE = 'Fix-or-refund within 14 days if the paid deliverable is not delivered, is the wrong product, or is materially not as described/sampled. Duplicate charges are always refunded. See /refund.';
 
+const AUDIT_MONITOR_TIERS = Object.freeze({
+  'instant-website-audit-monitor': { priceUSD: 49, sites: 1, cadence: 'weekly' },
+});
 const AGENCY_TIERS = Object.freeze({
   'instant-agency-audit-5': { sites: 5, priceUSD: 149 },
   'instant-agency-audit-20': { sites: 20, priceUSD: 299 },
@@ -64,6 +67,7 @@ const MCP_CREDIT_TIERS = Object.freeze({
 
 function familyOf(serviceId) {
   const id = String(serviceId || '');
+  if (AUDIT_MONITOR_TIERS[id]) return 'audit-monitor';
   if (AGENCY_TIERS[id]) return 'agency';
   if (DFY_TIERS[id]) return 'dfy';
   if (CITATION_TIERS[id]) return 'citation';
@@ -527,6 +531,80 @@ function dfyPack(serviceId, lines, receipt, opts) {
 
 /* ---------------- 3. AI Citation & Competitor Monitor ---------------- */
 
+
+/* ------------- Website Audit Monthly Monitor (hero recurrence) ------------- */
+
+function websiteAuditMonitorReport(serviceId, lines, receipt, opts) {
+  const tier = AUDIT_MONITOR_TIERS[serviceId];
+  const domain = normalizeDomain(field(lines, 'domain') || field(lines, 'url')) || 'your-domain.com';
+  const rawThreshold = parseInt(field(lines, 'alertThreshold'), 10);
+  const threshold = Number.isFinite(rawThreshold) ? Math.max(1, Math.min(50, rawThreshold)) : 10;
+  const audits = opts && opts.audits;
+  const current = auditFor(domain, audits);
+  const previous = (opts && opts.previousAudits && opts.previousAudits[domain]) || (opts && opts.previousAudit) || null;
+  const out = [
+    '## Website Audit Monthly Monitor — ' + domain,
+    '',
+    'Plan: 1 website · weekly re-audit · $' + tier.priceUSD + '/month, cancel any time.',
+    '',
+    '## Baseline audit',
+    '',
+  ];
+  if (current) {
+    for (const e of enginesFor(current)) out.push('- ' + e.name + ' (' + e.bot + '): **' + e.status + '** — ' + e.summary);
+    out.push('', ...auditSummaryLines(domain, current));
+  } else {
+    out.push('- Not yet scanned: no score or engine status is claimed for ' + domain + ' until the first dated scan runs. Permanent report: https://zeusai.pro/audit/' + domain);
+  }
+  out.push('', '## Drift versus previous dated scan', '');
+  const curScore = current ? Number(current.score != null ? current.score : current.liveScore) : NaN;
+  const prevScore = previous ? Number(previous.score != null ? previous.score : previous.liveScore) : NaN;
+  if (Number.isFinite(curScore) && Number.isFinite(prevScore)) {
+    const delta = curScore - prevScore;
+    out.push('- Score: ' + prevScore + '/100 → ' + curScore + '/100 (' + (delta >= 0 ? '+' : '') + delta + ' points)'
+      + (previous.scannedAt ? ', previous scan ' + clip(previous.scannedAt, 40) : '')
+      + (current.scannedAt ? ', current scan ' + clip(current.scannedAt, 40) : '') + '.');
+    const prevGaps = gapsOf(previous).map((g) => g.id || g.issue);
+    const curGaps = gapsOf(current);
+    const opened = curGaps.filter((g) => !prevGaps.includes(g.id || g.issue));
+    const closed = gapsOf(previous).filter((g) => !curGaps.some((c) => (c.id || c.issue) === (g.id || g.issue)));
+    out.push('- Gaps opened since previous scan: ' + (opened.length ? opened.map((g) => g.issue).join('; ') : 'none'));
+    out.push('- Gaps closed since previous scan: ' + (closed.length ? closed.map((g) => g.issue).join('; ') : 'none'));
+    if (delta <= -threshold) out.push('- **Alert fired: score drop of ' + Math.abs(delta) + ' points meets your ' + threshold + '-point threshold.**');
+  } else {
+    out.push('- Drift is **not measured** yet: it needs two dated scans. This enrollment queues the baseline; the first weekly re-audit produces the first drift comparison. No movement is estimated.');
+  }
+  out.push(
+    '',
+    '## Weekly report structure',
+    '',
+    '1. Score + four-engine status for ' + domain + ' (dated scan, cached results labelled, never presented as fresh).',
+    '2. Drift versus the previous dated scan: score movement, gaps opened, gaps closed.',
+    '3. Alerts fired this week (below) and the exact fix for each.',
+    '4. Signed Proof-of-Fix Receipts for gaps that flip FAIL to PASS on a dated rescan.',
+    '',
+    '## Alert rules',
+    '',
+    '- **Score drop:** audit score falls >= ' + threshold + ' points week-over-week.',
+    '- **Engine blocked:** any of ChatGPT Search, Perplexity, Claude Search, Google Gemini flips to BLOCKED.',
+    '- **Signal lost:** /llms.txt, JSON-LD, sitemap, HSTS or CSP that was passing starts failing.',
+    '- **New gap:** a check that passed on the previous dated scan starts failing.',
+    '',
+    'Founding-assisted labelling: weekly re-audit runs are operator-reviewed founding-assisted until the autonomous scheduler owns this monitor; every report is dated and cached results are never presented as fresh.',
+    '',
+    ...monitorEnrollment(serviceId, receipt, domain, 'weekly', [
+      'score_drop >= ' + threshold,
+      'engine_blocked',
+      'signal_lost',
+      'new_gap',
+    ]),
+    '',
+    ...proofOfFixLines(serviceId, receipt, domain, opts),
+    REFUND_LINE,
+  );
+  return out.join('\n');
+}
+
 function citationReport(serviceId, lines, receipt, opts) {
   const tier = CITATION_TIERS[serviceId];
   const domain = normalizeDomain(field(lines, 'domain') || field(lines, 'url')) || 'your-domain.com';
@@ -860,6 +938,7 @@ function mcpCreditsPack(serviceId, lines, receipt, opts) {
 
 function write(serviceId, lines, receipt, opts) {
   const family = familyOf(serviceId);
+  if (family === 'audit-monitor') return websiteAuditMonitorReport(serviceId, lines || [], receipt || {}, opts || {});
   if (family === 'agency') return agencyBundle(serviceId, lines || [], receipt || {}, opts || {});
   if (family === 'dfy') return dfyPack(serviceId, lines || [], receipt || {}, opts || {});
   if (family === 'citation') return citationReport(serviceId, lines || [], receipt || {}, opts || {});
@@ -872,6 +951,7 @@ function write(serviceId, lines, receipt, opts) {
 
 const FILE_SECTIONS = Object.freeze(Object.assign(
   {},
+  ...Object.keys(AUDIT_MONITOR_TIERS).map((id) => ({ [id]: ['Baseline audit', 'Drift versus previous dated scan', 'Alert rules', 'Monitor enrollment record', 'Signed Proof-of-Fix Receipts'] })),
   ...Object.keys(AGENCY_TIERS).map((id) => ({ [id]: ['White-label report bundle', 'Client domains', 'Monitor enrollment record', 'Signed Proof-of-Fix Receipts'] })),
   ...Object.keys(DFY_TIERS).map((id) => ({ [id]: ['Fix checklist', 'Implementation files', 'Verification rescan', 'Signed Proof-of-Fix Receipts'] })),
   ...Object.keys(CITATION_TIERS).map((id) => ({ [id]: ['Tracked queries/topics', 'Four-engine xray', 'Competitor duel', 'Alert rules', 'Alert resolution', 'Signed Proof-of-Fix Receipts'] })),
@@ -882,6 +962,7 @@ const FILE_SECTIONS = Object.freeze(Object.assign(
 ));
 
 module.exports = {
+  AUDIT_MONITOR_TIERS,
   AGENCY_TIERS,
   DFY_TIERS,
   CITATION_TIERS,
@@ -893,6 +974,7 @@ module.exports = {
   FILE_SECTIONS,
   familyOf,
   write,
+  websiteAuditMonitorReport,
   agencyBundle,
   dfyPack,
   citationReport,

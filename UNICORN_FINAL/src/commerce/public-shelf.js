@@ -10,7 +10,7 @@
 const LANES = [
   { keys: ['resume', 'cv', 'linkedin', 'curriculum', 'job hunt', 'angajare', 'loc de munca', 'loc de muncă'], ids: ['instant-resume-makeover'], also: ['instant-brand-voice', 'professional-investor-package'] },
   { keys: ['logo', 'brand', 'naming', 'nume de produs', 'identitate'], ids: ['instant-logo-kit', 'instant-product-naming', 'instant-brand-voice'], also: ['instant-social-media-kit'] },
-  { keys: ['seo', 'audit', 'keywords', 'cuvinte cheie'], ids: ['instant-website-audit', 'instant-seo-content-pack'], also: ['instant-landing-page'] },
+  { keys: ['seo', 'audit', 'keywords', 'cuvinte cheie'], ids: ['instant-website-audit', 'instant-website-audit-monitor'], also: ['instant-seo-content-pack', 'instant-landing-page'] },
   { keys: ['agency', 'white-label audit', 'white label audit', 'client sites', 'resell audit'], ids: ['instant-agency-audit-20'], also: ['instant-agency-audit-5', 'instant-website-audit'] },
   { keys: ['done for you', 'done-for-you', 'fix my site', 'fix implementation', 'implement the fixes'], ids: ['instant-dfy-fix-growth'], also: ['instant-dfy-fix-starter', 'instant-website-audit'] },
   { keys: ['citation monitor', 'competitor monitor', 'track citations', 'ai citations', 'competitor duel'], ids: ['instant-citation-monitor-growth'], also: ['instant-citation-monitor-starter', 'instant-website-audit'] },

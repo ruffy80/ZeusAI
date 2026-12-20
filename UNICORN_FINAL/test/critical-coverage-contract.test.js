@@ -34,7 +34,7 @@ const CRITICAL = {
   'autonomy guardian/heartbeat': ['autonomy-innovations', 'autonomy-harden', 'conversion-guardian-wiring'],
   'viral': ['auto-viral-a', 'auto-viral-b', 'viral-loops-activation'],
   'security SSRF/auth': ['security-ssrf-auth', 'sensitive-path-gate', 'auth-persistence', 'public-ai-spend-gate'],
-  'commerce catalog': ['money-catalog', 'catalog-reality', 'catalog-cap-contract', 'public-shelf', 'money-services', 'money-services-b'],
+  'commerce catalog': ['money-catalog', 'catalog-reality', 'catalog-cap-contract', 'public-shelf', 'money-services', 'money-services-b', 'website-audit-monitor'],
   'runner itself': ['run-tests-resilient', 'critical-coverage-contract'],
 };
 

@@ -42,6 +42,7 @@ const PROFESSIONAL_ID_RE = /^professional-/;
 // Exact SKU → recipe id (wins over keyword matching so website-audit ≠ landing-page).
 const SKU_RECIPES = {
   'instant-website-audit': 'website-audit',
+  'instant-website-audit-monitor': 'website-audit-monitor',
   'instant-logo-kit': 'brand-kit',
   'instant-pitch-deck': 'pitch-deck',
   'instant-seo-content-pack': 'seo-content-pack',
@@ -113,6 +114,13 @@ function needsHumanFulfillment(receipt, serviceId) {
 
 // Each recipe: how to detect it, what to produce, and the prompt to the model.
 const RECIPES = [
+  {
+    id: 'website-audit-monitor', format: 'markdown',
+    match: (s) => /website-audit-monitor/.test(s),
+    title: 'Website Audit Monthly Monitor — Weekly Drift Report',
+    system: 'Write the weekly re-audit drift report from dated scans only. Drift needs two dated scans; never estimate movement or present cached results as fresh. Weekly runs are founding-assisted.',
+    prompt: (ctx) => `Produce the weekly drift report: baseline audit, drift versus previous dated scan, alert rules, monitor enrollment record, Proof-of-Fix receipts. Context: ${ctx}.`,
+  },
   {
     id: 'agency-audit-monitor', format: 'markdown',
     match: (s) => /agency-audit/.test(s),
@@ -306,6 +314,7 @@ const RECIPE_OUTLINE = {
   'consulting-brief': ['Objectives', 'Execution plan', 'Templates', 'KPIs', '30-day timeline'],
   'enterprise-engagement': ['Outcomes', 'Architecture', 'Scope phases', 'Milestones', 'Next steps'],
   'professional-kickoff': ['Goals', 'Scope', 'Architecture sketch', 'Milestones', 'What you have now'],
+  'website-audit-monitor': ['Baseline audit', 'Drift versus previous dated scan', 'Alert rules', 'Monitor enrollment record', 'Signed Proof-of-Fix Receipts'],
   'agency-audit-monitor': ['White-label report bundle', 'Client domains', 'Monitor enrollment record', 'Signed Proof-of-Fix Receipts'],
   'dfy-fix-implementation': ['Fix checklist', 'Implementation files', 'Verification rescan', 'Signed Proof-of-Fix Receipts'],
   'citation-competitor-monitor': ['Tracked queries/topics', 'Four-engine xray', 'Competitor duel', 'Alert rules', 'Alert resolution', 'Signed Proof-of-Fix Receipts'],
