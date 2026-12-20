@@ -148,6 +148,26 @@ async function runTests() {
     assert.equal(r.status, 401);
   });
 
+  await test('IAK integration inventory is admin-only and contains no absolute source paths', async () => {
+    const url = '/api/iak/integration';
+    const denied = await apiRequest('GET', url);
+    assert.equal(denied.status, 401);
+    assert.equal(denied.body?.rows, undefined);
+    const previous = process.env.ADMIN_API_TOKEN;
+    try {
+      process.env.ADMIN_API_TOKEN = require('node:crypto').randomUUID();
+      const r = await apiRequest('GET', url, null, { 'x-auth-token': process.env.ADMIN_API_TOKEN });
+      assert.equal(r.status, 200);
+      assert.equal(r.body.rows.length, r.body.summary.files);
+      assert.ok(r.body.rows.length >= 775);
+      assert.equal(r.body.summary.missingDependencies, 0);
+      assert.ok(r.body.rows.every(row => !row.file.startsWith('/') && !row.abs && !row.instance));
+    } finally {
+      if (previous == null) delete process.env.ADMIN_API_TOKEN;
+      else process.env.ADMIN_API_TOKEN = previous;
+    }
+  });
+
   await test('settlement recovery queue endpoints require admin token', async () => {
     const list = await apiRequest('GET', '/api/admin/payments/settle-queue');
     assert.equal(list.status, 401);

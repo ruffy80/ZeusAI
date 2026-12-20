@@ -29,7 +29,12 @@ const brain = require('../backend/modules/omniscient-chatbot');
   // 3. /llms-full.txt complete corpus
   const llmsFull = sags.buildLlmsFullTxt();
   assert.ok(llmsFull.includes('# ZeusAI — Full Omniscient LLM, AEO & GEO Knowledge Corpus (/llms-full.txt)'));
-  assert.ok(llmsFull.includes('ent-acquisition-pack'));
+  const shelf = require('../src/commerce/public-shelf').publicShelf();
+  const catalog = llmsFull.split('## 2. Complete Commercial Service Catalog')[1].split('## 3.')[0];
+  const indexedIds = [...catalog.matchAll(/\(`([^`]+)`\) \| List:/g)].map(m => m[1]);
+  assert.deepEqual(indexedIds.sort(), shelf.map(item => item.id).sort());
+  assert.ok(llmsFull.includes('Where can I review a sample'));
+  assert.ok(llmsFull.includes('How do I verify a signed Proof-of-Fix receipt'));
   assert.ok(llmsFull.includes('seo-aeo-geo-singularity@1.0.0'));
   assert.ok(llmsFull.includes('/.well-known/aeo-answer-graph.json'));
   console.log(`✓ /llms-full.txt generated (${llmsFull.length} bytes)`);

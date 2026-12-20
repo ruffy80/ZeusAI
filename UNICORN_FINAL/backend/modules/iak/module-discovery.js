@@ -30,7 +30,7 @@ const SKIP_FILES = new Set([
   'meshOrchestrator.js',
   'recovery-orchestrator.js',
   'billion-scale-activation-orchestrator.js',
-  'adaptiveEnginePool.js', // synthetic idle stubs
+  'adaptiveEnginePool.js', // individual workers already expose their own lifecycle
 ]);
 
 /** Never auto-start (mutators / suicide paths) */
@@ -199,22 +199,21 @@ function classify(name) {
 }
 
 function detectStatusFn(instance) {
-  if (!instance || typeof instance !== 'object') return null;
+  if (!instance || !['object', 'function'].includes(typeof instance)) return null;
   for (const fn of STATUS_FNS) {
     if (typeof instance[fn] === 'function') return fn;
   }
   return null;
 }
 
-function unwrapExport(mod) {
-  if (!mod) return null;
-  if (typeof mod === 'object' && (detectStatusFn(mod) || typeof mod.start === 'function' || typeof mod.init === 'function' || typeof mod.heal === 'function')) {
+function unwrapExport(mod, seen = new Set()) {
+  if (!mod || seen.has(mod)) return null;
+  seen.add(mod);
+  if (detectStatusFn(mod) || typeof mod.start === 'function' || typeof mod.init === 'function' || typeof mod.heal === 'function') {
     return mod;
   }
   // Common patterns: { default }, { instance }, named singleton
-  if (mod.default && typeof mod.default === 'object') return unwrapExport(mod.default);
-  if (mod.instance && typeof mod.instance === 'object') return unwrapExport(mod.instance);
-  return null;
+  return unwrapExport(mod.default, seen) || unwrapExport(mod.instance, seen);
 }
 
 function listTopLevelModuleFiles() {
@@ -271,15 +270,20 @@ function looksLikeModuleSource(filePath) {
   }
 }
 
+function syncEvidence(value) {
+  if (!value || typeof value.then !== 'function') return value;
+  Promise.resolve(value).catch(() => {});
+  return null;
+}
+
 function isCommerceConfigured(instance) {
   try {
-    if (typeof instance.isConfigured === 'function') return !!instance.isConfigured();
+    if (typeof instance.isConfigured === 'function') return syncEvidence(instance.isConfigured()) === true;
     if (typeof instance.getStatus === 'function') {
-      const s = instance.getStatus();
+      const s = syncEvidence(instance.getStatus());
       if (s && typeof s === 'object') {
-        if (s.configured === false || s.ready === false) return false;
+        if (s.ok === false || s.configured === false || s.ready === false) return false;
         if (s.configured === true || s.ready === true) return true;
-        if (s.ok === false && (s.reason || s.error)) return false;
       }
     }
   } catch (_) { /* treat as not configured */ }
@@ -302,8 +306,8 @@ function scan(opts = {}) {
   const modulesPrefix = MODULES_DIR + path.sep;
   for (const abs of cachePaths) {
     if (!abs.startsWith(modulesPrefix)) continue;
-    const rel = abs.slice(modulesPrefix.length);
-    if (rel.includes(`${path.sep}`)) continue; // only top-level for now
+    if (!require.cache[abs]?.loaded) continue;
+    const rel = abs.slice(modulesPrefix.length).split(path.sep).join('/');
     if (!rel.endsWith('.js') || SKIP_FILES.has(rel)) continue;
     const name = baseName(rel);
     try {
@@ -454,12 +458,8 @@ function mayStart(entry, profileOpts = {}) {
   return { ok: true, reason: 'profile_ok' };
 }
 
-function defaultDependsOn(name, tier) {
-  // Lightweight causal hints — infra first, then resilience, then autonomy
-  if (tier === 'infra') return [];
-  if (tier === 'resilience') return [];
-  if (tier === 'commerce') return [];
-  if (tier === 'autonomy') return ['boot-immortal-os'].filter(() => false); // no hard fail if missing
+function defaultDependsOn() {
+  // bindDependencies resolves manifests after all aliases have been registered.
   return [];
 }
 

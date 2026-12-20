@@ -52,13 +52,13 @@ function evaluate() {
 }
 
 function tick() {
-  if (DISABLED) return { skipped: true };
+  if (DISABLED || require('../autonomy-kill-switch').autonomyKillSwitch()) return { skipped: true };
   sampleNow();
   return evaluate();
 }
 
 function start() {
-  if (DISABLED || _timer) return;
+  if (DISABLED || _timer || require('../autonomy-kill-switch').autonomyKillSwitch()) return;
   _timer = setInterval(() => { try { tick(); } catch (_) {} }, TICK_MS);
   if (_timer && typeof _timer.unref === 'function') _timer.unref();
 }
@@ -80,4 +80,4 @@ function _resetForTests() { _samples.length = 0; _alerts = 0; _accelerations = 0
 
 if (!DISABLED) start();
 
-module.exports = { tick, sampleNow, evaluate, start, stop, status, _resetForTests };
+module.exports = { tick, sampleNow, evaluate, start, stop, status, getStatus: status, _resetForTests };

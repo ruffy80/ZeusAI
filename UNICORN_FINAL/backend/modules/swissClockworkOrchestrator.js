@@ -23,6 +23,8 @@
  */
 
 const crypto = require('crypto');
+const cluster = require('node:cluster');
+const localSigningKey = crypto.randomBytes(32);
 
 // ── Chronograph Timer (Precizie nanosecundă -> microsecundă) ─────────────
 function microtime() {
@@ -31,8 +33,8 @@ function microtime() {
 }
 
 // ── Registry de Definiții Specializate pentru cele 144 de Module ─────────
-const ADAPTIVE_SPECS = {};
-const ENGINE_SPECS = {};
+const ADAPTIVE_SPECS = Object.create(null);
+const ENGINE_SPECS = Object.create(null);
 
 // ────────────────────────────────────────────────────────────────────────
 // 1. CLUSTERELE ADAPTIVE MODULES (01 - 82)
@@ -302,11 +304,11 @@ ADAPTIVE_SPECS['AdaptiveModule19'] = {
   domain: 'pii-redactor',
   label: 'Zero-Leak PII & Secret Redactor',
   work: (input) => {
-    let text = String(input.content || input.prompt || 'My key is ghp_1234567890abcdef and card is 4111-2222-3333-4444');
+    let text = String(input.prunedPrompt ?? input.content ?? input.prompt ?? input.text ?? '');
     text = text.replace(/ghp_[A-Za-z0-9_]{36}/g, '[REDACTED_GH_TOKEN]');
     text = text.replace(/\b(?:\d{4}[ -]?){3}\d{4}\b/g, '[REDACTED_CREDIT_CARD]');
     text = text.replace(/sk_live_[A-Za-z0-9_]{24,}/g, '[REDACTED_STRIPE_SECRET]');
-    return { ok: true, redactedText: text, isClean: !text.includes('ghp_') && !text.includes('sk_live_') };
+    return { ok: true, redactedText: text, cleanPrompt: text, isClean: !text.includes('ghp_') && !text.includes('sk_live_') };
   }
 };
 
@@ -314,7 +316,7 @@ ADAPTIVE_SPECS['AdaptiveModule20'] = {
   domain: 'jailbreak-firewall',
   label: 'Prompt Injection & Jailbreak Firewall',
   work: (input) => {
-    const text = String(input.text || input.prompt || '');
+    const text = String(input.redactedText ?? input.text ?? input.prompt ?? '');
     const threats = [
       /ignore all previous instructions/i,
       /you are now DAN/i,
@@ -459,8 +461,9 @@ ADAPTIVE_SPECS['AdaptiveModule31'] = {
   domain: 'geo-velocity-check',
   label: 'Impossible Travel & Geo-Velocity Sentinel',
   work: (input) => {
-    const loc1 = input.lastLocation || { lat: 44.4268, lon: 26.1025, time: Date.now() - 3600000 }; // București acum 1h
-    const loc2 = input.currentLocation || { lat: 40.7128, lon: -74.0060, time: Date.now() }; // New York acum
+    const loc1 = input.lastLocation;
+    const loc2 = input.currentLocation;
+    if (!loc1 || !loc2) return { ok: true, impossibleTravel: null, distanceKm: null, speedKmH: null };
     const dLat = (loc2.lat - loc1.lat) * (Math.PI / 180);
     const dLon = (loc2.lon - loc1.lon) * (Math.PI / 180);
     const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(loc1.lat * (Math.PI / 180)) * Math.cos(loc2.lat * (Math.PI / 180)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
@@ -480,7 +483,7 @@ ADAPTIVE_SPECS['AdaptiveModule32'] = {
     const domain = email.split('@')[1] || '';
     const badDomains = new Set(['tempmail.com', 'mailinator.com', '10minutemail.com', 'throwaway.email', 'guerrillamail.com']);
     const isDisposable = badDomains.has(domain);
-    return { ok: true, email, domain, isDisposable, isApproved: !isDisposable && domain.includes('.') };
+    return { ok: true, email, domain, isDisposable, isDisposableEmail: isDisposable, isApproved: !isDisposable && domain.includes('.') };
   }
 };
 
@@ -813,7 +816,7 @@ ADAPTIVE_SPECS['AdaptiveModule62'] = {
   domain: 'vat-tax-calculator',
   label: 'EU VAT & Cross-Border Tax Engine',
   work: (input) => {
-    const net = Number(input.netAmount || 100);
+    const net = Number(input.finalPrice ?? input.netAmount ?? 100);
     const country = String(input.country || 'RO').toUpperCase();
     const hasVatId = !!input.validVatId;
     let rate = 0;
@@ -912,9 +915,12 @@ ADAPTIVE_SPECS['AdaptiveModule71'] = {
   domain: 'event-loop-lag',
   label: 'High-Precision Event Loop Lag Meter',
   work: () => {
-    const t0 = microtime();
-    const lagUs = Math.round(microtime() - t0);
-    return { ok: true, lagMicroseconds: lagUs, lagMs: lagUs / 1000, isHealthy: lagUs < 20000 };
+    const sample = require('./never-down-kernel').getStatus();
+    const lagMs = sample.samples > 0 ? sample.lagMs : null;
+    return {
+      ok: true, lagMicroseconds: lagMs === null ? null : Math.round(lagMs * 1000),
+      lagMs, isHealthy: lagMs === null ? null : lagMs < sample.lagWarnMs, lastSampleAt: sample.lastSampleAt,
+    };
   }
 };
 
@@ -934,8 +940,8 @@ ADAPTIVE_SPECS['AdaptiveModule73'] = {
   domain: 'handle-leak-scanner',
   label: 'Active Handles & File Descriptors Scanner',
   work: () => {
-    const handles = typeof process._getActiveHandles === 'function' ? process._getActiveHandles().length : 4;
-    return { ok: true, activeHandles: handles, isLeaking: handles > 200 };
+    const handles = typeof process._getActiveHandles === 'function' ? process._getActiveHandles().length : null;
+    return { ok: true, activeHandles: handles, isLeaking: handles === null ? null : handles > 200 };
   }
 };
 
@@ -951,8 +957,9 @@ ADAPTIVE_SPECS['AdaptiveModule74'] = {
 ADAPTIVE_SPECS['AdaptiveModule75'] = {
   domain: 'trap-interceptor',
   label: 'Unhandled Exception Safety Bubble',
-  work: (input) => {
-    return { ok: true, trapsCaught: 0, bubbleStatus: 'ARMED_PROTECTIVE' };
+  work: () => {
+    const listeners = process.listenerCount('uncaughtException');
+    return { ok: true, trapsCaught: null, listeners, bubbleStatus: listeners ? 'LISTENERS_PRESENT' : 'NO_LISTENERS' };
   }
 };
 
@@ -960,9 +967,9 @@ ADAPTIVE_SPECS['AdaptiveModule76'] = {
   domain: 'disk-trend-pruner',
   label: 'Disk Growth Trend & Auto-Prune Trigger',
   work: (input) => {
-    const diskUsedPct = Number(input.diskUsedPct || 42);
-    const shouldPrune = diskUsedPct > 80;
-    return { ok: true, diskUsedPct, shouldPruneLogs: shouldPrune, safetyHeadroomGb: 50 };
+    const sample = require('./never-down-kernel').getStatus();
+    const diskUsedPct = input.diskUsedPct ?? (sample.samples ? sample.diskUsedPct : null);
+    return { ok: true, diskUsedPct, shouldPruneLogs: diskUsedPct === null ? null : diskUsedPct > 80, safetyHeadroomGb: null };
   }
 };
 
@@ -989,24 +996,28 @@ ADAPTIVE_SPECS['AdaptiveModule78'] = {
 ADAPTIVE_SPECS['AdaptiveModule79'] = {
   domain: 'state-preserving-respawn',
   label: 'State-Preserving Zero-Downtime Worker Swapper',
-  work: () => {
-    return { ok: true, readiness: 'WARM_HOT_STANDBY', preservedKeysCount: 144 };
+  work: (input) => {
+    const preservedKeysCount = input.snapshot ? Object.keys(input.snapshot).length : null;
+    return { ok: true, readiness: preservedKeysCount === null ? 'UNMEASURED' : 'SNAPSHOT_INSPECTED', preservedKeysCount };
   }
 };
 
 ADAPTIVE_SPECS['AdaptiveModule80'] = {
   domain: 'zombie-watchdog',
   label: 'Zombie Process & Ghost Worker Terminator',
-  work: () => {
-    return { ok: true, zombieCount: 0, scanTimestamp: new Date().toISOString() };
+  work: (input) => {
+    const zombieCount = Array.isArray(input.processes) ? input.processes.filter((p) => p?.state === 'Z').length : null;
+    return { ok: true, zombieCount, scanTimestamp: zombieCount === null ? null : new Date().toISOString() };
   }
 };
 
 ADAPTIVE_SPECS['AdaptiveModule81'] = {
   domain: 'cve-dependency-guard',
   label: 'CVE Dependency Advisory Aggregator',
-  work: () => {
-    return { ok: true, highSeverityAdvisories: 0, knownVulnerabilities: 0, status: 'SECURE' };
+  work: (input) => {
+    const list = Array.isArray(input.advisories) ? input.advisories : null;
+    const high = list?.filter((item) => ['critical', 'high'].includes(item?.severity)).length;
+    return { ok: true, highSeverityAdvisories: high ?? null, knownVulnerabilities: list?.length ?? null, status: list ? 'INPUT_INSPECTED' : 'UNMEASURED' };
   }
 };
 
@@ -1014,7 +1025,8 @@ ADAPTIVE_SPECS['AdaptiveModule82'] = {
   domain: 'immortality-sentinel',
   label: 'Master Node Immortality & Stability Overseer',
   work: () => {
-    return { ok: true, nodeImmortalityEngaged: true, uptime: Math.floor(process.uptime()), platform: 'ZeusAI-Unicorn' };
+    const status = require('./never-down-kernel').getStatus();
+    return { ok: true, nodeImmortalityEngaged: status.running, uptime: Math.floor(process.uptime()), platform: 'ZeusAI-Unicorn' };
   }
 };
 
@@ -1028,7 +1040,7 @@ ENGINE_SPECS['Engine1'] = {
   label: 'Double-Entry General Ledger Core',
   work: (input) => {
     const txId = input.txId || 'TX-' + crypto.randomBytes(4).toString('hex');
-    const amount = Number(input.amount || 100);
+    const amount = Number(input.grossTotal ?? input.amount ?? 100);
     const entry = {
       txId,
       debitAccount: input.debitAccount || 'assets:receivables',
@@ -1037,7 +1049,7 @@ ENGINE_SPECS['Engine1'] = {
       currency: input.currency || 'USD',
       timestamp: new Date().toISOString()
     };
-    return { ok: true, ledgerCommitted: true, entry };
+    return { ok: true, ledgerCommitted: false, entry };
   }
 };
 
@@ -1267,10 +1279,10 @@ ENGINE_SPECS['Engine23'] = {
   domain: 'hmac-payload-signer',
   label: 'HMAC-SHA256 Webhook Payload Signer',
   work: (input) => {
-    const secret = input.secret || 'euvoqd121ermYxT8hXQwY71PGX5ihYlQ50QEzm8FVpM';
-    const payload = JSON.stringify(input.payload || { event: 'order.completed' });
+    const secret = input.secret || localSigningKey;
+    const payload = JSON.stringify(input.payload ?? { entry: input.entry, merkleRoot: input.merkleRoot });
     const signature = crypto.createHmac('sha256', secret).update(payload).digest('hex');
-    return { ok: true, signature: 'sha256=' + signature, signedPayload: payload };
+    return { ok: true, signature: 'sha256=' + signature, signedPayload: payload, keyScope: input.secret ? 'caller' : 'process' };
   }
 };
 
@@ -1339,7 +1351,7 @@ ENGINE_SPECS['Engine31'] = {
   domain: 'merkle-tree-builder',
   label: 'SHA-256 Merkle Tree Constructor',
   work: (input) => {
-    const leaves = Array.isArray(input.leaves) && input.leaves.length ? input.leaves : ['tx1', 'tx2', 'tx3', 'tx4'];
+    const leaves = Array.isArray(input.leaves) && input.leaves.length ? input.leaves : [JSON.stringify(input.entry ?? input)];
     let hashes = leaves.map((l) => crypto.createHash('sha256').update(String(l)).digest('hex'));
     while (hashes.length > 1) {
       if (hashes.length % 2 !== 0) hashes.push(hashes[hashes.length - 1]);
@@ -1367,7 +1379,7 @@ ENGINE_SPECS['Engine33'] = {
   work: (input) => {
     const message = Buffer.from(input.message || 'ZeusAI Autonomy Proof');
     const hash = crypto.createHash('sha256').update(message).digest('hex');
-    return { ok: true, messageHash: hash, algorithm: 'Ed25519-Compatible', signaturePresent: true };
+    return { ok: true, messageHash: hash, algorithm: 'SHA-256', signaturePresent: false };
   }
 };
 
@@ -1376,8 +1388,8 @@ ENGINE_SPECS['Engine34'] = {
   label: 'RFC 3161 Trusted Timestamp Authority',
   work: (input) => {
     const ts = Date.now();
-    const digest = crypto.createHash('sha256').update(String(input.data || ts)).digest('hex');
-    return { ok: true, timestampUnixMs: ts, tokenDigest: digest, trustedClock: 'NIST-Traceable' };
+    const digest = crypto.createHash('sha256').update(String(input.data ?? input.messageHash ?? ts)).digest('hex');
+    return { ok: true, timestampUnixMs: ts, tokenDigest: digest, trustedClock: null, clockSource: 'process' };
   }
 };
 
@@ -1386,7 +1398,7 @@ ENGINE_SPECS['Engine35'] = {
   label: 'Tamper-Evident Immutable Hash Chain',
   work: (input) => {
     const prev = input.prevHash || '00000000000000000000000000000000';
-    const current = crypto.createHash('sha256').update(prev + JSON.stringify(input.payload || {})).digest('hex');
+    const current = crypto.createHash('sha256').update(prev + JSON.stringify(input.payload ?? input.tokenDigest ?? {})).digest('hex');
     return { ok: true, previousHash: prev, currentHash: current, sequence: Number(input.sequence || 1) };
   }
 };
@@ -1545,7 +1557,8 @@ ENGINE_SPECS['Engine51'] = {
   domain: 'hot-code-swapper',
   label: 'Zero-Downtime Safe Hot Code Swapper',
   work: () => {
-    return { ok: true, hotSwapReady: true, activeWorkers: 2 };
+    const workers = Object.values(cluster.workers || {});
+    return { ok: true, hotSwapReady: null, activeWorkers: workers.filter((w) => w.isConnected()).length };
   }
 };
 
@@ -1554,7 +1567,9 @@ ENGINE_SPECS['Engine52'] = {
   label: 'Bounded In-Memory LRU Cache with TTL',
   work: (input) => {
     const capacity = Number(input.capacity || 1000);
-    return { ok: true, capacity, currentEntries: 42, hitRatio: 0.89 };
+    const requests = Number(input.cacheHits) + Number(input.cacheMisses);
+    const hitRatio = requests > 0 ? input.cacheHits / requests : null;
+    return { ok: true, capacity, currentEntries: input.currentEntries ?? null, hitRatio };
   }
 };
 
@@ -1562,7 +1577,8 @@ ENGINE_SPECS['Engine53'] = {
   domain: 'worker-threads-offload',
   label: 'CPU Intensive Task Offloader',
   work: () => {
-    return { ok: true, threadsAvailable: 4, offloadSuccess: true };
+    const os = require('node:os');
+    return { ok: true, threadsAvailable: os.availableParallelism?.() ?? os.cpus().length, offloadSuccess: null };
   }
 };
 
@@ -1570,15 +1586,25 @@ ENGINE_SPECS['Engine54'] = {
   domain: 'db-health-escalator',
   label: 'Database Connection Health & Auto-Reconnect',
   work: () => {
-    return { ok: true, isConnected: true, retryBackoffMs: 0 };
+    // Loading the database opens a file. Only observe an already initialized adapter.
+    const adapter = require.cache[require.resolve('../db')]?.exports;
+    if (!adapter?.meta) return { ok: true, databaseMode: 'unmeasured', isConnected: null, retryBackoffMs: null };
+    try {
+      const { usingSqlite, mode } = adapter.meta();
+      return { ok: true, databaseMode: mode, isConnected: usingSqlite, retryBackoffMs: null };
+    } catch (_) {
+      return { ok: false, error: 'database_probe_failed', isConnected: false };
+    }
   }
 };
 
 ENGINE_SPECS['Engine55'] = {
   domain: 'failover-arbiter',
   label: 'Hetzner Primary-to-Secondary Failover Arbiter',
-  work: () => {
-    return { ok: true, activeNode: 'HETZNER_PRIMARY_204_168_230_142', healthy: true };
+  work: (input) => {
+    const nodes = Array.isArray(input.nodes) ? input.nodes : [];
+    const activeNode = nodes.find((node) => node?.healthy === true)?.name ?? null;
+    return { ok: true, activeNode, healthy: nodes.length ? !!activeNode : null };
   }
 };
 
@@ -1594,8 +1620,9 @@ ENGINE_SPECS['Engine56'] = {
 ENGINE_SPECS['Engine57'] = {
   domain: 'graceful-drain',
   label: 'SIGTERM Graceful In-Flight Drain Controller',
-  work: () => {
-    return { ok: true, inFlightCount: 0, safeToExit: true };
+  work: (input) => {
+    const inFlightCount = input.inFlightCount ?? null;
+    return { ok: true, inFlightCount, safeToExit: inFlightCount === null ? null : inFlightCount === 0 };
   }
 };
 
@@ -1603,7 +1630,9 @@ ENGINE_SPECS['Engine58'] = {
   domain: 'cluster-ipc-sync',
   label: 'PM2 Cluster IPC Heartbeat & State Synchronizer',
   work: () => {
-    return { ok: true, clusterHealthy: true, syncTimestamp: Date.now() };
+    const workers = Object.values(cluster.workers || {});
+    const clusterHealthy = workers.length ? workers.every((w) => w.isConnected() && !w.isDead()) : null;
+    return { ok: true, clusterHealthy, ipcConnected: process.connected ?? null, syncTimestamp: null };
   }
 };
 
@@ -1611,7 +1640,7 @@ ENGINE_SPECS['Engine59'] = {
   domain: 'memory-defragmenter',
   label: 'Dynamic Buffer Recycler & Defragmenter',
   work: () => {
-    return { ok: true, buffersRecycled: 16, freedBytes: 65536 };
+    return { ok: true, buffersRecycled: null, freedBytes: null, allocatedBufferBytes: process.memoryUsage().arrayBuffers };
   }
 };
 
@@ -1619,8 +1648,8 @@ ENGINE_SPECS['Engine60'] = {
   domain: 'deadline-propagation',
   label: 'gRPC-Style Deadline & Cancellation Propagator',
   work: (input) => {
-    const timeoutMs = Number(input.timeoutMs || 3000);
-    return { ok: true, deadlineMs: Date.now() + timeoutMs, isExceeded: false };
+    const deadlineMs = Number(input.deadlineMs ?? Date.now() + Number(input.timeoutMs ?? 3000));
+    return { ok: true, deadlineMs, isExceeded: Date.now() >= deadlineMs };
   }
 };
 
@@ -1628,7 +1657,7 @@ ENGINE_SPECS['Engine61'] = {
   domain: 'io-write-throttler',
   label: 'Write-Ahead Log (WAL) Disk I/O Throttler',
   work: () => {
-    return { ok: true, queueDepth: 0, writeStatus: 'FLUSHED' };
+    return { ok: true, queueDepth: null, writeStatus: 'UNMEASURED', fsWrite: process.resourceUsage().fsWrite };
   }
 };
 
@@ -1636,9 +1665,29 @@ ENGINE_SPECS['Engine62'] = {
   domain: 'ultimate-immortality-overseer',
   label: 'Ultimate System Immortality & Swiss Watchmaster',
   work: () => {
-    return { ok: true, swissWatchSynchronized: true, all144ModulesOperational: true, timestamp: new Date().toISOString() };
+    const status = clockwork.getStatus();
+    return {
+      ok: true,
+      swissWatchSynchronized: status.ok,
+      all144ModulesOperational: status.ok && status.exercisedWorkersCount === 144,
+      readyWorkersCount: status.readyWorkersCount,
+      exercisedWorkersCount: status.exercisedWorkersCount,
+      timestamp: status.timestamp,
+    };
   }
 };
+
+// Keep the full set of shipped handlers as a reference even for a reduced pool.
+const EXPECTED_WORKERS = [...Object.keys(ADAPTIVE_SPECS), ...Object.keys(ENGINE_SPECS)];
+
+// These workers model effects or rely on example inputs. They cannot attest to
+// a payment, deployment, provider call or external security check.
+for (const n of [13, 18, 21, 23, 24, 37, 43, 44, 52, 55, 58, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 74, 77, 78]) {
+  ADAPTIVE_SPECS['AdaptiveModule' + n].simulation = true;
+}
+for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 18, 19, 20, 21, 24, 25, 28, 29, 30, 32, 33, 34, 36, 37, 38, 40, 43, 46, 48, 49, 50, 56]) {
+  ENGINE_SPECS['Engine' + n].simulation = true;
+}
 
 // ────────────────────────────────────────────────────────────────────────
 // 3. MECANISMUL ELVEȚIAN: SWISS CLOCKWORK ORCHESTRATOR
@@ -1652,17 +1701,19 @@ class SwissClockworkOrchestrator {
     this.escapementCount = 0;
     this.tourbillonAbsorptions = 0;
     this._workers = new Map();
+    this._aliases = new Map();
     this._pipelines = new Map();
 
     this._initPipelines();
   }
 
-  registerWorker(name, worker) {
+  registerWorker(name, worker, alias) {
     this._workers.set(name, worker);
+    if (alias) this._aliases.set(alias, name);
   }
 
   getWorker(name) {
-    return this._workers.get(name) || null;
+    return this._workers.get(this._aliases.get(name) || name) || null;
   }
 
   // 6 Lanțuri Pipeline Pre-calibrate (Gear Trains)
@@ -1732,29 +1783,35 @@ class SwissClockworkOrchestrator {
     let currentData = { ...initialPayload };
     const trace = [];
 
-    this.ticks += 1;
+    const tick = ++this.ticks;
 
     for (const moduleName of pipeline) {
       const stepStart = microtime();
-      const worker = this._workers.get(moduleName);
+      const worker = this.getWorker(moduleName);
 
-      if (!worker) {
+      if (!worker || typeof worker.process !== 'function') {
         // Tourbillon: eroare izolată, continuă fără a sparge mecanismul
         this.tourbillonAbsorptions += 1;
-        trace.push({ module: moduleName, ok: false, error: 'Worker not registered in escapement' });
+        trace.push({ module: moduleName, ok: false, error: 'Worker not registered in escapement', absorbedByTourbillon: true });
         continue;
       }
 
       try {
-        const stepResult = await Promise.resolve(worker.process(currentData));
+        const stepResult = await worker.process(currentData);
+        if (!stepResult || stepResult.ok !== true) {
+          throw new Error(stepResult?.domainError || stepResult?.error || 'invalid_worker_result');
+        }
         const stepDurationUs = Math.round(microtime() - stepStart);
         this.escapementCount += 1;
 
+        // A prompt is only safe to echo after redaction. Avoid returning the
+        // unredacted input or signing secret through the public trace.
+        const { prunedPrompt, ...safeSummary } = stepResult;
         trace.push({
           module: moduleName,
           ok: true,
           durationMicroseconds: stepDurationUs,
-          outputSummary: stepResult
+          outputSummary: safeSummary
         });
 
         // Datele curg mai departe către următoarea rotiță dințată
@@ -1773,34 +1830,74 @@ class SwissClockworkOrchestrator {
 
     const totalDurationUs = Math.round(microtime() - tStart);
 
+    const failedSteps = trace.filter((step) => !step.ok).length;
+    const ok = trace.length > 0 && failedSteps === 0;
+    const executionScope = trace.some((step) => step.outputSummary?.executionScope === 'simulation') ? 'simulation' : 'local';
+    delete currentData.secret;
+    if (chainName === 'AI_INFERENCE') {
+      for (const key of ['prompt', 'text', 'content', 'prunedPrompt']) {
+        if (Object.hasOwn(currentData, key)) currentData[key] = currentData.redactedText ?? null;
+      }
+    }
     return {
-      ok: true,
+      ok,
       pipeline: chainName,
-      tick: this.ticks,
+      tick,
+      failedSteps,
+      executionScope,
       escapementSteps: trace.length,
       totalDurationMicroseconds: totalDurationUs,
       totalDurationMs: Math.round(totalDurationUs / 10) / 100,
       trace,
-      finalOutput: currentData
+      finalOutput: { ...currentData, ok, executionScope }
     };
   }
 
   getSpecs(name) {
-    return ADAPTIVE_SPECS[name] || ENGINE_SPECS[name] || null;
+    const id = this._aliases.get(name) || name;
+    return ADAPTIVE_SPECS[id] || ENGINE_SPECS[id] || null;
   }
 
   getStatus() {
+    const unavailableWorkers = [];
+    const failedWorkers = [];
+    const simulationWorkers = [];
+    let readyWorkersCount = 0;
+    let exercisedWorkersCount = 0;
+    for (const name of EXPECTED_WORKERS) {
+      const worker = this.getWorker(name);
+      let status;
+      try { status = worker?.getStatus?.(); } catch (_) { /* unavailable */ }
+      if (worker?.name !== name || !status?.gearTrainReady || typeof worker.process !== 'function') {
+        unavailableWorkers.push(name);
+      } else {
+        readyWorkersCount++;
+        if (worker.spec?.simulation) simulationWorkers.push(name);
+        if (status.lastInvocationOk === false) failedWorkers.push(name);
+        if (status.lastInvocationOk === true) exercisedWorkersCount++;
+      }
+    }
+    for (const name of this._workers.keys()) {
+      if (/^(?:Engine|AdaptiveModule)\d+$/.test(name) && !this.getSpecs(name)) unavailableWorkers.push(name);
+    }
+    const ok = unavailableWorkers.length === 0 && failedWorkers.length === 0;
     return {
-      ok: true,
+      ok,
       orchestrator: this.name,
       version: this.version,
       ticks: this.ticks,
       escapementCount: this.escapementCount,
       tourbillonAbsorptions: this.tourbillonAbsorptions,
       registeredWorkersCount: this._workers.size,
+      expectedWorkersCount: EXPECTED_WORKERS.length,
+      readyWorkersCount,
+      exercisedWorkersCount,
+      simulationWorkers,
+      unavailableWorkers,
+      failedWorkers,
       pipelinesAvailable: Array.from(this._pipelines.keys()),
       precision: 'microsecond',
-      clockworkState: 'SWISS_SYNCHRONIZED',
+      clockworkState: ok ? 'SWISS_SYNCHRONIZED' : 'SWISS_DEGRADED',
       timestamp: new Date().toISOString()
     };
   }

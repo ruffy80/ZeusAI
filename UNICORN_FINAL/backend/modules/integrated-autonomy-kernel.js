@@ -35,6 +35,10 @@ const tenantQueue = require('./iak/tenant-queue');
 const guardianEngines = require('./iak/guardian-engines');
 const moduleDiscovery = require('./iak/module-discovery');
 const moduleCoverage = require('./iak/module-coverage');
+const { dependenciesReady, bindDependencies, ownersByInstance } = require('../lib/module-links');
+const { startOnce } = require('../lib/module-start');
+const { autonomyKillSwitch } = require('./autonomy-kill-switch');
+const { IakRecovery, withDeadline } = require('../lib/iak-recovery');
 
 const HARMONIC_MS = parseInt(process.env.IAK_HARMONIC_MS || '15000', 10);
 const REPORT_EVERY = Math.max(1, parseInt(process.env.IAK_REPORT_EVERY || '20', 10)); // every N ticks
@@ -79,6 +83,8 @@ class IntegratedAutonomyKernel extends EventEmitter {
     };
     this._startedByIak = new Set();
     this._healthCursor = 0;
+    this._healthEpoch = 0;
+    this._recovery = new IakRecovery();
     this._continuumEvery = Math.max(2, parseInt(process.env.IAK_CONTINUUM_EVERY || '8', 10));
 
     // Facet handles (same instances as public shims export)
@@ -139,7 +145,9 @@ class IntegratedAutonomyKernel extends EventEmitter {
       : [];
 
     // Merge if already registered — preserve health counters, upgrade metadata
-    const prev = this.registry.get(name);
+    const registered = this.registry.get(name);
+    const prev = registered && registered.instance === instance ? registered : null;
+    if (!prev) this._startedByIak.delete(name);
     this.registry.set(name, {
       instance,
       statusFn,
@@ -151,12 +159,12 @@ class IntegratedAutonomyKernel extends EventEmitter {
       bootPriority: Number.isFinite(opts.bootPriority) ? opts.bootPriority : 100,
       capabilities: caps,
       depsReady: dependsOn.length === 0,
-      live: dependsOn.length === 0,
+      live: dependsOn.length === 0 && (!prev || prev.healthy),
       tier: opts.tier || (prev && prev.tier) || 'observe',
       honestyClass: opts.honestyClass || (prev && prev.honestyClass) || 'observe',
       hasStart: typeof instance.start === 'function',
       hasInit: typeof instance.init === 'function',
-      hasHeal: typeof instance.heal === 'function',
+      hasHeal: typeof instance.heal === 'function' && 'heal' in Object(instance),
       startedByIak: prev ? !!prev.startedByIak : false,
     });
 
@@ -175,6 +183,7 @@ class IntegratedAutonomyKernel extends EventEmitter {
       if (this.capabilities.get(cap) === name) this.capabilities.delete(cap);
     }
     this.registry.delete(name);
+    this._startedByIak.delete(name);
     this.quarantine.delete(name);
     this._recomputeBootOrder();
     return true;
@@ -245,7 +254,7 @@ class IntegratedAutonomyKernel extends EventEmitter {
     this._log(`🚀 ${KERNEL_ID} pornit — mode=${this.mode} (harmonic ${HARMONIC_MS}ms)`);
 
     // Immediate first phase slice (non-blocking)
-    setTimeout(() => this._harmonicTick(), 2000);
+    this._timers.push(setTimeout(() => this._harmonicTick(), 2000));
     this._timers.push(setInterval(() => this._harmonicTick(), HARMONIC_MS));
 
     this.emit('orchestrator:started', { ts: new Date().toISOString(), mode: this.mode, id: KERNEL_ID });
@@ -290,6 +299,7 @@ class IntegratedAutonomyKernel extends EventEmitter {
   }
 
   stop() {
+    this._healthEpoch++;
     this._timers.forEach((t) => clearInterval(t));
     this._timers = [];
     this.running = false;
@@ -376,16 +386,21 @@ class IntegratedAutonomyKernel extends EventEmitter {
     return true;
   }
 
-  _healthOne(name, snapshot) {
+  _healthOne(name, snapshot, force = false) {
     if (this.quarantine.has(name)) {
       snapshot[name] = { healthy: false, quarantined: true };
       return 'quarantined';
     }
     const entry = this.registry.get(name);
     if (!entry) return 'missing';
+    if (entry.starting || entry.checking || (entry.recovering && !force)) {
+      snapshot[name] = { healthy: entry.healthy, pending: true };
+      return 'pending';
+    }
+    entry.depsReady = dependenciesReady(this, name);
 
     if (
-      this._healthSliceEnabled()
+      !force && entry.depsReady && this._healthSliceEnabled()
       && entry.healthy
       && entry.lastSeen
       && (Date.now() - entry.lastSeen) < HEALTH_FRESH_MS
@@ -400,30 +415,15 @@ class IntegratedAutonomyKernel extends EventEmitter {
       return 'fresh';
     }
 
-    // Causal Boot: deps must be healthy before module is "live"
-    const deps = entry.dependsOn || [];
-    let depsReady = true;
-    for (const d of deps) {
-      const dep = this.registry.get(d);
-      if (dep && !dep.healthy) depsReady = false;
-      if (this.quarantine.has(d)) depsReady = false;
-    }
-    entry.depsReady = depsReady;
-
-    try {
-      // No statusFn → observe-only (healthy). Never invent health:'unknown'
-      // (that string used to trip BAD_HEALTH and spam "Modul degradat").
-      let status;
-      if (entry.statusFn && entry.instance && typeof entry.instance[entry.statusFn] === 'function') {
-        status = entry.instance[entry.statusFn]();
-      } else {
-        status = { ok: true, health: 'observe', note: 'no_status_fn' };
-      }
-
+    const epoch = this._healthEpoch;
+    const current = () => epoch === this._healthEpoch && this.registry.get(name) === entry && !this.quarantine.has(name);
+    const record = (status) => {
+      if (!current()) return 'stale';
+      const depsReady = entry.depsReady = dependenciesReady(this, name);
       entry.lastStatus = status;
       entry.lastSeen = Date.now();
-      const selfHealthy = this._isHealthy(status);
-      entry.healthy = selfHealthy && depsReady;
+      const selfHealthy = !entry.startError && this._isHealthy(status);
+      entry.healthy = selfHealthy && depsReady && this._recovery.observe(entry, status);
       entry.live = entry.healthy;
       entry.errors = entry.healthy ? 0 : entry.errors + 1;
 
@@ -439,19 +439,40 @@ class IntegratedAutonomyKernel extends EventEmitter {
         this.emit('module:unhealthy', { name, status, depsReady, ts: new Date().toISOString() });
       }
       return 'probed';
-    } catch (err) {
+    };
+    const failure = (err) => {
+      if (!current()) return 'stale';
+      const message = String(err?.message || 'status_failed').slice(0, 180);
+      entry.lastStatus = null;
+      entry.lastSeen = Date.now();
       entry.errors++;
       entry.healthy = false;
       entry.live = false;
-      this._log(`❌ Eroare status ${name}: ${err.message}`);
-      this.emit('module:error', { name, error: err.message, ts: new Date().toISOString() });
-      snapshot[name] = { healthy: false, error: err.message };
+      this._log(`❌ Eroare status ${name}: ${message}`);
+      this.emit('module:error', { name, error: message, ts: new Date().toISOString() });
+      snapshot[name] = { healthy: false, error: message };
       return 'error';
+    };
+    try {
+      const status = entry.statusFn && typeof entry.instance[entry.statusFn] === 'function'
+        ? entry.instance[entry.statusFn]()
+        : { ok: true, health: 'observe', note: 'no_status_fn' };
+      if (status && typeof status.then === 'function') {
+        entry.checking = true;
+        if (!entry.lastSeen) entry.healthy = entry.live = false;
+        return withDeadline(status).then(record).catch(failure).finally(() => { entry.checking = false; });
+      }
+      return record(status);
+    } catch (err) {
+      return failure(err);
     }
   }
 
   _phaseHealth() {
     const snapshot = {};
+    const pending = new Map();
+    const epoch = this._healthEpoch;
+    const cycle = this.cycleCount;
     const order = this.bootOrder.length ? this.bootOrder : [...this.registry.keys()];
     const slice = this._healthSliceEnabled() && order.length > HEALTH_SLICE_MAX;
     const start = slice ? (this._healthCursor || 0) % Math.max(1, order.length) : 0;
@@ -462,9 +483,20 @@ class IntegratedAutonomyKernel extends EventEmitter {
     for (let k = 0; k < order.length; k++) {
       const idx = (start + k) % order.length;
       const name = order[idx];
-      const kind = this._healthOne(name, snapshot);
+      // Wait only on async parents in this slice. Otherwise a synchronous
+      // child of an async parent would be reported blocked on every cycle.
+      const entry = this.registry.get(name);
+      const parents = (entry?.dependsOn || []).map((id) => pending.get(id)).filter(Boolean);
+      const kind = parents.length
+        ? Promise.all(parents).then(() => {
+          if (epoch === this._healthEpoch && this.registry.get(name) === entry) return this._healthOne(name, snapshot);
+        })
+        : this._healthOne(name, snapshot);
       processed += 1;
-      if (kind === 'probed' || kind === 'error') probed += 1;
+      if (kind && typeof kind.then === 'function') {
+        pending.set(name, kind);
+        probed++;
+      } else if (kind === 'probed' || kind === 'error') probed += 1;
       if (slice && (probed >= HEALTH_SLICE_MAX || (Date.now() - t0) >= HEALTH_SLICE_MS)) {
         this._healthCursor = (idx + 1) % order.length;
         break;
@@ -472,22 +504,19 @@ class IntegratedAutonomyKernel extends EventEmitter {
       if (k === order.length - 1) this._healthCursor = 0;
     }
 
-    this.healthLog.push({ cycle: this.cycleCount, ts: new Date().toISOString(), snapshot, processed, probed });
-    if (this.healthLog.length > 100) this.healthLog.shift();
-    this.emit('mesh:heartbeat', { cycle: this.cycleCount, modules: snapshot, ts: new Date().toISOString() });
+    const publish = () => {
+      if (epoch !== this._healthEpoch) return;
+      this.healthLog.push({ cycle, ts: new Date().toISOString(), snapshot, processed, probed });
+      if (this.healthLog.length > 100) this.healthLog.shift();
+      this.emit('mesh:heartbeat', { cycle, modules: snapshot, ts: new Date().toISOString() });
+    };
+    if (!pending.size) return publish();
+    return Promise.all(pending.values()).then(publish).catch(() => this._log('IAK health: async phase failed'));
   }
 
   _phaseHeal() {
-    // monitor = observe only. safe-autonomy + full = heal non-mutators.
-    if (this.mode === 'monitor') return;
-    for (const [name, entry] of this.registry) {
-      if (this.quarantine.has(name)) continue;
-      if (entry.healthy) continue;
-      if (!entry.depsReady) continue; // Causal Boot: don't thrash heal before deps
-      // Under safe-autonomy never heal mutator-tier modules
-      if (this.mode === 'safe-autonomy' && entry.tier === 'mutator') continue;
-      this._healModule(name, entry);
-    }
+    if (autonomyKillSwitch()) return;
+    return this._recovery.phase(this);
   }
 
   _phaseSync() {
@@ -512,40 +541,6 @@ class IntegratedAutonomyKernel extends EventEmitter {
     );
     this.emit('mesh:report', { report, ts: new Date().toISOString() });
   }
-
-  // ------------------------------------------------------------------ healing
-
-  _healModule(name, entry) {
-    try {
-      // MBE: refuse mutative heal/restart under safe plane / forbidden paths
-      try {
-        const mbe = require('./world-standard/mutation-boundary-enforcer');
-        const gate = mbe.enforce({
-          type: 'health.repair',
-          engine: 'iak:' + name,
-          targets: entry.tier === 'mutator' ? ['backend/modules/' + name + '.js'] : ['data/iak-heal/' + name],
-        });
-        if (gate && gate.ok === false && entry.tier === 'mutator') {
-          this._log(`🚧 MBE blocked heal for mutator ${name}: ${(gate.reasons || []).join(',')}`);
-          return;
-        }
-      } catch (_) { /* MBE optional */ }
-
-      if (typeof entry.instance.heal === 'function') {
-        entry.instance.heal();
-        this._log(`🔧 heal() apelat pe: ${name}`);
-      } else if (typeof entry.instance.restart === 'function') {
-        entry.instance.restart();
-        this._log(`🔄 restart() apelat pe: ${name}`);
-      } else if (typeof entry.instance.start === 'function' && entry.errors > 3) {
-        entry.instance.start();
-        this._log(`▶️  start() re-apelat pe: ${name}`);
-      }
-    } catch (err) {
-      this._log(`❌ Vindecare eșuată pentru ${name}: ${err.message}`);
-    }
-  }
-
 
   // ------------------------------------------------------------------ discovery + continuum
 
@@ -585,7 +580,12 @@ class IntegratedAutonomyKernel extends EventEmitter {
     });
     let registered = 0;
     let skipped = 0;
+    const owners = ownersByInstance(this);
     for (const m of manifest.modules) {
+      if (m.instance === this || (owners.has(m.instance) && owners.get(m.instance) !== m.name)) {
+        skipped++;
+        continue;
+      }
       if (this.registry.has(m.name) && !opts.replace) {
         skipped++;
         continue;
@@ -599,9 +599,13 @@ class IntegratedAutonomyKernel extends EventEmitter {
         tier: m.tier,
         honestyClass: m.honestyClass,
       });
-      if (r && r.ok) registered++;
+      if (r && r.ok) {
+        registered++;
+        owners.set(m.instance, m.name);
+      }
       else skipped++;
     }
+    if (!opts.ignoreDepends) bindDependencies(this);
     this._discovery.lastScan = new Date().toISOString();
     this._discovery.registered += registered;
     this._discovery.skipped += skipped;
@@ -637,10 +641,13 @@ class IntegratedAutonomyKernel extends EventEmitter {
     const order = this.bootOrder.length ? this.bootOrder : [...this.registry.keys()];
     let started = 0;
     let skipped = 0;
+    let pending = 0;
+    const seen = new Set();
     const details = [];
 
     for (const name of order) {
       if (this.quarantine.has(name)) { skipped++; continue; }
+      if (autonomyKillSwitch()) { skipped++; continue; }
       const entry = this.registry.get(name);
       if (!entry) { skipped++; continue; }
 
@@ -653,6 +660,11 @@ class IntegratedAutonomyKernel extends EventEmitter {
         honestyClass: entry.honestyClass || 'observe',
       };
 
+      if (seen.has(entry.instance) || !dependenciesReady(this, name)) {
+        skipped++;
+        details.push({ name, action: 'skip', reason: seen.has(entry.instance) ? 'alias' : 'dependencies_pending' });
+        continue;
+      }
       const gate = moduleDiscovery.mayStart(probe, { stable, selfMutationDisabled });
       if (!gate.ok) {
         skipped++;
@@ -660,45 +672,24 @@ class IntegratedAutonomyKernel extends EventEmitter {
         continue;
       }
 
+      seen.add(entry.instance);
       if (this._startedByIak.has(name) && !opts.force) {
         skipped++;
         details.push({ name, action: 'already_iak_started' });
         continue;
       }
 
-      // Already running? (after IAK-started skip — getStatus on 500+ modules
-      // was a live event-loop stall on every continuum reconcile.)
-      try {
-        if (entry.statusFn && typeof entry.instance[entry.statusFn] === 'function') {
-          const st = entry.instance[entry.statusFn]();
-          if (st && (st.running === true || st.active === true || st.started === true)) {
-            skipped++;
-            details.push({ name, action: 'already_running' });
-            continue;
-          }
-        }
-      } catch (_) { /* proceed to start */ }
-
-      try {
-        if (typeof entry.instance.init === 'function' && !entry.startedByIak) {
-          entry.instance.init();
-        }
-        if (typeof entry.instance.start === 'function') {
-          entry.instance.start(opts.startArg);
-        }
-        entry.startedByIak = true;
-        this._startedByIak.add(name);
-        started++;
-        details.push({ name, action: 'started', reason: gate.reason });
-      } catch (e) {
-        skipped++;
-        entry.errors = (entry.errors || 0) + 1;
-        details.push({ name, action: 'error', reason: e.message });
-        this._log(`⚠️ causalStart ${name}: ${e.message}`);
-      }
+      // Already running? startOnce checks only after the IAK-started fast path.
+      const allowed = () => !autonomyKillSwitch() && moduleDiscovery.mayStart(probe, {
+        stable: stable || !!bootImmortal?.isStableProfile?.(),
+        selfMutationDisabled,
+      }).ok;
+      const action = startOnce(this, name, entry, allowed, opts.startArg);
+      if (action === 'started') started++;
+      else if (action === 'pending') pending++;
+      else skipped++;
+      details.push({ name, action, reason: gate.reason });
     }
-
-    this._discovery.started += started;
     const skipReasons = {};
     for (const d of details) {
       if (d.action === 'skip' && d.reason) {
@@ -709,6 +700,7 @@ class IntegratedAutonomyKernel extends EventEmitter {
       at: new Date().toISOString(),
       started,
       skipped,
+      pending,
       stable,
       selfMutationDisabled,
       skipReasons,
@@ -716,13 +708,14 @@ class IntegratedAutonomyKernel extends EventEmitter {
     };
     this._log(`▶️  Causal start: +${started} started · ${skipped} skipped (stable=${stable})`);
     this.emit('iak:causal-start', { started, skipped, stable, skipReasons });
-    return { started, skipped, stable, skipReasons, details: details.slice(0, 80) };
+    return { started, skipped, pending, stable, skipReasons, details: details.slice(0, 80) };
   }
 
   /**
    * Forever reconcile: rediscover gaps + retry causal starts for modules that should be live.
    */
   _continuumReconcile() {
+    if (autonomyKillSwitch()) return;
     this._discovery.continuumCycles++;
     try {
       const last = this._discovery.lastScan && Date.parse(this._discovery.lastScan);
@@ -758,6 +751,7 @@ class IntegratedAutonomyKernel extends EventEmitter {
    * Idempotent. Never enables file mutators.
    */
   ensureSafeAutonomyActivation(opts = {}) {
+    if (autonomyKillSwitch()) return { ok: false, skipped: true, reason: 'kill_switch' };
     const mode = this.mode || 'monitor';
     if (mode === 'monitor' && process.env.IAK_FORCE_TAAC !== '1') {
       return { ok: false, skipped: true, reason: 'iak_monitor_no_taac' };
@@ -827,7 +821,7 @@ class IntegratedAutonomyKernel extends EventEmitter {
 
 
   _isHealthy(status) {
-    if (!status) return false;
+    if (!status || typeof status.then === 'function') return false;
     // NDK observe-plane: event_loop_lag / healerFail paint health=critical but
     // neverKill modules must NOT turn the whole IAK mesh red (522/523 false).
     const reasons = Array.isArray(status.reasons) ? status.reasons : [];
@@ -851,7 +845,7 @@ class IntegratedAutonomyKernel extends EventEmitter {
     // 'unknown' / 'observe' are NOT faults — only explicit negative health.
     const BAD_HEALTH = new Set(['error', 'failed', 'down', 'critical', 'compromised', 'crashed']);
     const BAD_STATUS = new Set(['error', 'failed', 'down', 'compromised', 'crashed']);
-    if (status.ok === false && (status.error || status.fault)) return false;
+    if (status.healthy === false || status.ok === false) return false;
     if (status.health && typeof status.health === 'string' && BAD_HEALTH.has(status.health.toLowerCase())) return false;
     if (status.status && typeof status.status === 'string' && BAD_STATUS.has(status.status.toLowerCase())) return false;
     return true;
@@ -913,6 +907,7 @@ class IntegratedAutonomyKernel extends EventEmitter {
     const moduleList = [];
     for (const [name, entry] of this.registry) {
       if (entry.healthy) healthyModules++;
+      const recovery = this._recovery.records.get(entry.instance);
       moduleList.push({
         name,
         healthy: entry.healthy,
@@ -924,6 +919,10 @@ class IntegratedAutonomyKernel extends EventEmitter {
         tier: entry.tier || 'observe',
         honestyClass: entry.honestyClass || 'observe',
         startedByIak: !!entry.startedByIak,
+        ...(entry.starting ? { starting: true } : {}),
+        ...(entry.startError ? { startError: true } : {}),
+        ...(entry.checking ? { checking: true } : {}),
+        ...(recovery ? { recovery: { ...recovery } } : {}),
         lastSeen: entry.lastSeen ? new Date(entry.lastSeen).toISOString() : null,
       });
     }
@@ -1020,6 +1019,7 @@ class IntegratedAutonomyKernel extends EventEmitter {
       healthyModules,
       unhealthyCount: unhealthy.length,
       unhealthy,
+      recovery: this._recovery.status(this.registry),
       meshHealthy: healthyModules === this.registry.size && this.quarantine.size === 0,
       quarantined: this.quarantine.size,
       quarantine: quarantinedList,

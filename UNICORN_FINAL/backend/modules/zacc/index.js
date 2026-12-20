@@ -635,6 +635,10 @@ class ZeusAutonomicCommerceCore {
   }
 
   // ---- Snapshots for the API + site page -------------------------------
+  getStatus() {
+    return { ok: true, enabled: this.enabled, running: !!this.timer, lastTickAt: this.lastTickAt, ticks: this.ticks };
+  }
+
   status() {
     return {
       ok: true,

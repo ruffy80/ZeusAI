@@ -1935,7 +1935,7 @@ function globalChrome(N) {
           }).then(function(r){ return r.json(); }).then(function(d){
             var url = d && d.referral && d.referral.shareUrl;
             if (!url) { refOut.textContent = 'Could not generate referral link.'; return; }
-            refOut.textContent = url + ' (10% off friend + 10% credit)';
+            refOut.textContent = url + ' (10% buyer discount, 20% referral commission, manual BTC payouts)';
             if (navigator.clipboard && navigator.clipboard.writeText) {
               navigator.clipboard.writeText(url).catch(function(){});
             }
@@ -3030,8 +3030,6 @@ ${_featuredHtml}
 
 ${_homeProofRail}
 
-${_viralLoopStrip}
-
 ${_zaccBanner}
 
 <section id="commerceProof">
@@ -3352,6 +3350,8 @@ ${_zaccBanner}
     <a class="chip" href="/lang/es" style="text-decoration:none">🌍 8 Global Languages (ES · DE · FR · PT · RO · IT · JA · AR)</a>
   </div>
 </section>
+
+${_viralLoopStrip}
 ${authorityDesk.homeDoorsHtml()}
 ${_homeFeaturedServices()}
 ${require('./four-products').homeSection()}
@@ -3747,7 +3747,7 @@ Awaiting pulse trigger...</pre>
       </form>
       <div id="magnetScanResult" class="magnet-result" hidden></div>
       <div class="magnet-actions" style="margin-top:auto;padding-top:6px">
-        <button type="button" id="magnetRefBtn" class="btn btn-ghost" style="font-size:13px">Generate 10% / 10% Referral Bounty Link</button>
+        <button type="button" id="magnetRefBtn" class="btn btn-ghost" style="font-size:13px">Create referral link · Earn 20%, give 10% off</button>
         <span id="magnetRefOut" style="font-family:var(--mono);font-size:12px;color:var(--ok)"></span>
       </div>
     </div>

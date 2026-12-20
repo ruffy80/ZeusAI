@@ -72,7 +72,10 @@ function audit() {
     },
     {
       id: 'card_cta_honesty',
-      ok: /payBtc/.test(unicornCk) && /Card appears only when Stripe/.test(unicornCk),
+      ok: /btc\.addEventListener\('click',[^\n]*payBtc\(node\)/.test(unicornCk)
+        && /<button data-ck-stripe[^>]*display:none/.test(unicornCk)
+        && /if \(stripeOn && stripe\)\s*\{\s*stripe\.style\.display = ''/.test(unicornCk)
+        && !/stripe\.addEventListener\('click',[^}]*payBtc/.test(unicornCk),
       why: 'Widget no longer routes Card → BTC create; Card hidden unless Stripe armed',
     },
   ];

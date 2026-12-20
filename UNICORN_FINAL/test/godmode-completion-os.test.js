@@ -29,6 +29,7 @@ function check(label, fn) {
 check('godmode audit reports wired loops', () => {
   const a = godmode.audit();
   assert.equal(a.total, 8);
+  assert.equal(a.checks.find(c => c.id === 'card_cta_honesty').ok, true);
   assert.ok(a.passed >= 7, 'expected most loops wired, got ' + a.passed + '/' + a.total + ' :: ' + JSON.stringify(a.checks.filter((c) => !c.ok)));
   const st = godmode.getStatus();
   assert.ok(st.name === 'godmode-completion-os');

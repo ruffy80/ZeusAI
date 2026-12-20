@@ -307,13 +307,23 @@ async function complete(opts) {
   }
 }
 
+let refreshTimer = null;
+function getStatus() {
+  return {
+    protocol: PROTOCOL, ok: !state.lastError, running: !!refreshTimer,
+    disabled: process.env.MODEL_LEASE_DISABLED === '1', armed: keyArmed(),
+    refreshedAt: state.refreshedAt, catalogCount: state.catalogCount,
+  };
+}
+
 function start() {
+  if (refreshTimer) return { started: true, alreadyRunning: true };
   if (process.env.NODE_ENV === 'test' || process.env.MODEL_LEASE_DISABLED === '1') return { started: false };
   const tick = () => { refresh().catch(() => {}); };
   tick();
   const every = Math.max(15 * 60 * 1000, Number(process.env.MODEL_LEASE_INTERVAL_MS) || 6 * 3600 * 1000);
-  const timer = setInterval(tick, every);
-  if (timer.unref) timer.unref();
+  refreshTimer = setInterval(tick, every);
+  if (refreshTimer.unref) refreshTimer.unref();
   return { started: true, everyMs: every };
 }
 
@@ -330,5 +340,6 @@ module.exports = {
   resolveOpenRouterModel,
   discovery,
   complete,
+  getStatus,
   start,
 };

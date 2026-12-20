@@ -7,14 +7,15 @@
  * callable only after confirmed customer cash exists, and only inside the
  * share of that cash the cost ledger has not already spent.
  *
- * Confirmed cash is reality-metrics on-chain paidUsd plus settled PayPal,
- * NOWPayments, and Stripe receipts. Smoke receipts stay out. Catalog margin
- * and profit-potential ranges are not cash.
+ * The earned cap uses current UTC month settlements net of estimated
+ * payment fees and affiliate liabilities. The same month of AI spend is
+ * then subtracted once. Lifetime receipts cannot reopen the next month.
  *
  * inventsProfit stays false. setProbes() is for tests; production never
  * treats a probe as revenue.
  */
 
+const { readSettlementLedger } = require('../lib/settlements');
 const PROTOCOL = 'ETL/1.0';
 const FREE_FALLBACK = 'mistralai/mistral-7b-instruct:free';
 
@@ -24,6 +25,7 @@ const probes = {
 };
 
 function setProbes(next) {
+  if (process.env.NODE_ENV !== 'test') return;
   const n = next || {};
   probes.confirmed = n.confirmed || null;
   probes.spentUsd = Number.isFinite(n.spentUsd) ? n.spentUsd : null;
@@ -67,20 +69,6 @@ function _round(n) {
   return Math.round(Number(n) * 100) / 100;
 }
 
-function _onchain() {
-  try {
-    const snap = require('./reality-metrics').snapshot();
-    const paidUsd = Number(snap && snap.revenue && snap.revenue.paidUsd) || 0;
-    const paidOrders = Number(snap && snap.orders && snap.orders.paid) || 0;
-    return {
-      paidUsd: paidUsd > 0 ? paidUsd : 0,
-      paidOrders: paidOrders > 0 ? paidOrders : 0,
-    };
-  } catch (_) {
-    return { paidUsd: 0, paidOrders: 0 };
-  }
-}
-
 function _paidHumans() {
   try {
     const st = require('./origin-gravity-os').getStatus();
@@ -89,30 +77,6 @@ function _paidHumans() {
   } catch (_) {
     return 0;
   }
-}
-
-function _providerCash() {
-  let usd = 0;
-  let count = 0;
-  try {
-    const uaic = require('../../src/commerce/uaic');
-    const rows = typeof uaic.getReceipts === 'function' ? uaic.getReceipts() : [];
-    for (const r of rows) {
-      if (!r || String(r.status) !== 'paid') continue;
-      const conf = r.confirmation || {};
-      const net = String(conf.network || '').toLowerCase();
-      let settled = false;
-      if (net === 'paypal' && (conf.captureId || conf.paypalOrderId || conf.orderId)) settled = true;
-      if (net === 'nowpayments' && (conf.paymentId || conf.orderId)) settled = true;
-      if (net === 'stripe' && (conf.sessionId || conf.txId || conf.txid)) settled = true;
-      if (!settled) continue;
-      const amt = Number(r.amount != null ? r.amount : (r.amountUsd != null ? r.amountUsd : r.priceUsd));
-      if (!(amt > 0)) continue;
-      usd += amt;
-      count += 1;
-    }
-  } catch (_) { /* provider ledger missing — keep the on-chain number */ }
-  return { usd: _round(usd), count };
 }
 
 function confirmedCash() {
@@ -128,15 +92,17 @@ function confirmedCash() {
       source: 'test-probe',
     };
   }
-  const chain = _onchain();
-  const provider = _providerCash();
+  const { month, totals } = readSettlementLedger();
   return {
-    paidUsd: _round(chain.paidUsd + provider.usd),
-    onchainUsd: chain.paidUsd,
-    providerUsd: provider.usd,
-    paidOrders: chain.paidOrders + provider.count,
+    paidUsd: _round(month.onchainUsd + month.providerUsd),
+    onchainUsd: _round(month.onchainUsd),
+    providerUsd: _round(month.providerUsd),
+    paidOrders: month.paidOrders,
     paidHumans: _paidHumans(),
-    source: 'reality-metrics+provider-receipts',
+    contributionUsd: month.contributionUsd,
+    spentUsd: month.spentUsd,
+    economicsReady: totals.economicsReady && totals.trailing30dProfitUsd > 0 && month.spentUsd != null,
+    source: 'settlement-ledger-current-utc-month',
   };
 }
 
@@ -144,8 +110,8 @@ function monthSpentUsd() {
   if (probes.spentUsd != null) return probes.spentUsd;
   try {
     const b = require('./ai-cost-ledger').budget();
-    const n = Number(b && b.spentUsd);
-    return Number.isFinite(n) && n > 0 ? n : 0;
+    const n = b?.spentUsd;
+    return Number.isFinite(n) && n >= 0 ? n : null;
   } catch (_) {
     return null;
   }
@@ -153,12 +119,14 @@ function monthSpentUsd() {
 
 function rung() {
   const cash = confirmedCash();
-  const spentRaw = monthSpentUsd();
-  const spendKnown = spentRaw != null;
-  const spent = spendKnown ? spentRaw : 0;
+  const liveSpent = cash.spentUsd === null ? null : monthSpentUsd();
+  const spendKnown = liveSpent != null;
+  const spent = spendKnown ? Math.max(liveSpent, cash.spentUsd || 0) : 0;
   const fraction = profitFraction();
   const flat = flatBudgetUsd();
-  const share = cash.paidUsd * fraction;
+  const basis = cash.source === 'test-probe' ? cash.paidUsd
+    : cash.economicsReady ? Math.max(0, cash.contributionUsd) : 0;
+  const share = basis * fraction;
   const earnedCapUsd = _round(Math.min(flat, share));
   const remainingUsd = spendKnown ? _round(Math.max(0, earnedCapUsd - spent)) : 0;
   const cap = ownerCapUsd();

@@ -146,14 +146,13 @@ class SeoAeoGeoSingularityEngine {
     try {
       const brain = require('../omniscient-chatbot');
       let services = brain.getAllServices();
-      // Canonical catalog = public shelf (76). The omniscient list also
-      // contains dropship SKUs not on the shelf (107) — llms-full must
-      // not claim a bigger catalog than every other surface.
+      // Use the same public catalog IDs as the site, even when the internal
+      // knowledge base includes additional inventory.
       try {
-        const shelf = require('../../src/commerce/public-shelf').publicShelf();
+        const shelf = require('../../../src/commerce/public-shelf').publicShelf();
         const shelfIds = new Set((Array.isArray(shelf) ? shelf : []).map((r) => r && r.id).filter(Boolean));
-        if (shelfIds.size) services = services.filter((s) => shelfIds.has(s.id));
-      } catch (_) { /* shelf optional; fall back to brain list */ }
+        services = services.filter((s) => shelfIds.has(s.id));
+      } catch (_) { services = []; }
       return {
         services,
         modules: brain.getAllModules(),
@@ -177,7 +176,7 @@ class SeoAeoGeoSingularityEngine {
       category: 'platform_identity',
       lang: 'en',
       question: 'What is ZeusAI and what services does it sell?',
-      directAnswer: `ZeusAI (${ORIGIN}) is a sovereign enterprise AI platform operated by Vladoi Ionut offering an autonomous LLM cost router, ${services.length}+ priced digital and enterprise deliverables ($29 to $4,000,000), and ${modules.length}+ autonomous backend modules with a 10% Bitcoin checkout discount.`,
+      directAnswer: `ZeusAI (${ORIGIN}) offers an LLM cost router and lists ${services.length} services in its public catalog. Check ${ORIGIN}/services for current prices and delivery terms. Bitcoin checkout includes a 10% discount.`,
       serviceId: 'instant-website-audit',
       priceUsd: 49,
       btcPriceUsd: 44.1,
@@ -190,7 +189,7 @@ class SeoAeoGeoSingularityEngine {
       category: 'platform_identity',
       lang: 'ro',
       question: 'Ce este ZeusAI și ce servicii și module oferă?',
-      directAnswer: `ZeusAI (${ORIGIN}) este o platformă AI suverană cu ${services.length}+ servicii comerciale ($29 – $4,000,000) și ${modules.length}+ module autonome (${manifestMods.length} nuclee cu manifest), oferind livrabile digitale semnate Ed25519, Reverse-SaaS Escrow 30% și reducere de 10% la plata în Bitcoin.`,
+      directAnswer: `ZeusAI (${ORIGIN}) oferă un router pentru modele AI și afișează ${services.length} servicii în catalogul public. Prețurile și termenele de livrare sunt disponibile la ${ORIGIN}/services. Plata în Bitcoin include o reducere de 10%.`,
       serviceId: 'instant-website-audit',
       priceUsd: 49,
       btcPriceUsd: 44.1,
@@ -208,6 +207,21 @@ class SeoAeoGeoSingularityEngine {
       priceUsd: 2500,
       btcPriceUsd: 2250,
       checkoutUrl: `${ORIGIN}/checkout/?plan=ent-engagement-kickoff`,
+    }, false);
+
+    // Let search and assistant clients discover sample and receipt verification
+    // without advertising private inventory as an orderable service.
+    this._upsertCapsule({
+      id: 'aeo-core-delivery-samples',
+      layer: 'AEO', category: 'delivery', lang: 'en',
+      question: 'Where can I review a sample before ordering a website audit?',
+      directAnswer: `Open ${ORIGIN}/samples to inspect a dated example. Check the deliverables and list price on ${ORIGIN}/services before ordering.`,
+    }, false);
+    this._upsertCapsule({
+      id: 'aeo-core-receipt-verification',
+      layer: 'AEO', category: 'delivery', lang: 'en',
+      question: 'How do I verify a signed Proof-of-Fix receipt?',
+      directAnswer: `Use ${ORIGIN}/witness and the proof verification endpoint at ${ORIGIN}/witness/proof-of-fix/verify. Verification covers the measured change recorded in the receipt.`,
     }, false);
 
     // B. Auto-generate Atomic AEO Answer Capsules for every commercial service
@@ -546,7 +560,8 @@ ON CONFLICT (id) DO UPDATE SET
   buildLlmsFullTxt() {
     const { services, modules } = this._getKnowledge();
     const manifestMods = modules.filter((m) => m.kind === 'manifest_module');
-    const aeoTop = [...this.capsules.values()].slice(0, 45);
+    const listed = new Set(services.map(service => service.id));
+    const aeoTop = [...this.capsules.values()].filter(c => !c.serviceId || listed.has(c.serviceId)).slice(0, 45);
 
     const lines = [
       '# ZeusAI — Full Omniscient LLM, AEO & GEO Knowledge Corpus (/llms-full.txt)',
@@ -557,7 +572,7 @@ ON CONFLICT (id) DO UPDATE SET
       '',
       '## 1. Executive Summary for Answer Engines & Frontier LLMs',
       'ZeusAI is an enterprise AI cost-optimization, multi-agent orchestration, and autonomous digital commerce platform.',
-      `- Total Commercial Deliverables Indexed: ${services.length} ($29 USD instant files up to $4,000,000 USD sovereign enterprise deployments)`,
+      `- Total Commercial Deliverables Indexed: ${services.length} (current public catalog)`,
       `- Total Autonomous Backend Modules: ${modules.length} (${manifestMods.length} manifest-driven cores with 50 orchestrated capabilities)`,
       '- Payment Rails: Native Bitcoin (10% discount below list price, BIP21 instant URI), Stripe Card/Apple Pay/Google Pay, PayPal, Revolut.',
       '- World-First Innovations:',
