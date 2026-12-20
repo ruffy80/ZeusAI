@@ -19,6 +19,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { autonomyKillSwitch } = require('./autonomy-kill-switch');
 
 const PROTOCOL = 'TAAC/1.0';
 const INVENTION = 'Total Autonomy Activation Continuum';
@@ -26,7 +27,7 @@ const DATA_DIR = process.env.TAAC_DATA_DIR
   || path.join(__dirname, '..', '..', 'data', 'taac');
 const STATE_FILE = path.join(DATA_DIR, 'state.json');
 const TICK_MS = Math.max(60_000, Number(process.env.TAAC_TICK_MS || 5 * 60_000));
-const ENABLED = process.env.TAAC_DISABLED !== '1';
+function isEnabled() { return process.env.TAAC_DISABLED !== '1' && !autonomyKillSwitch(); }
 
 const _counts = {
   ticks: 0,
@@ -123,6 +124,9 @@ function emailReady() {
  * One full arm pass — idempotent.
  */
 async function armAll(opts) {
+  if (autonomyKillSwitch()) {
+    return { ok: false, skipped: true, reason: 'autonomy_kill_switch', killSwitch: true };
+  }
   const o = opts || {};
   const dryRun = !!o.dryRun;
   _counts.arms += 1;
@@ -354,7 +358,10 @@ async function armAll(opts) {
 }
 
 async function tick(opts) {
-  if (!ENABLED && !(opts && opts.force)) {
+  if (autonomyKillSwitch()) {
+    return { ok: true, skipped: true, reason: 'autonomy_kill_switch', killSwitch: true };
+  }
+  if (!isEnabled() && !(opts && opts.force)) {
     return { ok: true, skipped: true, reason: 'taac_disabled' };
   }
   _counts.ticks += 1;
@@ -372,7 +379,8 @@ async function tick(opts) {
 }
 
 function start(opts) {
-  if (!ENABLED) return { ok: false, reason: 'taac_disabled' };
+  if (autonomyKillSwitch()) return { ok: false, reason: 'autonomy_kill_switch', killSwitch: true };
+  if (!isEnabled()) return { ok: false, reason: 'taac_disabled' };
   if (_timer) return { ok: true, alreadyRunning: true };
   _state.startedAt = new Date().toISOString();
   const bootDelay = Number((opts && opts.bootDelayMs) || process.env.TAAC_BOOT_DELAY_MS || 20000);
@@ -400,7 +408,8 @@ function discovery() {
     ok: true,
     protocol: PROTOCOL,
     invention: INVENTION,
-    enabled: ENABLED,
+    enabled: isEnabled(),
+    killSwitch: autonomyKillSwitch(),
     running: !!_timer,
     startedAt: _state.startedAt,
     lastTickAt: _state.lastTickAt,
