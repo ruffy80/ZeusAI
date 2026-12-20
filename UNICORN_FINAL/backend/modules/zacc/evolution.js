@@ -61,9 +61,9 @@ class EternalEvolution {
         label: t.label,
         advantage: t.advantage,
         proposal: t.integration,
-        action: this.autoMerge
-          ? 'queued-for-ci (auto-merge enabled; still runs full CI + tests)'
-          : 'proposed (review required; set ZACC_AUTO_MERGE=1 to auto-queue)',
+        // Honest: nothing is queued or merged by this module, with or
+        // without ZACC_AUTO_MERGE — auto-merge is unavailable.
+        action: 'proposed (review required; auto-merge unavailable — proposals only)',
         status: 'proposed',
         at: now(),
       }));
@@ -80,7 +80,9 @@ class EternalEvolution {
       scans: this.scans,
       lastScanAt: this.lastScanAt ? new Date(this.lastScanAt).toISOString() : null,
       intervalDays: MONTH_MS / DAY,
-      autoMerge: this.autoMerge,
+      autoMerge: false,
+      autoMergeRequested: this.autoMerge,
+      autoMergeImplemented: false,
       safetyNote: 'Evolution only proposes. Code changes always go through existing CI + tests; never silent.',
       proposals: this.proposals.slice(0, 8),
     };

@@ -145,8 +145,17 @@ class SeoAeoGeoSingularityEngine {
   _getKnowledge() {
     try {
       const brain = require('../omniscient-chatbot');
+      let services = brain.getAllServices();
+      // Canonical catalog = public shelf (76). The omniscient list also
+      // contains dropship SKUs not on the shelf (107) — llms-full must
+      // not claim a bigger catalog than every other surface.
+      try {
+        const shelf = require('../../src/commerce/public-shelf').publicShelf();
+        const shelfIds = new Set((Array.isArray(shelf) ? shelf : []).map((r) => r && r.id).filter(Boolean));
+        if (shelfIds.size) services = services.filter((s) => shelfIds.has(s.id));
+      } catch (_) { /* shelf optional; fall back to brain list */ }
       return {
-        services: brain.getAllServices(),
+        services,
         modules: brain.getAllModules(),
       };
     } catch (_) {
