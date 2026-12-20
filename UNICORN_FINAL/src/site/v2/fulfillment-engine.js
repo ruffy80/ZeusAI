@@ -75,6 +75,18 @@ const SKU_RECIPES = {
   'instant-citation-monitor-starter': 'citation-competitor-monitor',
   'instant-citation-monitor-growth': 'citation-competitor-monitor',
   'instant-citation-monitor-scale': 'citation-competitor-monitor',
+  'instant-hosted-agent-starter': 'hosted-agent-runtime',
+  'instant-hosted-agent-growth': 'hosted-agent-runtime',
+  'instant-hosted-agent-scale': 'hosted-agent-runtime',
+  'instant-rag-hosted-starter': 'rag-hosted',
+  'instant-rag-hosted-growth': 'rag-hosted',
+  'instant-rag-hosted-scale': 'rag-hosted',
+  'instant-brand-monitor-starter': 'brand-impersonation-monitor',
+  'instant-brand-monitor-growth': 'brand-impersonation-monitor',
+  'instant-brand-monitor-scale': 'brand-impersonation-monitor',
+  'instant-mcp-credits-starter': 'mcp-api-credits',
+  'instant-mcp-credits-growth': 'mcp-api-credits',
+  'instant-mcp-credits-scale': 'mcp-api-credits',
 };
 
 function h(str) { return String(str || '').toLowerCase(); }
@@ -121,6 +133,34 @@ const RECIPES = [
     title: 'AI Citation & Competitor Monitor Report',
     system: 'Write the citation/competitor monitor report from measured readiness signals only. Actual AI citations are not measured; never fabricate them.',
     prompt: (ctx) => `Produce the weekly monitor report: tracked queries, four-engine xray, competitor duel, alert rules, enrollment record. Context: ${ctx}.`,
+  },
+  {
+    id: 'hosted-agent-runtime', format: 'markdown',
+    match: (s) => /hosted-agent/.test(s),
+    title: 'Hosted Agent Runtime Workspace Pack',
+    system: 'Write the hosted agent workspace pack: config, limits, run-log structure, status instructions. Execution is founding-assisted; never claim a run that did not happen.',
+    prompt: (ctx) => `Produce the hosted agent runtime pack with workspace config JSON, usage limits, run-log structure and status steps. Context: ${ctx}.`,
+  },
+  {
+    id: 'rag-hosted', format: 'markdown',
+    match: (s) => /rag-hosted/.test(s),
+    title: 'RAG Chatbot Hosted Corpus + Eval Report',
+    system: 'Write the RAG hosted report: corpus intake, refresh cadence, eval report with citations and unanswered questions. Never invent citations or scores before ingestion.',
+    prompt: (ctx) => `Produce the RAG hosted corpus update and eval report structure with honest not-yet-measured labels. Context: ${ctx}.`,
+  },
+  {
+    id: 'brand-impersonation-monitor', format: 'markdown',
+    match: (s) => /brand-monitor/.test(s),
+    title: 'Brand Impersonation & Phishing Monitor Report',
+    system: 'Write the brand monitor report: typosquat variants, lawful DNS/HTTP-status presence alerts, method limits. Never fetch phishing content or claim takedown.',
+    prompt: (ctx) => `Produce the brand impersonation monitor report with variant kinds, presence alert structure and method limits. Context: ${ctx}.`,
+  },
+  {
+    id: 'mcp-api-credits', format: 'markdown',
+    match: (s) => /mcp-credits/.test(s),
+    title: 'MCP API Paid Credits Account Pack',
+    system: 'Write the MCP credits pack: account record, credit costs, free-tier limits, API usage instructions. Free zero-auth tools stay free; activation is founding-assisted.',
+    prompt: (ctx) => `Produce the MCP API credits account pack with ledger structure and usage instructions. Context: ${ctx}.`,
   },
   {
     id: 'security-desk', format: 'markdown',
@@ -266,9 +306,13 @@ const RECIPE_OUTLINE = {
   'consulting-brief': ['Objectives', 'Execution plan', 'Templates', 'KPIs', '30-day timeline'],
   'enterprise-engagement': ['Outcomes', 'Architecture', 'Scope phases', 'Milestones', 'Next steps'],
   'professional-kickoff': ['Goals', 'Scope', 'Architecture sketch', 'Milestones', 'What you have now'],
-  'agency-audit-monitor': ['White-label report bundle', 'Client domains', 'Monitor enrollment record'],
-  'dfy-fix-implementation': ['Fix checklist', 'Implementation files', 'Verification rescan'],
-  'citation-competitor-monitor': ['Tracked queries/topics', 'Four-engine xray', 'Competitor duel', 'Alert rules'],
+  'agency-audit-monitor': ['White-label report bundle', 'Client domains', 'Monitor enrollment record', 'Signed Proof-of-Fix Receipts'],
+  'dfy-fix-implementation': ['Fix checklist', 'Implementation files', 'Verification rescan', 'Signed Proof-of-Fix Receipts'],
+  'citation-competitor-monitor': ['Tracked queries/topics', 'Four-engine xray', 'Competitor duel', 'Alert rules', 'Alert resolution', 'Signed Proof-of-Fix Receipts'],
+  'hosted-agent-runtime': ['Runtime workspace config', 'Usage limits', 'Run log', 'Status and next steps'],
+  'rag-hosted': ['Corpus intake', 'Eval report', 'What repeats monthly'],
+  'brand-impersonation-monitor': ['Brand domains and keywords', 'Typosquat variants checked', 'Presence alerts', 'Method and limits'],
+  'mcp-api-credits': ['MCP API Paid Credits — account record', 'Credit costs', 'API usage instructions'],
 };
 
 const PACK_SECTIONS = ['Order Summary', 'What Is Included', 'Next Steps', 'Receipt references', 'Download links'];
