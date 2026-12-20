@@ -77,5 +77,21 @@ check('NIX helper injects --require node-immortality into NODE_OPTIONS', () => {
   assert.match(nixNodeOptions('--no-deprecation'), /no-deprecation/);
 });
 
+
+check('extractTestFiles captures node --test entries too (no silent CI drops)', () => {
+  const { extractTestFiles } = require('../scripts/run-tests-resilient');
+  const files = extractTestFiles("node test/a.test.js && node --test test/b.test.js && node test/c.test.js");
+  assert.deepStrictEqual(files, ['test/a.test.js', 'test/b.test.js', 'test/c.test.js']);
+});
+
+check('runner iterates the FULL chain (no diagnostic bisect slice)', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'run-tests-resilient.js'), 'utf8');
+  assert.ok(!/DIAGNOSTIC BISECT/.test(src), 'bisect marker must never return to main');
+  assert.ok(!/files\.slice\(/.test(src), 'runner must not slice the file list');
+  assert.match(src, /for \(const file of files\)/);
+});
+
 console.log(`\n✅ run-tests-resilient: ${passed} tests passed\n`);
 process.exit(0);

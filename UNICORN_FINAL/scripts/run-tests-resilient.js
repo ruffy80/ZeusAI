@@ -72,7 +72,17 @@ function isTransientFailure(out, meta = {}) {
   );
 }
 
-module.exports = { isTransientFailure, FILE_TIMEOUT_MS, fileTimeoutMs, resolveTestChain, nixNodeOptions };
+/**
+ * Extract every test file from the test:chain script, including entries
+ * written as `node --test test/x.test.js` (node:test suites also run under
+ * plain `node file`, which is how runOne spawns them). Missing the --test
+ * form silently dropped suites from CI.
+ */
+function extractTestFiles(script) {
+  return [...String(script || '').matchAll(/node\s+(?:--test\s+)?(test\/[^\s'"]+\.test\.js)/g)].map((m) => m[1]);
+}
+
+module.exports = { isTransientFailure, FILE_TIMEOUT_MS, fileTimeoutMs, resolveTestChain, nixNodeOptions, extractTestFiles };
 
 function resolveTestChain(pkg) {
   // NIX/1.0: `npm test` itself is TTS; the raw file list lives in test:chain.
@@ -90,7 +100,7 @@ function main() {
   const ROOT = path.join(__dirname, '..');
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const script = resolveTestChain(pkg);
-  const files = [...script.matchAll(/node\s+(test\/[^\s'"]+\.test\.js)/g)].map((m) => m[1]);
+  const files = extractTestFiles(script);
 
   if (!files.length) {
     console.error('[tts] no test files found in package.json scripts.test:chain (or scripts.test)');
@@ -146,7 +156,7 @@ function main() {
   let passed = 0;
   let retried = 0;
 
-  for (const file of files.slice(130, 148)) { // DIAGNOSTIC BISECT - revert
+  for (const file of files) { // full chain — a diagnostic bisect slice here once silently ran only 18 of 263 files in CI
     let result = runOne(file);
     if (result.status === 0) {
       passed += 1;
