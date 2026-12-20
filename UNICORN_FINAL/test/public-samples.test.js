@@ -18,7 +18,7 @@ const list = samples.listSamples();
 assert.strictEqual(list.length, samples.SAMPLES.length, 'every registered sample file must exist');
 for (const s of list) {
   assert.ok(s.text.includes('SAMPLE'), s.id + ' must be labelled SAMPLE');
-  assert.ok(s.text.includes(samples.SAMPLE_DATE), s.id + ' must carry the sample date');
+  assert.ok(s.text.includes(s.date), s.id + ' must carry its sample date');
   assert.ok(/excerpt/i.test(s.text), s.id + ' must say it is an excerpt');
   assert.ok(s.text.includes('Fix-or-refund within 14 days'), s.id + ' must carry the fix-or-refund line');
   assert.ok(!/guarantee[ds]? (revenue|sales|traffic|rankings|roi)/i.test(s.text), s.id + ' must not promise unmeasured results');

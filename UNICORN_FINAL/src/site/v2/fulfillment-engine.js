@@ -66,6 +66,15 @@ const SKU_RECIPES = {
   'professional-data-pipeline': 'code-scaffold',
   'professional-ai-marketing': 'social-kit',
   'professional-investor-package': 'pitch-deck',
+  'instant-agency-audit-5': 'agency-audit-monitor',
+  'instant-agency-audit-20': 'agency-audit-monitor',
+  'instant-agency-audit-50': 'agency-audit-monitor',
+  'instant-dfy-fix-starter': 'dfy-fix-implementation',
+  'instant-dfy-fix-growth': 'dfy-fix-implementation',
+  'instant-dfy-fix-scale': 'dfy-fix-implementation',
+  'instant-citation-monitor-starter': 'citation-competitor-monitor',
+  'instant-citation-monitor-growth': 'citation-competitor-monitor',
+  'instant-citation-monitor-scale': 'citation-competitor-monitor',
 };
 
 function h(str) { return String(str || '').toLowerCase(); }
@@ -92,6 +101,27 @@ function needsHumanFulfillment(receipt, serviceId) {
 
 // Each recipe: how to detect it, what to produce, and the prompt to the model.
 const RECIPES = [
+  {
+    id: 'agency-audit-monitor', format: 'markdown',
+    match: (s) => /agency-audit/.test(s),
+    title: 'Agency White-Label Audit + Monitor Bundle',
+    system: 'Write the white-label agency bundle from the order inputs. Scores only from dated scans; never invent a client score.',
+    prompt: (ctx) => `Produce the agency white-label audit bundle: branding, per-client report structure, weekly monitor enrollment and alert rules. Context: ${ctx}.`,
+  },
+  {
+    id: 'dfy-fix-implementation', format: 'markdown',
+    match: (s) => /dfy-fix/.test(s),
+    title: 'Done-For-You Fix Implementation Pack',
+    system: 'Write the fix implementation pack: checklist from audit gaps, exact files/snippets, verification rescan. Never request credentials or claim site access/deployment.',
+    prompt: (ctx) => `Produce the DFY fix pack with llms.txt, robots AI-crawler block, JSON-LD, security headers and sitemap files for the measured gaps, plus verification steps. Context: ${ctx}.`,
+  },
+  {
+    id: 'citation-competitor-monitor', format: 'markdown',
+    match: (s) => /citation-monitor/.test(s),
+    title: 'AI Citation & Competitor Monitor Report',
+    system: 'Write the citation/competitor monitor report from measured readiness signals only. Actual AI citations are not measured; never fabricate them.',
+    prompt: (ctx) => `Produce the weekly monitor report: tracked queries, four-engine xray, competitor duel, alert rules, enrollment record. Context: ${ctx}.`,
+  },
   {
     id: 'security-desk', format: 'markdown',
     match: (s) => /endpoint-ledger|control-evidence|network-partition|security-test-brief|operations-watch|incident-clock|security-program/.test(s),
@@ -236,6 +266,9 @@ const RECIPE_OUTLINE = {
   'consulting-brief': ['Objectives', 'Execution plan', 'Templates', 'KPIs', '30-day timeline'],
   'enterprise-engagement': ['Outcomes', 'Architecture', 'Scope phases', 'Milestones', 'Next steps'],
   'professional-kickoff': ['Goals', 'Scope', 'Architecture sketch', 'Milestones', 'What you have now'],
+  'agency-audit-monitor': ['White-label report bundle', 'Client domains', 'Monitor enrollment record'],
+  'dfy-fix-implementation': ['Fix checklist', 'Implementation files', 'Verification rescan'],
+  'citation-competitor-monitor': ['Tracked queries/topics', 'Four-engine xray', 'Competitor duel', 'Alert rules'],
 };
 
 const PACK_SECTIONS = ['Order Summary', 'What Is Included', 'Next Steps', 'Receipt references', 'Download links'];

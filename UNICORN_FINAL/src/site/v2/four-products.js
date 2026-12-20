@@ -10,10 +10,10 @@ function esc(value) {
     .replace(/"/g, '&quot;');
 }
 
-function money(usd, btc) {
+function money(usd, btc, billing) {
   if (!(Number(usd) > 0)) return 'Free';
   const btcText = btc ? (' · ' + esc(btc) + ' BTC') : '';
-  return '$' + Number(usd).toFixed(2) + btcText;
+  return '$' + Number(usd).toFixed(2) + btcText + (billing === 'monthly' ? '/mo' : '');
 }
 
 function trustBadge() {
@@ -65,7 +65,7 @@ function pageProducts() {
     + '<span class="tag">' + esc(item.category) + '</span>'
     + '<h3><a href="/products/' + encodeURIComponent(item.id) + '" data-link>' + esc(item.name) + '</a></h3>'
     + '<p>' + esc(item.description) + '</p>'
-    + '<p>' + money(item.usd, item.btc) + '</p>'
+    + '<p>' + money(item.usd, item.btc, item.billing) + '</p>'
     + trustBadge()
     + '<p><a class="btn btn-primary" href="/products/' + encodeURIComponent(item.id) + '" data-link>Buy</a></p>'
     + '</article>').join('\n') + '</div>'
@@ -104,7 +104,7 @@ function pageProduct(id) {
     + '<p>' + esc(item.description) + '</p>'
     + ((sample && sample.url) ? '<p><a class="btn" href="' + esc(sample.url) + '" data-link>See a sample deliverable</a></p>'
       + '<p>Fix-or-refund within 14 days if the paid deliverable is not delivered, is the wrong product, or is materially not as described/sampled. Duplicate charges are always refunded. See <a href="/refund" data-link>/refund</a>.</p>' : '')
-    + '<p>Live price ' + money(item.usd, item.btc) + '</p>'
+    + '<p>Live price ' + money(item.usd, item.btc, item.billing) + '</p>'
     + trustBadge()
     + '<h2>Sample output</h2>' + sampleHtml
     + '<h2>Buy with BTC</h2>'
