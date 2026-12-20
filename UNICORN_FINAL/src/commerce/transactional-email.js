@@ -21,6 +21,9 @@
 //   log for operator follow-up. NEVER pretend the mail was sent.
 
 const https = require('https');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
 const { getGrowthSecret } = require('../config/shared-growth-env');
 
 let nodemailer;
@@ -229,7 +232,15 @@ function fmtHttpError(r) {
   return 'http ' + r.status + ' ' + String(detail).slice(0, 200);
 }
 
-function httpsJson({ host, path, headers, body, timeoutMs }) {
+let _deps = {};
+function _setDeps(deps) { _deps = deps || {}; }
+
+function httpsJson(args) {
+  if (typeof _deps.httpsJson === 'function') return _deps.httpsJson(args);
+  return _httpsJsonReal(args);
+}
+
+function _httpsJsonReal({ host, path, headers, body, timeoutMs }) {
   return new Promise((resolve) => {
     const data = body ? Buffer.from(JSON.stringify(body)) : null;
     const opts = {
@@ -298,9 +309,170 @@ function envResendFrom() {
   return fallback || 'no-reply@zeusai.pro';
 }
 
-async function sendViaResend({ to, subject, text, html, headers }) {
+
+// ─── Resend free-tier quota guard ────────────────────────────────────────────
+// Owner decision: stay on Resend free tier. The daily quota is reserved for
+// client transactional email (paid reports, receipts, account mail).
+// Outreach/marketing NEVER goes through Resend (route: Gmail/outside Resend).
+// Non-transactional mail (owner/autonomous notifications, recovery nudges)
+// is deferred once usage reaches limit-reserve. Transactional mail that
+// cannot send today is persisted to a retry queue — never silently dropped.
+const TRANSACTIONAL_TEMPLATES = new Set([
+  'welcome', 'payment_pending', 'payment_activated', 'order_receipt',
+  'delivery_artifact', 'password_reset',
+]);
+const OUTREACH_RE = /outreach|cold|marketing|campaign|prospect|lead[_-]?hunter|sales[_-]?closer/i;
+const TRANSACTIONAL_RE = /receipt|delivery|password|payment|order|account|welcome|verify|opt[_-]?in[_-]?audit|audit[_-]?report/i;
+
+function classifyEmail({ category, type, template } = {}) {
+  const c = String(category || '').toLowerCase();
+  if (c === 'transactional') return 'transactional';
+  if (c === 'outreach' || c === 'marketing') return 'outreach';
+  if (c === 'non_transactional' || c === 'owner_alert' || c === 'autonomous') return 'non_transactional';
+  if (template && TRANSACTIONAL_TEMPLATES.has(template)) return 'transactional';
+  const t = String(type || '');
+  if (OUTREACH_RE.test(t)) return 'outreach';
+  if (TRANSACTIONAL_RE.test(t)) return 'transactional';
+  return 'non_transactional';
+}
+
+function _quotaDir() {
+  return process.env.ZEUS_EMAIL_STATE_DIR
+    || (process.env.ZEUS_STATE_DIR ? path.join(process.env.ZEUS_STATE_DIR, 'email') : null)
+    || (process.env.SNM_STATE_DIR ? path.join(process.env.SNM_STATE_DIR, 'email') : null)
+    || path.join(__dirname, '..', '..', 'data', 'email');
+}
+function _quotaFile() { return path.join(_quotaDir(), 'resend-quota.json'); }
+function _queueFile() { return path.join(_quotaDir(), 'resend-retry-queue.json'); }
+function _todayUtc() { return new Date().toISOString().slice(0, 10); }
+function resendDailyLimit() {
+  const n = Number(process.env.RESEND_DAILY_LIMIT);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 100; // free tier daily cap
+}
+function resendTransactionalReserve() {
+  const n = Number(process.env.RESEND_TRANSACTIONAL_RESERVE);
+  const reserve = Number.isFinite(n) && n >= 0 ? Math.floor(n) : 30;
+  return Math.min(reserve, resendDailyLimit());
+}
+function _readJson(file, fallback) {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (_) { return fallback; }
+}
+function _writeJson0600(file, value) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = file + '.tmp-' + process.pid;
+  fs.writeFileSync(tmp, JSON.stringify(value, null, 2), { mode: 0o600 });
+  fs.renameSync(tmp, file);
+}
+function _quotaState() {
+  const st = _readJson(_quotaFile(), null);
+  if (!st || st.day !== _todayUtc()) {
+    return { day: _todayUtc(), used: 0, byCategory: {}, alertedThresholds: [] };
+  }
+  st.byCategory = st.byCategory || {};
+  st.alertedThresholds = st.alertedThresholds || [];
+  return st;
+}
+function resendQuotaStatus() {
+  const st = _quotaState();
+  const limit = resendDailyLimit();
+  const reserve = resendTransactionalReserve();
+  return {
+    day: st.day, used: st.used, limit, reserve,
+    remaining: Math.max(0, limit - st.used),
+    nonTransactionalRemaining: Math.max(0, limit - reserve - st.used),
+    byCategory: st.byCategory,
+    queued: _readQueue().length,
+  };
+}
+function _alertOwnerQuota(threshold, status) {
+  const msg = 'Resend daily quota ' + threshold + '% reached: '
+    + status.used + '/' + status.limit + ' used, reserve=' + status.reserve
+    + ', queued=' + status.queued + '. Transactional mail has priority; '
+    + 'outreach stays outside Resend.';
+  console.warn('[resend-quota] ' + msg);
+  try {
+    if (typeof _deps.alertOwner === 'function') { _deps.alertOwner(msg); return; }
+    const zac = require('../../backend/modules/zacAlertChannel');
+    if (zac && typeof zac.notifyAlert === 'function') {
+      Promise.resolve(zac.notifyAlert({ kind: 'resend_quota_' + threshold, error: msg })).catch(() => {});
+    }
+  } catch (_) { /* alerting is best-effort; quota state is persisted */ }
+}
+function _recordResendSend(category) {
+  const st = _quotaState();
+  st.used += 1;
+  st.byCategory[category] = (st.byCategory[category] || 0) + 1;
+  const limit = resendDailyLimit();
+  const pct = Math.floor((st.used / limit) * 100);
+  const crossed = [70, 90, 100].filter((t) => pct >= t && !st.alertedThresholds.includes(t));
+  st.alertedThresholds.push(...crossed);
+  try { _writeJson0600(_quotaFile(), st); } catch (e) {
+    console.warn('[resend-quota] persist failed:', e && e.message);
+  }
+  const status = resendQuotaStatus();
+  for (const t of crossed) _alertOwnerQuota(t, status);
+  return status;
+}
+function _readQueue() {
+  const q = _readJson(_queueFile(), []);
+  return Array.isArray(q) ? q : [];
+}
+function _enqueueRetry(entry) {
+  const q = _readQueue();
+  const item = {
+    id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random(),
+    queuedAt: new Date().toISOString(),
+    attempts: 0,
+    ...entry,
+  };
+  q.push(item);
+  _writeJson0600(_queueFile(), q);
+  return item;
+}
+// Returns null when Resend may be used, otherwise a quota-block descriptor.
+function _resendQuotaBlock(category) {
+  if (category === 'outreach') {
+    return { reason: 'outreach_not_via_resend', route: 'gmail' };
+  }
+  const st = _quotaState();
+  const limit = resendDailyLimit();
+  if (category === 'transactional') {
+    if (st.used >= limit) return { reason: 'resend_daily_quota_exhausted', used: st.used, limit };
+    return null;
+  }
+  if (st.used >= limit - resendTransactionalReserve()) {
+    return { reason: 'resend_quota_reserved_for_transactional', used: st.used, limit, reserve: resendTransactionalReserve() };
+  }
+  return null;
+}
+let _drainingQueue = false;
+async function processEmailRetryQueue() {
+  if (_drainingQueue) return { ok: true, skipped: 'already_draining' };
+  const q = _readQueue();
+  if (!q.length) return { ok: true, sent: 0, remaining: 0 };
+  _drainingQueue = true;
+  let sent = 0;
+  const keep = [];
+  try {
+    for (const item of q) {
+      const category = classifyEmail(item);
+      if (_resendQuotaBlock(category) && configuredProviders().length <= 1) {
+        keep.push(item); continue;
+      }
+      const r = await _cascadeSend(item, category, { fromQueue: true });
+      if (r && r.ok) { sent += 1; continue; }
+      keep.push({ ...item, attempts: (item.attempts || 0) + 1, lastError: (r && (r.error || r.reason)) || 'send_failed' });
+    }
+    _writeJson0600(_queueFile(), keep);
+  } finally { _drainingQueue = false; }
+  return { ok: true, sent, remaining: keep.length };
+}
+
+async function sendViaResend({ to, subject, text, html, headers, category }) {
   const apiKey = getGrowthSecret('RESEND_API_KEY');
   if (!apiKey) return null;
+  const block = _resendQuotaBlock(category || 'non_transactional');
+  if (block) return { ok: false, provider: 'resend', quotaBlocked: true, ...block };
   const fromAddr = envResendFrom();
   const fromName = envFromName();
   const from = fromName ? (fromName + ' <' + fromAddr + '>') : fromAddr;
@@ -314,7 +486,10 @@ async function sendViaResend({ to, subject, text, html, headers }) {
     headers: { 'Authorization': 'Bearer ' + apiKey },
     body: payload
   });
-  if (r.ok) return { ok: true, provider: 'resend', messageId: r.body && r.body.id };
+  if (r.ok) {
+    _recordResendSend(category || 'non_transactional');
+    return { ok: true, provider: 'resend', messageId: r.body && r.body.id };
+  }
   return { ok: false, provider: 'resend', error: fmtHttpError(r) };
 }
 
@@ -443,28 +618,49 @@ async function sendTransactional({ to, template, data, direct, type, userId, ord
     return { ok: false, reason: 'email_unconfigured', skipped: 'unconfigured' };
   }
 
-  // Try providers in priority order; fall through to next on failure so a single
-  // misconfigured key doesn't drop a critical email (e.g. password reset).
-  // Order rationale: HTTPS providers first because Hetzner blocks outbound SMTP
-  // ports (25/465/587) by default; SMTP is kept as last fallback for self-hosted
-  // mail relays. Within HTTPS providers, Resend is preferred for its simpler API
-  // and generous free tier suitable for transactional volume.
+  processEmailRetryQueue().catch(() => {});
+  return _cascadeSend({ to, subject, text, html }, 'transactional');
+}
+
+// Provider cascade with Resend quota guard. On quota block, other providers
+// are tried first; if none can send, the message is persisted to the retry
+// queue (transactional and deferred non-transactional alike) instead of
+// being silently dropped. Outreach blocked from Resend is NOT queued for
+// Resend — it must go via Gmail/outside Resend.
+async function _cascadeSend(fields, category, opts = {}) {
   const order = [sendViaResend, sendViaBrevo, sendViaMailerSend, sendViaSmtp];
   const errors = [];
+  let quotaBlock = null;
   for (const fn of order) {
-    const r = await fn({ to, subject, text, html });
+    const r = await fn({ ...fields, category });
     if (r === null) continue; // not configured
-    if (r.ok) return r;
+    if (r.ok) return { ...r, category };
+    if (r.quotaBlocked) { quotaBlock = r; continue; }
     errors.push(r.provider + ': ' + (r.error || 'unknown'));
   }
-  return { ok: false, error: errors.join(' | ') || 'all_providers_failed' };
+  if (quotaBlock && category !== 'outreach' && !opts.fromQueue) {
+    try {
+      const item = _enqueueRetry({ ...fields, category, reason: quotaBlock.reason });
+      return {
+        ok: false, queued: true, deferred: category !== 'transactional',
+        reason: quotaBlock.reason, queueId: item.id, category,
+        quota: resendQuotaStatus(),
+      };
+    } catch (e) {
+      return { ok: false, queued: false, reason: 'retry_queue_persist_failed', error: e && e.message, category };
+    }
+  }
+  if (quotaBlock) {
+    return { ok: false, reason: quotaBlock.reason, route: quotaBlock.route || null, category, quota: resendQuotaStatus() };
+  }
+  return { ok: false, error: errors.join(' | ') || 'all_providers_failed', category };
 }
 
 // sendRaw — send an ad-hoc subject/text/html (no template) via the same
 // provider cascade. Used by owner alerts (new lead, funnel drop-off).
 // Returns { ok:false, reason:'email_unconfigured' } when no transport is
 // available (fail-honest — nothing was actually sent).
-async function sendRaw({ to, subject, text, html, headers, direct, type, userId, orderId, private: isPrivate }) {
+async function sendRaw({ to, subject, text, html, headers, direct, type, category, userId, orderId, private: isPrivate }) {
   if (!to) return { ok: false, error: 'missing_to' };
   const providers = configuredProviders();
   if (direct !== true && providers.length === 0) {
@@ -484,15 +680,13 @@ async function sendRaw({ to, subject, text, html, headers, direct, type, userId,
   if (providers.length === 0) {
     return { ok: false, reason: 'email_unconfigured', skipped: 'unconfigured' };
   }
-  const order = [sendViaResend, sendViaBrevo, sendViaMailerSend, sendViaSmtp];
-  const errors = [];
-  for (const fn of order) {
-    const r = await fn({ to, subject: subject || '(no subject)', text: text || '', html: html || null, headers: headers || null });
-    if (r === null) continue;
-    if (r.ok) return r;
-    errors.push(r.provider + ': ' + (r.error || 'unknown'));
-  }
-  return { ok: false, error: errors.join(' | ') || 'all_providers_failed' };
+  const cat = classifyEmail({ category, type });
+  // Opportunistically drain yesterday's deferred queue when quota allows.
+  if (cat === 'transactional') processEmailRetryQueue().catch(() => {});
+  return _cascadeSend(
+    { to, subject: subject || '(no subject)', text: text || '', html: html || null, headers: headers || null },
+    cat,
+  );
 }
 
-module.exports = { sendTransactional, sendRaw, sendEmail: sendRaw, TEMPLATES, configuredProviders, isConfigured };
+module.exports = { sendTransactional, sendRaw, sendEmail: sendRaw, TEMPLATES, configuredProviders, isConfigured, classifyEmail, resendQuotaStatus, processEmailRetryQueue, _setDeps };

@@ -330,7 +330,7 @@ async function sendDirect({ to, subject, html, text, skipOutboxOnFail = false })
   if (httpsIsConfigured()) {
     const m = _httpsMailer();
     try {
-      const r = await m.sendRaw({ to, subject, text, html, direct: true });
+      const r = await m.sendRaw({ to, subject, text, html, direct: true, category: 'transactional' });
       if (r && r.ok) {
         console.log(`[email] sent via ${r.provider} to=${to} messageId=${r.messageId || 'n/a'} latencyMs=${Date.now() - startedAt}`);
         return { ok: true, provider: r.provider, messageId: r.messageId || null, latencyMs: Date.now() - startedAt };
