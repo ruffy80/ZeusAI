@@ -412,6 +412,7 @@ async function sendOptInAuditReport({ email, host, ip, consent, dryRun, stateFil
     html: msg.html,
     direct: true,
     type: 'opt_in_audit_report',
+    category: 'transactional',
   });
 
   try {
