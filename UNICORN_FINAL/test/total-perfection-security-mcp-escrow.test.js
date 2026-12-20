@@ -6,11 +6,30 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
+// Keep test orders and capacity signals independent of the host and earlier
+// suites. The pressure gate is exercised with a blocked fixture below.
+const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'unicorn-test-orders-'));
+process.env.COMMERCE_DATA_DIR = sandbox;
+process.env.COMMERCE_PRESSURE_FILE = path.join(sandbox, 'pressure.json');
+const capacity = blocked => fs.writeFileSync(process.env.COMMERCE_PRESSURE_FILE,
+  JSON.stringify({ commerceBlocked: blocked, diskUsedPct: blocked ? 99 : 30 }));
+capacity(false);
+process.once('exit', () => fs.rmSync(sandbox, { recursive: true, force: true }));
+
 const usc = require('../backend/modules/unicorn-sovereign-catalog');
 const commerce = require('../src/site/sovereign-commerce');
 const apel = require('../backend/modules/agent-prepaid-escrow');
 const umap = require('../backend/modules/universal-mcp-a2a-mesh');
 const aoso = require('../backend/modules/autonomous-organism-orchestrator');
+
+test('checkout still refuses orders under disk pressure', async () => {
+  capacity(true);
+  try {
+    const result = await commerce.createOrder({}, { serviceId: 'academy:pro', amountUsd: 1 });
+    assert.equal(result.error, 'commerce_paused');
+    assert.equal(result.status, 503);
+  } finally { capacity(false); }
+});
 
 test('P0 Security: client-side $1.00 price tampering is blocked on unicorn:* & academy:* SKUs', async () => {
   const tamperedUnicorn = await commerce.createOrder({}, {

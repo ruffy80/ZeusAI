@@ -22,7 +22,8 @@ async function run() {
     const pageRes = await fetch(siteBase + '/crypto-fiat-bridge');
     const pageHtml = await pageRes.text();
     assert.equal(pageRes.status, 200, 'crypto bridge page should return 200');
-    assert.ok(pageHtml.includes('Crypto Bridge'), 'page should contain Crypto Bridge heading');
+    assert.match(pageHtml, /<h1\b[^>]*>Crypto ↔ Fiat [\s\S]*?routing intelligence\.<\/span><\/h1>/);
+    assert.ok(pageHtml.includes('id="cbCards"'), 'bridge service cards must be mounted');
 
     const aliasRes = await fetch(siteBase + '/crypto-bridge', { redirect: 'manual' });
     assert.equal(aliasRes.status, 302, 'legacy alias should redirect');
