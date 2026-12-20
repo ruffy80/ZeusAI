@@ -246,7 +246,7 @@ function whenLang(item, lang) {
 
 function strategy(item, lang) {
   const price = money(item.priceUsd);
-  const per = item.billing === 'annual' ? (lang === 'ro' ? '/an' : '/yr') : '';
+  const per = item.billing === 'annual' ? (lang === 'ro' ? '/an' : '/yr') : (item.billing === 'monthly' ? '/mo' : '');
   const when = whenLang(item, lang);
   if (item.tier === 'frontier' && item.mode !== 'contact') {
     return lang === 'ro'
@@ -284,8 +284,8 @@ function strategy(item, lang) {
       : `Pay ${price}. Immediately unlock your live ASPE/1.0 workspace, tailored architecture blueprint, runnable starter codebase, and phased milestone delivery plan.`;
   }
   return lang === 'ro'
-    ? `Plătești ${price}. Primești ${item.title} complet end-to-end + workspace live ASPE și chitanță Ed25519. ${when}. Plată live prin Bitcoin (-10%), Card, PayPal sau NOWPayments.`
-    : `Pay ${price}. Receive ${item.title} end-to-end plus live ASPE workspace and Ed25519 receipt. ${item.when}. Live checkout with Bitcoin (-10%), Card, PayPal, or NOWPayments.`;
+    ? `Plătești ${price}${per}. Primești ${item.title} complet end-to-end + workspace live ASPE și chitanță Ed25519. ${when}. Plată live prin Bitcoin (-10%), Card, PayPal sau NOWPayments.`
+    : `Pay ${price}${per}. Receive ${item.title} end-to-end plus live ASPE workspace and Ed25519 receipt. ${item.when}. Live checkout with Bitcoin (-10%), Card, PayPal, or NOWPayments.`;
 }
 
 function roleLabel(role, lang) {

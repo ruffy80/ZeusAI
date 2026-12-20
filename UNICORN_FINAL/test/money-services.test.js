@@ -67,7 +67,7 @@ for (const id of IDS) {
   assert.equal(row.priceFloorUsd, EXPECTED[id].priceUSD, id + ' shelf floor price');
   assert.equal(row.billing || null, EXPECTED[id].billing, id + ' shelf billing');
   // priceBtc is the discounted amount payable, never full-list.
-  assert.equal(row.priceBtcPayUsd, Math.round(row.priceUsd * 90) / 100, id + ' BTC payable USD = price -10%');
+  assert.equal(row.priceBtcPayUsd, Math.round(Math.round(row.priceUsd * 100) * 90 / 100) / 100, id + ' BTC payable USD = price -10%');
   assert.ok(row.priceBtc > 0 && row.priceBtc < row.listPriceBtc, id + ' priceBtc discounted vs listPriceBtc');
   assert.equal(row.buyable, true, id + ' buyable');
   assert.equal(row.ctaHref, '/checkout/?plan=' + id, id + ' checkout href');
