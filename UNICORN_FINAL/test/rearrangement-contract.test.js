@@ -93,4 +93,4 @@ check('score renderers guard non-finite scores', () => {
   }
 });
 
-console.log('✅ rearrangement-contract: ' + passed + ' tests passed'); // CI rerun after supersede cancel
+console.log('✅ rearrangement-contract: ' + passed + ' tests passed'); // CI rerun after supersede cancel (2)
