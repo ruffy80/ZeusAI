@@ -33,8 +33,8 @@ const MODULE_PURPOSE_CATALOG = {
   'autonomous-service-provisioning': {
     title: 'ASPE/1.0 — Autonomous Service Provisioning & Live Execution Engine',
     tier: 'commerce',
-    purposeRo: 'Motorul care transformă fiecare plată confirmată într-un serviciu autonom LIVE în Unicorn (nu doar un fișier static!): activează automat modulele Unicorn dedicate serviciului cumpărat (din toate cele 55+ servicii), creează workspace izolat + cheie API + endpoint de execuție live (`/api/autonomous-service/:orderId/run`) + programare autonomă recurentă și semnează dovada criptografică Ed25519.',
-    purposeEn: 'Turns every confirmed payment into a LIVE autonomous Unicorn service (not just a static file!): automatically activates the dedicated Unicorn backend modules for all 55+ services, provisions an isolated workspace, scoped API key, on-demand execution endpoint (`/api/autonomous-service/:orderId/run`), recurring autonomous schedule, and Ed25519 activation proof.',
+    purposeRo: 'Motorul care transformă fiecare plată confirmată într-un serviciu autonom LIVE în Unicorn (nu doar un fișier static!): activează automat modulele Unicorn dedicate serviciului cumpărat (din toate serviciile din catalog), creează workspace izolat + cheie API + endpoint de execuție live (`/api/autonomous-service/:orderId/run`) + programare autonomă recurentă și semnează dovada criptografică Ed25519.',
+    purposeEn: 'Turns every confirmed payment into a LIVE autonomous Unicorn service (not just a static file!): automatically activates the dedicated Unicorn backend modules for all catalog services, provisions an isolated workspace, scoped API key, on-demand execution endpoint (`/api/autonomous-service/:orderId/run`), recurring autonomous schedule, and Ed25519 activation proof.',
     relatedServices: ['instant-website-audit', 'professional-ai-agent', 'ent-engagement-kickoff'],
   },
   'neural-swarm-llm-cascade': {
@@ -963,7 +963,7 @@ class ZeusOmniscientBrain {
         if (h && h.ok) {
           const langHint = base.lang === 'ro' ? 'Respond in concise executive Romanian.' : 'Respond in concise executive English.';
           const sw = await nsc.synthesizeWithSwarm({
-            system: `You are ZeusAI Omniscient Architect on zeusai.pro (27 sovereign Unicorn modules, 55+ live autonomous post-payment services, BTC -10% / PayPal / NOWPayments). ${langHint} Be concrete, max 4 bullet points, zero fluff, never invent metrics or fake sales.`,
+            system: `You are ZeusAI Omniscient Architect on zeusai.pro (27 sovereign Unicorn modules, live autonomous post-payment services across the full catalog, BTC -10% / PayPal / NOWPayments). ${langHint} Be concrete, max 4 bullet points, zero fluff, never invent metrics or fake sales.`,
             prompt: rawMsg,
             maxTokens: 260,
             timeoutMs: 6000,

@@ -508,7 +508,8 @@ function openApiSpec(extraPaths={}) {
       '/api/pledge': { get: { summary:'F9 — Anti-Dark-Pattern pledge', responses:{ '200':{ description:'ok' } } } },
       '/api/cancel/universal': { post: { summary:'F10 — Universal cancel', responses:{ '200':{ description:'ok' } } } },
       '/api/bandit/transparency': { get: { summary:'F11 — Pricing bandit transparency', responses:{ '200':{ description:'ok' } } } },
-      '/api/carbon/cart': { post: { summary:'F12 — Carbon-inclusive checkout', responses:{ '200':{ description:'ok' } } } }
+      '/api/carbon/cart': { post: { summary:'F12 — Carbon-inclusive checkout', responses:{ '200':{ description:'ok' } } } },
+      '/witness/proof-of-fix/verify': { get:{ summary:'Signed Proof-of-Fix Receipts (POF/1.0) verify docs', responses:{ '200':{ description:'ok' } } }, post:{ summary:'Verify Ed25519 Signed Proof-of-Fix Receipt', responses:{ '200':{ description:'ok' }, '400':{ description:'invalid_receipt' } } } }
     }, extraPaths)
   };
   base.signature = sign({ paths: Object.keys(base.paths).sort() });

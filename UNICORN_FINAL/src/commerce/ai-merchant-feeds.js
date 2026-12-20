@@ -143,7 +143,7 @@ function _extractPriceUsd(item) {
 
 /**
  * Collect and normalize all live buyable ZeusAI products across the public shelf
- * (55 core/security/frontier/industry/professional/enterprise-kickoff SKUs) plus
+ * (core/security/frontier/industry/professional/enterprise-kickoff SKUs, count derived from the shelf) plus
  * the 29 Unicorn & Modular Academy expansion SKUs — excluding non-checkout contract figures.
  */
 function collectMerchantProducts(ctx = null) {

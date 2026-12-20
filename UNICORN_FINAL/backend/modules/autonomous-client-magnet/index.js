@@ -582,7 +582,7 @@ class AutonomousClientMagnetEngine {
       at: ts,
       protocol: PROTOCOL,
       seoAeoGeoCapsules: aeoCount + geoCount,
-      autonomousServicesReady: aspeStatus ? aspeStatus.mappedServicesCount : 55,
+      autonomousServicesReady: aspeStatus ? aspeStatus.mappedServicesCount : 0,
       llmSwarmRails: nscHealth ? nscHealth.activeRailsCount : 0,
       llmPrimary: nscHealth ? nscHealth.primaryModel : 'unknown',
       livePaymentRails: ['bitcoin_direct_10pct_off', 'paypal_live', 'nowpayments_live'],

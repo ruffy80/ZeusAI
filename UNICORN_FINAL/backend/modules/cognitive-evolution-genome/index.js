@@ -51,7 +51,7 @@ const SEED_DOMAINS = {
   },
   autonomous_service_execution: {
     label: 'Autonomous Post-Payment Service Provisioning (ASPE/1.0)',
-    objective: 'Transform every confirmed payment across all 55+ services into live, self-healing, auditable execution workspaces with continuous value compounding.',
+    objective: 'Transform every confirmed payment across all catalog services into live, self-healing, auditable execution workspaces with continuous value compounding.',
     champions: [
       {
         id: 'gen_aspe_v1',

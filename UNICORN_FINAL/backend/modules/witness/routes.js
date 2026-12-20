@@ -70,10 +70,23 @@ function mount(app) {
     return send(res, 200, 'application/json; charset=utf-8', contract);
   });
   app.get('/witness', (req, res) => send(res, 200, 'text/html; charset=utf-8', renderHTML(listWitnesses())));
+  app.get('/witness/proof-of-fix/verify', (req, res) => {
+    const pof = require('../../../src/commerce/proof-of-fix');
+    return send(res, 200, 'application/json; charset=utf-8', pof.verifyDocs());
+  });
   app.get('/witness/:id', (req, res) => {
     const contract = getWitness(req.params.id);
     if (!contract) return send(res, 404, 'text/html; charset=utf-8', renderOne(null));
     return send(res, 200, 'text/html; charset=utf-8', renderOne(contract));
+  });
+  app.post('/witness/proof-of-fix/verify', (req, res) => {
+    try {
+      const pof = require('../../../src/commerce/proof-of-fix');
+      const receipt = req.body && req.body.receipt ? req.body.receipt : req.body;
+      return send(res, 200, 'application/json; charset=utf-8', pof.verifyReceipt(receipt));
+    } catch (err) {
+      return send(res, 400, 'application/json; charset=utf-8', { ok: false, reason: 'invalid_receipt' });
+    }
   });
   app.post('/witness/sync', async (req, res) => {
     if (!authorized(req)) return send(res, 401, 'application/json; charset=utf-8', { error: 'unauthorized' });
@@ -138,6 +151,25 @@ function handleSite(req, res, urlPath) {
     send(res, 200, 'text/html; charset=utf-8', renderHTML(listWitnesses()));
     return true;
   }
+  if (urlPath === '/witness/proof-of-fix/verify' && method === 'GET') {
+    const pof = require('../../../src/commerce/proof-of-fix');
+    send(res, 200, 'application/json; charset=utf-8', pof.verifyDocs());
+    return true;
+  }
+  if (urlPath === '/witness/proof-of-fix/verify' && method === 'POST') {
+    let raw = '';
+    req.on('data', (chunk) => { raw += chunk; if (raw.length > 65536) req.destroy(); });
+    req.on('end', () => {
+      try {
+        const body = JSON.parse(raw || '{}');
+        const pof = require('../../../src/commerce/proof-of-fix');
+        send(res, 200, 'application/json; charset=utf-8', pof.verifyReceipt(body.receipt || body));
+      } catch (_) {
+        send(res, 400, 'application/json; charset=utf-8', { ok: false, reason: 'invalid_receipt' });
+      }
+    });
+    return true;
+  }
   const one = urlPath.match(/^\/witness\/([a-zA-Z0-9_-]{4,80})$/);
   if (one && method === 'GET') {
     const contract = getWitness(one[1]);
@@ -181,4 +213,5 @@ module.exports = {
   jsonList,
   citationBlock,
   getOffer,
+  proofOfFixDocs: () => require('../../../src/commerce/proof-of-fix').verifyDocs(),
 };

@@ -240,11 +240,19 @@ function renderHTML(contracts) {
     + '<code>' + esc(pubkey) + '</code>'
     + '</div>';
 
+  const pofCard = '<article class="wcard">'
+    + '<div class="meta-row"><span class="pill">🧾 Signed Proof-of-Fix Receipts (POF/1.0)</span></div>'
+    + '<h2>Verify a Proof-of-Fix Receipt</h2>'
+    + '<p style="color:var(--mut);margin:0 0 10px">Ed25519 attestation that a specific audit gap flipped from FAIL to PASS on a measured rescan, issued by Done-For-You Fix, Agency White-Label and AI Citation Monitor deliveries. Receipts are signed only over measured before/after evidence.</p>'
+    + '<p style="margin:0"><code>POST /witness/proof-of-fix/verify</code> with the receipt JSON (or <code>{ "receipt": { ... } }</code>). '
+    + '<a href="/witness/proof-of-fix/verify">Endpoint documentation (GET) →</a></p>'
+    + '</article>';
   if (!list.length) {
     return page('Ed25519 Witness Ledger — ZeusAI', [
       '<h1>Ed25519 Public Witness Ledger</h1>',
       '<p class="sub">0 signed records stored yet. Every Academy certificate, pre-trade thesis notary, proof-of-execution credential, and verifiable delivery appears here automatically once issued.</p>',
       keyCard,
+      pofCard,
       '<p><a class="btn" href="/academy">Explore Verifiable Academy →</a> <a class="btn btn-ghost" href="/trust">Trust Center</a></p>',
     ].join(''));
   }
@@ -252,6 +260,7 @@ function renderHTML(contracts) {
     '<h1>Ed25519 Public Witness Ledger</h1>',
     '<p class="sub"><strong>' + list.length + '</strong> cryptographically signed ' + (list.length === 1 ? 'proof' : 'proofs') + ' verified live against ZeusAI&apos;s Ed25519 public key. Zero fabricated entries.</p>',
     keyCard,
+    pofCard,
     list.map((c) => contractArticle(c, { single: false })).join(''),
   ].join(''));
 }
