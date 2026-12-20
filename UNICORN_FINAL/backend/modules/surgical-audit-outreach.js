@@ -1030,6 +1030,7 @@ async function tick(opts = {}) {
           headers: msg.headers,
           direct: true,
           type: 'surgical_audit_outreach',
+          category: 'outreach', // Resend quota is transactional-only; outreach routes outside Resend
         });
         if (r && r.ok) {
           const iso = new Date(nowMs).toISOString();
