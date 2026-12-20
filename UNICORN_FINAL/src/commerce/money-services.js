@@ -554,7 +554,7 @@ function websiteAuditMonitorReport(serviceId, lines, receipt, opts) {
     for (const e of enginesFor(current)) out.push('- ' + e.name + ' (' + e.bot + '): **' + e.status + '** — ' + e.summary);
     out.push('', ...auditSummaryLines(domain, current));
   } else {
-    out.push('- Not yet scanned: no score or engine status is claimed for ' + domain + ' until the first dated scan runs. Permanent report: https://zeusai.pro/audit/' + domain);
+    out.push('- **' + domain + '** — not yet scanned: no score or engine status is claimed until the first dated scan runs. Permanent report: https://zeusai.pro/audit/' + domain);
   }
   out.push('', '## Drift versus previous dated scan', '');
   const curScore = current ? Number(current.score != null ? current.score : current.liveScore) : NaN;
