@@ -2177,7 +2177,7 @@ function globalChrome(N) {
           });
         });
       }
-      // 6. Lightweight SSCR Cart Recovery Bar on / + Product Hunt PH25 Launch Bar (below fixed nav) + Hero Instant 4-Engine X-Ray
+      // 6. Lightweight SSCR Cart Recovery Bar on / + Hero Instant 4-Engine X-Ray
       try {
         var hxForm = document.getElementById('heroXrayForm');
         var hxInp = document.getElementById('heroXrayUrl');
@@ -2231,40 +2231,8 @@ function globalChrome(N) {
           });
         }
       } catch(_){}
-      try {
-        var phSp = new URLSearchParams(location.search || '');
-        var phRaw = (phSp.get('ref') || phSp.get('promo') || '').trim();
-        var isPhHome = /^(producthunt|ph25|ph-launch)$/i.test(phRaw);
-        if (isPhHome) localStorage.setItem('u_ref', 'PH25');
-        if ((isPhHome || localStorage.getItem('u_ref') === 'PH25') && !sessionStorage.getItem('zeus_ph_banner_closed') && !document.getElementById('zeusPhLaunchBar')) {
-          var phBar = document.createElement('div');
-          phBar.id = 'zeusPhLaunchBar';
-          phBar.style.cssText = 'position:relative;z-index:45;margin-top:68px;background:linear-gradient(90deg,#da552f,#8a5cff,#00c2ff);color:#fff;padding:9px 14px;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;text-align:center';
-          var phSpan = document.createElement('span');
-          phSpan.textContent = '🚀 Welcome Product Hunt Makers! Launch Offer (PH25 · -25%): Instant Fix Pack $14.25 · Agency 10-Site Pack $59.25';
-          var phA1 = document.createElement('a');
-          phA1.href = '/checkout/?plan=unicorn%3Aai-fix-pack&ref=PH25';
-          phA1.style.cssText = 'background:#050814;color:#00ffa3;padding:4px 10px;border-radius:99px;text-decoration:none;font-size:12px;font-weight:800';
-          phA1.textContent = 'Claim -25% Fix Pack →';
-          var phA2 = document.createElement('a');
-          phA2.href = '/checkout/?plan=unicorn%3Aagency-ai-pack&ref=PH25';
-          phA2.style.cssText = 'background:rgba(5,8,20,.72);color:#fff;padding:4px 10px;border-radius:99px;text-decoration:none;font-size:12px;font-weight:700';
-          phA2.textContent = 'Agency 10-Site ($59.25)';
-          var phClose = document.createElement('button');
-          phClose.type = 'button';
-          phClose.setAttribute('aria-label', 'Dismiss');
-          phClose.style.cssText = 'background:transparent;border:0;color:#fff;font-size:16px;cursor:pointer;line-height:1;padding:0 4px';
-          phClose.textContent = '×';
-          phClose.addEventListener('click', function(){ try{ sessionStorage.setItem('zeus_ph_banner_closed','1'); }catch(_){} phBar.remove(); });
-          phBar.appendChild(phSpan);
-          phBar.appendChild(phA1);
-          phBar.appendChild(phA2);
-          phBar.appendChild(phClose);
-          var navEl = document.querySelector('header, nav');
-          if (navEl && navEl.parentNode) navEl.parentNode.insertBefore(phBar, navEl.nextSibling);
-          else if (document.body) document.body.insertBefore(phBar, document.body.firstChild);
-        }
-      } catch(_){}
+      // PH25 launch promo expired: no banner, no persisted ref promise.
+      try { if (localStorage.getItem('u_ref') === 'PH25') localStorage.removeItem('u_ref'); } catch(_){}
       try {
         var sscrRaw = localStorage.getItem('zeus_sscr_order_v1') || localStorage.getItem('zeus_sscr_last_order');
         if (sscrRaw && !document.getElementById('zeusSscrBar')) {
@@ -3307,6 +3275,7 @@ ${_zaccBanner}
         <a class="btn" href="/products" data-link>Explore all ${(() => { try { return require('../../commerce/public-shelf').publicShelf().length; } catch (_) { return 0; } })()} services →</a>
         <a class="btn btn-ghost" href="/contact" data-link>Get Enterprise Access</a>
       </div>
+      <p class="hero-proof-strip" style="margin:14px 0 0;font-size:13px;color:#b8cdf2;max-width:640px;line-height:1.6">The <b style="color:#fff">$49 Website Audit</b> is one fixed price: full SEO/AI-search &amp; security report + ready-to-deploy fix files. <a href="/samples" data-link style="color:#00ffa3;font-weight:700">Read a dated sample first</a> · <a href="/witness" data-link style="color:#00ffa3;font-weight:700">Ed25519-signed delivery, publicly verifiable</a> · <a href="/refund" data-link style="color:#00ffa3;font-weight:700">Fix-or-refund within 14 days</a> if materially not as described.</p>
       <div class="hero-meta-bar">
         <ul class="cost-trust" aria-label="Trust badges">
           <li>Secure</li>
@@ -3331,7 +3300,7 @@ ${_zaccBanner}
       </div>
       <div class="hero-exec-kpis">
         <div class="hero-exec-kpi"><strong style="color:#00ffa3">70–94%</strong><span>Automated LLM Cost Savings</span></div>
-        <div class="hero-exec-kpi"><strong style="color:#9fd0ff">760+</strong><span>Autonomous Unicorn Modules</span></div>
+        <div class="hero-exec-kpi"><strong style="color:#9fd0ff">${(() => { try { return require('../../commerce/public-shelf').publicShelf().length; } catch (_) { return 0; } })()}</strong><span>Services on the live shelf</span></div>
         <div class="hero-exec-kpi"><strong style="color:#ffd36a">&lt; 3.1ms</strong><span>8-Corridor Synaptic Mesh</span></div>
         <div class="hero-exec-kpi"><strong style="color:#c4b5fd">Ed25519</strong><span>Signed Proofs · 0 npm CVEs</span></div>
       </div>

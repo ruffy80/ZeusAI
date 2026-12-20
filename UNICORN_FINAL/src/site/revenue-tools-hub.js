@@ -170,32 +170,6 @@ function renderBaseLayout({ title, description, canonicalPath, bodyHtml, jsonLdL
       <a class="btn" style="padding:8px 14px;font-size:13px" href="/checkout/?plan=unicorn%3Aai-fix-pack&amp;rail=btc">Get Fix Pack ($17.10 BTC) →</a>
     </nav>
   </header>
-  <script${nonceAttr}>
-  (function(){
-    try {
-      var sp = new URLSearchParams(location.search || '');
-      var r = (sp.get('ref') || sp.get('promo') || '').trim();
-      var isPh = /^(producthunt|ph25|ph-launch)$/i.test(r);
-      if (isPh) localStorage.setItem('u_ref', 'PH25');
-      if ((isPh || localStorage.getItem('u_ref') === 'PH25') && !sessionStorage.getItem('zeus_ph_banner_closed')) {
-        var b = document.createElement('div');
-        b.style.cssText = 'background:linear-gradient(90deg,#da552f,#8a5cff,#00c2ff);color:#fff;padding:9px 14px;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;text-align:center';
-        b.innerHTML = '<span>🚀 Product Hunt Makers Offer Active (<b>PH25 · -25%</b>): Instant Fix Pack <b>$14.25</b> · Agency 10-Site Pack <b>$59.25</b></span>'
-          + '<a href="/checkout/?plan=unicorn%3Aai-fix-pack&amp;ref=PH25" style="background:#050814;color:#00ffa3;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:800">Claim -25% →</a>';
-        document.body.insertBefore(b, document.body.firstChild);
-        var tagLinks = function(){
-          var links = document.querySelectorAll('a[href^="/checkout/"]');
-          for (var i = 0; i < links.length; i++) {
-            var h = links[i].getAttribute('href') || '';
-            if (h.indexOf('ref=') === -1) links[i].setAttribute('href', h + (h.indexOf('?') >= 0 ? '&' : '?') + 'ref=PH25');
-          }
-        };
-        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tagLinks);
-        else tagLinks();
-      }
-    } catch (_) {}
-  })();
-  </script>
   <main>
     <div class="tools-bar">
       <a href="/tools/ai-readiness-audit">12-Point AI Audit</a>
