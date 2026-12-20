@@ -258,8 +258,10 @@ function requestOnce(target, address, opts) {
 function validateFetchUrl(u) {
   if (!u || (u.protocol !== 'http:' && u.protocol !== 'https:')) return 'unsupported_protocol';
   if (u.username || u.password) return 'credentials_in_url';
+  const blocked = hostBlocked(u.hostname);
+  if (blocked) return blocked;
   if (u.port && u.port !== '80' && u.port !== '443') return 'non_standard_port_blocked';
-  return hostBlocked(u.hostname);
+  return null;
 }
 
 /**
