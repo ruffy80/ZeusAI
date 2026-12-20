@@ -23,6 +23,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const DEFAULT_LOCK_TTL_MS = 10 * 60 * 1000;
 
 function _truthy(v) {
   return ['1', 'true', 'yes', 'on'].includes(String(v || '').trim().toLowerCase());
@@ -69,13 +70,24 @@ function _lockPath(name, env) {
   return path.join(_lockDir(env), `${safe}.lock`);
 }
 
+// Snapshot for jobs using the default TTL. Never open, claim or remove a lock.
+function defaultLockState(name, env = process.env) {
+  try {
+    const stat = fs.lstatSync(_lockPath(name, env));
+    if (!stat.isFile()) return 'unknown';
+    return Date.now() - stat.mtimeMs > DEFAULT_LOCK_TTL_MS ? 'stale' : 'active';
+  } catch (err) {
+    return err.code === 'ENOENT' ? 'idle' : 'unknown';
+  }
+}
+
 /**
  * tryAcquireLock(name, { ttlMs, env }) -> release() | null
  * Atomic create-exclusive lock file; an expired lock may be stolen once.
  */
 function tryAcquireLock(name, opts = {}) {
   const env = opts.env || process.env;
-  const ttlMs = Number(opts.ttlMs) > 0 ? Number(opts.ttlMs) : 10 * 60 * 1000;
+  const ttlMs = Number(opts.ttlMs) > 0 ? Number(opts.ttlMs) : DEFAULT_LOCK_TTL_MS;
   const file = _lockPath(name, env);
   try { fs.mkdirSync(path.dirname(file), { recursive: true }); } catch (_) { return null; }
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -122,6 +134,7 @@ module.exports = {
   isPrimaryInstance,
   isStableRuntime,
   shouldScheduleCron,
+  defaultLockState,
   tryAcquireLock,
   withLeaderLock,
 };

@@ -51,7 +51,7 @@ function checkLoadShedding() {
 }
 
 const { autonomyKillSwitch, socialAutoPostEnabled } = require('./autonomy-kill-switch');
-const { shouldScheduleCron, withLeaderLock } = require('./autonomy-guard');
+const { shouldScheduleCron, withLeaderLock, defaultLockState } = require('./autonomy-guard');
 const { sharedCycle } = require('../lib/shared-cycle');
 
 function tasks(name, batchSize) {
@@ -129,6 +129,13 @@ async function runLoopTick(name) {
   } finally {
     slot.running = false;
   }
+}
+
+// Only inspect the fixed SAL job names below. Other locks may identify tenants.
+function getLoopLeases(env) {
+  return Object.keys(state.loops).map(name => ({
+    name, state: defaultLockState('sal-' + name, env),
+  }));
 }
 
 function scheduleTick(name) {
@@ -259,6 +266,7 @@ module.exports = {
   start,
   stop,
   runLoopTick,
+  getLoopLeases,
   checkLoadShedding,
   getStatus,
   getSingularityMatrix,
