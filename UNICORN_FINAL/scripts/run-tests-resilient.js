@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * Transient Test Shield (TTS/1.1)
+ * Transient Test Shield (TTS/1.2)
  * --------------------------------
  * Runs the package.json `test` chain file-by-file. On the known CI flake class
  * (uncaught ECONNRESET / fetch failed / socket hang up while a heavy Express
@@ -16,6 +16,12 @@
  * TTS/1.1: each file has a hard wall-clock budget (default 120s). Without this,
  * undici's 300s headersTimeout × retries in a single test file can burn the
  * whole 20m Node-compat job (observed on Node 24 / api.test.js).
+ *
+ * TTS/1.2: collect ALL failing files in one run instead of exiting on the
+ * first. Fail-fast hid later deterministic failures behind the first one, so
+ * CI went red again after every single-file fix (2026-12-20 chain). The job
+ * still fails (exit 1) if any file fails; assertions are unchanged. A
+ * per-file summary is appended to $GITHUB_STEP_SUMMARY when available.
  */
 
 const { spawnSync } = require('child_process');
@@ -155,6 +161,7 @@ function main() {
   console.log(`[tts] Transient Test Shield — ${files.length} files (per-file timeout ${FILE_TIMEOUT_MS}ms; api/smoke≤${fileTimeoutMs('test/api.test.js')}ms)`);
   let passed = 0;
   let retried = 0;
+  const failures = [];
 
   for (const file of files) { // full chain — a diagnostic bisect slice here once silently ran only 18 of 263 files in CI
     let result = runOne(file);
@@ -173,13 +180,26 @@ function main() {
       }
     }
     console.error(`[tts] FAILED ${file} (exit ${result.status}${result.signal ? ` signal=${result.signal}` : ''}${result.timedOut ? ' timedOut' : ''})`);
+    failures.push({ file, status: result.status || 1, timedOut: Boolean(result.timedOut) });
     if (process.env.GITHUB_ACTIONS === 'true') {
       const lines = String(result.out || '').split('\n').filter(Boolean);
       const diag = lines.filter((l) => /not ok|AssertionError|ERR_ASSERTION|✗|❌/.test(l)).slice(0, 4);
       const tail = [...diag, ...lines.slice(-4)].join(' | ').slice(0, 900);
       console.log(`::error title=Failing test file::${file} exit=${result.status} :: ${tail}`);
     }
-    process.exit(result.status || 1);
+    // TTS/1.2: keep going so one CI run names every failing file.
+  }
+
+  if (failures.length) {
+    console.error(`[tts] ${failures.length} failing file(s): ${failures.map((f) => f.file).join(', ')}`);
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      try {
+        const rows = failures.map((f) => `- \`${f.file}\` (exit ${f.status}${f.timedOut ? ', timed out' : ''})`).join('\n');
+        fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+          `### Application tests — ${failures.length} failing file(s)\n${rows}\n\nPassed: ${passed}/${files.length} (transient retries=${retried})\n`);
+      } catch (_) { /* summary is diagnostic only */ }
+    }
+    process.exit(1);
   }
 
   console.log(`[tts] all ${passed} tests passed (transient retries=${retried})`);

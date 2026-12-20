@@ -93,5 +93,16 @@ check('runner iterates the FULL chain (no diagnostic bisect slice)', () => {
   assert.match(src, /for \(const file of files\)/);
 });
 
+
+check('runner collects ALL failing files instead of fail-fast exit (TTS/1.2)', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'run-tests-resilient.js'), 'utf8');
+  assert.match(src, /const failures = \[\]/);
+  assert.match(src, /failures\.push\(\{ file,/);
+  assert.match(src, /GITHUB_STEP_SUMMARY/);
+  assert.ok(!/process\.exit\(result\.status/.test(src), 'must not exit on first failing file');
+});
+
 console.log(`\n✅ run-tests-resilient: ${passed} tests passed\n`);
 process.exit(0);
