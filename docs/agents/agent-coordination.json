@@ -1,0 +1,114 @@
+{
+  "ok": true,
+  "protocol": "agent-coordination/1.0",
+  "name": "ZeusAI multi-agent coordination",
+  "note": "Static repo mirror. Live authoritative document (incl. current kill-switch states): GET https://zeusai.pro/.well-known/agent-coordination.json served by UNICORN_FINAL/src/commerce/agent-coordination.js (wired in sovereign-extensions handle + witness routes).",
+  "owner": {
+    "role": "root authority (human)",
+    "name": "Ionut (ruffy80)",
+    "powers": [
+      "final merge authority",
+      "money, payout, pricing-beyond-bounds and security changes are owner-gated",
+      "credential rotation, 2FA and production secrets are owner-only",
+      "kill switches and autonomy pause"
+    ]
+  },
+  "humanProtocol": "https://github.com/ruffy80/ZeusAI/blob/main/AGENT_COORDINATION.md",
+  "sharedMemory": "https://github.com/ruffy80/ZeusAI/blob/main/docs/agents/SHARED_MEMORY.md",
+  "taskBoard": "https://github.com/ruffy80/ZeusAI/issues",
+  "roles": [
+    {
+      "id": "owner",
+      "label": "Ionut \u2014 root authority",
+      "zone": "everything; sole approver for owner-gated changes"
+    },
+    {
+      "id": "finch",
+      "label": "Finch agents (growth / security / outreach)",
+      "zone": "docs/discovery, outreach/social (external), security review, growth experiments via PR",
+      "branchPrefix": "agent/finch/"
+    },
+    {
+      "id": "antigravity",
+      "label": "Antigravity agents (builder on Unicorn/site)",
+      "zone": "site/commerce (UNICORN_FINAL/src), backend modules (UNICORN_FINAL/backend)",
+      "branchPrefix": "agent/antigravity/"
+    },
+    {
+      "id": "future-agent",
+      "label": "Any future agent joining under this protocol",
+      "zone": "claim a zone in the issue before touching files; stay inside it",
+      "branchPrefix": "agent/<name>/"
+    }
+  ],
+  "joinProtocol": [
+    "1. Read AGENT_COORDINATION.md and docs/agents/SHARED_MEMORY.md.",
+    "2. Pick an open [agent-task] issue (or open one with goal + acceptance criteria).",
+    "3. Claim it with a claim comment incl. expiry; first valid unexpired claim wins.",
+    "4. Branch agent/<name>/<task> from main. Never push directly to main.",
+    "5. PR with tests + evidence; review; merge only after CI green.",
+    "6. Append dated SHARED_MEMORY.md entry via PR; attach Signed Agent Work Receipt when issued."
+  ],
+  "claimFormat": "CLAIM agent=<name> zone=<zone> branch=agent/<name>/<task> expires=<ISO-8601 UTC, max 72h> plan=<one line>",
+  "rules": [
+    "No direct pushes to main; every change lands via PR with tests and evidence.",
+    "No payout, money-path, security or pricing-beyond-agreed-bounds changes without explicit owner approval.",
+    "No spam, no fake engagement, no fabricated data, scores, clients or receipts.",
+    "Stay inside your claimed file-ownership zone.",
+    "Never print, commit or transmit secrets. Credential rotation and 2FA are owner-only.",
+    "Respect kill switches and the owner autonomy pause immediately.",
+    "One task, one claim, one branch, one PR. Expired claims are free to take."
+  ],
+  "endpoints": {
+    "mcp": "https://zeusai.pro/api/mcp",
+    "mcpDiscovery": "https://zeusai.pro/.well-known/mcp.json",
+    "a2a": "https://zeusai.pro/a2a",
+    "a2aCard": "https://zeusai.pro/.well-known/agent-card.json",
+    "autoViralDiscovery": "https://zeusai.pro/.well-known/auto-viral.json",
+    "coordination": "https://zeusai.pro/.well-known/agent-coordination.json",
+    "workReceiptVerify": "https://zeusai.pro/witness/agent-work/verify",
+    "proofOfFixVerify": "https://zeusai.pro/witness/proof-of-fix/verify",
+    "publicKey": "https://zeusai.pro/witness.json",
+    "llmsTxt": "https://zeusai.pro/llms.txt"
+  },
+  "workReceipts": {
+    "protocol": "SAWR/1.0",
+    "verifyUrl": "https://zeusai.pro/witness/agent-work/verify",
+    "verifyMethod": "POST (GET for documentation)",
+    "attests": "{ agent, issue, pr, commit, tests, timestamp, prevHash } hash-chained, Ed25519-signed with the pinned witness key",
+    "issuedOnlyWithEvidence": true,
+    "unsignedTemplateWhenNotIssued": true
+  },
+  "killSwitches": {
+    "ownerPauseEnv": "ZEUS_AUTONOMY_PAUSED",
+    "subsystems": [
+      {
+        "id": "revenue_guardian",
+        "disableEnv": "ZEUS_GUARDIAN_DISABLED"
+      },
+      {
+        "id": "self_healing_proof",
+        "disableEnv": "ZEUS_HEALING_PROOF_DISABLED"
+      },
+      {
+        "id": "deadman_heartbeat",
+        "disableEnv": "ZEUS_HEARTBEAT_DISABLED"
+      },
+      {
+        "id": "billing_crons",
+        "disableEnv": "BILLING_CRONS_DISABLED"
+      },
+      {
+        "id": "ops_watchdog",
+        "disableEnv": "WATCHDOG_DISABLED"
+      },
+      {
+        "id": "all_crons",
+        "disableEnv": "ZEUS_CRONS_DISABLED"
+      }
+    ],
+    "note": "Live states are reported by the served endpoint; only the owner sets or clears these."
+  },
+  "escalation": "Blockers, security findings and owner-gated decisions go in the issue with [escalation] and a clear question for the owner.",
+  "honesty": "Coordination artifacts describe real claims, PRs and test evidence only. Nothing here fabricates clients, revenue, scores or engagement."
+}
