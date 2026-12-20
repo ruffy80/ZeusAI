@@ -24,6 +24,9 @@ const MARKETING_PAGES = Object.freeze([
   { path: '/solutions/model-routing', changefreq: 'weekly', priority: '0.9', source: 'shell' },
   { path: '/solutions/self-healing', changefreq: 'weekly', priority: '0.9', source: 'shell' },
   { path: '/solutions/autonomous-agents', changefreq: 'weekly', priority: '0.9', source: 'shell' },
+  { path: '/services', changefreq: 'weekly', priority: '0.95', source: 'shell' },
+  { path: '/social-network', changefreq: 'daily', priority: '0.9', source: 'shell' },
+  { path: '/tools/ai-readiness-audit', changefreq: 'weekly', priority: '0.95', source: 'shell' },
 ]);
 
 const TOOL_HUB_PAGES = Object.freeze([
@@ -557,12 +560,21 @@ function toolsUrlset(base) {
 }
 
 function masterSitemapIndexXml(base) {
+  // /sitemap.xml is itself the index (marketing + tools + services);
+  // authority/geo stay discoverable here and in robots.txt.
   return buildSitemapIndexXml(base, [
-    '/sitemap.xml',
+    '/sitemap-marketing.xml',
     '/sitemap-tools.xml',
     '/seo/sitemap-services.xml',
     '/sitemap-authority.xml',
     '/sitemap-geo.xml',
+  ]);
+}
+function rootSitemapIndexXml(base) {
+  return buildSitemapIndexXml(base, [
+    '/sitemap-marketing.xml',
+    '/sitemap-tools.xml',
+    '/seo/sitemap-services.xml',
   ]);
 }
 
@@ -572,7 +584,7 @@ function getSitemapHealthReport(base) {
   const authorityXml = (() => { try { return require('../site/v2/authority-desk').urlsetXml(b); } catch (_) { return ''; } })();
   const geoXml = (() => { try { return require('../site/v2/geo-desk').urlsetXml(b); } catch (_) { return ''; } })();
   const sitemaps = {
-    '/sitemap.xml': countLocs(marketingUrlset(b)),
+    '/sitemap-marketing.xml': countLocs(marketingUrlset(b)),
     '/sitemap-tools.xml': countLocs(toolsUrlset(b)),
     '/seo/sitemap-services.xml': countLocs(serviceUrlset(b)),
     '/sitemap-authority.xml': countLocs(authorityXml),
@@ -650,6 +662,7 @@ module.exports = {
   buildUrlsetXml,
   buildSitemapIndexXml,
   masterSitemapIndexXml,
+  rootSitemapIndexXml,
   getSitemapHealthReport,
   corePublicPaths,
   marketingUrlset,

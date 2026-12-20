@@ -1,4 +1,5 @@
 'use strict';
+function fmtScore(v){const n=Number(v);return Number.isFinite(n)&&n>=0&&n<=100?Math.round(n)+'/100':'not measured yet';}
 
 const fs = require('fs');
 const path = require('path');
@@ -14,7 +15,7 @@ function cardSvg(score, base) {
   return '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630">'
     + '<rect width="1200" height="630" fill="#0b0f17"/>'
     + '<text x="64" y="120" fill="#eaf0ff" font-size="42" font-family="ui-sans-serif,sans-serif">' + String(score.domain).replace(/[<>&]/g, '') + '</text>'
-    + '<text x="64" y="230" fill="#ffffff" font-size="120" font-family="ui-sans-serif,sans-serif">' + Number(score.score_total) + '/100</text>'
+    + '<text x="64" y="230" fill="#ffffff" font-size="120" font-family="ui-sans-serif,sans-serif">' + fmtScore(score && score.score_total) + '</text>'
     + bars
     + '<text x="64" y="560" fill="#8eb6ff" font-size="28" font-family="ui-sans-serif,sans-serif">' + String(base).replace(/[<>&]/g, '') + '/score/' + score.public_slug + '</text>'
     + '</svg>';

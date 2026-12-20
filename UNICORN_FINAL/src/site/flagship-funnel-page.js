@@ -4,7 +4,7 @@
  * ZeusAI Top-3 Flagship Revenue Funnel (/flagship)
  *
  * Focuses buyer attention on the 3 highest-clarity, highest-ROI entry doors:
- *   1. Instant Website SEO/AEO/GEO Audit & Deployable Fix Pack ($49 / $44.10 BTC)
+ *   1. Instant Website SEO/AEO/GEO Audit ($49) and Drop-In Fix Pack ($19)
  *      — interactive live 12-point Proof-Before-Pay scanner right inside Card #1.
  *   2. Autonomous AI CFO + AI SDR Revenue Suite (2-module sealed bundle: -15% + -10% BTC)
  *      — deterministic payback calculator + 1-click live HMAC bundle checkout.
@@ -35,7 +35,7 @@ function renderFlagshipHtml(nonce = '') {
   const heroCopy = (heroVar && heroVar.ok && heroVar.copy) ? heroVar.copy : {
     kicker: '⭐ Start Here · 3 Highest-ROI Entry Doors',
     h1: 'Test Live Before You Pay. Activate Autonomous AI in 60 Seconds.',
-    sub: 'Instead of digging through all 86 services, start with our 3 proven entry doors below — each with a live interactive test right inside the card, instant autonomous activation, Ed25519 cryptographic receipts, and zero-custody global checkout.',
+    sub: 'Instead of digging through the full catalog, start with our 3 proven entry doors below — each with a live interactive test right inside the card, instant autonomous activation, Ed25519 cryptographic receipts, and zero-custody global checkout.',
     ctaLabel: '⚡ Unlock Fix Pack · Bitcoin ($17.10)',
   };
   const cgParam = `&amp;cg_exp=flagship_hero_angle&amp;cg_var=${encodeURIComponent(cgVarId)}`;
@@ -125,7 +125,7 @@ function renderFlagshipHtml(nonce = '') {
     <a href="/install/mcp">🤖 MCP (27)</a>
     <a href="/install/github-action">⚙️ GitHub Action</a>
     <a href="/install/extension">🧩 Chrome Ext</a>
-    <a href="/marketplace/unicorn">All 87 Modules</a>
+    <a href="/services#bundles">Bundles</a>
     <a href="/lang/es">🌍 8 Langs</a>
   </nav>
 </header>

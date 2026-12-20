@@ -69,7 +69,7 @@ async function main() {
     assert.ok(!xml.includes('<urlset'));
   });
 
-  await check('sovereign /sitemap.xml is marketing pages and returns the urlset', async () => {
+  await check('sovereign /sitemap.xml is an index to marketing/tools/services urlsets', async () => {
     const sov = require('../src/site/sovereign-extensions');
     let body = '';
     let status = 0;
@@ -79,7 +79,7 @@ async function main() {
       setHeader: () => {},
     };
     const handled = await sov.handle(
-      { url: '/sitemap.xml', method: 'GET', headers: {} },
+      { url: '/sitemap-marketing.xml', method: 'GET', headers: {} },
       res,
       { buildSnapshot: () => ({ marketplace: [{ id: 'never-down-kernel' }, { id: 'instant-website-audit' }], services: [] }) }
     );
@@ -101,6 +101,18 @@ async function main() {
     assert.ok(!body.includes('/status</loc>'));
     assert.ok(!body.includes('never-down-kernel'));
     assert.ok(!body.includes('/api/'));
+  });
+
+  await check('sovereign /sitemap.xml index points at the three urlsets', async () => {
+    const sov = require('../src/site/sovereign-extensions');
+    let body = ''; let status = 0;
+    const res = { writeHead: (c) => { status = c; }, end: (b) => { body = b; }, setHeader: () => {} };
+    assert.equal(await sov.handle({ url: '/sitemap.xml', method: 'GET', headers: {} }, res, {}), true);
+    assert.equal(status, 200);
+    assert.ok(body.includes('<sitemapindex'));
+    for (const child of ['/sitemap-marketing.xml', '/sitemap-tools.xml', '/seo/sitemap-services.xml']) {
+      assert.ok(body.includes(child + '</loc>'), child);
+    }
   });
 
   await check('robots.txt blocks internal prefixes for Googlebot', async () => {
@@ -136,8 +148,8 @@ async function main() {
     assert.ok(indexJs.includes("'/seo'"));
     assert.ok(indexJs.includes("'/solutions/model-routing'"));
     const home = require('../src/site/v2/shell').getHtml('/');
-    assert.ok(home.includes('<title>ZeusAI | Enterprise AI Cost Optimization & Orchestration</title>'));
-    assert.ok(home.includes('Reduce your LLM API costs by 70% with our autonomous model router. Enterprise-grade multi-agent orchestration and self-healing infrastructure.'));
+    assert.ok(home.includes('<title>ZeusAI | Free AI-Search Scan, $49 Website Audit, Signed Proof-of-Fix</title>'));
+    assert.ok(home.includes('See how AI engines read your site: free 12-point AI-readiness scan'));
     assert.ok(home.includes('Get Enterprise Access'));
     const hero = home.slice(home.indexOf('id="costHero"'), home.indexOf('id="homeDoors"'));
     assert.ok(!/resume/i.test(hero));

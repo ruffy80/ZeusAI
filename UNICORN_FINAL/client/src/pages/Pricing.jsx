@@ -97,7 +97,7 @@ const FAQ = [
   },
   {
     q: 'Do you offer a free trial on paid plans?',
-    a: 'All paid plans come with a 14-day money-back guarantee. No questions asked.',
+    a: 'Paid deliverables are fix-or-refund within 14 days if not as described; see /refund.',
   },
   {
     q: 'What counts as a "tenant"?',
