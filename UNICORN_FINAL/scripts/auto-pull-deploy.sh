@@ -256,13 +256,7 @@ else
 fi
 
 # ── Best-effort prune of old release dirs (keep newest N + live target) ─────
-CURRENT_TARGET="$(readlink -f "$DEPLOY_LINK" 2>/dev/null || true)"
-if [ -d "$RELEASE_ROOT" ]; then
-  ( cd "$RELEASE_ROOT" && ls -1dt */ 2>/dev/null | tail -n +"$((KEEP_RELEASES + 1))" | while read -r d; do
-      full="$RELEASE_ROOT/${d%/}"
-      [ "$full" = "$CURRENT_TARGET" ] && continue
-      rm -rf -- "$full" 2>/dev/null || true
-    done )
-fi
+bash "$CANDIDATE/scripts/lib/prune-old-releases.sh" "$RELEASE_ROOT" "$DEPLOY_LINK" "$KEEP_RELEASES" \
+  || log "release cleanup skipped"
 
 log "run complete"

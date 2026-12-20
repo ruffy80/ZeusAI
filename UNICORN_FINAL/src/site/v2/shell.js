@@ -4018,6 +4018,16 @@ function pageServices() {
     <a class="chip" href="/wizard" data-link style="background:linear-gradient(135deg,rgba(255,211,106,.15),rgba(247,147,26,.15));border-color:rgba(255,211,106,.4);color:var(--gold)">Find my plan →</a>
   </div>
   ${_homeAtlasHtml()}
+  <section id="unicornModulesMirror" aria-labelledby="moduleDirectoryTitle" style="margin-top:32px;scroll-margin-top:100px">
+    <h2 id="moduleDirectoryTitle">Public module directory</h2>
+    <p style="color:var(--ink-dim)">These entries describe software components. For prices and checkout, see the <a href="#catalogGrid">service catalog</a>.</p>
+    <details>
+      <summary style="cursor:pointer;padding:12px 0">Browse modules · <span id="autonomousModulesHint" role="status">waiting for a snapshot</span></summary>
+      <div class="grid" id="autonomousServicesGrid" data-directory-only style="grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:16px">
+        <p>Module data is unavailable. The service catalog above works independently.</p>
+      </div>
+    </details>
+  </section>
 </section>`;
 }
 

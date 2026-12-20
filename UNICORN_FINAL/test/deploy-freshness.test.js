@@ -105,5 +105,36 @@ check('deploy.yml skips SSH when a newer main commit contains this SHA', () => {
   });
 });
 
+check('both deployers preserve the live release, aliases, state and newest directories', () => {
+  const scripts = path.join(__dirname, '..', 'scripts');
+  const guard = 'lib/prune-old-releases.sh';
+  for (const file of [WORKFLOW, path.join(scripts, 'auto-pull-deploy.sh')]) {
+    assert.ok(fs.readFileSync(file, 'utf8').includes(guard));
+  }
+  const root = path.join(tmp, 'releases');
+  const link = path.join(tmp, 'UNICORN_FINAL');
+  const alias = path.join(tmp, 'current');
+  const dirs = Array.from({ length: 7 }, (_, i) => {
+    const dir = path.join(root, 'a'.repeat(40) + '-100000000' + i);
+    fs.mkdirSync(path.join(dir, 'UNICORN_FINAL'), { recursive: true });
+    fs.utimesSync(dir, 1000000000 + i, 1000000000 + i);
+    return dir;
+  });
+  const run = () => {
+    const r = spawnSync('bash', ['-s', '--', root, link, '3'], {
+      input: fs.readFileSync(path.join(scripts, guard)), encoding: 'utf8',
+    });
+    assert.strictEqual(r.status, 0, r.stderr);
+  };
+  fs.symlinkSync(dirs[1], alias);
+  fs.mkdirSync(path.join(dirs[2], 'UNICORN_FINAL', 'db'));
+  run();
+  assert.ok(dirs.every(dir => fs.existsSync(dir)), 'unresolved live link blocks cleanup');
+  fs.symlinkSync(path.join(dirs[0], 'UNICORN_FINAL'), link);
+  run();
+  assert.deepStrictEqual(dirs.map(dir => fs.existsSync(dir)), [true, true, true, false, true, true, true]);
+  assert.ok(fs.statSync(link).isDirectory());
+});
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`\n✅ deploy-freshness: ${passed} tests passed\n`);
