@@ -151,8 +151,27 @@ class SeoAeoGeoSingularityEngine {
       // not claim a bigger catalog than every other surface.
       try {
         const shelf = require('../../src/commerce/public-shelf').publicShelf();
-        const shelfIds = new Set((Array.isArray(shelf) ? shelf : []).map((r) => r && r.id).filter(Boolean));
-        if (shelfIds.size) services = services.filter((s) => shelfIds.has(s.id));
+        if (Array.isArray(shelf) && shelf.length) {
+          const byId = new Map(services.map((s) => [s.id, s]));
+          // Shelf is canonical: every shelf row appears exactly once,
+          // enriched from the brain entry when one exists.
+          services = shelf.map((r) => {
+            const brainSvc = byId.get(r.id) || {};
+            return {
+              ...brainSvc,
+              id: r.id,
+              title: r.title || brainSvc.title || r.id,
+              description: r.description || brainSvc.description || '',
+              tier: r.tier || brainSvc.tier || 'instant',
+              priceUsd: Number(r.priceUsd || brainSvc.priceUsd || 0),
+              btcDiscountUsd: Number(r.priceBtcPayUsd || brainSvc.btcDiscountUsd || 0),
+              billing: r.billing || brainSvc.billing || 'one-time',
+              sla: brainSvc.sla || r.when || 'See service page',
+              deliverable: brainSvc.deliverable || r.description || '',
+              checkoutUrl: `/checkout/?plan=${encodeURIComponent(r.id)}`,
+            };
+          });
+        }
       } catch (_) { /* shelf optional; fall back to brain list */ }
       return {
         services,
