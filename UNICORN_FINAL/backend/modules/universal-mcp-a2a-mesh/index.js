@@ -919,7 +919,12 @@ class UniversalMcpA2aMesh {
       sovereignProtocol: PROTOCOL,
       name: 'ZeusAI Autonomous Unicorn Agent',
       description: 'Sovereign enterprise AI orchestration, multi-LLM frontier swarm (Groq 120B + OpenRouter 550B + local Ollama), Proof-Before-Pay live website audits, and 55+ post-payment autonomous Unicorn services verified with Ed25519 proofs.',
-      url: `${DOMAIN}/api/mcp`,
+      // A2A JSON-RPC endpoint (message/send). The MCP server lives at
+      // /api/mcp and is listed under endpoints.mcpJsonRpc below; pointing
+      // the Agent Card `url` at MCP made A2A clients POST message/send
+      // to a server that does not speak A2A.
+      url: `${DOMAIN}/a2a`,
+      preferredTransport: 'JSONRPC',
       documentationUrl: `${DOMAIN}/llms-full.txt`,
       version: '1.2.2',
       provider: {
@@ -928,9 +933,12 @@ class UniversalMcpA2aMesh {
         contactEmail: OWNER_EMAIL,
       },
       capabilities: {
-        streaming: true,
+        // Honest A2A surface: synchronous message/send only. No SSE
+        // streaming (message/stream), no push notifications, and tasks
+        // complete inline without persisted state-transition history.
+        streaming: false,
         pushNotifications: false,
-        stateTransitionHistory: true,
+        stateTransitionHistory: false,
         mcpJsonRpc2: true,
         ed25519VerifiableReceipts: true,
       },
@@ -943,7 +951,7 @@ class UniversalMcpA2aMesh {
         {
           id: 'proof-before-pay-audit',
           name: 'Live Proof-Before-Pay Website Diagnostic (ACME/1.0)',
-          description: 'Runs a real-time 7-point SEO, AEO, GEO, and HSTS security audit on any public domain with verifiable gap scoring.',
+          description: 'Executable unauthenticated via A2A message/send: send a public domain and receive a completed Task with the real-time 12-point SEO, AEO, GEO, and security audit score, detected gaps, and permanent report URL. Rate-limited per client.',
           tags: ['seo', 'aeo', 'geo', 'security', 'audit'],
           examples: ['Audit https://example.com and recommend autonomous fixes'],
         },
@@ -970,6 +978,7 @@ class UniversalMcpA2aMesh {
         },
       ],
       endpoints: {
+        a2aJsonRpc: `${DOMAIN}/a2a`,
         mcpJsonRpc: `${DOMAIN}/api/mcp`,
         mcpManifest: `${DOMAIN}/.well-known/mcp.json`,
         mcpServerCard: `${DOMAIN}/.well-known/mcp/server-card.json`,
@@ -1167,6 +1176,15 @@ class UniversalMcpA2aMesh {
               },
             },
             responses: { '200': { description: 'JSON-RPC 2.0 response' } },
+          },
+        },
+        '/a2a': {
+          post: {
+            operationId: 'a2aMessageSend',
+            tags: ['mcp-a2a'],
+            summary: 'A2A protocol 0.2.5 JSON-RPC 2.0 message/send — unauthenticated free 12-point website AI-readiness audit (rate-limited; no streaming/push)',
+            requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['jsonrpc', 'method', 'params'], properties: { jsonrpc: { type: 'string', const: '2.0' }, id: { type: ['string', 'number', 'null'] }, method: { type: 'string', enum: ['message/send'] }, params: { type: 'object', required: ['message'] } } } } } },
+            responses: { '200': { description: 'JSON-RPC 2.0 response carrying a completed/failed A2A Task or an agent Message' }, '400': { description: 'JSON-RPC parse/invalid-request error' }, '429': { description: 'Per-client A2A audit rate limit exceeded' } },
           },
         },
         '/.well-known/agent.json': { get: { operationId: 'a2aAgentCard', tags: ['mcp-a2a'], summary: 'Standard Google A2A Agent Card', responses: { '200': { description: 'A2A Agent Card' } } } },

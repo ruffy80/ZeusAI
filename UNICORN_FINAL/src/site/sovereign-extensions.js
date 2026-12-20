@@ -766,6 +766,7 @@ async function handle(req, res, ctx) {
       `- Cognitive Evolution Genome & Ed25519 Hash-Chained Self-Innovation Ledger (CEGE/1.0): ${OWNER.domain}/.well-known/evolution-ledger.json`,
       `- Live MCP 2025-03-26 JSON-RPC 2.0 Streamable HTTP Server (UMAP/1.0): POST ${OWNER.domain}/api/mcp (discovery: ${OWNER.domain}/.well-known/mcp.json)`,
       `- Google A2A Agent Card (UMAP/1.0): ${OWNER.domain}/.well-known/agent.json`,
+      `- Google A2A Agent Card (UMAP/1.0): ${OWNER.domain}/.well-known/agent-card.json — executable A2A 0.2.5 JSON-RPC message/send at POST ${OWNER.domain}/a2a (unauthenticated, rate-limited free 12-point website AI-readiness audit; send a domain, receive a completed Task with score, gaps, permanent report URL; no streaming/push)`,
       `- Official MCP Server Card (SEP-1649 / io.github.ruffy80/zeusai-unicorn-mcp): ${OWNER.domain}/.well-known/mcp/server-card.json`,
       `- AI Catalog & Plugin Discovery: ${OWNER.domain}/.well-known/ai-catalog.json`,
       `- Unified OpenAPI 3.1.0 Sovereign Specification: ${OWNER.domain}/.well-known/openapi.json`,
@@ -1159,6 +1160,84 @@ async function handle(req, res, ctx) {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(body);
     recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+
+  // ── A2A protocol 0.2.5 — JSON-RPC 2.0 message/send ────────────────────
+  // The Agent Card (/.well-known/agent-card.json) advertises this URL.
+  // Only unauthenticated execution is the free 12-point website audit,
+  // rate-limited per client inside the handler; see
+  // backend/modules/universal-mcp-a2a-mesh/a2a.js. Sovereign dispatch runs
+  // before the v2 shell allowlist in src/index.js (same as /api/mcp), so
+  // /a2a must NOT be added to v2Routes — that list is for SSR pages.
+  if (urlPath === '/a2a' && req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Accept, Authorization',
+    });
+    res.end();
+    return true;
+  }
+
+  if (urlPath === '/a2a' && req.method === 'GET') {
+    const umap = require('../../backend/modules/universal-mcp-a2a-mesh');
+    const body = JSON.stringify(umap.getAgentCard(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'Access-Control-Allow-Origin': '*' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/a2a' && req.method === 'POST') {
+    const MAX_A2A_BODY = 16384;
+    let raw = '';
+    let tooLarge = false;
+    req.on('data', (chunk) => {
+      if (tooLarge) return;
+      raw += chunk;
+      if (raw.length > MAX_A2A_BODY) { tooLarge = true; raw = ''; }
+    });
+    req.on('end', async () => {
+      const send = (code, obj, extraHeaders) => {
+        const body = JSON.stringify(obj);
+        res.writeHead(code, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'Access-Control-Allow-Origin': '*',
+          ...(extraHeaders || {}),
+        });
+        res.end(body);
+        recordMetric(urlPath, code, body.length);
+      };
+      if (tooLarge) {
+        send(413, { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Invalid Request: body exceeds 16384 bytes' } });
+        return;
+      }
+      let parsed;
+      try {
+        parsed = raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        send(400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error: ' + String(e && e.message || e) } });
+        return;
+      }
+      try {
+        const a2a = require('../../backend/modules/universal-mcp-a2a-mesh/a2a');
+        // x-real-ip is set by our reverse proxy; a client-supplied
+        // x-forwarded-for is spoofable, so it is not used as the
+        // rate-limit key.
+        const clientKey = String(req.headers['x-real-ip'] || (req.socket && req.socket.remoteAddress) || 'unknown').split(',')[0].trim();
+        const out = await a2a.handleA2aRpc(parsed, { clientKey });
+        const headers = {};
+        if (out.statusCode === 429 && out.body && out.body.error && out.body.error.data) {
+          headers['Retry-After'] = String(out.body.error.data.retryAfterSeconds || 60);
+        }
+        send(out.statusCode || 200, out.body, headers);
+      } catch (e) {
+        send(500, { jsonrpc: '2.0', id: (parsed && parsed.id !== undefined) ? parsed.id : null, error: { code: -32603, message: 'Internal error' } });
+      }
+    });
     return true;
   }
 
