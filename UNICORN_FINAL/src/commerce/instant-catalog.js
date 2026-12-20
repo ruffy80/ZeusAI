@@ -244,7 +244,7 @@ const SEED = [
     billing: 'monthly',
     deliveryMinutes: 5,
     when: 'White-label bundle + monitor enrollment in ~5 min · weekly re-scans',
-    description: 'White-label AI-search audit + monitor for agencies: your agency name, logo and brand color on client-ready audit reports for up to 5 client sites, weekly re-scans with the 12-check engine, permanent report per client, and score-drop / engine-blocked alerts. $149/month, cancel any time. First bundle and enrollment record delivered immediately after payment.',
+    description: 'White-label AI-search audit + monitor for agencies: your agency name, logo and brand color on client-ready audit reports for up to 5 client sites, weekly re-scans with the 12-check engine, permanent report per client, and score-drop / engine-blocked alerts. $149/month, cancel any time. First bundle and enrollment record delivered immediately after payment. Fixed gaps earn Signed Proof-of-Fix Receipts (Ed25519, POF/1.0), publicly verifiable at https://zeusai.pro/witness/proof-of-fix/verify .',
     inputs: [
       { key: 'agencyName', label: 'Agency name (shown on client reports)', required: true, type: 'text' },
       { key: 'logoUrl', label: 'Logo URL (https, optional)', required: false, type: 'url' },
@@ -261,7 +261,7 @@ const SEED = [
     billing: 'monthly',
     deliveryMinutes: 5,
     when: 'White-label bundle + monitor enrollment in ~5 min · weekly re-scans',
-    description: 'White-label AI-search audit + monitor for agencies: your agency name, logo and brand color on client-ready audit reports for up to 20 client sites, weekly re-scans with the 12-check engine, permanent report per client, and score-drop / engine-blocked alerts. $299/month, cancel any time. First bundle and enrollment record delivered immediately after payment.',
+    description: 'White-label AI-search audit + monitor for agencies: your agency name, logo and brand color on client-ready audit reports for up to 20 client sites, weekly re-scans with the 12-check engine, permanent report per client, and score-drop / engine-blocked alerts. $299/month, cancel any time. First bundle and enrollment record delivered immediately after payment. Fixed gaps earn Signed Proof-of-Fix Receipts (Ed25519, POF/1.0), publicly verifiable at https://zeusai.pro/witness/proof-of-fix/verify .',
     inputs: [
       { key: 'agencyName', label: 'Agency name (shown on client reports)', required: true, type: 'text' },
       { key: 'logoUrl', label: 'Logo URL (https, optional)', required: false, type: 'url' },
@@ -278,7 +278,7 @@ const SEED = [
     billing: 'monthly',
     deliveryMinutes: 5,
     when: 'White-label bundle + monitor enrollment in ~5 min · weekly re-scans',
-    description: 'White-label AI-search audit + monitor for agencies: your agency name, logo and brand color on client-ready audit reports for up to 50 client sites, weekly re-scans with the 12-check engine, permanent report per client, and score-drop / engine-blocked alerts. $499/month, cancel any time. First bundle and enrollment record delivered immediately after payment.',
+    description: 'White-label AI-search audit + monitor for agencies: your agency name, logo and brand color on client-ready audit reports for up to 50 client sites, weekly re-scans with the 12-check engine, permanent report per client, and score-drop / engine-blocked alerts. $499/month, cancel any time. First bundle and enrollment record delivered immediately after payment. Fixed gaps earn Signed Proof-of-Fix Receipts (Ed25519, POF/1.0), publicly verifiable at https://zeusai.pro/witness/proof-of-fix/verify .',
     inputs: [
       { key: 'agencyName', label: 'Agency name (shown on client reports)', required: true, type: 'text' },
       { key: 'logoUrl', label: 'Logo URL (https, optional)', required: false, type: 'url' },
@@ -295,7 +295,7 @@ const SEED = [
     deliveryMinutes: 5,
     requiresHumanFulfillment: true,
     when: 'Implementation pack in ~5 min · founding-assisted verification review',
-    description: 'Done-for-you fix implementation for one site (up to 5 audit gaps): exact ready-to-publish files and snippets for the gaps your audit found — /llms.txt, AI-crawler robots.txt, Schema.org JSON-LD, security headers, sitemap — plus a verification rescan and founding-assisted review of the result. No credentials are ever requested and we do not access your site: you publish via file upload, CMS, repo PR, or hosting panel. $299 one-time.',
+    description: 'Done-for-you fix implementation for one site (up to 5 audit gaps): exact ready-to-publish files and snippets for the gaps your audit found — /llms.txt, AI-crawler robots.txt, Schema.org JSON-LD, security headers, sitemap — plus a verification rescan, founding-assisted review of the result, and Signed Proof-of-Fix Receipts (Ed25519, POF/1.0) for gaps that flip FAIL to PASS, publicly verifiable at https://zeusai.pro/witness/proof-of-fix/verify . No credentials are ever requested and we do not access your site: you publish via file upload, CMS, repo PR, or hosting panel. $299 one-time.',
     inputs: [
       { key: 'domain', label: 'Domain to fix', required: true, type: 'url' },
       { key: 'handoffMethod', label: 'Handoff method (file upload / CMS / repo PR / hosting panel — never passwords)', required: false, type: 'textarea' },
@@ -310,7 +310,7 @@ const SEED = [
     deliveryMinutes: 5,
     requiresHumanFulfillment: true,
     when: 'Implementation pack in ~5 min · founding-assisted verification review',
-    description: 'Done-for-you fix implementation for one site (up to 12 audit gaps incl. templates): exact ready-to-publish files and snippets for the gaps your audit found — /llms.txt, AI-crawler robots.txt, Schema.org JSON-LD, security headers, sitemap — plus a verification rescan and founding-assisted review of the result. No credentials are ever requested and we do not access your site: you publish via file upload, CMS, repo PR, or hosting panel. $599 one-time.',
+    description: 'Done-for-you fix implementation for one site (up to 12 audit gaps incl. templates): exact ready-to-publish files and snippets for the gaps your audit found — /llms.txt, AI-crawler robots.txt, Schema.org JSON-LD, security headers, sitemap — plus a verification rescan, founding-assisted review of the result, and Signed Proof-of-Fix Receipts (Ed25519, POF/1.0) for gaps that flip FAIL to PASS, publicly verifiable at https://zeusai.pro/witness/proof-of-fix/verify . No credentials are ever requested and we do not access your site: you publish via file upload, CMS, repo PR, or hosting panel. $599 one-time.',
     inputs: [
       { key: 'domain', label: 'Domain to fix', required: true, type: 'url' },
       { key: 'handoffMethod', label: 'Handoff method (file upload / CMS / repo PR / hosting panel — never passwords)', required: false, type: 'textarea' },
@@ -325,7 +325,7 @@ const SEED = [
     deliveryMinutes: 5,
     requiresHumanFulfillment: true,
     when: 'Implementation pack in ~5 min · founding-assisted verification review',
-    description: 'Done-for-you fix implementation for one site (all audit gaps + multi-template rollout): exact ready-to-publish files and snippets for the gaps your audit found — /llms.txt, AI-crawler robots.txt, Schema.org JSON-LD, security headers, sitemap — plus a verification rescan and founding-assisted review of the result. No credentials are ever requested and we do not access your site: you publish via file upload, CMS, repo PR, or hosting panel. $999 one-time.',
+    description: 'Done-for-you fix implementation for one site (all audit gaps + multi-template rollout): exact ready-to-publish files and snippets for the gaps your audit found — /llms.txt, AI-crawler robots.txt, Schema.org JSON-LD, security headers, sitemap — plus a verification rescan, founding-assisted review of the result, and Signed Proof-of-Fix Receipts (Ed25519, POF/1.0) for gaps that flip FAIL to PASS, publicly verifiable at https://zeusai.pro/witness/proof-of-fix/verify . No credentials are ever requested and we do not access your site: you publish via file upload, CMS, repo PR, or hosting panel. $999 one-time.',
     inputs: [
       { key: 'domain', label: 'Domain to fix', required: true, type: 'url' },
       { key: 'handoffMethod', label: 'Handoff method (file upload / CMS / repo PR / hosting panel — never passwords)', required: false, type: 'textarea' },
@@ -340,7 +340,7 @@ const SEED = [
     billing: 'monthly',
     deliveryMinutes: 5,
     when: 'First report + monitor enrollment in ~5 min · weekly reports',
-    description: 'Weekly AI citation-readiness and competitor monitor: up to 10 tracked queries/topics and 3 competitors, four-engine status (ChatGPT Search, Perplexity, Claude Search, Google Gemini), competitor duel table from dated scans, and alerts on score drop, engine blocked, or a competitor overtaking you. Measured readiness signals only — actual AI citations are labelled not measured, never fabricated. $79/month, cancel any time.',
+    description: 'Weekly AI citation-readiness and competitor monitor: up to 10 tracked queries/topics and 3 competitors, four-engine status (ChatGPT Search, Perplexity, Claude Search, Google Gemini), competitor duel table from dated scans, and alerts on score drop, engine blocked, or a competitor overtaking you. Measured readiness signals only — actual AI citations are labelled not measured, never fabricated. Resolved alerts earn Signed Proof-of-Fix Receipts (Ed25519, POF/1.0), publicly verifiable at https://zeusai.pro/witness/proof-of-fix/verify . $79/month, cancel any time.',
     inputs: [
       { key: 'domain', label: 'Your domain', required: true, type: 'url' },
       { key: 'trackedQueries', label: 'Tracked queries/topics (comma-separated, up to 10)', required: true, type: 'textarea' },
@@ -356,7 +356,7 @@ const SEED = [
     billing: 'monthly',
     deliveryMinutes: 5,
     when: 'First report + monitor enrollment in ~5 min · weekly reports',
-    description: 'Weekly AI citation-readiness and competitor monitor: up to 30 tracked queries/topics and 5 competitors, four-engine status (ChatGPT Search, Perplexity, Claude Search, Google Gemini), competitor duel table from dated scans, and alerts on score drop, engine blocked, or a competitor overtaking you. Measured readiness signals only — actual AI citations are labelled not measured, never fabricated. $149/month, cancel any time.',
+    description: 'Weekly AI citation-readiness and competitor monitor: up to 30 tracked queries/topics and 5 competitors, four-engine status (ChatGPT Search, Perplexity, Claude Search, Google Gemini), competitor duel table from dated scans, and alerts on score drop, engine blocked, or a competitor overtaking you. Measured readiness signals only — actual AI citations are labelled not measured, never fabricated. Resolved alerts earn Signed Proof-of-Fix Receipts (Ed25519, POF/1.0), publicly verifiable at https://zeusai.pro/witness/proof-of-fix/verify . $149/month, cancel any time.',
     inputs: [
       { key: 'domain', label: 'Your domain', required: true, type: 'url' },
       { key: 'trackedQueries', label: 'Tracked queries/topics (comma-separated, up to 30)', required: true, type: 'textarea' },
@@ -372,7 +372,7 @@ const SEED = [
     billing: 'monthly',
     deliveryMinutes: 5,
     when: 'First report + monitor enrollment in ~5 min · weekly reports',
-    description: 'Weekly AI citation-readiness and competitor monitor: up to 75 tracked queries/topics and 10 competitors, four-engine status (ChatGPT Search, Perplexity, Claude Search, Google Gemini), competitor duel table from dated scans, and alerts on score drop, engine blocked, or a competitor overtaking you. Measured readiness signals only — actual AI citations are labelled not measured, never fabricated. $249/month, cancel any time.',
+    description: 'Weekly AI citation-readiness and competitor monitor: up to 75 tracked queries/topics and 10 competitors, four-engine status (ChatGPT Search, Perplexity, Claude Search, Google Gemini), competitor duel table from dated scans, and alerts on score drop, engine blocked, or a competitor overtaking you. Measured readiness signals only — actual AI citations are labelled not measured, never fabricated. Resolved alerts earn Signed Proof-of-Fix Receipts (Ed25519, POF/1.0), publicly verifiable at https://zeusai.pro/witness/proof-of-fix/verify . $249/month, cancel any time.',
     inputs: [
       { key: 'domain', label: 'Your domain', required: true, type: 'url' },
       { key: 'trackedQueries', label: 'Tracked queries/topics (comma-separated, up to 75)', required: true, type: 'textarea' },

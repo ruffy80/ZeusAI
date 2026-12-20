@@ -16,6 +16,17 @@ const DOMAIN = (process.env.PUBLIC_APP_URL || 'https://zeusai.pro')
 const OWNER_NAME = process.env.OWNER_NAME || 'Vladoi Ionut';
 const OWNER_EMAIL = process.env.OWNER_EMAIL || process.env.ADMIN_EMAIL || 'vladoi_ionut@yahoo.com';
 
+// Catalog count is derived from the public shelf, never hardcoded, so
+// machine-readable surfaces cannot drift from the sellable catalog.
+function shelfCount() {
+  try {
+    const shelf = require('../../../src/commerce/public-shelf');
+    const rows = shelf.publicShelf() || [];
+    if (rows.length) return rows.length;
+  } catch (_) { /* fallback below */ }
+  return 76;
+}
+
 const MCP_TOOLS = [
   {
     name: 'zeus_live_website_audit',
@@ -30,7 +41,7 @@ const MCP_TOOLS = [
   },
   {
     name: 'zeus_list_autonomous_services',
-    description: 'List all 55+ ZeusAI Unicorn autonomous services that activate live backend modules after payment (ASPE/1.0), optionally filtered by query, tier, or maxPriceUsd.',
+    description: 'List all ZeusAI Unicorn autonomous services on the public shelf that activate live backend modules after payment (ASPE/1.0), optionally filtered by query, tier, or maxPriceUsd.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -256,11 +267,11 @@ const MCP_TOOLS = [
   },
   {
     name: 'zeus_live_service_preview',
-    description: 'Generate an authentic, SHA-256-fingerprinted live sample preview blueprint & sealed Synergy Bundle quote for ANY of ZeusAI\'s 84 autonomous Unicorn services before paying.',
+    description: 'Generate an authentic, SHA-256-fingerprinted live sample preview blueprint & sealed Synergy Bundle quote for ANY of ZeusAI\'s autonomous Unicorn services on the public shelf before paying.',
     inputSchema: {
       type: 'object',
       properties: {
-        serviceId: { type: 'string', description: 'Any of the 84 ZeusAI SKU IDs (e.g. instant-website-audit, unicorn:ai-cfo-agent, academy:ai-agents-campus)' },
+        serviceId: { type: 'string', description: 'Any ZeusAI SKU ID from the public shelf (e.g. instant-website-audit, unicorn:ai-cfo-agent, academy:ai-agents-campus)' },
         domain: { type: 'string', description: 'Optional target website domain to inject live audit context' },
         goal: { type: 'string', description: 'Optional business objective or deployment goal' },
       },
@@ -306,7 +317,7 @@ const MCP_TOOLS = [
 const MCP_RESOURCES = [
   {
     uri: 'zeus://catalog/autonomous-services',
-    name: 'ASPE/1.0 Autonomous Services Catalog (55+ live services)',
+    name: 'ASPE/1.0 Autonomous Services Catalog (derived from public shelf)',
     mimeType: 'application/json',
     description: 'Complete machine-readable capability map of all post-payment autonomous Unicorn services.',
   },
@@ -839,7 +850,7 @@ class UniversalMcpA2aMesh {
             vendor: OWNER_NAME,
             homepage: DOMAIN,
           },
-          instructions: 'Use zeus_live_website_audit for free Proof-Before-Pay domain diagnostics, zeus_list_autonomous_services for all 55+ live post-payment Unicorn services, and zeus_evolution_ledger for Ed25519-signed autonomous evolution telemetry.',
+          instructions: 'Use zeus_live_website_audit for free Proof-Before-Pay domain diagnostics, zeus_list_autonomous_services for all live post-payment Unicorn services on the public shelf, and zeus_evolution_ledger for Ed25519-signed autonomous evolution telemetry.',
         };
       } else if (method === 'ping') {
         result = { ok: true, protocol: PROTOCOL, ts: new Date().toISOString() };
@@ -918,7 +929,7 @@ class UniversalMcpA2aMesh {
       protocolVersion: '0.2.5',
       sovereignProtocol: PROTOCOL,
       name: 'ZeusAI Autonomous Unicorn Agent',
-      description: 'Sovereign enterprise AI orchestration, multi-LLM frontier swarm (Groq 120B + OpenRouter 550B + local Ollama), Proof-Before-Pay live website audits, and 55+ post-payment autonomous Unicorn services verified with Ed25519 proofs.',
+      description: `Sovereign enterprise AI orchestration, multi-LLM frontier swarm (Groq 120B + OpenRouter 550B + local Ollama), Proof-Before-Pay live website audits, and ${shelfCount()} post-payment autonomous Unicorn services verified with Ed25519 proofs, including Signed Proof-of-Fix Receipts (POF/1.0) verifiable at ${DOMAIN}/witness/proof-of-fix/verify.`,
       // A2A JSON-RPC endpoint (message/send). The MCP server lives at
       // /api/mcp and is listed under endpoints.mcpJsonRpc below; pointing
       // the Agent Card `url` at MCP made A2A clients POST message/send
@@ -958,7 +969,7 @@ class UniversalMcpA2aMesh {
         {
           id: 'autonomous-service-provisioning',
           name: 'Autonomous Post-Payment Service Provisioning (ASPE/1.0)',
-          description: 'Provisions isolated multi-module Unicorn workspaces, scoped API keys, and recurring autonomous execution across 55+ services upon verified payment.',
+          description: `Provisions isolated multi-module Unicorn workspaces, scoped API keys, and recurring autonomous execution across ${shelfCount()} catalog services upon verified payment.`,
           tags: ['commerce', 'autonomous-execution', 'bitcoin', 'paypal', 'nowpayments'],
           examples: ['List all autonomous services under $200 with BTC -10% pricing'],
         },
@@ -987,6 +998,7 @@ class UniversalMcpA2aMesh {
         proofBeforePayAudit: `${DOMAIN}/api/magnet/instant-audit-teaser`,
         referralBounty: `${DOMAIN}/api/magnet/referral`,
         autonomousServices: `${DOMAIN}/.well-known/autonomous-services.json`,
+        proofOfFixVerify: `${DOMAIN}/witness/proof-of-fix/verify`,
         runtimeImmunity: `${DOMAIN}/.well-known/runtime-immunity.json`,
         llmSwarm: `${DOMAIN}/.well-known/llm-swarm.json`,
         evolutionLedger: `${DOMAIN}/.well-known/evolution-ledger.json`,
@@ -1010,7 +1022,7 @@ class UniversalMcpA2aMesh {
       $schema: 'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json',
       name: 'io.github.ruffy80/zeusai-unicorn-mcp',
       title: 'ZeusAI Autonomous Unicorn MCP',
-      description: 'Sovereign AI platform: free website audits, 55+ autonomous services, Ed25519 proofs & LLM swarm',
+      description: `Sovereign AI platform: free website audits, ${shelfCount()} autonomous services, Ed25519 proofs & LLM swarm`,
       version: '1.5.0',
       protocolVersion: MCP_VERSION,
       websiteUrl: DOMAIN,
@@ -1082,8 +1094,8 @@ class UniversalMcpA2aMesh {
       schema_version: 'v1',
       name_for_human: 'ZeusAI Autonomous Unicorn',
       name_for_model: 'zeusai_unicorn',
-      description_for_human: 'Run free 7-point website SEO/AEO/Security diagnostics, compare 55+ autonomous AI services, and quote discounted multi-service bundles.',
-      description_for_model: 'Sovereign AI platform offering live Proof-Before-Pay website diagnostics (/api/magnet/instant-audit-teaser), 55+ autonomous services, multi-item bundle quoting (/api/bundles/quote), Ed25519 verifiable attestations, and live Streamable HTTP MCP JSON-RPC 2.0 (/api/mcp).',
+      description_for_human: `Run free 7-point website SEO/AEO/Security diagnostics, compare ${shelfCount()} autonomous AI services, and quote discounted multi-service bundles.`,
+      description_for_model: `Sovereign AI platform offering live Proof-Before-Pay website diagnostics (/api/magnet/instant-audit-teaser), ${shelfCount()} autonomous services, multi-item bundle quoting (/api/bundles/quote), Ed25519 verifiable attestations, and live Streamable HTTP MCP JSON-RPC 2.0 (/api/mcp).`,
       auth: { type: 'none' },
       api: {
         type: 'openapi',
@@ -1213,7 +1225,7 @@ class UniversalMcpA2aMesh {
           post: {
             operationId: 'liveServicePreview',
             tags: ['commerce'],
-            summary: 'Instant live sample deliverable preview + sealed Synergy Bundle quote for any of the 84 unified ZeusAI SKUs (LSP/1.0)',
+            summary: `Instant live sample deliverable preview + sealed Synergy Bundle quote for any of the ${shelfCount()} unified ZeusAI SKUs (LSP/1.0)`,
             requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['serviceId'], properties: { serviceId: { type: 'string' }, domain: { type: 'string' }, goal: { type: 'string' } } } } } },
             responses: { '200': { description: 'SHA-256-fingerprinted service preview & checkout rails' } },
           },
@@ -1255,7 +1267,11 @@ class UniversalMcpA2aMesh {
           },
         },
         '/.well-known/llm-swarm.json': { get: { operationId: 'llmSwarmManifest', tags: ['llm-swarm'], summary: 'Self-Healing Multi-LLM Frontier Swarm status (NSC/1.0)', responses: { '200': { description: 'NSC/1.0 manifest' } } } },
-        '/.well-known/autonomous-services.json': { get: { operationId: 'autonomousServices', tags: ['commerce'], summary: 'All 55+ post-payment autonomous service blueprints (ASPE/1.0)', responses: { '200': { description: 'ASPE/1.0 catalog capabilities' } } } },
+        '/witness/proof-of-fix/verify': {
+          get: { operationId: 'proofOfFixVerifyDocs', tags: ['security'], summary: 'Signed Proof-of-Fix Receipts (POF/1.0) verification endpoint documentation', responses: { '200': { description: 'POF/1.0 verify docs: POST a receipt to verify its Ed25519 signature' } } },
+          post: { operationId: 'proofOfFixVerify', tags: ['security'], summary: 'Verify an Ed25519 Signed Proof-of-Fix Receipt (gap flipped FAIL to PASS on measured rescan)', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', description: 'Receipt object directly, or wrapped as { receipt: { payload, signature, pubkey, signed_at, algorithm } }' } } } }, responses: { '200': { description: 'Verification result { ok, domain, gapId, rescanScore, issuedAt } or { ok: false, reason }' }, '400': { description: 'Invalid receipt payload' } } },
+        },
+        '/.well-known/autonomous-services.json': { get: { operationId: 'autonomousServices', tags: ['commerce'], summary: `All ${shelfCount()} post-payment autonomous service blueprints (ASPE/1.0, derived from public shelf)`, responses: { '200': { description: 'ASPE/1.0 catalog capabilities' } } } },
         '/.well-known/runtime-immunity.json': { get: { operationId: 'runtimeImmunity', tags: ['security'], summary: 'Ed25519-signed 0-CVE Runtime Immunity Certificate (ASRI/1.0)', responses: { '200': { description: 'ASRI/1.0 certificate' } } } },
         '/.well-known/aeo-answer-graph.json': { get: { operationId: 'aeoAnswerGraph', tags: ['seo-aeo-geo'], summary: 'Tri-layer AEO/GEO answer & citation graph (SAGS/1.0)', responses: { '200': { description: 'SAGS/1.0 answer graph' } } } },
         '/.well-known/treasury-autonomy.json': { get: { operationId: 'treasuryAutonomy', tags: ['commerce'], summary: 'Ed25519-signed Autonomous Treasury & Multi-Rail Net-Profit Proof (ATRO/1.0)', responses: { '200': { description: 'ATRO/1.0 treasury proof' } } } },

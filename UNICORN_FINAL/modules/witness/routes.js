@@ -70,6 +70,10 @@ function mount(app) {
     return send(res, 200, 'application/json; charset=utf-8', contract);
   });
   app.get('/witness', (req, res) => send(res, 200, 'text/html; charset=utf-8', renderHTML(listWitnesses())));
+  app.get('/witness/proof-of-fix/verify', (req, res) => {
+    const pof = require('../../src/commerce/proof-of-fix');
+    return send(res, 200, 'application/json; charset=utf-8', pof.verifyDocs());
+  });
   app.get('/witness/:id', (req, res) => {
     const contract = getWitness(req.params.id);
     if (!contract) return send(res, 404, 'text/html; charset=utf-8', renderOne(null));
@@ -147,6 +151,11 @@ function handleSite(req, res, urlPath) {
     send(res, 200, 'text/html; charset=utf-8', renderHTML(listWitnesses()));
     return true;
   }
+  if (urlPath === '/witness/proof-of-fix/verify' && method === 'GET') {
+    const pof = require('../../src/commerce/proof-of-fix');
+    send(res, 200, 'application/json; charset=utf-8', pof.verifyDocs());
+    return true;
+  }
   if (urlPath === '/witness/proof-of-fix/verify' && method === 'POST') {
     let raw = '';
     req.on('data', (chunk) => { raw += chunk; if (raw.length > 65536) req.destroy(); });
@@ -204,4 +213,5 @@ module.exports = {
   jsonList,
   citationBlock,
   getOffer,
+  proofOfFixDocs: () => require('../../src/commerce/proof-of-fix').verifyDocs(),
 };

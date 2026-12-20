@@ -65,7 +65,7 @@ function loadEd25519Keypair() {
 }
 
 /**
- * Exact Unicorn Autonomous Execution Blueprints for all 55+ services.
+ * Exact Unicorn Autonomous Execution Blueprints for every service on the public shelf (count derived from the shelf, never hardcoded).
  * Every service activates REAL backend modules, a persistent workspace,
  * a scoped API key, an on-demand execution endpoint, and an autonomous schedule.
  */
@@ -452,24 +452,49 @@ class AutonomousServiceProvisioningEngine {
   }
 
   getCatalogCapabilities() {
+    // Derived from the public shelf — the one commercial contract — so
+    // new families appear here automatically and counts never go stale.
+    let shelfRows = [];
+    try {
+      const shelf = require('../../../src/commerce/public-shelf');
+      shelfRows = shelf.publicShelf() || [];
+    } catch (_) { shelfRows = []; }
     const map = {};
-    for (const [id, bp] of Object.entries(SERVICE_BLUEPRINTS)) {
-      map[id] = { serviceId: id, ...bp };
-    }
-    const verticals = [
-      'fintech-os', 'health-os', 'retail-os', 'logistics-os', 'manufacturing-os',
-      'energy-os', 'agri-os', 'edu-os', 'govtech-os', 'legaltech-os',
-      'hospitality-os', 'media-os', 'gaming-os', 'realestate-os', 'mobility-os',
-      'biotech-os', 'security-os', 'climate-os',
-    ];
-    for (const v of verticals) {
-      map[v] = buildVerticalBlueprint(v);
-      map[v].serviceId = v;
+    if (shelfRows.length) {
+      for (const row of shelfRows) {
+        const bp = this.getServiceBlueprint(row.id);
+        let family = null;
+        try { family = require('../../../src/commerce/money-services').familyOf(row.id); } catch (_) {}
+        map[row.id] = {
+          ...bp,
+          serviceId: row.id,
+          title: row.title,
+          priceUsd: row.priceUsd,
+          priceBtcPayUsd: row.priceBtcPayUsd,
+          billing: row.billing || null,
+          tier: row.tier,
+          sampleUrl: row.sampleUrl || null,
+          family: family || bp.family || null,
+          checkoutUrl: 'https://zeusai.pro/checkout/?plan=' + row.id,
+        };
+      }
+    } else {
+      for (const [id, bp] of Object.entries(SERVICE_BLUEPRINTS)) {
+        map[id] = { serviceId: id, ...bp };
+      }
     }
     return {
       ok: true,
       protocol: PROTOCOL,
       totalMappedServices: Object.keys(map).length,
+      totalCatalogServices: Object.keys(map).length,
+      catalogSource: shelfRows.length ? 'public-shelf' : 'blueprint-fallback',
+      proofOfFix: {
+        protocol: 'POF/1.0',
+        verifyUrl: 'https://zeusai.pro/witness/proof-of-fix/verify',
+        method: 'POST',
+        documentation: 'GET https://zeusai.pro/witness/proof-of-fix/verify',
+      },
       services: map,
     };
   }
@@ -875,7 +900,7 @@ class AutonomousServiceProvisioningEngine {
       module: 'autonomous-service-provisioning',
       protocol: PROTOCOL,
       startedAt: this.startedAt,
-      mappedServicesCount: Object.keys(SERVICE_BLUEPRINTS).length + 18,
+      mappedServicesCount: this.getCatalogCapabilities().totalMappedServices,
       activeInstancesCount: this.instances.size,
       totalActivations: this.totalActivations,
       totalCyclesRun: this.totalCyclesRun,

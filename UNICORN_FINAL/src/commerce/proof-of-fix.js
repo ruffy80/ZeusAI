@@ -40,6 +40,7 @@ function issueReceipt(input) {
   const domain = String(opts.domain || '').trim().toLowerCase();
   const gapId = String(opts.gapId || '').trim();
   if (!domain || !gapId || opts.before == null || opts.after == null) return null;
+  if (evidenceHash(opts.before) === evidenceHash(opts.after)) return null; // unchanged evidence: never sign
   const payload = {
     type: 'proof-of-fix',
     protocol: PROTOCOL,
@@ -66,6 +67,7 @@ function issueReceipt(input) {
 
 /** Verify a receipt's signature and required fields. Tampering fails. */
 function verifyReceipt(receipt) {
+  if (receipt && typeof receipt === 'object' && receipt.receipt && !receipt.payload) receipt = receipt.receipt;
   if (!receipt || typeof receipt !== 'object') return { ok: false, reason: 'missing_receipt' };
   const p = receipt.payload || {};
   if (p.type !== 'proof-of-fix' || p.protocol !== PROTOCOL) return { ok: false, reason: 'wrong_type' };
@@ -98,9 +100,34 @@ function templateLines(domain) {
   ];
 }
 
+/** Public documentation/status for the verify endpoint (GET). No receipt
+ *  is fabricated here: this only describes how to verify a real one. */
+function verifyDocs() {
+  return {
+    ok: true,
+    protocol: PROTOCOL,
+    service: 'Signed Proof-of-Fix Receipts',
+    verifyUrl: VERIFY_URL,
+    method: 'POST',
+    contentType: 'application/json',
+    description: 'Verify an Ed25519 Signed Proof-of-Fix Receipt (POF/1.0) attesting that a specific audit gap flipped from FAIL to PASS on a measured rescan. Receipts are issued only from before/after evidence; unsigned templates are labelled not yet issued.',
+    request: {
+      receipt: '{ payload: { type: "proof-of-fix", protocol: "POF/1.0", domain, gapId, beforeHash, afterHash, rescanScore, issuedAt, verifyUrl }, signature, pubkey, signed_at, algorithm: "Ed25519" }',
+      note: 'POST the receipt object directly, or wrapped as { "receipt": { ... } }.',
+    },
+    responses: {
+      valid: { ok: true, domain: '<domain>', gapId: '<gapId>', rescanScore: '<number|null>', issuedAt: '<ISO timestamp>' },
+      invalid: { ok: false, reason: 'missing_receipt | wrong_type | missing_fields | evidence_unchanged | bad_signature | invalid_receipt' },
+    },
+    publicKey: 'https://zeusai.pro/witness.json',
+    issuedBy: ['instant-dfy-fix-starter', 'instant-dfy-fix-growth', 'instant-dfy-fix-scale', 'instant-agency-audit-5', 'instant-agency-audit-20', 'instant-agency-audit-50', 'instant-citation-monitor-starter', 'instant-citation-monitor-growth', 'instant-citation-monitor-scale'],
+  };
+}
+
 module.exports = {
   PROTOCOL,
   VERIFY_URL,
+  verifyDocs,
   evidenceHash,
   issueReceipt,
   verifyReceipt,

@@ -1,7 +1,7 @@
 {
   "name": "autonomous-service-provisioning",
   "version": "1.0.0",
-  "description": "ASPE/1.0 — Autonomous Post-Payment Service Provisioning & Live Execution Engine: activates real Unicorn modules, isolated customer workspaces, scoped API keys, scheduled autonomous runs, and Ed25519 activation proofs for all 55+ services immediately after payment",
+  "description": "ASPE/1.0 — Autonomous Post-Payment Service Provisioning & Live Execution Engine: activates real Unicorn modules, isolated customer workspaces, scoped API keys, scheduled autonomous runs, and Ed25519 activation proofs for every service on the public shelf immediately after payment",
   "capabilities": [
     {
       "id": "health",

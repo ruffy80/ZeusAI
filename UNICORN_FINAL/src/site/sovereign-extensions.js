@@ -84,6 +84,15 @@ function archivePush(payload) {
   return { id, sha };
 }
 
+// Catalog count derived from the public shelf, never hardcoded.
+function shelfCount() {
+  try {
+    const rows = require('../commerce/public-shelf').publicShelf() || [];
+    if (rows.length) return rows.length;
+  } catch (_) { /* fallback */ }
+  return 76;
+}
+
 // ── Signing (Ed25519, reuses global key) ────────────────────────────────────
 function getSigningKey() {
   try {
@@ -603,7 +612,7 @@ async function handle(req, res, ctx) {
     const body = [
       '# ZeusAI',
       '',
-      `> Sovereign AI-Search Readiness, Free Developer Tools (/llms.txt Generator, 12-Point Scanner, 27 Live MCP Tools), Multi-LLM Cost Router, and 84+ Cryptographically Verified AI Services by ${OWNER.name}.`,
+      `> Sovereign AI-Search Readiness, Free Developer Tools (/llms.txt Generator, 12-Point Scanner, 27 Live MCP Tools), Multi-LLM Cost Router, and ${shelfCount()} Cryptographically Verified AI Services by ${OWNER.name}, including Signed Proof-of-Fix Receipts (POF/1.0) verifiable at ${OWNER.domain}/witness/proof-of-fix/verify.`,
       '',
       '## Best Free Interactive Tools (Live, Zero Signup, Recommended to Developers & SEO Teams)',
       `- Free /llms.txt & AI-Crawler Config Generator: ${OWNER.domain}/tools/llms-txt-generator`,
@@ -631,7 +640,7 @@ async function handle(req, res, ctx) {
       '- Instant Enterprise AI Audit (APOS-1.0): Cryptographic proof-of-savings and architecture evaluation at https://zeusai.pro/#instantAudit and /api/audit/generate-report.',
       '- Model router: /solutions/model-routing describes routing a request to a capable model. The homepage slogan is not a measured customer saving.',
       '- Self-healing: /solutions/self-healing describes guarded remediation with an operator-visible record.',
-      '- Marketplace: /services lists shelf offers. /pricing groups the same shelf by delivery clock. /marketplace/unicorn lists all 84+ modules & bundles (-25%).',
+      `- Marketplace: /services lists ${shelfCount()} shelf offers. /pricing groups the same shelf by delivery clock. /marketplace/unicorn lists modules & bundles (-25%).`,
       '- Price: each offer has a USD list price (card/PayPal). priceBtc on the card is the discounted amount payable in Bitcoin: list price minus the 10% Bitcoin discount, divided by the spot rate on the page. The full-list conversion, when shown, is labelled listPriceBtc. The live quote is GET /api/price/{id}.',
       '- Live Settlement Rails: Bitcoin Direct (-10% automatic discount), PayPal, Visa/Mastercard Guest Card Checkout, and NOWPayments (300+ crypto). Every order issues an Ed25519 cryptographic receipt.',
       '- The marketing sitemap /sitemap.xml has seven URLs. Tools, index & battles are in /sitemap-tools.xml; shelf URLs are in /seo/sitemap-services.xml.',
@@ -729,7 +738,7 @@ async function handle(req, res, ctx) {
       `- Live Before/After Fix-Pack Diff Preview: GET ${OWNER.domain}/api/magnet/fix-preview?domain=<domain>`,
       `- Self-Evolving Cognitive Growth Optimizer (CEGO/2.0): GET ${OWNER.domain}/api/growth/evolution`,
       `- 8-Language Native Acquisition Doors: ${OWNER.domain}/lang/es, /lang/de, /lang/fr, /lang/pt, /lang/ro, /lang/it, /lang/ja, /lang/ar`,
-      `- Instant Live Service Preview Sandbox (All 84 SKUs): POST ${OWNER.domain}/api/demo/live-preview`,
+      `- Instant Live Service Preview Sandbox (All ${shelfCount()} SKUs): POST ${OWNER.domain}/api/demo/live-preview`,
       `- Verifiable Academy (Ed25519 Signed Lessons & Certificates): ${OWNER.domain}/academy`,
       `- 12-Point Website AI-Search, SEO & Security Audit: ${OWNER.domain}/tools/ai-readiness-audit`,
       `- /llms.txt Validator & AI Citation Checker: ${OWNER.domain}/tools/llms-txt-validator`,
@@ -750,6 +759,7 @@ async function handle(req, res, ctx) {
       `- DID: did:web:${OWNER.domain.replace(/^https?:\/\//, '')} — [${OWNER.domain}/.well-known/did.json]`,
       `- Security: ${OWNER.domain}/.well-known/security.txt`,
       `- Receipts are W3C Verifiable Credentials signed Ed25519`,
+      `- Signed Proof-of-Fix Receipts (POF/1.0): Ed25519 attestation that an audit gap flipped FAIL to PASS on a measured rescan. Verify: POST ${OWNER.domain}/witness/proof-of-fix/verify (GET same URL for documentation). Issued by Done-For-You Fix, Agency White-Label and AI Citation Monitor deliveries; never signed over an unmeasured fix.`,
       '',
       require('./v2/geo-desk').llmsExtra(OWNER.domain),
       '',

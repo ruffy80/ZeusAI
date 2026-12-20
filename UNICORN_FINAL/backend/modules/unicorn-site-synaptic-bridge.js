@@ -35,7 +35,7 @@ function getUnifiedCatalog() {
   try { buyability = require('../../src/commerce/commerce-buyability'); } catch (_) {}
   try { aspe = require('./autonomous-service-provisioning'); } catch (_) {}
 
-  // 1. All publicShelf() products (55 sellable offers)
+  // 1. All publicShelf() products (sellable offers; count derived from the shelf)
   try {
     const ps = require('../../src/commerce/public-shelf');
     const raw = typeof ps.publicShelf === 'function' ? ps.publicShelf() : [];
