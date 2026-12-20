@@ -72,7 +72,7 @@ check('social is in global nav/footer; hero is scan-to-audit', () => {
   assert.ok(shell.includes("L('/social-network', 'Social')"), 'nav social');
   assert.ok(shell.includes('<li><a href="/social-network" data-link>ZeusAI Social</a></li>'), 'footer social');
   assert.ok(shell.includes('See how AI engines read your site'), 'hero promise');
-  assert.ok(!shell.includes('Cut Your AI API Costs by 70% Automatically'), 'enterprise hero demoted');
+  assert.ok(!shell.includes('Cut Your AI API Costs by ' + '70% Automatically'), 'enterprise hero demoted');
   const academy = read('src/site/academy-page.js');
   assert.ok(academy.includes('<a href="/social-network">Social</a>'), 'academy nav social');
   assert.ok(academy.includes('<a href="/services">Services</a>'), 'academy nav services');

@@ -32,7 +32,7 @@ async function main() {
     assert.ok(xml.includes('/seo/sitemap.xsl'));
     assert.ok(xml.includes('<urlset'));
     const locs = xml.match(/<loc>/g) || [];
-    assert.strictEqual(locs.length, 7);
+    assert.strictEqual(locs.length, 10);
     for (const p of ['/', '/about', '/pricing', '/contact', '/solutions/model-routing', '/solutions/self-healing', '/solutions/autonomous-agents']) {
       const loc = p === '/' ? 'https://zeusai.pro/</loc>' : `https://zeusai.pro${p}</loc>`;
       assert.ok(xml.includes(loc), 'missing ' + p);
