@@ -439,19 +439,18 @@ class AutonomousClientMagnetEngine {
     };
     auditRecord.engines = computeFourEngineXray(auditRecord);
     const hostKey = parsed.host.toLowerCase();
-    let persistence = { persisted: false, skipped: 'dry_run' };
-    if (typeof dryRun !== 'string') {
-      this.recentAudits.delete(hostKey); // refresh insertion order before eviction
-      this.recentAudits.set(hostKey, auditRecord);
-      persistence = this._persistAudit(auditRecord);
-    }
+    // dryRun is test-only (see above), so persistence here can never be
+    // triggered by a public caller injecting fabricated HTML.
+    this.recentAudits.delete(hostKey); // refresh insertion order before eviction
+    this.recentAudits.set(hostKey, auditRecord);
+    const persistence = this._persistAudit(auditRecord);
     while (this.recentAudits.size > 500) {
       const oldestKey = this.recentAudits.keys().next().value;
       if (!oldestKey || oldestKey === hostKey) break;
       this.recentAudits.delete(oldestKey);
     }
     try {
-      const aiwi = typeof dryRun === 'string' ? null : require('../ai-readiness-world-index');
+      const aiwi = require('../ai-readiness-world-index');
       if (aiwi && typeof aiwi.ingestLiveAudit === 'function') {
         aiwi.ingestLiveAudit(auditRecord, {
           source: typeof dryRun === 'string' ? 'dry_run' : (fromIndexTick ? 'sal_index_tick' : 'live_teaser'),

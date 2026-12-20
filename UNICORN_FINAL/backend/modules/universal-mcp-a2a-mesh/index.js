@@ -445,9 +445,12 @@ class UniversalMcpA2aMesh {
   async _executeTool(name, args) {
     const t0 = Date.now();
     const safeArgs = { ...((args && typeof args === 'object') ? args : {}) };
-    // Public MCP callers must never inject fabricated audit HTML.
-    delete safeArgs.dryRunHtml;
-    delete safeArgs.competitorDryRunHtml;
+    // Public MCP callers must never inject fabricated audit HTML
+    // (dryRunHtml fixtures are honoured only under NODE_ENV=test).
+    if (process.env.NODE_ENV !== 'test') {
+      delete safeArgs.dryRunHtml;
+      delete safeArgs.competitorDryRunHtml;
+    }
     // Per-tool rate budget for outbound-fetch (audit) tools: each audit
     // fans out to several fetches, so cap the global rate per tool.
     const AUDIT_TOOLS = { zeus_live_website_audit: 30, zeus_competitor_ai_duel: 15, zeus_fix_pack_diff_preview: 30, zeus_live_service_preview: 30 };
@@ -641,8 +644,8 @@ class UniversalMcpA2aMesh {
       const u2 = String(safeArgs.competitorUrl || '').trim();
       if (!u1 || !u2) throw new Error('url_and_competitorUrl_required');
       const [primary, competitor] = await Promise.all([
-        acme.runProofBeforePayTeaser(u1),
-        acme.runProofBeforePayTeaser(u2),
+        acme.runProofBeforePayTeaser(u1, safeArgs.dryRunHtml ? { dryRunHtml: safeArgs.dryRunHtml } : {}),
+        acme.runProofBeforePayTeaser(u2, safeArgs.competitorDryRunHtml ? { dryRunHtml: safeArgs.competitorDryRunHtml } : {}),
       ]);
       if (!primary || !primary.ok || !competitor || !competitor.ok) {
         result = { ok: false, error: 'duel_scan_failed', primary, competitor };
@@ -689,6 +692,7 @@ class UniversalMcpA2aMesh {
       if (!acme) throw new Error('acme_module_unavailable');
       result = await acme.generateFixPackPreview(safeArgs.domain || safeArgs.url || '', {
         liveScanIfMissing: Boolean(safeArgs.runLiveScan),
+        dryRunHtml: typeof safeArgs.dryRunHtml === 'string' ? safeArgs.dryRunHtml : null,
       });
     } else if (name === 'zeus_growth_bandit_telemetry') {
       const cego = safeReq('../cognitive-growth-optimizer');
