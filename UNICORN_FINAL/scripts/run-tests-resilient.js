@@ -174,7 +174,9 @@ function main() {
     }
     console.error(`[tts] FAILED ${file} (exit ${result.status}${result.signal ? ` signal=${result.signal}` : ''}${result.timedOut ? ' timedOut' : ''})`);
     if (process.env.GITHUB_ACTIONS === 'true') {
-      const tail = String(result.out || '').split('\n').filter(Boolean).slice(-6).join(' | ').slice(0, 800);
+      const lines = String(result.out || '').split('\n').filter(Boolean);
+      const diag = lines.filter((l) => /not ok|AssertionError|ERR_ASSERTION|✗|❌/.test(l)).slice(0, 4);
+      const tail = [...diag, ...lines.slice(-4)].join(' | ').slice(0, 900);
       console.log(`::error title=Failing test file::${file} exit=${result.status} :: ${tail}`);
     }
     process.exit(result.status || 1);
