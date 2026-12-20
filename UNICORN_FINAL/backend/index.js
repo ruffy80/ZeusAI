@@ -8141,6 +8141,17 @@ let _capTokens     = null;
 try { _autonomyChain = require('./modules/autonomyChain');    } catch (_) {}
 try { _capTokens     = require('./modules/capabilityTokens'); } catch (_) {}
 
+// Revenue Guardian + heartbeat + registry (PR-B #1085): /api/* is served
+// by this backend, so the witness handleSite delegation never sees these
+// paths in production (live 404). Mount explicitly + start the guarded
+// loop (primary-instance + kill-switch + owner-pause inside the module;
+// collector reads the real customer-portal order ledger).
+try {
+  const _autonomyInnovations = require('./modules/autonomy-innovations');
+  _autonomyInnovations.mount(app);
+  _autonomyInnovations.startGuardianLoop();
+} catch (e) { console.warn('[autonomy-innovations] disabled:', e && e.message); }
+
 app.get('/api/autonomy/stats', (req, res) => {
   if (!_autonomyChain) {
     return res.json({
