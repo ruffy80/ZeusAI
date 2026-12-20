@@ -102,7 +102,11 @@ async function resolvePublic(hostname) {
       throw err;
     }
   }
-  return records[0].address;
+  // Prefer IPv4: CI/prod egress often lacks IPv6, and a v6-first answer
+  // would make an otherwise public site unreachable (fetch() happy-
+  // eyeballs masked this). All records were already private-checked.
+  const v4 = records.find((r) => r.family === 4);
+  return (v4 || records[0]).address;
 }
 
 function clip(value, max) {
