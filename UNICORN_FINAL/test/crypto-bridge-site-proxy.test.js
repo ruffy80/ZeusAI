@@ -56,12 +56,10 @@ async function run() {
 
     console.log('✓ crypto-bridge-site-proxy.test.js — page route, alias, GET/POST site proxy: OK');
   } finally {
-    // The site keeps a streaming connection to the backend for module updates.
-    // End both test listeners and active streams even when an assertion fails.
-    await Promise.all([siteServer, backendServer].map(server => new Promise(resolve => {
-      server.close(resolve);
-      server.closeAllConnections();
-    })));
+    if (siteServer.closeAllConnections) siteServer.closeAllConnections();
+    await new Promise((resolve) => siteServer.close(() => resolve()));
+    if (backendServer.closeAllConnections) backendServer.closeAllConnections();
+    await new Promise((resolve) => backendServer.close(() => resolve()));
   }
 }
 
