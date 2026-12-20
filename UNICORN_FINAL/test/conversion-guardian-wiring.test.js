@@ -45,3 +45,10 @@ test('guardian default collector reads real order ledger, funnel stays unmeasure
     assert.ok(['ok', 'alert', 'insufficient_data'].includes(ev.status));
   }
 });
+
+test('backend mounts autonomy innovations + starts guardian loop (/api 404 fix)', () => {
+  const idx = read('backend/index.js');
+  assert.ok(idx.includes("require('./modules/autonomy-innovations')"));
+  assert.ok(idx.includes('_autonomyInnovations.mount(app)'));
+  assert.ok(idx.includes('_autonomyInnovations.startGuardianLoop()'));
+});
