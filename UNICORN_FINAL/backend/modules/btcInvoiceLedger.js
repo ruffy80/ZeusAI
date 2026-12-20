@@ -202,6 +202,7 @@ module.exports = {
   getStatus,
   getBtcUsdRate,
   PAYOUT_ADDRESS,
+  DATA_DIR,
   usdToSats,
   satsToBtc,
 };

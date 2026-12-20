@@ -37,13 +37,56 @@ function canonical(value) {
   return '{' + keys.map((key) => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}';
 }
 
+function keyId(pubkeyB64) {
+  return crypto.createHash('sha256').update(Buffer.from(String(pubkeyB64 || ''), 'base64')).digest('hex').slice(0, 16);
+}
+
+function trustedPublicKeys() {
+  // Pinned server key + optional rotation allowlist (comma-separated
+  // base64 SPKI DER) via SNM_TRUSTED_PUBKEYS. Embedded keys outside this
+  // set are never trusted, however valid their signature is.
+  const keys = [publicKeyBase64()];
+  for (const k of String(process.env.SNM_TRUSTED_PUBKEYS || '').split(',').map((x) => x.trim()).filter(Boolean)) {
+    if (!keys.includes(k)) keys.push(k);
+  }
+  return keys;
+}
+
+function timingSafeB64Equal(a, b) {
+  try {
+    const ba = Buffer.from(String(a || ''), 'base64');
+    const bb = Buffer.from(String(b || ''), 'base64');
+    return ba.length > 0 && ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
+  } catch (_) { return false; }
+}
+
+// Append-only hash-chained audit log for signing events (tamper-evident).
+function appendAuditChain(event) {
+  try {
+    const file = path.join(STATE_DIR, 'audit-chain.jsonl');
+    let prev = 'genesis';
+    try {
+      const lines = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean);
+      if (lines.length) prev = JSON.parse(lines[lines.length - 1]).hash || prev;
+    } catch (_) {}
+    const entry = { at: new Date().toISOString(), prev, ...event };
+    entry.hash = crypto.createHash('sha256').update(prev + canonical(entry)).digest('hex');
+    fs.mkdirSync(STATE_DIR, { recursive: true });
+    fs.appendFileSync(file, JSON.stringify(entry) + '\n');
+    return entry.hash;
+  } catch (_) { return null; }
+}
+
 function signContract(payload) {
   const body = Buffer.from(canonical(payload));
+  appendAuditChain({ event: 'sign', type: (payload && payload.type) || null, payloadHash: crypto.createHash('sha256').update(body).digest('hex') });
   const signature = crypto.sign(null, body, privateKey()).toString('base64');
+  const pubkey = publicKeyBase64();
   return {
     payload,
     signature,
-    pubkey: publicKeyBase64(),
+    pubkey,
+    kid: keyId(pubkey),
     signed_at: new Date().toISOString(),
   };
 }
@@ -51,6 +94,16 @@ function signContract(payload) {
 function verifyContract(signed) {
   if (!signed || !signed.payload || !signed.signature || !signed.pubkey) return false;
   try {
+    // Pin to the server public key (or rotation allowlist): a foreign
+    // keypair must not be able to mint "valid" contracts/receipts.
+    const trusted = trustedPublicKeys().some((k) => timingSafeB64Equal(k, signed.pubkey));
+    if (!trusted) return false;
+    if (signed.kid && signed.kid !== keyId(signed.pubkey)) return false;
+    const nowSec = Math.floor(Date.now() / 1000);
+    const p = signed.payload;
+    if (p.exp != null && !(Number(p.exp) > nowSec)) return false;
+    if (p.iat != null && Number(p.iat) > nowSec + 300) return false;
+    if (p.issuedAt && Date.parse(p.issuedAt) > Date.now() + 5 * 60 * 1000) return false;
     const key = crypto.createPublicKey({
       key: Buffer.from(signed.pubkey, 'base64'),
       type: 'spki',
@@ -67,6 +120,9 @@ module.exports = {
   signContract,
   verifyContract,
   publicKeyBase64,
+  keyId,
+  trustedPublicKeys,
+  appendAuditChain,
   PRIVATE_PATH,
   PUBLIC_PATH,
 };

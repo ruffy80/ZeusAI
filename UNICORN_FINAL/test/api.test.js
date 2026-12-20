@@ -233,11 +233,13 @@ async function runTests() {
     delete process.env.NOWPAYMENTS_API_KEY;
     try {
       const r = await apiRequest('POST', '/api/payment/nowpayments/create', {
-        amountUsd: 49,
+        amountUsd: 1,
         itemName: 'Smoke Service',
-        itemId: 'smoke-service',
+        itemId: 'instant-website-audit',
         clientId: 'test-client'
       });
+      // Client amount is ignored: canonical catalog price wins.
+      assert.notEqual(r.body.price_amount, 1);
       assert.equal(r.status, 200);
       assert.ok(r.body.id);
       assert.equal(r.body.pay_currency, 'btc');

@@ -1,21 +1,34 @@
 # Security Policy
 
-## Supported Versions
+## Supported versions
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+Only the currently deployed `main` branch of this repository (the live
+zeusai.pro service) is supported with security fixes.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+## Reporting a vulnerability
 
-## Reporting a Vulnerability
+Email the owner directly: **vladoi_ionut@yahoo.com** with subject
+`[security] <short summary>`. Please include:
 
-Use this section to tell people how to report a vulnerability.
+- the affected URL/endpoint or file,
+- reproduction steps or a proof of concept,
+- the impact you believe it has.
 
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+Do not open a public issue for an unpatched vulnerability, and do not
+access, modify, or exfiltrate other users' data while testing. Testing
+against your own account/orders is welcome.
+
+## What to expect
+
+- Acknowledgement within 72 hours.
+- A fix or a mitigation plan within 14 days for critical/high issues
+  (money-path, authentication, SSRF, signing).
+- Credit in the fix commit/PR if you want it.
+
+## Scope notes
+
+- Payment/signing verification is pinned to the server public key
+  published at https://zeusai.pro/witness.json; reports of forged
+  receipts that verify against a *foreign* key are out of scope unless
+  our verifier accepts them.
+- `/.well-known/security.txt` on zeusai.pro mirrors this contact.

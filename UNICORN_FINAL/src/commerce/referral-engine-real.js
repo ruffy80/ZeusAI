@@ -160,8 +160,8 @@ function ensureTrackedCode(code, opts) {
 
 function recordRedemption({ code, referredEmail, orderId, amountUsd }) {
   _init();
-  // Auto-ensure tracked URL refs so sovereign settle never drops attribution.
-  ensureTrackedCode(code);
+  // Only codes that already exist in the DB can redeem. A client-supplied
+  // ?ref= must never auto-register itself into a payout-bearing code.
   const c = lookupCode(code);
   if (!c) throw new Error('unknown_referral_code');
   const refEmail = String(referredEmail || '').trim().toLowerCase();
@@ -188,6 +188,26 @@ function recordRedemption({ code, referredEmail, orderId, amountUsd }) {
   const rec = { id: memoryStore.redemptions.length + 1, code: c.code, referredEmail: refEmail, orderId, amountUsd: usd, payoutUsd, payoutStatus: 'pending', redeemedAt: now };
   memoryStore.redemptions.push(rec);
   return { ok: true, ...rec };
+}
+
+function clawbackRedemption(orderId) {
+  _init();
+  const oid = String(orderId || '');
+  if (!oid) return { ok: false, error: 'order_id_required' };
+  if (usingSqlite && db) {
+    const row = db.prepare('SELECT * FROM referral_redemptions WHERE order_id = ? LIMIT 1').get(oid);
+    if (!row) return { ok: true, clawedBack: false, reason: 'no_redemption' };
+    if (row.payout_status === 'clawed_back' || row.payout_status === 'clawback_owed') {
+      return { ok: true, clawedBack: true, duplicate: true, payoutUsd: row.payout_usd };
+    }
+    const next = row.payout_status === 'paid' ? 'clawback_owed' : 'clawed_back';
+    db.prepare('UPDATE referral_redemptions SET payout_status = ? WHERE id = ?').run(next, row.id);
+    return { ok: true, clawedBack: true, payoutStatus: next, payoutUsd: row.payout_usd };
+  }
+  const rec = memoryStore.redemptions.find((r) => String(r.orderId) === oid);
+  if (!rec) return { ok: true, clawedBack: false, reason: 'no_redemption' };
+  rec.payoutStatus = rec.payoutStatus === 'paid' ? 'clawback_owed' : 'clawed_back';
+  return { ok: true, clawedBack: true, payoutStatus: rec.payoutStatus, payoutUsd: rec.payoutUsd };
 }
 
 function statsFor(email) {
@@ -334,7 +354,7 @@ function _resetForTests() {
 }
 
 module.exports = {
-  getOrCreateCode, lookupCode, ensureTrackedCode, recordRedemption,
+  getOrCreateCode, lookupCode, ensureTrackedCode, recordRedemption, clawbackRedemption,
   statsFor, globalStats, listPendingPayouts, markPaid, publicProofs, _resetForTests,
   DEFAULT_PAYOUT_PCT, DEFAULT_DISCOUNT_PCT, REFERRAL_TERMS_LABEL,
 };

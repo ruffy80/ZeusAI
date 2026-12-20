@@ -113,3 +113,13 @@ unicorn-backups/
 UNICORN_FINAL.zip
 release/*.zip
 UNICORN_FINAL/client/build_mirror/
+
+# Security hardening: env variants + private keys (public keys stay trackable)
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+!*-pub.pem
+!*.pub.pem
+*.key
+!*.pub

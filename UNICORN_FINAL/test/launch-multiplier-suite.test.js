@@ -9,7 +9,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-test('Product Hunt PH25 (-25%) applies cleanly on checkout & Agency $79 Pack fulfills white-label deliverables', async () => {
+test('Expired PH25 promo gives no discount & Agency $79 Pack fulfills white-label deliverables', async () => {
   const usc = require('../backend/modules/unicorn-sovereign-catalog');
   const agency = usc.UNICORN_PRODUCTS.find((p) => p.id === 'unicorn:agency-ai-pack');
   assert.ok(agency, 'unicorn:agency-ai-pack must be registered');
@@ -32,15 +32,15 @@ test('Product Hunt PH25 (-25%) applies cleanly on checkout & Agency $79 Pack ful
   assert.ok(coHtml.includes('$79.00'));
 
   const sovCommerce = require('../src/site/sovereign-commerce');
-  const orderRes = await sovCommerce.createOrder({
+  const orderRes = await sovCommerce.createOrder({}, {
     serviceId: 'unicorn:ai-fix-pack',
     qty: 1,
     email: 'maker@example.com',
     rail: 'paypal',
     ref: 'PH25',
   });
-  if (orderRes && !orderRes.error) {
-    assert.equal(orderRes.subtotal_fiat, 14.25, 'PH25 must apply 25% off $19 PayPal ($14.25)');
+  if (orderRes && orderRes.order) {
+    assert.equal(orderRes.order.subtotal_fiat, 19, 'expired PH25 must not discount the $19 PayPal price');
   }
 });
 
