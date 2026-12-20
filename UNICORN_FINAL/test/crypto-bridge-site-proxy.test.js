@@ -55,7 +55,9 @@ async function run() {
 
     console.log('✓ crypto-bridge-site-proxy.test.js — page route, alias, GET/POST site proxy: OK');
   } finally {
+    if (siteServer.closeAllConnections) siteServer.closeAllConnections();
     await new Promise((resolve) => siteServer.close(() => resolve()));
+    if (backendServer.closeAllConnections) backendServer.closeAllConnections();
     await new Promise((resolve) => backendServer.close(() => resolve()));
   }
 }

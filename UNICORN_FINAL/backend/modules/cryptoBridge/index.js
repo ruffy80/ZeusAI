@@ -73,6 +73,7 @@ function cacheSet(key, val, ttlMs) {
 // Resilient HTTP fetch with timeout + 1 retry
 // ─────────────────────────────────────────────────────────────────────
 async function getJson(url, timeoutMs = 5000) {
+  if (process.env.NODE_ENV === 'test') throw new Error('external fetch disabled in test (hermetic)');
   if (!axios) throw new Error('axios unavailable');
   try {
     const r = await axios.get(url, { timeout: timeoutMs, validateStatus: s => s >= 200 && s < 500 });
