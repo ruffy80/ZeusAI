@@ -28,7 +28,15 @@ check('static map marks the kernel active and does not execute modules', () => {
   assert.strictEqual(map.inventsModules, false);
   assert.strictEqual(map.executedModules, false);
   assert.ok(map.counts.active > 400);
-  assert.ok(map.counts.orphaned > 50);
+  assert.strictEqual(new Set(map.modules.map(row => row.path)).size, map.modules.length);
+  assert.strictEqual(map.counts.active + map.counts.orphaned + map.counts.dead, map.modules.length);
+  for (const status of ['active', 'orphaned', 'dead']) {
+    const rows = map.modules.filter(row => row.status === status);
+    assert.strictEqual(map.counts[status], rows.length);
+    assert.ok(rows.every(row => Boolean(row.entrypoint) === (status === 'active')));
+    assert.ok(rows.every(row => row.executed === false));
+  }
+  assert.ok(map.modules.every(row => row.status !== 'orphaned' || !row.placeholder));
   const kernel = map.modules.find((row) => row.name === 'integrated-autonomy-kernel');
   assert.strictEqual(kernel.status, 'active');
   assert.strictEqual(kernel.entrypoint, 'backend/index.js');

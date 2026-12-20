@@ -2049,6 +2049,12 @@ function applyZeusBackdrop(route){
 
 async function hydratePage(route){
   route = routePath(route);
+  if (route === '/services' || route === '/marketplace') {
+    const directory = document.querySelector('#unicornModulesMirror details');
+    if (directory && location.hash === '#unicornModulesMirror') directory.open = true;
+    if (window.AUTONOMOUS_MODULES && window.AUTONOMOUS_MODULES.updatedAt) applyAutonomousSnapshot();
+    subscribeAutonomousEvents();
+  }
   try {
     // Create the heavy 3D galaxy only when the browser is idle and motion is not reduced.
     // Doing it inline during every route transition makes click/navigation latency feel like a 3–4s freeze.
@@ -6136,7 +6142,8 @@ function isInternalPoolModule(m) {
 
 function filterPublicAutonomousModules(modules) {
   const list = Array.isArray(modules) ? modules : Object.values(modules || {});
-  return list.filter((m) => m && m.isActive !== false && !isInternalPoolModule(m));
+  return list.filter(m => m && m.id && m.isActive !== false && m.public !== false &&
+    !m.internal && !m.synthetic && !/^zacc-/i.test(m.id) && !isInternalPoolModule(m));
 }
 
 function formatIntegrityScoreDisplay(trust) {
@@ -6187,6 +6194,8 @@ function seedAutonomousModulesFromApi(){
 }
 
 function subscribeAutonomousEvents(){
+  if (window.AUTONOMOUS_MODULES.subscribed) return;
+  window.AUTONOMOUS_MODULES.subscribed = true;
   seedAutonomousModulesFromApi();
   if (typeof EventSource === 'undefined') return;
   let es = null;
@@ -6209,6 +6218,7 @@ function subscribeAutonomousEvents(){
           }
           window.AUTONOMOUS_MODULES.rev = d.rev || 0;
           window.AUTONOMOUS_MODULES.updatedAt = d.at || new Date().toISOString();
+          window.AUTONOMOUS_MODULES.upstreamConnected = d.upstreamConnected !== false;
           applyAutonomousSnapshot();
         }
       } catch(_) {}
@@ -6239,6 +6249,7 @@ function subscribeAutonomousEvents(){
         const m = evt.data;
         if (m && m.id && !isInternalPoolModule(m)) window.AUTONOMOUS_MODULES.byId[m.id] = m;
         if (m && m.defaultPrice != null) applyLivePriceToDom(m.id, m.defaultPrice);
+        applyAutonomousSnapshot();
       } catch(_){}
     });
     es.addEventListener('status.update', (ev) => {
@@ -6254,6 +6265,8 @@ function subscribeAutonomousEvents(){
     });
     es.onerror = () => {
       try { es.close(); } catch(_){}
+      window.AUTONOMOUS_MODULES.upstreamConnected = false;
+      applyAutonomousSnapshot();
       streamIdx += 1;
       setTimeout(connect, backoff);
       backoff = Math.min(backoff * 2, 30000);
@@ -6303,21 +6316,22 @@ function applyAutonomousSnapshot(){
   // If user is on a route that auto-renders from modules, refresh that grid.
   // For now, we trigger known dynamic grids if present.
   const route = (STATE && STATE.route) || location.pathname;
-  if (route === '/services' || route === '/' || (route && route.indexOf('/services') === 0)) {
+  if (route === '/marketplace' || route === '/services' || route === '/' || (route && route.indexOf('/services') === 0)) {
     const target = document.getElementById('autonomousServicesGrid');
     if (target) renderAutonomousServicesGrid(target);
   }
   const statusEl = document.getElementById('autonomousStatus');
   const hintEl = document.getElementById('autonomousModulesHint');
   const count = filterPublicAutonomousModules(window.AUTONOMOUS_MODULES.byId || {}).length;
-  const liveTxt = '● live · ' + count + ' public modules · rev ' + (window.AUTONOMOUS_MODULES.rev || 0);
+  const liveTxt = count + (count === 1 ? ' public module' : ' public modules') + ' · rev ' + (window.AUTONOMOUS_MODULES.rev || 0);
   if (statusEl) {
     statusEl.textContent = liveTxt;
     statusEl.style.color = '#a3ffce';
   }
   if (hintEl) {
-    hintEl.textContent = liveTxt + (window.AUTONOMOUS_MODULES.upstreamConnected === false ? ' · cache' : ' · unicorn');
-    hintEl.style.color = '#a3ffce';
+    hintEl.textContent = window.AUTONOMOUS_MODULES.updatedAt
+      ? liveTxt + (window.AUTONOMOUS_MODULES.upstreamConnected === false ? ' · cached' : ' · snapshot')
+      : 'waiting for a snapshot';
   }
 }
 
@@ -6359,13 +6373,13 @@ function renderAutonomousServicesGrid(target){
       <div style="font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-dim)">${escapeHtml(m.category || 'module')}</div>
       <h3 style="margin:0;font-size:18px;letter-spacing:-0.01em">${safeName}</h3>
       <p style="margin:0;color:var(--ink-dim);font-size:13px;line-height:1.5">${safeDesc}</p>
-      <div style="display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px solid rgba(255,255,255,.06);margin-top:auto">
+      ${target.hasAttribute('data-directory-only') ? '' : `<div style="display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px solid rgba(255,255,255,.06);margin-top:auto">
         <span data-live-price="${escapeHtml(m.id)}" style="font-weight:700;font-size:18px;color:#ffd36a">${priceTxt}</span>
         <a class="btn btn-ghost" href="${buyHref}" data-link style="padding:8px 14px;font-size:13px">${escapeHtml(buyLabel)}</a>
-      </div>
+      </div>`}
     </div>`;
   }).join('') + (modules.length > shown.length
-    ? '<div class="card" style="padding:16px;text-align:center;color:var(--ink-dim)">Showing ' + shown.length + ' of ' + modules.length + ' live modules · full buyable catalog is above</div>'
+    ? '<div class="card" style="padding:16px;text-align:center;color:var(--ink-dim)">Showing ' + shown.length + ' of ' + modules.length + ' public modules · service catalog above</div>'
     : '');
 }
 // ===================== END AUTONOMOUS LIVE BRIDGE =====================

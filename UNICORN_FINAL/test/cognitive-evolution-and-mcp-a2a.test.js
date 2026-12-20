@@ -159,7 +159,12 @@ async function run() {
   const mcpManifest = umap.getMcpDiscoveryManifest();
   assert.strictEqual(mcpManifest.capabilities.prompts, true);
   assert.strictEqual(mcpManifest.transport.type, 'streamable-http');
-  assert.ok(mcpManifest.tools.some((t) => t.name === 'origin_gravity'));
+  assert.deepStrictEqual(mcpManifest.tools.map(t => t.name).sort(),
+    toolsRes.body.result.tools.map(t => t.name).sort(), 'discovery matches callable MCP tools');
+  const origin = mcpManifest.legacyHttpEndpoints.find(t => t.name === 'origin_gravity');
+  assert.strictEqual(origin.method, 'GET');
+  assert.strictEqual(new URL(origin.endpoint).pathname, '/.well-known/origin-gravity.json');
+  assert.ok(!mcpManifest.tools.some(t => t.name === origin.name));
   assert.ok(mcpManifest.tools.some((t) => t.name === 'zeus_live_website_audit'));
 
   const openApi = umap.getUnifiedOpenApi31();
