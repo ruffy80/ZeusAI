@@ -174,4 +174,14 @@ const advice = shelf.advise('white label audit for my agency client sites');
 assert.ok(advice.primary && advice.primary.id.startsWith('instant-agency-audit-'), 'agency lane');
 assert.ok(advice.primary.sampleUrl, 'advisor offer carries sampleUrl');
 
+// 5) Service-integrity publish gate: every new SKU passes proofFor
+// (shelf row, checkout href, executable recipe, delivery file sections).
+const integrity = require('../src/commerce/service-integrity');
+for (const id of IDS) {
+  const proof = integrity.proofFor(id);
+  assert.equal(proof.onShelf, true, id + ' on shelf for proof');
+  assert.deepEqual(proof.failures, [], id + ' service-integrity failures');
+  assert.equal(proof.pass, true, id + ' service-integrity proof');
+}
+
 console.log('money-services.test.js ok —', IDS.length, 'SKUs, shelf rows', shelfRows.length);
