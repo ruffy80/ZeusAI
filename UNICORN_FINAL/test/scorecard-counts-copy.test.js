@@ -84,7 +84,7 @@ check('ZACC auto-merge label is honest (not implemented)', () => {
     const proposals = evo.scan(true);
     assert.ok(proposals.length > 0);
     for (const p of proposals) {
-      assert.match(p.action, /auto-merge not implemented/);
+      assert.match(p.action, /auto-merge unavailable/);
       assert.ok(!/queued-for-ci/.test(p.action));
     }
     const st = evo.status();
