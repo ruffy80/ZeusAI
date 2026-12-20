@@ -792,6 +792,7 @@ async function resolveService(ctx, serviceId) {
           synthetic: item.synthetic === true,
           autoPublished: item.autoPublished === true,
           requiresHumanFulfillment: item.requiresHumanFulfillment === true,
+          preorderEligible: item.preorderEligible === true,
           fulfillmentRecipe: item.fulfillmentRecipe || item.recipe || item.deliveryRecipe,
           inputs: item.inputs || [],
         });
@@ -885,6 +886,7 @@ async function resolveService(ctx, serviceId) {
         demoOnly: false,
         synthetic: false,
         autoPublished: false,
+        preorderEligible: row.preorderEligible === true,
       });
     }
   } catch (_) { /* unknown id */ }
@@ -946,12 +948,8 @@ async function createOrder(ctx, input) {
   // Affiliate / referral attribution from storefront ?ref= (Godmode Completion OS).
   const affiliateRef = String((input && (input.ref || input.affiliateRef || (input.affiliate && input.affiliate.ref))) || '')
     .trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 32) || null;
-  if (affiliateRef) {
-    try {
-      const refEng = require('../commerce/referral-engine-real');
-      if (refEng && typeof refEng.ensureTrackedCode === 'function') refEng.ensureTrackedCode(affiliateRef);
-    } catch (_) { /* attribution best-effort */ }
-  }
+  // Referral codes are honoured only if they already exist in the DB.
+  // Never auto-register a client-supplied ?ref= at checkout.
 
   // Virtual SKUs:
   //   - dropship / social-tip / tip / custom carry client-quoted amountUsd.
@@ -985,10 +983,33 @@ async function createOrder(ctx, input) {
           }
         }
       } else {
-        const rawAmt = input && (input.amountUsd != null ? input.amountUsd : input.amount);
-        if (rawAmt != null) {
+        const parsedVirt = upr.parseVirtualSku(serviceId);
+        const prefix = parsedVirt && parsedVirt.prefix;
+        if (prefix === 'dropship' || prefix === 'ds') {
+          // Server catalog price only — client amount is ignored.
+          const product = upr.lookupDropshipProduct(parsedVirt.id);
+          const serverPrice = Number(product && (product.priceUsd != null ? product.priceUsd : product.retailUsd));
+          if (!(serverPrice > 0)) {
+            return { error: 'dropship_price_unavailable', serviceId, status: 409 };
+          }
+          amountUsdOverride = Math.round(serverPrice * 100) / 100;
+          canonicalVirtualTitle = (product && product.title) || canonicalVirtualTitle;
+        } else if (prefix === 'custom') {
+          // Custom amounts require an owner-signed, expiring token.
+          const tok = input && (input.customToken || (input.meta && input.meta.customToken));
+          const verified = upr.verifyCustomInvoiceToken(tok);
+          if (!verified.ok) {
+            return { error: 'custom_token_required', detail: verified.error, serviceId, status: 403 };
+          }
+          amountUsdOverride = verified.amountUsd;
+        } else if (prefix === 'social-tip' || prefix === 'tip') {
+          // Tips are donations: the giver chooses the amount and receives
+          // no service entitlement in return.
+          const rawAmt = input && (input.amountUsd != null ? input.amountUsd : input.amount);
           const n = Number(rawAmt);
-          if (Number.isFinite(n) && n >= 1 && n <= 10000000) amountUsdOverride = Math.round(n * 100) / 100;
+          if (Number.isFinite(n) && n >= 1 && n <= 100000) amountUsdOverride = Math.round(n * 100) / 100;
+        } else {
+          return { error: 'virtual_sku_not_priced', serviceId, status: 422 };
         }
       }
     }
@@ -1055,6 +1076,14 @@ async function createOrder(ctx, input) {
       status: 503,
       detail: String(err && err.message || err).slice(0, 160),
     };
+  }
+  // Preorder (-70%) only for server-marked preorderEligible SKUs (catalog
+  // flag or COMMERCE_PREORDER_SKUS allowlist). Client preorder:true alone
+  // must never discount a regular service.
+  if (preorder) {
+    const allow = String(process.env.COMMERCE_PREORDER_SKUS || '').split(',').map((x) => x.trim()).filter(Boolean);
+    const eligible = svc.preorderEligible === true || allow.includes(serviceId);
+    if (!eligible) return { error: 'preorder_not_eligible', serviceId, status: 400 };
   }
   // Email is optional at invoice mint time (restores one-click Buy → BTC QR).
   // Buyers can attach a delivery email on /checkout/:orderId if they skipped it.
@@ -1166,20 +1195,15 @@ async function createOrder(ctx, input) {
     if (adj && adj.valid) {
       subtotalFiat = adj.discountedUsd;
       commercialRef = adj.code;
-    } else if (refCode && /^(zeus_[a-f0-9]{8,16}|ZEUS-[A-Z0-9]{4,16})$/i.test(String(refCode).trim())) {
-      // Unified 10% friend discount across ACME/1.0 (zeus_*) and referral-engine-real (ZEUS-*) codes
-      subtotalFiat = Number((subtotalFiat * 0.90).toFixed(2));
-      commercialRef = String(refCode).trim();
-    } else if (refCode && /^(producthunt|ph25|ph-launch)$/i.test(String(refCode).trim())) {
-      // Product Hunt Launch-Day Makers 25% discount across ALL payment rails (BTC, PayPal, Card, NOWPayments)
-      subtotalFiat = Number((subtotalFiat * 0.75).toFixed(2));
-      commercialRef = 'PH25';
+    } else if (refCode) {
+      // ZEUS-* codes: discount only if the code exists (active) in the
+      // referral-engine DB — no syntactic fallback, no expired promos.
       try {
-        const zac = require('../../backend/modules/zacAlertChannel');
-        if (zac && typeof zac.sendTelegram === 'function' && process.env.NODE_ENV !== 'test') {
-          Promise.resolve(zac.sendTelegram(
-            `🚀 *Product Hunt Launch Checkout (PH25 -25%)*\nPlan: ${serviceId}\nRail: ${(input && input.rail) || 'btc'}\nDiscounted Total: $${subtotalFiat}`
-          )).catch(() => {});
+        const row = require('../commerce/referral-engine-real').lookupCode(refCode);
+        if (row && row.active) {
+          const pct = Math.max(0, Math.min(50, Number(row.discount_pct) || 10));
+          subtotalFiat = Number((subtotalFiat * (100 - pct) / 100).toFixed(2));
+          commercialRef = row.code;
         }
       } catch (_) {}
     }
@@ -1441,6 +1465,7 @@ function markOrderPaidFromProvider(orderId, proof) {
     granted_at: new Date().toISOString(),
     valid_until: order.valid_until || null,
     preorder: !!order.preorder,
+    scope: order.preorder ? 'preorder_reservation' : 'full',
     txid: providerRef || provider,
     amount_sats: order.amount_sats,
     paid_via: provider,
@@ -1462,7 +1487,7 @@ function markOrderPaidFromProvider(orderId, proof) {
       mock: false,
     });
     if (issued && issued.referralCode) order.referralCode = issued.referralCode;
-    if (String(order.serviceId || '').toLowerCase().startsWith('academy:')) {
+    if (!order.preorder && String(order.serviceId || '').toLowerCase().startsWith('academy:')) {
       try {
         const acadGrant = require('../../backend/modules/academy').activateFromCommerceOrder(order);
         if (acadGrant && acadGrant.ok) order.academyGrant = acadGrant;
@@ -1517,7 +1542,7 @@ function markOrderPaidFromProvider(orderId, proof) {
   } catch (affErr) {
     console.warn('[commerce] affiliate redeem skipped:', affErr && affErr.message);
   }
-  creditPaidModule(order);
+  if (!order.preorder) creditPaidModule(order);
   try {
     const bridge = require('../commerce/canonical-settle-bridge');
     bridge.bridgePaid(order);
@@ -1530,7 +1555,7 @@ function markOrderPaidFromProvider(orderId, proof) {
   } catch (e) {
     console.warn('[commerce] post-pay closure skipped:', e && e.message);
   }
-  _fireDelivery(order);
+  if (!order.preorder) _fireDelivery(order);
   _fireFunnel('checkout_paid', { serviceId: order.serviceId, value: order.subtotal_fiat, provider });
   try {
     const kpiOs = require('../../backend/modules/autonomous-kpi-os');
@@ -1611,6 +1636,9 @@ function revokeOrderFromProvider(orderId, proof) {
     access: verdict.action === 'revoke_access' ? 'revoked' : (verdict.decision && verdict.decision.signals && verdict.decision.signals.length ? 'kept_pending_resolution' : 'unused'),
   };
   if (order.amount_sats) AMT_INDEX.delete(order.amount_sats);
+  // Referral clawback: refunded orders must not keep referral credit/payout.
+  try { require('../../backend/modules/commercial-layer').clawbackReferral(order.orderId); } catch (_) {}
+  try { require('../commerce/referral-engine-real').clawbackRedemption(order.orderId); } catch (_) {}
   persistOrder(order);
   console.log('[commerce] REFUNDED via ' + provider, order.orderId, 'ref=' + providerRef);
   try {
@@ -1824,7 +1852,7 @@ async function scanIncoming() {
         } catch (affErr) {
           console.warn('[commerce] affiliate redeem skipped:', affErr && affErr.message);
         }
-        creditPaidModule(order);
+        if (!order.preorder) creditPaidModule(order);
         // Canonical Settle Bridge — mirror paid onto portal shadow order.
         try {
           const bridge = require('../commerce/canonical-settle-bridge');
@@ -1845,7 +1873,7 @@ async function scanIncoming() {
           console.warn('[commerce] post-pay closure skipped:', e && e.message);
         }
         // ─── Delivery hook: forward-only, fire-and-forget via registered hook ─
-        _fireDelivery(order);
+        if (!order.preorder) _fireDelivery(order);
         _fireFunnel('checkout_paid', { serviceId: order.serviceId, value: order.subtotal_fiat });
         // ─── C1: emit `order.paid` webhook (forward-only, fire-and-forget) ───
         // Backend webhook-emitter is reached via internal HTTP (loopback).

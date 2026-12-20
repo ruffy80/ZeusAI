@@ -12,6 +12,8 @@
  *   tip:<userId>         — tip by user id
  */
 
+const crypto = require('crypto');
+
 const CHOOSER_LABEL = 'Buy → choose payment';
 const RESERVE_LABEL = 'Reserve → choose payment';
 
@@ -189,6 +191,43 @@ function assessVirtualBuyability(serviceId, itemOrOpts) {
   return { mode: 'unavailable', buyable: false, reason: 'unknown_virtual', ctaLabel: 'Unavailable', ctaHref: null };
 }
 
+// Owner-signed custom-invoice token: custom amounts are only honoured
+// when the owner minted a short-lived HMAC token for that exact amount.
+// Format: base64url(JSON{amountUsd,exp,jti}) + '.' + base64url(HMAC).
+function _customSecret() {
+  return String(process.env.CUSTOM_INVOICE_SIGNING_SECRET || process.env.COMMERCE_ADMIN_SECRET || '');
+}
+function mintCustomInvoiceToken(amountUsd, ttlSec) {
+  const secret = _customSecret();
+  if (!secret) throw new Error('custom_invoice_secret_not_configured');
+  const amt = Math.round(Number(amountUsd) * 100) / 100;
+  if (!(amt >= 1 && amt <= 10000000)) throw new Error('invalid_amount');
+  const payload = { amountUsd: amt, exp: Math.floor(Date.now() / 1000) + Math.max(60, Math.min(86400, Number(ttlSec) || 3600)), jti: crypto.randomBytes(9).toString('hex') };
+  const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const sig = crypto.createHmac('sha256', secret).update(body).digest('base64url');
+  return body + '.' + sig;
+}
+function verifyCustomInvoiceToken(token) {
+  const secret = _customSecret();
+  if (!secret) return { ok: false, error: 'custom_invoice_secret_not_configured' };
+  const parts = String(token || '').split('.');
+  if (parts.length !== 2) return { ok: false, error: 'invalid_custom_token' };
+  const expected = crypto.createHmac('sha256', secret).update(parts[0]).digest();
+  let given;
+  try { given = Buffer.from(parts[1], 'base64url'); } catch (_) { return { ok: false, error: 'invalid_custom_token' }; }
+  if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) {
+    return { ok: false, error: 'invalid_custom_token' };
+  }
+  let payload;
+  try { payload = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8')); } catch (_) {
+    return { ok: false, error: 'invalid_custom_token' };
+  }
+  const amt = Math.round(Number(payload && payload.amountUsd) * 100) / 100;
+  if (!(amt >= 1 && amt <= 10000000)) return { ok: false, error: 'invalid_custom_amount' };
+  if (!(Number(payload.exp) > Math.floor(Date.now() / 1000))) return { ok: false, error: 'custom_token_expired' };
+  return { ok: true, amountUsd: amt, jti: payload.jti || null };
+}
+
 module.exports = {
   CHOOSER_LABEL,
   RESERVE_LABEL,
@@ -200,4 +239,6 @@ module.exports = {
   primaryCtaHtml,
   assessVirtualBuyability,
   lookupDropshipProduct,
+  mintCustomInvoiceToken,
+  verifyCustomInvoiceToken,
 };

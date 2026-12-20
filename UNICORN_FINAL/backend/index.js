@@ -12205,11 +12205,59 @@ if (process.env.BTC_VERIFIER_DISABLE !== '1') {
   _btcVerifier.start();
 }
 
+// Canonical server-side price for legacy payment routes. Client-supplied
+// amount/price fields are NEVER trusted: the amount is resolved from the
+// server catalog by serviceId only (priceNegotiator / sovereign catalog /
+// dropship publisher). Unknown or custom ids fail closed.
+function _canonicalLegacyPriceUsd(rawServiceId) {
+  const serviceId = String(rawServiceId || '').trim().slice(0, 128);
+  if (!serviceId) return { ok: false, error: 'serviceId_required', status: 400 };
+  const lower = serviceId.toLowerCase();
+  if (lower === 'custom' || lower.startsWith('custom:')) {
+    return { ok: false, error: 'custom_requires_owner_signed_token', status: 403 };
+  }
+  if (lower.startsWith('dropship:') || lower.startsWith('ds:')) {
+    try {
+      const upr = require('../src/commerce/universal-payment-rails');
+      const product = upr.lookupDropshipProduct(serviceId.split(':').slice(1).join(':'));
+      const price = Number(product && (product.priceUsd != null ? product.priceUsd : product.retailUsd));
+      if (price > 0) return { ok: true, serviceId, priceUsd: Math.round(price * 100) / 100, source: 'dropship-catalog' };
+    } catch (_) {}
+    return { ok: false, error: 'dropship_price_unavailable', status: 409 };
+  }
+  try {
+    const usc = require('./modules/unicorn-sovereign-catalog');
+    const row = usc && typeof usc.getById === 'function' ? usc.getById(serviceId) : null;
+    const price = Number(row && row.priceUsd);
+    if (price > 0) return { ok: true, serviceId, priceUsd: price, source: 'sovereign-catalog' };
+  } catch (_) {}
+  try {
+    const q = priceNegotiator.getPriceSync(serviceId);
+    if (q && q.ok && Number(q.usd) > 0) {
+      return { ok: true, serviceId, priceUsd: Number(q.usd), btcPayUsd: q.btcPayUsd, source: q.source || 'priceNegotiator' };
+    }
+  } catch (_) {}
+  return { ok: false, error: 'service_not_priced', serviceId, status: 422 };
+}
+
 app.post('/api/invoice/create', async (req, res) => {
   try {
-    const { service, priceUsd, customerEmail, metadata } = req.body || {};
-    const inv = await btcLedger.createInvoice({ service, priceUsd, customerEmail, metadata });
-    res.json({ ok: true, invoice: inv });
+    const body = req.body || {};
+    const serviceId = body.serviceId || body.service || body.itemId;
+    const canon = _canonicalLegacyPriceUsd(serviceId);
+    if (!canon.ok) return res.status(canon.status || 422).json({ ok: false, error: canon.error, serviceId: serviceId || null });
+    const qty = Math.max(1, Math.min(100, Number(body.qty) || 1));
+    const totalUsd = Math.round(canon.priceUsd * qty * 100) / 100;
+    const priceUsd = priceNegotiator.btcPayUsd(totalUsd);
+    const safeMeta = (body.metadata && typeof body.metadata === 'object' && !Array.isArray(body.metadata)) ? { ...body.metadata } : {};
+    delete safeMeta.priceUsd; delete safeMeta.amountUsd; delete safeMeta.amount; delete safeMeta.totalUsd; delete safeMeta.unitUsd;
+    const inv = await btcLedger.createInvoice({
+      service: canon.serviceId,
+      priceUsd,
+      customerEmail: body.customerEmail || body.email || null,
+      metadata: { ...safeMeta, qty, unitUsd: canon.priceUsd, totalUsd, priceSource: canon.source, via: 'legacy-invoice-create-canonical' },
+    });
+    res.json({ ok: true, invoice: inv, canonicalPriceUsd: canon.priceUsd, priceUsd });
   } catch (e) { res.status(400).json({ ok: false, error: e.message }); }
 });
 
@@ -13225,11 +13273,10 @@ app.post('/api/pricing/discount', adminTokenMiddleware, (req, res) => {
 const NOWPAYMENTS_SUPPORTED = ['btc','eth','usdt','usdc','bnb','sol','trx','ltc','doge','xrp','ada','dot'];
 
 app.post('/api/payment/nowpayments/create', _swRateLimit, asyncHandler(async (req, res) => {
-  const { amountUsd, itemName, itemId, clientId, successUrl, cancelUrl, payCurrency } = req.body || {};
-  const normalizedAmount = Number(amountUsd);
-  if (!Number.isFinite(normalizedAmount) || normalizedAmount <= 0) {
-    return res.status(400).json({ error: 'amountUsd required' });
-  }
+  const { itemName, itemId, serviceId, clientId, successUrl, cancelUrl, payCurrency } = req.body || {};
+  const canon = _canonicalLegacyPriceUsd(serviceId || itemId);
+  if (!canon.ok) return res.status(canon.status || 422).json({ ok: false, error: canon.error });
+  const normalizedAmount = canon.priceUsd;
   // Validate requested currency; fall back to btc
   const chosenCurrency = NOWPAYMENTS_SUPPORTED.includes(String(payCurrency || '').toLowerCase())
     ? String(payCurrency).toLowerCase()
@@ -13249,8 +13296,8 @@ app.post('/api/payment/nowpayments/create', _swRateLimit, asyncHandler(async (re
     // Flatten fields so checkout + API smoke keep a stable contract.
     try {
       const inv = await btcLedger.createInvoice({
-        service: itemName || itemId || 'service',
-        priceUsd: normalizedAmount,
+        service: canon.serviceId,
+        priceUsd: priceNegotiator.btcPayUsd(normalizedAmount),
         customerEmail: clientId || null,
         metadata: {
           itemId,
@@ -13296,9 +13343,10 @@ app.post('/api/payment/nowpayments/create', _swRateLimit, asyncHandler(async (re
 
 // Multi-crypto checkout picker — returns all enabled rails + invoice options
 app.post('/api/payment/multi-crypto/checkout', _swRateLimit, express.json({ limit: '32kb' }), asyncHandler(async (req, res) => {
-  const { amountUsd, itemId, itemName, preferredCurrency } = req.body || {};
-  const amount = Number(amountUsd);
-  if (!Number.isFinite(amount) || amount <= 0) return res.status(400).json({ error: 'amountUsd required' });
+  const { itemId, serviceId, itemName, preferredCurrency } = req.body || {};
+  const canon = _canonicalLegacyPriceUsd(serviceId || itemId);
+  if (!canon.ok) return res.status(canon.status || 422).json({ ok: false, error: canon.error });
+  const amount = canon.priceUsd;
 
   const btcRate = await __getBtcUsdRate().catch(() => 0);
   const currency = NOWPAYMENTS_SUPPORTED.includes(String(preferredCurrency || '').toLowerCase())
@@ -13700,8 +13748,17 @@ app.get('/api/btc/spot', async (req, res) => {
 
 app.post('/api/payment/create', async (req, res) => {
   try {
-    const payment = await paymentGateway.createPayment(req.body || {});
-    res.json(payment);
+    const body = req.body || {};
+    const canon = _canonicalLegacyPriceUsd(body.serviceId || body.itemId || body.service);
+    if (!canon.ok) return res.status(canon.status || 422).json({ ok: false, error: canon.error });
+    const payment = await paymentGateway.createPayment({
+      ...body,
+      amount: canon.priceUsd,
+      amountUsd: canon.priceUsd,
+      description: body.description || canon.serviceId,
+      metadata: { ...((body.metadata && typeof body.metadata === 'object') ? body.metadata : {}), serviceId: canon.serviceId, priceSource: canon.source },
+    });
+    res.json({ ...payment, canonicalPriceUsd: canon.priceUsd });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }

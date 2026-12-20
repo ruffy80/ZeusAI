@@ -162,8 +162,28 @@ function getOrder(id) {
  * Issues: API key (zk_…), license id, 1-year validity. RO: după plată,
  * clientul primește instant acces — cheia API e activarea serviciului.
  */
+function _canonicalPayableUsd(invoice) {
+  const meta = (invoice && invoice.metadata) || {};
+  const totalUsd = Number(meta.totalUsd);
+  if (Number.isFinite(totalUsd) && totalUsd > 0) return priceNegotiator.btcPayUsd(totalUsd);
+  try {
+    const q = priceNegotiator.getPriceSync(invoice.service || invoice.serviceId || '');
+    if (q && q.ok && Number(q.usd) > 0) return priceNegotiator.btcPayUsd(q.usd);
+  } catch (_) {}
+  return null;
+}
+
 function handlePaid(invoice) {
   if (!invoice || !invoice.id) return { ok: false, error: 'invoice_required' };
+  // Entitlement only for a settled invoice at/above the canonical price.
+  // A client-minted cheap invoice (legacy routes) must never activate.
+  if (invoice.status !== 'paid') return { ok: false, error: 'invoice_not_paid', status: invoice.status || null };
+  const canonical = _canonicalPayableUsd(invoice);
+  const paidUsd = Number(invoice.priceUsd);
+  if (canonical != null && !(paidUsd >= canonical - 0.02)) {
+    console.warn('[salesOrchestrator] refusing underpaid invoice', invoice.id, 'paidUsd=' + paidUsd, 'canonical=' + canonical);
+    return { ok: false, error: 'invoice_underpaid_canonical', canonicalPayableUsd: canonical };
+  }
   const existing = getActivationByInvoice(invoice.id);
   if (existing) return { ok: true, activation: existing, idempotent: true };
 
@@ -179,6 +199,20 @@ function handlePaid(invoice) {
     validUntil: new Date(Date.now() + 365 * 24 * 3600 * 1000).toISOString(),
     issuer: 'salesOrchestrator',
   };
+  // Signed payment receipt (server key, exp+jti) — verifiable offline
+  // against the pinned server public key; best-effort, never blocks sale.
+  try {
+    const signer = require('./witness/signer');
+    activation.receipt = signer.signContract({
+      type: 'payment_receipt',
+      invoiceId: invoice.id,
+      serviceId: activation.serviceId,
+      priceUsd: paidUsd,
+      txid: invoice.txid || null,
+      jti: 'rcpt_' + crypto.randomBytes(9).toString('hex'),
+      exp: Math.floor(Date.now() / 1000) + 365 * 24 * 3600,
+    });
+  } catch (_) { /* receipt optional */ }
   _persistActivation(activation);
   stats.activations += 1;
   stats.lastActivationAt = activation.activatedAt;

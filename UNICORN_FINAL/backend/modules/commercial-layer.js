@@ -588,6 +588,20 @@ function onConfirmedPayment(input) {
   };
 }
 
+function clawbackReferral(orderId) {
+  const oid = String(orderId || '');
+  if (!oid) return { ok: false, error: 'order_id_required' };
+  const order = db().prepare('SELECT ref_code, amount_usd FROM commercial_orders WHERE id = ?').get(oid);
+  if (!order || !order.ref_code) return { ok: true, clawedBack: false, reason: 'no_referral_credit' };
+  const ref = referralByCode(order.ref_code);
+  if (!ref) return { ok: true, clawedBack: false, reason: 'referral_not_found' };
+  const credit = Math.round((Number(order.amount_usd) || 0) * 10) / 100;
+  db().prepare('UPDATE referrals SET uses = MAX(0, uses - 1), credit_usd = MAX(0, credit_usd - ?) WHERE code = ?')
+    .run(credit, ref.code);
+  db().prepare('UPDATE commercial_orders SET ref_code = NULL, status = ? WHERE id = ?').run('refunded', oid);
+  return { ok: true, clawedBack: true, code: ref.code, creditUsd: credit };
+}
+
 function signedDeliveryCount() {
   const ids = new Set();
   try {
@@ -1165,6 +1179,7 @@ module.exports = {
   previewReferral,
   referralPayload,
   onConfirmedPayment,
+  clawbackReferral,
   subscribe,
   subscriptionStatus,
   publishPreview,
