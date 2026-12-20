@@ -22,7 +22,8 @@ test('CSP nonce stamped centrally onto /trust, /contact, /academy & homepage liv
   }
   const homeHtml = shell.getHtml('/', { nonce: 'cspTestNonce42' });
   assert.ok(homeHtml.includes('zeusLiveInspect'), 'Homepage must include live-inspect-bootstrap');
-  assert.ok(homeHtml.includes('zeusPhLaunchBar'), 'Homepage must include PH25 launch bar support');
+  assert.ok(!homeHtml.includes('zeusPhLaunchBar'), 'Expired PH25 launch bar must not render');
+  assert.ok(homeHtml.includes('hero-proof-strip'), 'Homepage hero must carry sample/proof/refund trust strip');
   assert.ok(homeHtml.includes('/api/order/'), 'Homepage SSCR recovery bar must query /api/order/:id/status');
   assert.ok(!homeHtml.includes('Live live-scanned'), 'Typo fixed');
 

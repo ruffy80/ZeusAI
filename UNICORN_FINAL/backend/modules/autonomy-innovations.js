@@ -460,12 +460,39 @@ function guardianPublicStatus(env) {
  * Guardian loop: primary-instance + kill-switch guarded (autonomy-guard),
  * owner pause honoured on every tick. `collect` supplies KPI/order input;
  * default collector reads ZEUS_GUARDIAN_INPUT_FILE (JSON) when configured,
- * otherwise reports insufficient_data honestly instead of inventing KPIs.
+ * otherwise the real customer-portal order ledger; unmeasured funnel
+ * inputs stay absent so those rules report insufficient_data honestly.
  */
+function collectRealOrders() {
+  // Real order source: the same SQLite customer-portal ledger the owner
+  // revenue dashboard reads. Funnel sessions/checkouts are NOT measured
+  // here, so they stay absent and funnel rules report insufficient_data
+  // honestly instead of inventing traffic numbers.
+  try {
+    const portal = require('../../src/commerce/customer-portal');
+    if (!portal || typeof portal._listOrders !== 'function') return null;
+    const orders = portal._listOrders({ limit: 10000 }) || [];
+    const paid = orders.filter((o) => o.status === 'paid' || o.status === 'delivered');
+    return {
+      source: 'customer-portal-ledger',
+      ordersPaid: paid.length,
+      ordersDelivered: orders.filter((o) => o.status === 'delivered').length,
+      refunds: orders.filter((o) => o.status === 'refunded').length,
+      orders: orders.map((o) => ({
+        id: o.id || null, status: o.status || null,
+        paidAt: o.paidAt || null, deliveredAt: o.deliveredAt || null,
+        createdAt: o.createdAt || null,
+      })),
+    };
+  } catch (_) { return null; }
+}
+
 function defaultCollect(env) {
   const file = (env || process.env).ZEUS_GUARDIAN_INPUT_FILE;
-  if (!file) return null;
-  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (_) { return null; }
+  if (file) {
+    try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (_) { /* fall through to real ledger */ }
+  }
+  return collectRealOrders();
 }
 
 function startGuardianLoop(opts) {
@@ -778,7 +805,7 @@ module.exports = {
   stateDir, readChain, chainHead, appendChain, verifyChain,
   autonomyRegistry, isOwnerPaused, setOwnerPaused, pauseFlagFile,
   evaluateGuardian, runGuardian, guardianPublicStatus,
-  startGuardianLoop, defaultCollect, GUARDIAN_DEFAULTS,
+  startGuardianLoop, defaultCollect, collectRealOrders, GUARDIAN_DEFAULTS,
   buildHealingReceipt, verifyHealingReceipt,
   buildHeartbeat, publicHeartbeat, backupMarkerAgeHours,
   ownerAuthorized, handleSite, mount,
