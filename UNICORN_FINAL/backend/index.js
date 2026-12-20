@@ -15483,6 +15483,15 @@ app.get('/api/orchestrator/status', (req, res) => {
 });
 
 // Integrated Autonomy Kernel — single master orchestrator status
+app.get('/api/iak/integration', adminTokenMiddleware, (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    res.json(require('./lib/module-links').inventory(integratedAutonomyKernel));
+  } catch (_) {
+    res.status(503).json({ ok: false, error: 'integration_inventory_unavailable' });
+  }
+});
+
 app.get('/api/iak/status', (req, res) => {
   try {
     res.json(integratedAutonomyKernel.getStatus());

@@ -6,9 +6,10 @@
 'use strict';
 /**
  * AI CFO Agent — truth-bound financial sense.
- * Never invents revenue. Reads reality-metrics (paid ledger) when available;
- * otherwise reports dataMode:'unarmed' with zeros.
+ * Use the same retained settlements as reality-metrics and ATRO, matching
+ * revenues and recorded costs over one trailing 30-day window.
  */
+const { readSettlementLedger } = require('../lib/settlements');
 
 const _state = {
   name: 'ai-cfo-agent',
@@ -30,15 +31,16 @@ const _state = {
   _timer: null,
 };
 
-function _softReality() {
-  try {
-    const rm = require('./reality-metrics');
-    if (rm && typeof rm.snapshot === 'function') return rm.snapshot();
-  } catch (_) {}
-  return null;
+function _profit() {
+  return _state.expenses == null ? null : Number((_state.revenue - _state.expenses).toFixed(2));
 }
 
 function _recalcFinancials() {
+  if (_state.expenses == null) {
+    _state.burnRate = null;
+    _state.runway = null;
+    return;
+  }
   const monthlyRevenue = _state.revenue;
   const monthlyExpenses = _state.expenses;
   _state.burnRate = Math.max(0, monthlyExpenses - monthlyRevenue);
@@ -48,7 +50,7 @@ function _recalcFinancials() {
 }
 
 function _generateForecast() {
-  if (_state.dataMode !== 'live' || _state.revenue <= 0) return [];
+  if (_state.dataMode !== 'live' || _profit() <= 0) return [];
   const months = [];
   let projRevenue = _state.revenue;
   let projExpenses = Math.max(_state.expenses, 0);
@@ -71,9 +73,10 @@ function _makeDecision() {
   if (_state.dataMode !== 'live') {
     return {
       id: `dec_${Date.now()}`,
-      decision: 'CFO unarmed — waiting for verified paid ledger (reality-metrics)',
-      profitMargin: 0,
-      runway: 0,
+      decision: _state.dataMode === 'override' ? 'Operator scenario only' : 'Waiting for settlement and cost evidence',
+      reason: _state.economicsReason,
+      profitMargin: null,
+      runway: null,
       timestamp: new Date().toISOString(),
       armed: false,
     };
@@ -85,7 +88,7 @@ function _makeDecision() {
   if (_state.revenue <= 0) {
     decision = 'No verified paid revenue yet — focus conversion, not spend';
   } else if (profitMargin > 40) {
-    decision = `Profit margin ${Math.round(profitMargin)}% on live ledger — reinvest carefully`;
+    decision = `Recorded margin ${Math.round(profitMargin)}% over 30 days. Verify remaining expenses before reinvesting.`;
   } else if (profitMargin > 10) {
     decision = `Profit margin ${Math.round(profitMargin)}% — optimize cost categories with evidence`;
   } else {
@@ -102,43 +105,17 @@ function _makeDecision() {
 }
 
 function refreshFromReality() {
-  const snap = _softReality();
-  if (!snap) {
-    _state.dataMode = 'unarmed';
-    _state.truthSource = null;
-    _state.revenue = 0;
-    _state.expenses = 0;
-    _state.health = 'idle';
-    _recalcFinancials();
-    _state.forecast = [];
-    return false;
-  }
-  const paidUsd = Number((snap.revenue && snap.revenue.paidUsd) || 0);
-  const paidOrders = Number((snap.orders && snap.orders.paid) || 0);
-  let realRevenue = paidUsd;
-  let realExpenses = 0;
-  let sourceLabel = 'reality-metrics.snapshot';
-  try {
-    const atro = require('./autonomous-treasury-reconciler');
-    const rec = atro.reconcileLedger();
-    if (rec && rec.ok && rec.totals) {
-      realRevenue = Math.max(realRevenue, Number(rec.totals.trailing30dGrossUsd || rec.totals.grossRevenueUsd || 0));
-      realExpenses = Number((
-        Number(rec.totals.paymentRailFeesUsd || 0)
-        + Number(rec.totals.affiliateLiabilityUsd || 0)
-        + Number(rec.totals.aiFulfillmentCostUsd || 0)
-      ).toFixed(2));
-      sourceLabel = 'atro+reality-metrics';
-    }
-  } catch (_) {}
-  _state.revenue = realRevenue;
-  _state.expenses = realExpenses;
-  _state.dataMode = 'live';
-  _state.truthSource = sourceLabel;
-  _state.health = (paidOrders > 0 || realRevenue > 0) ? 'good' : 'idle';
+  const { totals } = readSettlementLedger();
+  const ready = totals.economicsReady;
+  _state.dataMode = ready ? 'live' : 'unarmed';
+  _state.truthSource = 'atro+reality-metrics';
+  _state.economicsReason = totals.economicsReason;
+  _state.revenue = ready ? totals.trailing30dGrossUsd : 0;
+  _state.expenses = ready ? Number((_state.revenue - totals.trailing30dProfitUsd).toFixed(2)) : null;
+  _state.health = !ready ? 'idle' : _profit() < 0 ? 'degraded' : _profit() > 0 ? 'good' : 'idle';
   _recalcFinancials();
   _state.forecast = _generateForecast();
-  return true;
+  return ready;
 }
 
 function init() {
@@ -183,6 +160,8 @@ async function processInput(input = {}) {
   }
   if (input.expenses !== undefined && Number.isFinite(Number(input.expenses))) {
     _state.expenses = Number(input.expenses);
+    _state.dataMode = 'override';
+    _state.truthSource = 'operator_input';
   }
   if (input.cashReserve !== undefined && Number.isFinite(Number(input.cashReserve))) {
     _state.cashReserve = Number(input.cashReserve);
@@ -191,19 +170,22 @@ async function processInput(input = {}) {
   _state.forecast = _generateForecast();
   const dec = _makeDecision();
   _state.decisions.unshift(dec);
+  if (_state.decisions.length > 50) _state.decisions.pop();
   return {
     status: 'ok',
     module: _state.name,
     label: _state.label,
     dataMode: _state.dataMode,
+    windowDays: 30,
+    economicsReason: _state.economicsReason,
     simulated: false,
     financials: {
       revenue: _state.revenue,
       expenses: _state.expenses,
-      profit: _state.revenue - _state.expenses,
+      profit: _profit(),
       cashReserve: _state.cashReserve,
       burnRate: _state.burnRate,
-      runway: _state.runway === 999 ? 'profitable — no burn' : `${_state.runway} months`,
+      runway: _state.runway == null ? null : _state.runway === 999 ? 'profitable — no burn' : `${_state.runway} months`,
     },
     latestDecision: dec,
     forecast: _state.forecast,
@@ -228,10 +210,12 @@ function getStatus() {
     alerts: _state.alerts.slice(0, 5),
     decisions: _state.decisions.slice(0, 5),
     forecast: _state.forecast,
-    profit: _state.revenue - _state.expenses,
-    latestDecision: _state.decisions[0] || null,
+    profit: _profit(),
+    latestDecision: _makeDecision(),
     forecastMonths: _state.forecast.length,
     dataMode: _state.dataMode,
+    windowDays: 30,
+    economicsReason: _state.economicsReason,
     simulated: false,
     armed: _state.dataMode === 'live',
     truthSource: _state.truthSource || 'unarmed',

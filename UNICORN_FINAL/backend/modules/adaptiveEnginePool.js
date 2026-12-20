@@ -9,6 +9,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { Engine } = require('./engine-core');
 const { clockwork, microtime } = require('./swissClockworkOrchestrator');
 
 const ADAPTIVE_COUNT = Math.max(1, parseInt(process.env.UNICORN_ADAPTIVE_COUNT || '82', 10));
@@ -19,7 +20,7 @@ const _adaptive = [];
 const _engines = [];
 const _byName = new Map();
 
-function _makeWorker(name, kind, index) {
+function _makeWorker(name, kind, index, alias) {
   const spec = clockwork.getSpecs(name);
   const state = {
     name,
@@ -32,14 +33,22 @@ function _makeWorker(name, kind, index) {
     startedAt: null,
     invocations: 0,
     lastInvokeAt: null,
+    lastInvocationOk: null,
     errors: 0,
     lastLatencyUs: 0,
     totalLatencyUs: 0,
   };
 
+  function linked() {
+    return !!spec && typeof spec.work === 'function' && typeof worker.process === 'function'
+      && clockwork.getSpecs(name) === spec && clockwork.getWorker(name) === worker
+      && clockwork.getWorker(alias) === worker;
+  }
+
   const worker = {
     name,
     id: name,
+    alias,
     kind,
     index,
     domain: state.domain,
@@ -47,8 +56,8 @@ function _makeWorker(name, kind, index) {
     spec,
 
     start() {
-      state.running = true;
-      state.startedAt = state.startedAt || new Date().toISOString();
+      state.running = linked();
+      if (state.running && !state.startedAt) state.startedAt = new Date().toISOString();
       return this.getStatus();
     },
 
@@ -62,8 +71,13 @@ function _makeWorker(name, kind, index) {
     },
 
     heal() {
-      state.errors = 0;
-      return { ok: true, healed: true, module: name, clockworkCalibrated: true };
+      // Reattach a missing worker without replacing another registered handler.
+      if (!clockwork.getWorker(name) && spec && typeof spec.work === 'function') {
+        clockwork.registerWorker(name, worker, alias);
+      }
+      const ready = linked();
+      const healed = ready && state.lastInvocationOk !== false;
+      return { ok: healed, healed, module: name, clockworkCalibrated: ready };
     },
 
     process(input = {}) {
@@ -72,33 +86,25 @@ function _makeWorker(name, kind, index) {
       state.lastInvokeAt = new Date().toISOString();
 
       let work = null;
+      let domainResult;
       try {
-        work = require('./engine-core').Engine.defaultWork(input);
-      } catch (_) {
-        work = null;
-      }
-
-      // Execuția Logicii REALE de Domeniu
-      let domainResult = {};
-      if (spec && typeof spec.work === 'function') {
-        try {
-          domainResult = spec.work(input);
-        } catch (err) {
-          state.errors += 1;
-          domainResult = {
-            ok: false,
-            domainError: err.message,
-            recoveredByTourbillon: true,
-          };
+        if (!linked()) throw new Error('worker_unavailable');
+        work = Engine.defaultWork(input);
+        domainResult = spec.work(input);
+        if (!domainResult || typeof domainResult.ok !== 'boolean') {
+          throw new Error('invalid_worker_result');
         }
+      } catch (err) {
+        domainResult = { ok: false, domainError: err.message, recoveredByTourbillon: false };
       }
+      state.lastInvocationOk = domainResult.ok;
+      if (!domainResult.ok) state.errors += 1;
 
       const durationUs = Math.round(microtime() - t0);
       state.lastLatencyUs = durationUs;
       state.totalLatencyUs += durationUs;
 
       return {
-        ok: domainResult.ok !== false,
         module: name,
         kind,
         domain: state.domain,
@@ -108,29 +114,34 @@ function _makeWorker(name, kind, index) {
         bytes: work && work.bytes,
         durationMicroseconds: durationUs,
         ...domainResult,
+        executionScope: spec && spec.simulation ? 'simulation' : 'local',
         at: state.lastInvokeAt,
       };
     },
 
     getStatus() {
+      const ready = linked();
       return {
-        ok: true,
+        ok: ready && state.lastInvocationOk !== false,
         module: name,
         name,
+        alias,
         kind,
         domain: state.domain,
         label: state.label,
         precision: 'swiss-calibrated',
-        gearTrainReady: true,
-        running: !!state.running,
+        gearTrainReady: ready,
+        running: ready && state.running,
         startedAt: state.startedAt,
         invocations: state.invocations,
         lastInvokeAt: state.lastInvokeAt,
+        lastInvocationOk: state.lastInvocationOk,
         lastLatencyUs: state.lastLatencyUs,
         errors: state.errors,
         honesty: {
           stubTheater: false,
-          note: 'Swiss Clockwork precision worker — real domain execution & microsecond telemetry.',
+          executionScope: spec && spec.simulation ? 'simulation' : 'local',
+          note: 'Invocation metrics concern local processing only.',
         },
         timestamp: new Date().toISOString(),
       };
@@ -138,40 +149,37 @@ function _makeWorker(name, kind, index) {
   };
 
   _byName.set(name, worker);
-  clockwork.registerWorker(name, worker);
+  _byName.set(alias, worker);
+  clockwork.registerWorker(name, worker, alias);
   return worker;
 }
 
 for (let i = 1; i <= ADAPTIVE_COUNT; i++) {
-  const name = 'AdaptiveModule' + String(i).padStart(2, '0');
-  _adaptive.push(_makeWorker(name, 'adaptive', i));
+  const suffix = String(i).padStart(2, '0');
+  _adaptive.push(_makeWorker('AdaptiveModule' + suffix, 'adaptive', i, 'AdaptivePool#' + suffix));
 }
 for (let i = 1; i <= ENGINE_COUNT; i++) {
-  const name = 'Engine' + i;
-  _engines.push(_makeWorker(name, 'engine', i));
-}
-for (let i = 1; i <= ADAPTIVE_COUNT; i++) {
-  _byName.set('AdaptivePool#' + String(i).padStart(2, '0'), _adaptive[i - 1]);
-}
-for (let i = 1; i <= ENGINE_COUNT; i++) {
-  _byName.set('EnginePool#' + i, _engines[i - 1]);
+  _engines.push(_makeWorker('Engine' + i, 'engine', i, 'EnginePool#' + i));
 }
 
 function listSummary() {
+  const status = clockwork.getStatus();
+  const adaptiveRunning = _adaptive.filter((w) => w.getStatus().running).length;
+  const enginesRunning = _engines.filter((w) => w.getStatus().running).length;
   return {
-    ok: true,
+    ok: status.ok,
     generatedAt: new Date().toISOString(),
     precision: 'swiss-chronometer',
-    clockwork: clockwork.getStatus(),
+    clockwork: status,
     adaptive: {
       count: _adaptive.length,
-      running: _adaptive.filter((w) => w.getStatus().running).length,
-      idle: _adaptive.filter((w) => !w.getStatus().running).length,
+      running: adaptiveRunning,
+      idle: _adaptive.length - adaptiveRunning,
     },
     engines: {
       count: _engines.length,
-      running: _engines.filter((w) => w.getStatus().running).length,
-      idle: _engines.filter((w) => !w.getStatus().running).length,
+      running: enginesRunning,
+      idle: _engines.length - enginesRunning,
     },
     total: _adaptive.length + _engines.length,
   };
@@ -188,7 +196,7 @@ function getWorker(name) {
 }
 
 function invoke(id, payload = {}) {
-  const w = _byName.get(id) || [..._adaptive, ..._engines].find((x) => x.id === id);
+  const w = getWorker(id);
   if (!w) return { ok: false, error: 'unknown worker' };
   return w.process({ action: 'invoke', ...payload });
 }
@@ -198,28 +206,32 @@ function startAll(opts = {}) {
   let started = 0;
   for (const w of [..._adaptive, ..._engines]) {
     try {
-      w.start();
+      if (!w.start().running) throw new Error('Worker unavailable: ' + w.name);
       started += 1;
     } catch (_) {
       if (!soft) throw _;
     }
   }
-  return { ok: true, started, total: _adaptive.length + _engines.length, synchronized: true };
+  const total = _adaptive.length + _engines.length;
+  const synchronized = started === total && clockwork.getStatus().ok;
+  return { ok: synchronized, started, total, synchronized };
 }
 
 function materializeShims(opts = {}) {
   const names = [..._adaptive, ..._engines].map((w) => w.name).filter((name) => name && name.indexOf('#') < 0);
+  const dir = opts.dir || MODULES_DIR;
   if (String(process.env.DISABLE_SELF_MUTATION || '') === '1' && !opts.force) {
+    const missing = names.filter((name) => !fs.existsSync(path.join(dir, name + '.js')));
     return {
-      ok: true,
+      ok: !missing.length,
       written: 0,
-      existed: names.length,
+      existed: names.length - missing.length,
+      missing,
       total: names.length,
       skipped: 'self_mutation_disabled',
       aliasesSkipped: true,
     };
   }
-  const dir = opts.dir || MODULES_DIR;
   let written = 0;
   let existed = 0;
   for (const name of names) {
@@ -247,11 +259,11 @@ function materializeShims(opts = {}) {
 function getStatus() {
   const summary = listSummary();
   return {
-    ok: true,
+    ok: summary.ok,
     module: 'adaptiveEnginePool',
     name: 'Adaptive Engine Pool',
     protocol: 'AEP/2.0-SWISS',
-    running: true,
+    running: summary.adaptive.running + summary.engines.running > 0,
     adaptive: summary.adaptive.count,
     engines: summary.engines.count,
     total: summary.total,

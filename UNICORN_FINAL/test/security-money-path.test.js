@@ -53,7 +53,10 @@ test('custom invoice token: owner-signed only, tamper/expiry rejected', () => {
 
 test('sovereign checkout: preorder non-eligible, custom without token, unknown dropship rejected', async () => {
   const sov = require('../src/site/sovereign-commerce');
-  const pre = await sov.createOrder({}, { serviceId: 'instant-website-audit', email: 'a@example.com', preorder: true, rail: 'paypal' });
+  const ctx = { buildSnapshot: () => ({ services: [
+    { id: 'instant-website-audit', name: 'Website Audit', price: 49, preorderEligible: false },
+  ] }) };
+  const pre = await sov.createOrder(ctx, { serviceId: 'instant-website-audit', email: 'a@example.com', preorder: true, rail: 'paypal' });
   assert.equal(pre.error, 'preorder_not_eligible');
   const custom = await sov.createOrder({}, { serviceId: 'custom', amountUsd: 1, email: 'a@example.com' });
   assert.equal(custom.error, 'custom_token_required');

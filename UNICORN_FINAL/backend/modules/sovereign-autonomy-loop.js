@@ -50,110 +50,97 @@ function checkLoadShedding() {
   return state.loadSheddingActive;
 }
 
-async function runLoopTick(name) {
-  const slot = state.loops[name];
-  if (!slot) return { ok: false, error: 'unknown_loop' };
-  const shedding = checkLoadShedding();
-  // Never shed treasury reconciliation (ATRO), but shed non-critical background cycles
-  if (shedding && name !== 'atro') {
-    slot.lastRunAt = new Date().toISOString();
-    slot.lastOk = true;
-    slot.lastError = 'load_shedding_deferred';
-    return { ok: true, deferred: true, reason: 'load_shedding' };
-  }
-  slot.runs += 1;
-  slot.lastRunAt = new Date().toISOString();
-  try {
-    if (name === 'atro') {
-      const atro = require('./autonomous-treasury-reconciler');
-      if (atro && typeof atro.runRecoverySweep === 'function') {
-        await Promise.resolve(atro.runRecoverySweep());
-      }
-    } else if (name === 'aspe') {
-      const aspe = require('./autonomous-service-provisioning');
-      if (aspe && typeof aspe.runScheduledCycles === 'function') {
-        await Promise.resolve(aspe.runScheduledCycles());
-      }
-    } else if (name === 'arre') {
-      const arre = require('./autonomous-recurring-revenue-engine');
-      if (arre && typeof arre.runDriftWatchCycle === 'function') {
-        await Promise.resolve(arre.runDriftWatchCycle());
-      }
-    } else if (name === 'aoso') {
-      const aoso = require('./autonomous-organism-orchestrator');
-      if (aoso && typeof aoso.runOrganismHeartbeat === 'function') {
-        await Promise.resolve(aoso.runOrganismHeartbeat());
-      }
-    } else if (name === 'acre') {
-      const acre = require('./abandoned-checkout-recovery');
-      if (acre && typeof acre.runRecoverySweep === 'function') {
-        await Promise.resolve(acre.runRecoverySweep());
-      }
-    } else if (name === 'aode') {
-      const aode = require('./autonomous-organic-distribution');
-      if (aode && typeof aode.pushIndexNow === 'function') {
-        await Promise.resolve(aode.pushIndexNow());
-      }
-      try {
+const { autonomyKillSwitch, socialAutoPostEnabled } = require('./autonomy-kill-switch');
+const { shouldScheduleCron, withLeaderLock } = require('./autonomy-guard');
+const { sharedCycle } = require('../lib/shared-cycle');
+
+function tasks(name, batchSize) {
+  switch (name) {
+    case 'atro': return [
+      () => require('./autonomous-treasury-reconciler').reconcileLedger(),
+      () => sharedCycle(require('./autonomous-treasury-reconciler'), 'runRecoverySweep'),
+    ];
+    case 'aspe': return [() => sharedCycle(require('./autonomous-service-provisioning'), 'runScheduledCycles')];
+    case 'arre': return [() => require('./autonomous-recurring-revenue-engine').runDueDriftWatches()];
+    case 'aoso': return [() => require('./autonomous-organism-orchestrator').runOrganismHeartbeat()];
+    case 'acre': return [() => require('./abandoned-checkout-recovery').runRecoverySweep()];
+    case 'aode': return [
+      () => require('./autonomous-organic-distribution').pushIndexNow(),
+      () => {
         const gsc = require('./search-console-bridge');
-        if (gsc && typeof gsc.runGoogle === 'function' && gsc.armedEngines().includes('google')) {
-          await Promise.resolve(gsc.runGoogle({})).catch(() => {});
-        }
-      } catch (_) {}
-    } else if (name === 'ussb') {
-      const ussb = require('./unicorn-site-synaptic-bridge');
-      if (ussb && typeof ussb.runSynapticSync === 'function') {
-        await Promise.resolve(ussb.runSynapticSync());
-      }
-    } else if (name === 'aiwi') {
-      const aiwi = require('./ai-readiness-world-index');
-      if (aiwi && typeof aiwi.runIndexScanTick === 'function') {
-        const cores = Math.max(1, (os.cpus() || []).length);
-        const loadPerCore = ((os.loadavg && os.loadavg()[0]) || 0) / cores;
-        if (loadPerCore > 1.5 && process.env.NODE_ENV !== 'test') {
-          slot.lastOk = true;
-          slot.lastError = 'cpu_load_deferred';
-          return { ok: true, deferred: true, reason: 'cpu_load_shedding' };
-        }
-        const batchSize = (state.freeMemRatio < 0.22 || loadPerCore > 0.9)
-          ? 1
-          : ((state.freeMemRatio >= 0.35 && loadPerCore < 0.6) ? 5 : 2);
-        await Promise.resolve(aiwi.runIndexScanTick({ batchSize }));
-      }
-    } else if (name === 'cego') {
-      const cego = require('./cognitive-growth-optimizer');
-      if (cego && typeof cego.runEvolutionCheckpoint === 'function') {
-        await Promise.resolve(cego.runEvolutionCheckpoint());
-      }
-    } else if (name === 'arsp') {
-      const arsp = require('./autonomous-research-syndicator');
-      if (arsp && typeof arsp.syndicateToBluesky === 'function') {
-        await Promise.resolve(arsp.syndicateToBluesky({})).catch(() => {});
-      }
-      if (arsp && typeof arsp.syndicateToMastodon === 'function') {
-        await Promise.resolve(arsp.syndicateToMastodon({})).catch(() => {});
-      }
-      if (arsp && typeof arsp.syndicateToDevto === 'function' && process.env.DEV_AUTO_PUBLISH === '1') {
-        await Promise.resolve(arsp.syndicateToDevto({})).catch(() => {});
-      }
-    } else if (name === 'driftMonitor') {
-      const delivery = require('../../src/site/audit-email-delivery');
-      if (delivery && typeof delivery.runDriftMonitorTick === 'function') {
-        await Promise.resolve(delivery.runDriftMonitorTick({})).catch(() => {});
-      }
+        return gsc.armedEngines().includes('google') ? gsc.runGoogle({}) : { skipped: true };
+      },
+    ];
+    case 'ussb': return [() => require('./unicorn-site-synaptic-bridge').runSynapticSync()];
+    case 'aiwi': return [() => require('./ai-readiness-world-index').runIndexScanTick({ batchSize })];
+    case 'cego': return [() => require('./cognitive-growth-optimizer').runEvolutionCheckpoint()];
+    case 'arsp': {
+      const methods = ['syndicateToBluesky', 'syndicateToMastodon'];
+      if (process.env.DEV_AUTO_PUBLISH === '1') methods.push('syndicateToDevto');
+      return methods.map(method => () => require('./autonomous-research-syndicator')[method]({}));
     }
-    slot.lastOk = true;
-    slot.lastError = null;
-    return { ok: true, loop: name, runs: slot.runs };
-  } catch (err) {
-    slot.lastOk = false;
-    slot.lastError = String((err && err.message) || err).slice(0, 180);
-    return { ok: false, loop: name, error: slot.lastError };
+    case 'driftMonitor': return [() => require('../../src/site/audit-email-delivery').runDriftMonitorTick({})];
+    default: throw new Error('unknown_loop');
   }
 }
 
+async function runLoopTick(name) {
+  if (!Object.hasOwn(state.loops, name)) return { ok: false, error: 'unknown_loop' };
+  const slot = state.loops[name];
+  const defer = reason => {
+    slot.deferred = (slot.deferred || 0) + 1;
+    slot.lastDeferredReason = reason;
+    return { ok: true, deferred: true, reason };
+  };
+  const stopped = () => autonomyKillSwitch() || process.env.DISABLE_AUTONOMY_LOOP === '1'
+    || (name === 'arsp' && !socialAutoPostEnabled());
+  if (stopped()) return defer('disabled');
+  if (slot.running) return defer('in_flight');
+  if (checkLoadShedding() && name !== 'atro') return defer('load_shedding');
+  let batchSize;
+  if (name === 'aiwi') {
+    const load = (os.loadavg()[0] || 0) / Math.max(1, os.cpus().length);
+    if (load > 1.5 && process.env.NODE_ENV !== 'test') return defer('cpu_load_shedding');
+    batchSize = state.freeMemRatio < 0.22 || load > 0.9 ? 1 : (state.freeMemRatio >= 0.35 && load < 0.6 ? 5 : 2);
+  }
+  slot.running = true;
+  slot.lastRunAt = new Date().toISOString();
+  slot.runs++;
+  let completed = 0;
+  let failed = 0;
+  try {
+    for (const run of tasks(name, batchSize)) {
+      if (stopped()) break;
+      try {
+        const result = await run();
+        if (result?.armed === false || result?.disabled || result?.deferred || result?.skipped || result?.reused) continue;
+        if (result?.ok !== true || result.sync?.siteLinkOk === false || result.degraded === true) failed++;
+        else completed++;
+      } catch (_) { failed++; }
+    }
+    slot.lastCompletedTasks = completed;
+    slot.lastFailedTasks = failed;
+    if (!completed && !failed) return defer('no_work');
+    slot.lastOk = failed === 0;
+    slot.lastError = failed ? 'task_failed' : null;
+    if (failed) slot.failures = (slot.failures || 0) + 1;
+    else slot.successes = (slot.successes || 0) + 1;
+    return { ok: slot.lastOk, loop: name, runs: slot.runs, completed, failed, error: slot.lastError };
+  } finally {
+    slot.running = false;
+  }
+}
+
+function scheduleTick(name) {
+  if (!shouldScheduleCron('sal-' + name).ok || autonomyKillSwitch()) return;
+  return withLeaderLock('sal-' + name, () => runLoopTick(name)).catch(() => {
+    state.loops[name].lastError = 'scheduler_failed';
+    state.loops[name].lastOk = false;
+  });
+}
+
 function start() {
-  if (state.started || process.env.NODE_ENV === 'test' || process.env.DISABLE_AUTONOMY_LOOP === '1') {
+  if (state.started || autonomyKillSwitch() || !shouldScheduleCron('sal').ok || process.env.DISABLE_AUTONOMY_LOOP === '1') {
     return getStatus();
   }
   state.started = true;
@@ -161,14 +148,14 @@ function start() {
   checkLoadShedding();
   for (const [name, cfg] of Object.entries(state.loops)) {
     const t = setInterval(() => {
-      runLoopTick(name).catch(() => {});
+      scheduleTick(name);
     }, cfg.intervalMs);
     if (typeof t.unref === 'function') t.unref();
     timers.push(t);
   }
   // Fire AODE/1.0 + Search Console sitemap sync once 45s after boot so deploys never starve indexing!
   const bootAode = setTimeout(() => {
-    runLoopTick('aode').catch(() => {});
+    scheduleTick('aode');
   }, 45 * 1000);
   if (typeof bootAode.unref === 'function') bootAode.unref();
   timers.push(bootAode);
@@ -184,6 +171,9 @@ function stop() {
 
 function getStatus() {
   checkLoadShedding();
+  const loops = Object.fromEntries(Object.entries(state.loops).map(([name, slot]) => [
+    name, { ...slot, overdue: !!slot.running && Date.now() - Date.parse(slot.lastRunAt) >= slot.intervalMs },
+  ]));
   return {
     ok: true,
     protocol: PROTOCOL,
@@ -192,7 +182,8 @@ function getStatus() {
     loadSheddingActive: state.loadSheddingActive,
     freeMemRatio: state.freeMemRatio,
     lastLoadCheckAt: state.lastLoadCheckAt,
-    loops: state.loops,
+    degraded: Object.values(loops).some(slot => slot.lastOk === false || slot.overdue),
+    loops,
   };
 }
 

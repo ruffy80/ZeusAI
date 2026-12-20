@@ -12,6 +12,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
+const { readSettlementLedger, resolveCommerceDir } = require('../../lib/settlements');
 
 const PROTOCOL = 'ATRO/1.0';
 const APP_ROOT = path.resolve(__dirname, '..', '..', '..');
@@ -29,23 +30,7 @@ const EXPLORERS = [
   'https://mempool.emzy.de/api',
 ];
 
-const ONCHAIN_TXID = /^[0-9a-f]{64}$/i;
 const TEST_EMAIL = /^(smoke@zeusai\.pro|test@test\.com|example@example\.com)$/i;
-
-const RAIL_FEES = {
-  btc: { pct: 0, fixedUsd: 0 },
-  bitcoin: { pct: 0, fixedUsd: 0 },
-  paypal: { pct: 0.0349, fixedUsd: 0.49 },
-  nowpayments: { pct: 0.01, fixedUsd: 0 },
-  stripe: { pct: 0.029, fixedUsd: 0.30 },
-  card: { pct: 0.029, fixedUsd: 0.30 },
-};
-
-function resolveCommerceDir() {
-  return process.env.ATRO_COMMERCE_DIR
-    || process.env.COMMERCE_DATA_DIR
-    || path.join(process.env.UNICORN_DATA_DIR || path.join(APP_ROOT, 'data'), 'commerce');
-}
 
 function resolveDataDir() {
   const dir = process.env.ATRO_DATA_DIR
@@ -101,26 +86,6 @@ function loadEd25519Keypair() {
   };
 }
 
-function computeRailFeeUsd(rail, grossUsd) {
-  const r = String(rail || 'btc').toLowerCase();
-  const cfg = RAIL_FEES[r] || { pct: 0, fixedUsd: 0 };
-  if (!(grossUsd > 0)) return 0;
-  return Number((grossUsd * cfg.pct + cfg.fixedUsd).toFixed(2));
-}
-
-function readAiFulfillmentCostUsd() {
-  try {
-    const p = path.join(APP_ROOT, 'data', 'ai-cost', 'ledger.json');
-    if (!fs.existsSync(p)) return 0;
-    const raw = JSON.parse(fs.readFileSync(p, 'utf8'));
-    if (typeof raw.totalCostUsd === 'number') return Number(raw.totalCostUsd.toFixed(4));
-    if (Array.isArray(raw.entries)) {
-      return Number(raw.entries.reduce((s, e) => s + Number((e && e.costUsd) || 0), 0).toFixed(4));
-    }
-  } catch (_) {}
-  return 0;
-}
-
 class AutonomousTreasuryReconciler {
   constructor() {
     this.protocol = PROTOCOL;
@@ -142,90 +107,8 @@ class AutonomousTreasuryReconciler {
    * 1. Single Source of Truth Deduplicated Multi-Rail Net-Profit Reconciliation
    * Strictly separates REAL verified settlements from smoke/test orders. Never invents GMV.
    */
-  reconcileLedger() {
-    const commerceDir = resolveCommerceDir();
-    const ordersRows = readJsonlSafe(path.join(commerceDir, 'orders.jsonl'));
-    const receiptsRows = readJsonlSafe(path.join(commerceDir, 'uaic-receipts.jsonl'));
-
-    // Keep latest state per orderId
-    const latestOrders = new Map();
-    for (const row of ordersRows) {
-      if (row && row.orderId) latestOrders.set(row.orderId, row);
-    }
-
-    const dedupPaid = new Map();
-    let testPaidOrders = 0;
-    let pendingOrders = 0;
-    let expiredOrders = 0;
-    const nowMs = Date.now();
-    const thirtyDaysAgoMs = nowMs - (30 * 24 * 60 * 60 * 1000);
-
-    for (const o of latestOrders.values()) {
-      if (!o) continue;
-      if (o.status === 'pending') { pendingOrders += 1; continue; }
-      if (o.status === 'expired') { expiredOrders += 1; continue; }
-      if (o.status !== 'paid') continue;
-
-      const email = String((o.buyer && o.buyer.email) || '');
-      const rail = String(o.paid_via || 'btc').toLowerCase();
-      const isTest = TEST_EMAIL.test(email) || Boolean(o.mock) || rail === 'loopback';
-      const hasBtcProof = Array.isArray(o.txids) && o.txids.some((t) => ONCHAIN_TXID.test(String(t || '')));
-      const hasAltProof = ['paypal', 'nowpayments', 'stripe', 'card'].includes(rail)
-        && Boolean((o.provider_settle && o.provider_settle.providerRef) || (Array.isArray(o.provider_refs) && o.provider_refs.length > 0));
-      const grossUsd = Number(o.subtotal_fiat || 0);
-
-      if (!isTest && (hasBtcProof || hasAltProof) && grossUsd > 0) {
-        const feeUsd = computeRailFeeUsd(rail, grossUsd);
-        const affiliateUsd = Number((o.affiliate && o.affiliate.redemption && o.affiliate.redemption.payoutUsd) || 0);
-        const netUsd = Number(Math.max(0, grossUsd - feeUsd - affiliateUsd).toFixed(2));
-        dedupPaid.set(o.orderId, {
-          orderId: o.orderId,
-          serviceId: o.serviceId || 'unknown',
-          rail: rail === 'bitcoin' ? 'btc' : rail,
-          grossUsd,
-          feeUsd,
-          affiliateUsd,
-          netUsd,
-          sats: (rail === 'btc' || rail === 'bitcoin') ? Number(o.paid_sats_observed || o.amount_sats || 0) : 0,
-          paidAt: o.paid_at || o.created_at || null,
-          lateSettled: Boolean(o.late_settled),
-        });
-      } else {
-        testPaidOrders += 1;
-      }
-    }
-
-    // Merge legacy uaic-receipts.jsonl not already present in orders.jsonl
-    for (const r of receiptsRows) {
-      if (!r || r.status !== 'paid') continue;
-      const oid = String(r.orderId || r.id || '').trim();
-      if (!oid || dedupPaid.has(oid)) continue;
-      const conf = r.confirmation || {};
-      const email = String(r.email || '');
-      const isLoopback = String(conf.by || '') === 'loopback' || String(conf.txid || '') === 'smoke-test-loopback';
-      const isTest = isLoopback || TEST_EMAIL.test(email);
-      const hasTx = ONCHAIN_TXID.test(String(conf.txid || ''));
-      const rail = String(r.paid_via || r.provider || 'btc').toLowerCase();
-      const hasProvider = ['paypal', 'nowpayments', 'stripe'].includes(rail) && Boolean(r.providerRef);
-      const grossUsd = Number(r.amount || 0);
-      if (!isTest && (hasTx || hasProvider) && grossUsd > 0) {
-        const feeUsd = computeRailFeeUsd(rail, grossUsd);
-        dedupPaid.set(oid, {
-          orderId: oid,
-          serviceId: r.serviceId || 'legacy',
-          rail: rail === 'bitcoin' ? 'btc' : rail,
-          grossUsd,
-          feeUsd,
-          affiliateUsd: 0,
-          netUsd: Number(Math.max(0, grossUsd - feeUsd).toFixed(2)),
-          sats: rail === 'btc' ? Number(r.amount_sats || 0) : 0,
-          paidAt: r.paidAt || r.paid_at || null,
-          lateSettled: false,
-        });
-      } else {
-        testPaidOrders += 1;
-      }
-    }
+  reconcileLedger({ readOnly = false } = {}) {
+    const { ok, totals, records } = readSettlementLedger();
 
     const byRail = {
       btc: { orders: 0, grossUsd: 0, feeUsd: 0, netUsd: 0, sats: 0, custody: 'direct_owner_self_custody' },
@@ -235,56 +118,34 @@ class AutonomousTreasuryReconciler {
       card: { orders: 0, grossUsd: 0, feeUsd: 0, netUsd: 0, sats: 0, custody: 'merchant_balance_sweep_eligible' },
     };
 
-    let totalGrossUsd = 0;
-    let totalFeeUsd = 0;
-    let totalAffiliateUsd = 0;
-    let totalNetBeforeAiUsd = 0;
-    let trailing30dGrossUsd = 0;
-    let trailing30dNetUsd = 0;
     let newlyReconciled = 0;
-
-    for (const rec of dedupPaid.values()) {
-      const bucket = byRail[rec.rail] || byRail.btc;
+    for (const rec of records) {
+      const bucket = byRail[rec.rail];
       bucket.orders += 1;
       bucket.grossUsd = Number((bucket.grossUsd + rec.grossUsd).toFixed(2));
       bucket.feeUsd = Number((bucket.feeUsd + rec.feeUsd).toFixed(2));
-      bucket.netUsd = Number((bucket.netUsd + rec.netUsd).toFixed(2));
+      bucket.netUsd = rec.netUsd == null || bucket.netUsd == null ? null : Number((bucket.netUsd + rec.netUsd).toFixed(2));
       bucket.sats += rec.sats;
 
-      totalGrossUsd += rec.grossUsd;
-      totalFeeUsd += rec.feeUsd;
-      totalAffiliateUsd += rec.affiliateUsd;
-      totalNetBeforeAiUsd += rec.netUsd;
-
-      const paidMs = Date.parse(rec.paidAt || 0);
-      if (paidMs && paidMs >= thirtyDaysAgoMs) {
-        trailing30dGrossUsd += rec.grossUsd;
-        trailing30dNetUsd += rec.netUsd;
-      }
-
-      if (!this.reconciledOrderIds.has(rec.orderId)) {
+      if (!readOnly && !this.reconciledOrderIds.has(rec.orderId)) {
         this.reconciledOrderIds.add(rec.orderId);
         newlyReconciled += 1;
-        // Close the loop into CEGE/1.0 so evolution learns from REAL settled net profit
+        // A settlement is evidence of conversion. Global AI costs cannot
+        // be assigned to an individual order as realized product profit.
+        if (rec.netUsd == null) continue;
         try {
           const cege = require('../cognitive-evolution-genome');
           if (cege && typeof cege.recordOutcome === 'function') {
             cege.recordOutcome({
               domain: 'conversion_proof_magnet',
-              qualityScore: 95,
-              latencyMs: 100,
-              success: true,
-              lesson: `Real verified settlement via ${rec.rail} for ${rec.serviceId} yielded $${rec.netUsd} net profit.`,
+              success: rec.netUsd > 0,
+              lesson: `Settlement via ${rec.rail} for ${rec.serviceId} contributed $${rec.netUsd} after estimated rail fees and affiliate costs, before AI costs.`,
               source: 'atro_verified_settlement',
             });
           }
         } catch (_) {}
       }
     }
-
-    const aiCostUsd = readAiFulfillmentCostUsd();
-    const trueNetProfitUsd = Number((totalNetBeforeAiUsd - aiCostUsd).toFixed(2));
-    const marginPct = totalGrossUsd > 0 ? Number(((trueNetProfitUsd / totalGrossUsd) * 100).toFixed(2)) : null;
 
     // Treasury sweep recommendations when custodial rail balances exceed threshold
     const sweepAlerts = [];
@@ -300,32 +161,19 @@ class AutonomousTreasuryReconciler {
     }
 
     const report = {
-      ok: true,
+      ok,
       protocol: PROTOCOL,
       reconciledAt: new Date().toISOString(),
       inventsRevenue: false,
       ownerBtcAddress: OWNER_BTC,
-      totals: {
-        realPaidOrders: dedupPaid.size,
-        newlyReconciled,
-        testOrSmokeOrdersExcluded: testPaidOrders,
-        pendingOrders,
-        expiredOrders,
-        grossRevenueUsd: Number(totalGrossUsd.toFixed(2)),
-        paymentRailFeesUsd: Number(totalFeeUsd.toFixed(2)),
-        affiliateLiabilityUsd: Number(totalAffiliateUsd.toFixed(2)),
-        aiFulfillmentCostUsd: aiCostUsd,
-        trueNetProfitUsd,
-        netMarginPct: marginPct,
-        trailing30dGrossUsd: Number(trailing30dGrossUsd.toFixed(2)),
-        trailing30dNetUsd: Number(trailing30dNetUsd.toFixed(2)),
-      },
+      totals: { ...totals, newlyReconciled },
+      profitBasis: 'Retained USD settlements less estimated rail fees, recorded affiliate payouts and recorded AI cost. Excludes unrecorded expenses.',
       byRail,
       sweepThresholdUsd: SWEEP_THRESHOLD_USD,
       sweepAlerts,
     };
 
-    this.lastReconcile = report;
+    if (!readOnly) this.lastReconcile = report;
     return report;
   }
 
@@ -418,7 +266,7 @@ class AutonomousTreasuryReconciler {
     const candidates = [];
 
     for (const o of latest.values()) {
-      if (!o || o.status === 'paid') continue;
+      if (!o || !['pending', 'expired'].includes(o.status)) continue;
       const email = String((o.buyer && o.buyer.email) || '').trim();
       if (!email || TEST_EMAIL.test(email) || Boolean(o.mock)) continue;
 
@@ -464,7 +312,7 @@ class AutonomousTreasuryReconciler {
    * Served at /.well-known/treasury-autonomy.json
    */
   getTreasurySnapshot() {
-    const ledger = this.reconcileLedger();
+    const ledger = this.reconcileLedger({ readOnly: true });
     const payload = {
       protocol: PROTOCOL,
       name: 'ZeusAI Autonomous Treasury, Net-Profit & Self-Healing Revenue Plane',
@@ -474,6 +322,7 @@ class AutonomousTreasuryReconciler {
       ownerBtcSelfCustody: OWNER_BTC,
       paymentRailsLive: ['Bitcoin Direct (-10%, 0% fee)', 'PayPal Live', 'NOWPayments Live (Multi-Crypto + Card)'],
       totals: ledger.totals,
+      profitBasis: ledger.profitBasis,
       byRail: ledger.byRail,
       sweepAlertsCount: ledger.sweepAlerts.length,
       onChainAudit: this.lastOnChainAudit ? {
@@ -505,9 +354,9 @@ class AutonomousTreasuryReconciler {
   }
 
   getStatus() {
-    const ledger = this.lastReconcile || this.reconcileLedger();
+    const ledger = this.lastReconcile || this.reconcileLedger({ readOnly: true });
     return {
-      ok: true,
+      ok: ledger.ok,
       module: 'autonomous-treasury-reconciler',
       protocol: PROTOCOL,
       startedAt: this.startedAt,
@@ -519,7 +368,7 @@ class AutonomousTreasuryReconciler {
   }
 
   health() {
-    const ledger = this.lastReconcile || this.reconcileLedger();
+    const ledger = this.lastReconcile || this.reconcileLedger({ readOnly: true });
     return {
       ok: Boolean(ledger && ledger.ok),
       protocol: PROTOCOL,

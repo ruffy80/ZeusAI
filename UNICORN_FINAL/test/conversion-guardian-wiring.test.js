@@ -1,4 +1,5 @@
 'use strict';
+process.env.SNM_STATE_DIR = require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'guardian-test-'));
 process.env.NODE_ENV = 'test';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -16,8 +17,9 @@ test('expired PH25 promo banner is gone from homepage and tools hub', () => {
 });
 
 test('hero carries $49 audit clarity + sample/proof/refund above the fold', () => {
-  const shell = read('src/site/v2/shell.js');
-  const hero = shell.slice(shell.indexOf('id="costHero"'), shell.indexOf('hero-exec-card'));
+  const shell = require('../src/site/v2/shell').getHtml('/');
+  const start = shell.indexOf('id="costHero"');
+  const hero = shell.slice(start, shell.indexOf('id="heroExecutiveCard"', start));
   assert.ok(hero.includes('hero-proof-strip'));
   assert.ok(hero.includes('$49 Website Audit'));
   assert.ok(hero.includes('href="/samples"'));

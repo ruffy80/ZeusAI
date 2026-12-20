@@ -23,13 +23,24 @@ function safeReq(relPath) {
   try { return require(relPath); } catch (_) { return null; }
 }
 
+const { sharedCycle } = require('../../lib/shared-cycle');
+const { autonomyKillSwitch } = require('../autonomy-kill-switch');
+const specialists = [
+  ['FirstDollarGrowthAgent', 'growth_acquisition', 'runGrowthAgent'],
+  ['CroFunnelSurgeonAgent', 'cro_conversion', 'runCroFunnelAgent'],
+  ['FulfillmentExcellenceAgent', 'fulfillment_quality', 'runFulfillmentAgent'],
+  ['RedTeamPaymentSecurityAgent', 'redteam_security', 'runRedTeamAudit'],
+  ['SrePerformanceGuardianAgent', 'sre_performance', 'runSrePerformanceAgent'],
+  ['GitNativeEvolutionDirectorAgent', 'git_native_evolution', 'runGitNativeEvolutionAgent'],
+];
+
 function publicBlueprintSummary(blueprint) {
   if (!blueprint || typeof blueprint !== 'object') return null;
   const summary = { ...blueprint };
   if (summary.objective && typeof summary.objective === 'object') {
     summary.objective = {
       ...summary.objective,
-      baselineAvailable: Boolean(summary.objective.baseline),
+      baselineAvailable: Boolean(summary.objective.baseline || summary.objective.baselineAvailable),
     };
     delete summary.objective.baseline;
   }
@@ -509,14 +520,17 @@ class AutonomousOrganismOrchestrator {
 
   runCroFunnelAgent() {
     const atro = safeReq('../autonomous-treasury-reconciler');
-    const cege = safeReq('../cognitive-evolution-genome');
-
     const ledger = atro && typeof atro.reconcileLedger === 'function' ? atro.reconcileLedger() : null;
     const ledgerTotals = ledger && ledger.totals;
     const ledgerBaselineAvailable = Boolean(
       ledger
       && ledger.ok
-      && ledgerTotals
+      && ledgerTotals?.economicsReady === true
+      && Number.isFinite(ledgerTotals.trailing30dProfitUsd)
+      && Number.isInteger(ledgerTotals.trailing30dPaidOrders)
+      && ledgerTotals.trailing30dPaidOrders >= 0
+      && Number.isFinite(ledgerTotals.trailing30dAiCostUsd)
+      && ledgerTotals.trailing30dAiCostUsd >= 0
       && Number.isFinite(ledgerTotals.realPaidOrders)
       && ledgerTotals.realPaidOrders >= 0
       && Number.isFinite(ledgerTotals.trailing30dGrossUsd)
@@ -533,43 +547,36 @@ class AutonomousOrganismOrchestrator {
           generatedAt: ledger.reconciledAt || null,
           windowDays: 30,
           realPaidOrders: ledgerTotals.realPaidOrders,
+          trailing30dProfitUsd: ledgerTotals.trailing30dProfitUsd,
+          trailing30dPaidOrders: ledgerTotals.trailing30dPaidOrders,
+          trailing30dAiCostUsd: ledgerTotals.trailing30dAiCostUsd,
           trailing30dGrossRevenueUsd: ledgerTotals.trailing30dGrossUsd,
           trailing30dContributionAfterPaymentAndAffiliateCostsUsd: ledgerTotals.trailing30dNetUsd,
           allTimeTrueNetProfitUsd: ledgerTotals.trueNetProfitUsd,
           recordedAllTimeAiFulfillmentCostUsd: ledgerTotals.aiFulfillmentCostUsd,
         }
       : { available: false, reason: 'verified_treasury_snapshot_unavailable' };
-    const sweep = atro && typeof atro.runRecoverySweep === 'function' ? atro.runRecoverySweep() : null;
+    const sweep = atro && typeof atro.runRecoverySweep === 'function' ? sharedCycle(atro, 'runRecoverySweep') : null;
 
-    if (sweep && sweep.candidatesFound > 0) {
+    if (sweep?.ok && !sweep.reused && sweep.candidatesFound > 0) {
       this._recordReflex(
         'REFLEX_1_ABANDONED_RECOVERY',
         `${sweep.candidatesFound} abandoned checkout(s) detected`,
         'generated_fresh_multirail_resume_links_without_expired_btc',
         { candidatesFound: sweep.candidatesFound }
       );
-      if (cege && typeof cege.recordOutcome === 'function') {
-        cege.recordOutcome({
-          domain: 'conversion_proof_magnet',
-          qualityScore: 84,
-          latencyMs: 30,
-          success: true,
-          lesson: `CRO agent identified ${sweep.candidatesFound} recoverable checkout(s) and prepared fresh multi-rail resume links.`,
-          source: 'aoso_cro_agent',
-        });
-      }
     }
 
-    const score = (ledger && ledger.ok && sweep && sweep.ok) ? 100 : 70;
+    const score = (ledger?.ok ? 35 : 0) + (sweep?.ok ? 35 : 0) + (ledgerBaselineAvailable ? 30 : 0);
     return {
       agent: 'CroFunnelSurgeonAgent',
       organ: 'cro_conversion',
       ok: score >= 70,
       score,
       metrics: {
-        realPaidOrders: ledger ? ledger.totals.realPaidOrders : 0,
-        trueNetProfitUsd: ledger ? ledger.totals.trueNetProfitUsd : 0,
-        pendingOrders: ledger ? ledger.totals.pendingOrders : 0,
+        economicsReady: ledgerBaselineAvailable,
+        realPaidOrders: ledgerTotals?.realPaidOrders ?? null,
+        pendingOrders: ledgerTotals?.pendingOrders ?? null,
         recoverableAbandonedOrders: sweep ? sweep.candidatesFound : 0,
         multiItemBundleDiscountsArmed: '15% (2 items) / 20% (3+ items) + 10% BTC',
       },
@@ -584,7 +591,7 @@ class AutonomousOrganismOrchestrator {
     const nsc = safeReq('../neural-swarm-llm-cascade');
 
     const scheduled = aspe && typeof aspe.runScheduledCycles === 'function'
-      ? aspe.runScheduledCycles()
+      ? sharedCycle(aspe, 'runScheduledCycles')
       : { ok: false, activeInstances: 0, cyclesExecutedNow: 0 };
     const nscHealth = nsc && typeof nsc.health === 'function' ? nsc.health() : null;
 
@@ -600,7 +607,7 @@ class AutonomousOrganismOrchestrator {
       score,
       metrics: {
         activePaidWorkspaces: scheduled.activeInstances || 0,
-        scheduledCyclesExecutedNow: scheduled.cyclesExecutedNow || 0,
+        scheduledCyclesExecutedNow: scheduled.reused ? 0 : scheduled.cyclesExecutedNow || 0,
         llmSwarmActiveRails: nscHealth ? nscHealth.activeRailsCount : 0,
         llmPrimaryModel: nscHealth ? nscHealth.primaryModel : 'none',
         sovereignOllamaReady: Boolean(nscHealth && nscHealth.sovereignLocalReady),
@@ -828,6 +835,9 @@ class AutonomousOrganismOrchestrator {
             generatedAt: measuredTreasuryLoop.generatedAt,
             windowDays: measuredTreasuryLoop.windowDays,
             realPaidOrders: measuredTreasuryLoop.realPaidOrders,
+            trailing30dProfitUsd: measuredTreasuryLoop.trailing30dProfitUsd,
+            trailing30dPaidOrders: measuredTreasuryLoop.trailing30dPaidOrders,
+            trailing30dAiCostUsd: measuredTreasuryLoop.trailing30dAiCostUsd,
             trailing30dGrossRevenueUsd: measuredTreasuryLoop.trailing30dGrossRevenueUsd,
             trailing30dContributionAfterPaymentAndAffiliateCostsUsd: measuredTreasuryLoop.trailing30dContributionAfterPaymentAndAffiliateCostsUsd,
             allTimeTrueNetProfitUsd: measuredTreasuryLoop.allTimeTrueNetProfitUsd,
@@ -866,18 +876,19 @@ class AutonomousOrganismOrchestrator {
     const commercialBottleneck = conversionStages
       .filter((stage) => Number.isFinite(stage.rate) && stage.observations >= 10)
       .sort((a, b) => a.rate - b.rate)[0] || null;
-    const commercialTarget = commercialBottleneck
+    const profitable = baseline && baseline.treasury.trailing30dPaidOrders > 0 && baseline.treasury.trailing30dProfitUsd > 0;
+    const commercialTarget = profitable && commercialBottleneck
       ? reports.find((report) => report && report.organ === commercialBottleneck.targetOrgan)
       : null;
-    const target = commercialTarget || weakest;
-    const targetSelection = commercialTarget
+    const target = commercialTarget || (baseline && !profitable && reports.find(r => r.organ === 'cro_conversion')) || weakest;
+    const targetSelection = baseline && !profitable ? 'profitability_gate' : commercialTarget
       ? 'lowest_observed_conversion_with_at_least_10_stage_observations'
       : (commercialBottleneck
         ? 'bottleneck_measured_but_matching_agent_unavailable'
         : 'capability_readiness_fallback_until_sample_reaches_10');
     const objective = !baseline
       ? 'restore_reliable_revenue_and_treasury_measurement'
-      : (commercialTarget
+      : !profitable ? 'verify_unit_economics_before_growth' : (commercialTarget
         ? 'improve_lowest_observed_funnel_stage_and_30d_contribution'
         : 'build_sufficient_funnel_evidence_and_30d_contribution');
 
@@ -921,7 +932,9 @@ class AutonomousOrganismOrchestrator {
         },
         mutatesProductionDirectly: false,
         deliveryMode: 'git_branch_pr_ci_canary_deploy',
-        proposal: commercialTarget
+        proposal: baseline && !profitable
+          ? 'Review retained orders and recorded costs before expanding acquisition.'
+          : commercialTarget
           ? 'Design an isolated experiment for the lowest observed funnel-conversion stage and measure verified paid orders plus trailing-30-day contribution against the attached KPIOS and ATRO baselines; keep capability scores separate and respect the stated cost coverage.'
           : (baseline
             ? 'Collect a statistically safer funnel sample before selecting a commercial bottleneck; measure verified paid orders and trailing-30-day contribution against the attached KPIOS and ATRO baselines.'
@@ -955,22 +968,28 @@ class AutonomousOrganismOrchestrator {
   // FULL LIVING ORGANISM HEARTBEAT (SYNCHRONIZES ALL 6 AGENTS + 29 MODULES)
   // =========================================================================
   async runOrganismHeartbeat() {
-    if (this._inFlight) {
-      return { ok: true, skipped: 'heartbeat_in_flight', protocol: PROTOCOL };
-    }
+    if (autonomyKillSwitch()) return { ok: true, deferred: true, reason: 'kill_switch' };
+    if (this._inFlight) return { ok: true, skipped: 'heartbeat_in_flight', protocol: PROTOCOL };
     this._inFlight = true;
     const t0 = Date.now();
     try {
-      this.heartbeats += 1;
-      await this.verifyExternalRegistryPresence();
-      const growth = this.runGrowthAgent();
-      const cro = this.runCroFunnelAgent();
-      const fulfillment = this.runFulfillmentAgent();
-      const redteam = this.runRedTeamAudit();
-      const sre = this.runSrePerformanceAgent();
-      const evolution = await this.runGitNativeEvolutionAgent([growth, cro, fulfillment, redteam, sre]);
-
-      const organs = [growth, cro, fulfillment, redteam, sre, evolution];
+      this.lastMeasuredRevenueLoop = null;
+      this.lastMeasuredTreasuryLoop = null;
+      try { await this.verifyExternalRegistryPresence(); } catch (_) { /* use last known registry state */ }
+      const organs = [];
+      for (const [agent, organ, method] of specialists) {
+        if (autonomyKillSwitch()) return { ok: true, deferred: true, reason: 'kill_switch' };
+        try {
+          const report = await this[method](...(method === 'runGitNativeEvolutionAgent' ? [organs.slice()] : []));
+          if (!Number.isFinite(report?.score)) throw new Error('invalid_report');
+          organs.push(report);
+        } catch (_) {
+          if (organ === 'cro_conversion') this.lastMeasuredTreasuryLoop = null;
+          if (organ === 'growth_acquisition') this.lastMeasuredRevenueLoop = null;
+          organs.push({ agent, organ, ok: false, score: 0, error: 'agent_failed' });
+        }
+      }
+      this.heartbeats++;
       let fleetAtlas = null;
       try {
         const umas = safeReq('../iak/universal-module-atlas');
@@ -995,10 +1014,12 @@ class AutonomousOrganismOrchestrator {
       const homeostasisScore = Math.round(
         organs.reduce((acc, o) => acc + (Number(o.score) || 0), 0) / organs.length
       );
-      const grade = homeostasisScore >= 95 ? 'LIVING_APEX' : (homeostasisScore >= 85 ? 'HOMEOSTASIS_STRONG' : 'ADAPTING');
+      const degraded = organs.some(report => report.ok !== true);
+      const grade = degraded ? 'DEGRADED' : homeostasisScore >= 95 ? 'LIVING_APEX' : (homeostasisScore >= 85 ? 'HOMEOSTASIS_STRONG' : 'ADAPTING');
 
       const beat = {
-        ok: true,
+        ok: !organs.some(report => report.error),
+        degraded,
         protocol: PROTOCOL,
         heartbeatNumber: this.heartbeats,
         at: new Date().toISOString(),
@@ -1011,7 +1032,7 @@ class AutonomousOrganismOrchestrator {
         recentReflexes: this.reflexEvents.slice(0, 8),
         latestBlueprint: publicBlueprintSummary(this.evolutionBlueprints[0]),
       };
-      this.lastHeartbeat = beat;
+      this.lastHeartbeat = JSON.parse(JSON.stringify(beat));
       this._appendJsonlBounded('heartbeats.jsonl', {
         hb: beat.heartbeatNumber,
         at: beat.at,
@@ -1029,12 +1050,9 @@ class AutonomousOrganismOrchestrator {
   }
 
   getOrganismManifest() {
-    const growth = this.runGrowthAgent();
-    const cro = this.runCroFunnelAgent();
-    const fulfillment = this.runFulfillmentAgent();
-    const redteam = this.lastRedTeam || this.runRedTeamAudit();
-    const sre = this.runSrePerformanceAgent();
-    const organs = [growth, cro, fulfillment, redteam, sre];
+    const organs = this.lastHeartbeat
+      ? JSON.parse(JSON.stringify(this.lastHeartbeat.organs))
+      : specialists.map(([agent, organ]) => ({ agent, organ, ok: null, score: null, state: 'not_measured' }));
     let fleetSummary = null;
     try {
       const umas = safeReq('../iak/universal-module-atlas');
@@ -1056,10 +1074,7 @@ class AutonomousOrganismOrchestrator {
         }
       }
     } catch (_) {}
-    const homeostasisScore = this.lastHeartbeat
-      ? this.lastHeartbeat.homeostasisScore
-      : Math.round(organs.reduce((s, o) => s + (o.score || 0), 0) / organs.length);
-
+    const homeostasisScore = this.lastHeartbeat?.homeostasisScore ?? null;
     const payload = {
       protocol: PROTOCOL,
       name: 'ZeusAI 6-Agent Sovereign Living Organism',
@@ -1069,24 +1084,10 @@ class AutonomousOrganismOrchestrator {
       mutatesSourceDirectly: false,
       heartbeatsCompleted: this.heartbeats,
       homeostasisScore,
-      grade: homeostasisScore >= 95 ? 'LIVING_APEX' : (homeostasisScore >= 85 ? 'HOMEOSTASIS_STRONG' : 'ADAPTING'),
+      grade: this.lastHeartbeat?.grade || 'NOT_MEASURED',
       adaptiveLoadShedding: this.adaptiveLoadShedding,
       universalModuleFleet: fleetSummary,
-      specialistAgents: [
-        growth,
-        cro,
-        fulfillment,
-        redteam,
-        sre,
-        {
-          agent: 'GitNativeEvolutionDirectorAgent',
-          organ: 'git_native_evolution',
-          ok: true,
-          score: 100,
-          fleetModulesCovered: fleetSummary && fleetSummary.byOrganCounts ? (fleetSummary.byOrganCounts.git_native_evolution || 0) : 0,
-          latestBlueprint: publicBlueprintSummary(this.evolutionBlueprints[0]),
-        },
-      ],
+      specialistAgents: organs,
       reflexArcsArmed: [
         'REFLEX_1_ABANDONED_RECOVERY',
         'REFLEX_2_HOMEOSTASIS_SHEDDING',
@@ -1118,6 +1119,8 @@ class AutonomousOrganismOrchestrator {
     const manifest = this.getOrganismManifest();
     return {
       ok: true,
+      degraded: this.lastHeartbeat?.degraded ?? null,
+      measured: !!this.lastHeartbeat,
       module: 'autonomous-organism-orchestrator',
       protocol: PROTOCOL,
       startedAt: this.startedAt,
@@ -1134,13 +1137,14 @@ class AutonomousOrganismOrchestrator {
   }
 
   health() {
-    const redteam = this.lastRedTeam || this.runRedTeamAudit();
+    const redteam = this.lastHeartbeat?.organs.find(o => o.organ === 'redteam_security');
     return {
-      ok: Boolean(redteam && redteam.score >= 70),
+      ok: !!this.lastHeartbeat && !this.lastHeartbeat.degraded,
+      measured: !!this.lastHeartbeat,
       protocol: PROTOCOL,
-      agentsActive: 6,
+      agentsActive: this.lastHeartbeat?.organs.filter(o => o.ok).length ?? 0,
       heartbeats: this.heartbeats,
-      redTeamScore: redteam ? redteam.score : 0,
+      redTeamScore: redteam?.score ?? null,
       adaptiveLoadShedding: this.adaptiveLoadShedding,
     };
   }

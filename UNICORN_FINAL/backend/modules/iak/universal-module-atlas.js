@@ -72,20 +72,21 @@ function readIakLiveSummary() {
     // Only inspect if IAK is already loaded in require.cache (never boot IAK as a side effect)
     const iakPath = require.resolve('../integrated-autonomy-kernel');
     const cached = require.cache[iakPath];
-    if (cached && cached.exports && typeof cached.exports.getStatus === 'function') {
-      const st = cached.exports.getStatus();
-      if (st && typeof st.totalModules === 'number') {
-        return {
-          loaded: true,
-          running: !!st.running,
-          mode: st.mode || null,
-          totalModules: st.totalModules,
-          healthyModules: st.healthyModules,
-          unhealthyCount: st.unhealthyCount || 0,
-          quarantined: st.quarantined || 0,
-          meshHealthy: st.meshHealthy !== false,
-        };
-      }
+    const kernel = cached?.loaded && cached.exports;
+    if (kernel?.registry instanceof Map) {
+      const entries = [...kernel.registry.values()];
+      const healthyModules = entries.filter(e => e.healthy && e.lastSeen && e.statusFn && e.live && !e.startError).length;
+      return {
+        loaded: true,
+        running: !!kernel.running,
+        mode: kernel.mode || null,
+        totalModules: entries.length,
+        healthyModules,
+        unhealthyCount: entries.filter(e => !e.healthy).length,
+        quarantined: kernel.quarantine.size,
+        meshHealthy: entries.length > 0 && healthyModules === entries.length && !kernel.quarantine.size,
+        integration: require('../../lib/module-links').inventory(kernel).summary,
+      };
     }
   } catch (_) {}
   return {
@@ -252,6 +253,7 @@ function buildAtlas() {
       mcovLibraries: mcovSummary.libraries,
       mcovAliases: mcovSummary.aliases,
       brokenAliases: mcovSummary.brokenAliases,
+      coverageScope: 'file_inventory',
       coveragePct: entries.length > 0 ? 100 : 0,
     },
     iakLive,

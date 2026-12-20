@@ -445,6 +445,7 @@ module.exports = {
   stop,
   discovery,
   status,
+  getStatus: status,
   telegramReady,
   emailReady,
   _counts,

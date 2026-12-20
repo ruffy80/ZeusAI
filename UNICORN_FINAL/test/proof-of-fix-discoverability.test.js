@@ -8,6 +8,7 @@
 const assert = require('node:assert/strict');
 process.env.NODE_ENV = 'test';
 process.env.DISABLE_SELF_MUTATION = '1';
+process.env.SNM_STATE_DIR = require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'witness-test-'));
 
 const shelf = require('../src/commerce/public-shelf');
 const pof = require('../src/commerce/proof-of-fix');

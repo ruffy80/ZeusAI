@@ -37,8 +37,14 @@ function isPrivateIp(ip) {
   return true;
 }
 
-function hostBlocked(hostname) {
+function hostNameLiteral(hostname) {
   const name = String(hostname || '').toLowerCase().replace(/\.$/, '');
+  // URL.hostname retains IPv6 brackets, net.isIP expects the literal.
+  return name.startsWith('[') && name.endsWith(']') ? name.slice(1, -1) : name;
+}
+
+function hostBlocked(hostname) {
+  const name = hostNameLiteral(hostname);
   if (!name) return 'blocked_host';
   if (name === 'localhost' || name.endsWith('.localhost') || name.endsWith('.local')) return 'blocked_host';
   if (name === 'metadata.google.internal') return 'blocked_host';
@@ -76,6 +82,7 @@ function normalizePublicUrl(raw) {
 }
 
 async function resolvePublic(hostname) {
+  hostname = hostNameLiteral(hostname);
   const blocked = hostBlocked(hostname);
   if (blocked) {
     const err = new Error(blocked);

@@ -54,11 +54,32 @@ test('$19 unicorn:ai-fix-pack SKU registered, resolved with human title on /chec
   assert.ok(body.includes('zeus-ai-readiness.yml'));
 });
 
-test('Card rail routes Visa/Mastercard buyers via PayPal Guest Billing when Stripe is unconfigured', () => {
+test('Card rail routes Visa/Mastercard buyers via PayPal Guest Billing when Stripe is unconfigured', async (t) => {
   const clientSrc = fs.readFileSync(path.join(ROOT, 'src/site/v2/client.js'), 'utf8');
   const sovCommSrc = fs.readFileSync(path.join(ROOT, 'src/site/sovereign-commerce.js'), 'utf8');
-  assert.ok(clientSrc.includes("fundingPreference: 'card'"));
-  assert.ok(sovCommSrc.includes("fundingPreference: 'card'"));
+  assert.ok(clientSrc.includes("encodeURIComponent(order.orderId) + '/card/create'"));
+  assert.ok(sovCommSrc.includes('alt.createSmartCardCheckoutForSovereign(order'));
+  const config = {
+    STRIPE_SECRET_KEY: '', PADDLE_API_KEY: '', LEMONSQUEEZY_API_KEY: '',
+    PAYPAL_CLIENT_ID: 'fixture-id', PAYPAL_CLIENT_SECRET: 'fixture-secret',
+  };
+  for (const [key, value] of Object.entries(config)) {
+    const previous = process.env[key];
+    t.after(() => { if (previous == null) delete process.env[key]; else process.env[key] = previous; });
+    process.env[key] = value;
+  }
+  let submitted;
+  t.mock.method(globalThis, 'fetch', async (url, opts) => {
+    if (url.endsWith('/v1/oauth2/token')) return Response.json({ access_token: 'fixture' });
+    assert.ok(url.endsWith('/v2/checkout/orders'));
+    submitted = JSON.parse(opts.body);
+    return Response.json({ id: 'guest-example', links: [{ rel: 'approve', href: 'https://example.test/approve' }] });
+  });
+  const rails = require('../src/commerce/alt-rails-os');
+  const checkout = await rails.createSmartCardCheckoutForSovereign({ orderId: 'test-guest', subtotal_fiat: 19 });
+  assert.equal(checkout.provider, 'paypal');
+  assert.equal(submitted.payment_source.paypal.experience_context.landing_page, 'GUEST_CHECKOUT');
+  assert.equal(checkout.url, 'https://example.test/approve');
   assert.ok(!sovCommSrc.includes('Paying while logged into the ZeusAI merchant PayPal account is blocked'));
 });
 
@@ -130,13 +151,12 @@ test('SEO indexing fixes: robots.txt allows OG PNGs & MCP, doorway pages emit no
   assert.ok(String(body).includes('zeusai-audit'));
 
   // POST /tools/llms-txt-generate & /api/tools/llms-txt-generate must dispatch cleanly via readBody()
-  const { EventEmitter } = require('events');
+  const { Readable } = require('node:stream');
   for (const route of ['/tools/llms-txt-generate', '/api/tools/llms-txt-generate']) {
-    const req = new EventEmitter();
+    const req = Readable.from([Buffer.from(JSON.stringify({ url: 'http://127.0.0.1/private' }))]);
     req.url = route;
     req.method = 'POST';
     req.headers = { 'content-type': 'application/json' };
-    req.destroy = () => {};
     let postStatus = 0;
     let postBody = '';
     const postRes = {
@@ -144,10 +164,7 @@ test('SEO indexing fixes: robots.txt allows OG PNGs & MCP, doorway pages emit no
       end: (b) => { postBody = String(b || ''); },
       setHeader: () => {},
     };
-    const p = sov.handle(req, postRes, {});
-    req.emit('data', Buffer.from(JSON.stringify({ url: 'http://127.0.0.1/private' })));
-    req.emit('end');
-    assert.equal(await p, true);
+    assert.equal(await sov.handle(req, postRes, {}), true);
     assert.equal(postStatus, 400);
     assert.ok(JSON.parse(postBody).ok === false);
   }

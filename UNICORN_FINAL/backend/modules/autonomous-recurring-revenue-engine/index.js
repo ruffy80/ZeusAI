@@ -128,6 +128,8 @@ class AutonomousRecurringRevenueEngine {
     this.startedAt = new Date().toISOString();
     this.keys = loadEd25519Keypair();
     this.driftWatches = new Map();
+    this.activeScans = new Set();
+    this.lastScheduledAttempt = new WeakMap();
     this.affiliates = new Map();
     this.banditArms = DEFAULT_BANDIT_ARMS.map((a) => Object.assign({}, a));
     this.totalBanditSelections = 0;
@@ -269,14 +271,15 @@ class AutonomousRecurringRevenueEngine {
     }
     const watchId = 'dw_' + crypto.createHash('sha256').update(cleanDomain + '|' + (orderId || 'public')).digest('hex').slice(0, 12);
     const nowIso = new Date().toISOString();
-    const nextRunIso = new Date(Date.now() + Math.max(1, Number(cadenceDays) || 7) * 86400 * 1000).toISOString();
+    const days = Math.max(1, Math.min(30, Number(cadenceDays) || 7));
+    const nextRunIso = new Date(Date.now() + days * 86400 * 1000).toISOString();
     const record = {
       watchId,
       domain: cleanDomain,
       url: `https://${cleanDomain}`,
       orderId: orderId || null,
       emailMasked: email ? (String(email).slice(0, 2) + '***') : null,
-      cadenceDays: Math.max(1, Math.min(30, Number(cadenceDays) || 7)),
+      cadenceDays: days,
       baselineScore: typeof baselineScore === 'number' ? baselineScore : null,
       lastScore: typeof baselineScore === 'number' ? baselineScore : null,
       runsCompleted: 0,
@@ -290,15 +293,49 @@ class AutonomousRecurringRevenueEngine {
     return { ok: true, protocol: PROTOCOL, watch: record };
   }
 
-  async runDriftWatchCycle(watchId, { dryRunHtml = null } = {}) {
+  async runDueDriftWatches() {
+    const { autonomyKillSwitch } = require('../autonomy-kill-switch');
+    // Public registrations alone never authorize recurring outbound work.
+    const allowed = new Set(String(process.env.ARRE_SCHEDULED_WATCHES || '').toLowerCase().split(/[,\s]+/).filter(Boolean));
+    if (!allowed.size || autonomyKillSwitch()) return { ok: true, deferred: true, completed: 0 };
+    const due = [...this.driftWatches.values()].filter(rec =>
+      rec.status === 'ACTIVE_WEEKLY_WATCH' && Date.parse(rec.nextRunAt) <= Date.now()
+      && allowed.has(rec.watchId + '@' + rec.domain) && rec.url === 'https://' + rec.domain
+      && /^[a-z0-9.-]+\.[a-z]{2,}$/.test(rec.domain) && !this.activeScans.has(rec.watchId)
+    ).sort((a, b) => (this.lastScheduledAttempt.get(a) || 0) - (this.lastScheduledAttempt.get(b) || 0));
+    let completed = 0;
+    let failed = 0;
+    for (const rec of due.slice(0, 5)) {
+      if (autonomyKillSwitch()) break;
+      if (this.driftWatches.get(rec.watchId) !== rec || Date.parse(rec.nextRunAt) > Date.now()) continue;
+      this.lastScheduledAttempt.set(rec, Date.now());
+      try {
+        const result = await this.runDriftWatchCycle(rec.watchId);
+        if (result.deferred) continue;
+        if (result.ok) completed++;
+        else failed++;
+      } catch (_) { failed++; }
+    }
+    return { ok: failed === 0, completed, failed, skipped: completed + failed === 0 };
+  }
+
+  async runDriftWatchCycle(watchId, options = {}) {
     const rec = this.driftWatches.get(String(watchId || ''));
     if (!rec) return { ok: false, protocol: PROTOCOL, error: 'drift_watch_not_found' };
+    if (this.activeScans.has(rec.watchId)) return { ok: true, deferred: true, reason: 'scan_in_flight' };
+    this.activeScans.add(rec.watchId);
+    try { return await this._scanWatch(rec, options); }
+    finally { this.activeScans.delete(rec.watchId); }
+  }
+
+  async _scanWatch(rec, { dryRunHtml = null }) {
     const acme = safeReq('../autonomous-client-magnet');
     if (!acme || typeof acme.runProofBeforePayTeaser !== 'function') {
       return { ok: false, protocol: PROTOCOL, error: 'acme_unavailable' };
     }
     const scan = await acme.runProofBeforePayTeaser(rec.url, { dryRunHtml });
-    if (!scan || !scan.ok) {
+    if (this.driftWatches.get(rec.watchId) !== rec) return { ok: false, error: 'watch_replaced' };
+    if (!scan || !scan.ok || !Number.isFinite(scan.liveScore)) {
       return { ok: false, protocol: PROTOCOL, error: (scan && scan.error) || 'scan_failed' };
     }
     const prevScore = typeof rec.lastScore === 'number' ? rec.lastScore : scan.liveScore;
@@ -327,7 +364,7 @@ class AutonomousRecurringRevenueEngine {
     if (rec.history.length > 12) rec.history.length = 12;
     this._appendJsonl('drift-watches.jsonl', rec);
 
-    if (diffReport.driftDetected && scoreDelta < 0) {
+    if (!dryRunHtml && diffReport.driftDetected && scoreDelta < 0 && !require('../autonomy-kill-switch').autonomyKillSwitch()) {
       this._dispatchSovereignAlert(
         `ZeusAI Drift Watch Alert: ${rec.domain}`,
         `Score dropped ${prevScore} → ${scan.liveScore} (${scoreDelta}), gaps: ${diffReport.detectedGapsCount}\nRemediation: ${diffReport.remediationBundleUrl}`

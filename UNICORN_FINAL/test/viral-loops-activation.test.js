@@ -1,4 +1,5 @@
 'use strict';
+process.env.SNM_STATE_DIR = require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'viral-test-'));
 
 // Viral-loop activation: one honest referral rate everywhere, bare-route
 // redirects, sitemap + llms-full coverage, audit-report referral CTA and

@@ -8,6 +8,7 @@
 
 'use strict';
 
+const { readSettlementLedger } = require('../lib/settlements');
 const NAME = 'profit-autopilot';
 const REFRESH_MS = Number(process.env.PROFIT_AUTOPILOT_REFRESH_MS || 15 * 60 * 1000);
 
@@ -185,12 +186,31 @@ function _moduleInventory() {
   ];
 }
 
-function _collectTopOffers() {
+function _settlementDecision(totals) {
+  let action;
+  if (!totals.economicsReady) action = 'reconcile_missing_evidence';
+  else if (!totals.trailing30dPaidOrders) action = 'measure_paid_conversion';
+  else if (totals.trailing30dProfitUsd <= 0) action = 'review_costs';
+  else action = 'prioritize_positive_contribution';
+  return {
+    action,
+    reason: totals.economicsReason,
+    windowDays: 30,
+    paidOrders: totals.trailing30dPaidOrders,
+    grossRevenueUsd: totals.trailing30dGrossUsd,
+    contributionBeforeAiUsd: totals.trailing30dNetUsd,
+    recordedAiCostUsd: totals.trailing30dAiCostUsd,
+    profitAfterRecordedCostsUsd: totals.trailing30dProfitUsd,
+    spendExecuted: false,
+  };
+}
+
+function _collectTopOffers(ledger, decision) {
   const offers = [];
   const liveItems = deps.livePricingBroker && typeof deps.livePricingBroker.getSnapshot === 'function'
     ? _safe(() => deps.livePricingBroker.getSnapshot().items || [], [])
     : [];
-  for (const item of liveItems.slice(0, 30)) {
+  for (const item of liveItems) {
     const usd = Number(item.priceUsd || item.usd || 0);
     if (!(usd > 0)) continue;
     offers.push({
@@ -218,7 +238,23 @@ function _collectTopOffers() {
       });
     }
   }
-  offers.sort((a, b) => (b.priceUsd - a.priceUsd) || a.name.localeCompare(b.name));
+  // Rank by retained contribution only when the overall window is positive.
+  // Never attribute global AI costs to a SKU. Keep the existing catalog
+  // ordering for discovery when no comparison is supported.
+  const contribution = new Map();
+  for (const rec of ledger.records) {
+    if (!rec.trailing || rec.netUsd == null) continue;
+    contribution.set(rec.serviceId, (contribution.get(rec.serviceId) || 0) + rec.netUsd);
+  }
+  for (const offer of offers) {
+    const value = contribution.get(offer.id);
+    offer.contributionBeforeAi30dUsd = value == null ? null : Number(value.toFixed(2));
+    offer.reviewRequired = value == null ? ledger.reversedServices.has(offer.id) : value <= 0;
+  }
+  const score = offer => decision.action === 'prioritize_positive_contribution'
+    ? Math.max(0, offer.contributionBeforeAi30dUsd || 0) : 0;
+  offers.sort((a, b) => Number(a.reviewRequired) - Number(b.reviewRequired)
+    || score(b) - score(a) || b.priceUsd - a.priceUsd || String(a.name).localeCompare(String(b.name)));
   return offers.slice(0, 25);
 }
 
@@ -262,7 +298,7 @@ function _readMeasuredChannelInputs() {
       && channel.clicks > 0
       && channel.spend > 0
       && channel.conversions > 0
-      && channel.revenue > 0);
+      && channel.revenue > channel.spend);
 
   return channels.length
     ? {
@@ -292,16 +328,18 @@ function _normalizeBudgetModel(modeled, budgetCapUsd) {
   if (modeled.projectedRevenue == null || modeled.projectedRoas == null) return null;
   const projectedRevenue = Number(modeled.projectedRevenue);
   const projectedRoas = Number(modeled.projectedRoas);
-  if (!Number.isFinite(allocatedUsd) || allocatedUsd <= 0 || allocatedUsd > budgetCapUsd + 0.02
+  if (!Number.isFinite(allocatedUsd) || allocatedUsd <= 0 || allocatedUsd > budgetCapUsd + 1e-8
       || !Number.isFinite(projectedRevenue) || projectedRevenue < 0
       || !Number.isFinite(projectedRoas) || projectedRoas < 0) return null;
   return { allocation, projectedRevenue, projectedRoas };
 }
 
-function _buildCampaigns(topOffers) {
-  const top = topOffers.slice(0, 10);
+function _buildCampaigns(topOffers, decision) {
+  const top = topOffers.filter(offer => !offer.reviewRequired).slice(0, 10);
   const measured = _readMeasuredChannelInputs();
-  const budgetUsd = Number(process.env.PROFIT_AUTOPILOT_MARKETING_BUDGET_USD);
+  const configuredUsd = Number(process.env.PROFIT_AUTOPILOT_MARKETING_BUDGET_USD);
+  const profitable = decision.action === 'prioritize_positive_contribution';
+  const budgetUsd = profitable ? Math.min(configuredUsd, decision.profitAfterRecordedCostsUsd) : 0;
   let allocation = {
     status: 'unavailable',
     reason: measured.reason || 'marketing_budget_cap_not_configured',
@@ -336,8 +374,8 @@ function _buildCampaigns(topOffers) {
     } else {
       allocation.reason = 'budget_allocator_unconfigured';
     }
-  } else if (measured.available) {
-    allocation.reason = 'marketing_budget_cap_not_configured';
+  } else if (measured.available && !profitable) {
+    allocation.reason = decision.reason || 'no_positive_trailing_profit';
   }
 
   const serviceProducts = top.filter((x) => x.kind === 'service').slice(0, 10).map((x) => x.id);
@@ -383,8 +421,10 @@ function _buildCampaigns(topOffers) {
 
 function refresh() {
   state.inventory = _moduleInventory();
-  state.topOffers = _collectTopOffers();
-  const built = _buildCampaigns(state.topOffers);
+  const ledger = readSettlementLedger();
+  state.settlementDecision = _settlementDecision(ledger.totals);
+  state.topOffers = _collectTopOffers(ledger, state.settlementDecision);
+  const built = _buildCampaigns(state.topOffers, state.settlementDecision);
   state.campaigns = built.campaigns;
   state.marketingAllocation = built.allocation;
   state.lastSyncAt = Date.now();
@@ -409,6 +449,7 @@ function getStatus() {
     profitPotentialUsd: { low: totalLow, high: totalHigh },
     profitPotentialBasis: 'unvalidated heuristic estimate; not realized revenue or a forecast',
     topOffers: state.topOffers.slice(0, 10),
+    settlementDecision: state.settlementDecision || null,
     marketingAllocation: state.marketingAllocation || null,
     campaignCount: state.campaigns.length,
     lastError: state.lastError,
@@ -426,7 +467,7 @@ async function runAction(input = {}) {
     if (deps.upsellEngine && typeof deps.upsellEngine.recommend === 'function') {
       return deps.upsellEngine.recommend(payload);
     }
-    return { ok: true, recommendations: state.topOffers.slice(0, 3), note: 'fallback-top-offers' };
+    return { ok: true, recommendations: state.topOffers.filter(offer => !offer.reviewRequired).slice(0, 3), note: 'fallback-top-offers' };
   }
   return getStatus();
 }

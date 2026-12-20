@@ -16,6 +16,7 @@ const { spawnSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'payment-rails-perfection-'));
 process.env.COMMERCE_DATA_DIR = path.join(tmp, 'commerce');
+process.env.NOWPAYMENTS_SEEN_FILE = path.join(tmp, 'nowpayments-seen.jsonl');
 
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
@@ -118,6 +119,14 @@ function jsonRes() {
     assert.equal(evt && evt.actually_paid, 49);
     assert.equal(evt && evt.invoice_id, 'inv_confirmed_1');
     assert.equal(evt && evt.order_id, 'ord_confirmed01');
+    evt = null;
+    const replay = nowPayments.processWebhook({
+      payment_id: 'np_confirmed_1', payment_status: 'confirmed',
+      order_id: 'ord_confirmed01', invoice_id: 'inv_confirmed_1',
+      price_amount: 49, actually_paid: 49,
+    });
+    assert.equal(replay.duplicate, true);
+    assert.equal(evt, null);
   });
 
   await check('markOrderPaidFromProvider keeps PayPal refs out of txids', () => {

@@ -21,6 +21,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { autonomyKillSwitch } = require('../autonomy-kill-switch');
 
 const DATA_DIR = path.join(__dirname, '..', '..', '..', 'data', 'marketing');
 const QUEUE_FILE = process.env.MARKETING_SCHEDULER_QUEUE
@@ -135,25 +136,33 @@ function cancel(id) {
 }
 
 async function _drainOnce() {
+  if (autonomyKillSwitch()) return 0;
   const pub = _publisher();
   const now = Date.now();
   const due = _queue.filter((q) => q.status === 'pending' && q.atMs <= now);
+  let processed = 0;
   for (const item of due) {
-    item.status = 'sent';
-    item.sentAt = new Date().toISOString();
+    if (autonomyKillSwitch()) break;
+    if (item.status !== 'pending') continue;
+    item.status = 'publishing';
+    processed++;
     if (pub && pub.publish) {
       try { item.result = await pub.publish(item.intent); }
       catch (e) { item.result = { ok: false, error: 'send_failed' }; }
     } else {
       item.result = { ok: false, reason: 'publisher_unavailable' };
     }
-    _persist({ type: 'sent', item });
+    const result = item.result;
+    item.status = result?.skipped || result?.deferred ? 'skipped'
+      : result?.ok !== true ? 'failed' : result.dryRun ? 'dry_run' : 'sent';
+    if (item.status === 'sent') item.sentAt = new Date().toISOString();
+    _persist({ type: item.status, item });
   }
-  return due.length;
+  return processed;
 }
 
 function start() {
-  if (DISABLED || _timer) return;
+  if (DISABLED || _timer || autonomyKillSwitch()) return;
   _timer = setInterval(() => { _drainOnce().catch(() => {}); }, TICK_MS);
   if (_timer && typeof _timer.unref === 'function') _timer.unref();
 }
@@ -165,6 +174,9 @@ function status() {
     tickMs: TICK_MS,
     pending: _queue.filter((q) => q.status === 'pending').length,
     sent: _queue.filter((q) => q.status === 'sent').length,
+    failed: _queue.filter((q) => q.status === 'failed').length,
+    dryRun: _queue.filter((q) => q.status === 'dry_run').length,
+    skipped: _queue.filter((q) => q.status === 'skipped').length,
     cancelled: _queue.filter((q) => q.status === 'cancelled').length,
     timerActive: !!_timer,
   };
@@ -174,4 +186,4 @@ function _resetForTests() { _queue.length = 0; stop(); }
 
 if (!DISABLED) start();
 
-module.exports = { schedule, scheduleDrip, cancel, listPending, bestNextSlot, start, stop, status, _drainOnce, _resetForTests };
+module.exports = { schedule, scheduleDrip, cancel, listPending, bestNextSlot, start, stop, status, getStatus: status, _drainOnce, _resetForTests };
