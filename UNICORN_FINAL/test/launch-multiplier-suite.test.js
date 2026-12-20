@@ -2,6 +2,7 @@
 
 process.env.NODE_ENV = 'test';
 process.env.DISABLE_SELF_MUTATION = '1';
+process.env.EMAIL_UNSUB_SECRET = process.env.EMAIL_UNSUB_SECRET || 'test-unsub-secret-at-least-16';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

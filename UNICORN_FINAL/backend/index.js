@@ -4809,7 +4809,12 @@ if (_isPrimaryWorker) {
   // Always on in production: it never mutates state, it only observes via
   // /api/quantum-integrity/status and pm2 jlist. Disable with WATCHDOG_DISABLED=1.
   try {
-    if (process.env.NODE_ENV !== 'test') {
+    const _watchdogDisabled = ['1', 'true', 'yes', 'on'].includes(
+      String(process.env.WATCHDOG_DISABLED || '').trim().toLowerCase()
+    );
+    if (_watchdogDisabled) {
+      console.log('[ops-watchdog] disabled via WATCHDOG_DISABLED');
+    } else if (process.env.NODE_ENV !== 'test') {
       const opsWatchdog = require('./modules/ops-watchdog');
       opsWatchdog.start();
     }
@@ -19393,8 +19398,14 @@ app.get('/api/tenant/gateway/stats', adminTokenMiddleware, (req, res) => {
   res.json(getGatewayStats());
 });
 
-// Init orchestrator v4 + SEE on startup
-orchestratorV4.init();
+// Init orchestrator v4 + SEE on startup. Cron scheduling inside init() is
+// primary-instance + leader-lock guarded (see modules/autonomy-guard.js);
+// non-primary PM2 workers must not duplicate scheduler/billing crons.
+if (_isPrimaryWorker) {
+  orchestratorV4.init();
+} else {
+  console.log('[orchestrator-v4] cron init skipped on non-primary worker');
+}
 seeEngine.init();
 
 const clientBuildPath = path.join(__dirname, '../client/build');

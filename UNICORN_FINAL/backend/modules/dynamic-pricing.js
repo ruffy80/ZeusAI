@@ -266,6 +266,22 @@ function updateDemandFactor() {
   if (DEMAND_FACTOR_HISTORY.length > 100) DEMAND_FACTOR_HISTORY.shift();
 }
 
+// Hardcoded coupon catalogue: code -> price multiplier. Activation is NOT
+// implied by presence here; see _couponMultiplier (env enable + expiry).
+const _COUPON_MULTIPLIERS = { UNICORN2026: 0.7, LAUNCH50: 0.5 };
+function _couponMultiplier(coupon) {
+  const code = String(coupon || '').trim().toUpperCase();
+  const mult = _COUPON_MULTIPLIERS[code];
+  if (!mult) return 1;
+  const enabled = ['1', 'true', 'yes', 'on'].includes(
+    String(process.env[`ZEUS_COUPON_${code}_ENABLED`] || '').trim().toLowerCase()
+  );
+  if (!enabled) return 1;
+  const expiresAt = Date.parse(String(process.env[`ZEUS_COUPON_${code}_EXPIRES_AT`] || ''));
+  if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) return 1;
+  return mult;
+}
+
 function _computePrice(serviceId, options = {}) {
   // Resolution order for the floor price (`base`):
   //   1. explicit options.basePrice (caller knows the real catalog price)
@@ -350,9 +366,13 @@ function _computePrice(serviceId, options = {}) {
   const discountApplied = discountActive && (paymentMethod === 'btc' || paymentMethod === 'bitcoin');
   if (discountApplied) price *= 0.90;
 
-  // Coupon codes
-  if (coupon === 'UNICORN2026') price *= 0.7;
-  if (coupon === 'LAUNCH50') price *= 0.5;
+  // Coupon codes — env-gated with mandatory expiry (fail-closed).
+  // A hardcoded code alone never discounts: the operator must explicitly
+  // enable it AND set a future expiry, e.g.
+  //   ZEUS_COUPON_UNICORN2026_ENABLED=1
+  //   ZEUS_COUPON_UNICORN2026_EXPIRES_AT=2027-01-31T00:00:00Z
+  // Referral/BTC discounts are separate paths and are unaffected.
+  price *= _couponMultiplier(coupon);
 
   const unclampedPrice = Math.round(price * 100) / 100;
   const finalPrice = Math.max(0, Math.min(10000000, unclampedPrice));
@@ -519,4 +539,4 @@ function getFallbackStatus() {
   };
 }
 
-module.exports = { getPrice, getAllPrices, activateSurge, setDiscount, getMarketConditions, BASE_PRICES, ALLOWED_SURGE_DURATIONS_MS, registerService, registerServices, hasService, getFallbackStatus };
+module.exports = { getPrice, _couponMultiplier, getAllPrices, activateSurge, setDiscount, getMarketConditions, BASE_PRICES, ALLOWED_SURGE_DURATIONS_MS, registerService, registerServices, hasService, getFallbackStatus };

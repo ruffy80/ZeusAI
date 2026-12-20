@@ -34,6 +34,7 @@ const cron        = require('node-cron');
 const express     = require('express');
 
 const tenantEngine = require('./tenant-engine');
+const autonomyGuard = require('./autonomy-guard');
 
 // ---------------------------------------------------------------------------
 // Internal event bus / Bus de evenimente intern
@@ -956,26 +957,41 @@ async function autoSuspendCheck() {
 // Programare cron
 // ---------------------------------------------------------------------------
 
-// Billing cycle: 1st of each month at 00:05 / Ciclu de facturare: 1 din fiecare lună la 00:05
-cron.schedule('5 0 1 * *', () => {
-  runBillingCycle().catch(err =>
-    tenantEngine.logTenantLog('system', 'error', 'Billing cycle cron error', { err: err.message })
-  );
-}, { timezone: 'UTC' });
+// Guarded scheduling: primary instance only + per-run leader lock, so PM2
+// cluster workers / duplicate hosts never double-run billing. Billing is
+// intentionally NOT stable-blocked (money path must keep cycling), but it
+// honours ZEUS_CRONS_DISABLED / BILLING_CRONS_DISABLED kill switches.
+const _billingCronGate = autonomyGuard.shouldScheduleCron('billing', {
+  disableEnv: 'BILLING_CRONS_DISABLED',
+});
+if (!_billingCronGate.ok) {
+  console.log(`[billing-engine] crons not scheduled (${_billingCronGate.reason})`);
+} else {
+  // Billing cycle: 1st of each month at 00:05 / Ciclu de facturare: 1 din fiecare lună la 00:05
+  cron.schedule('5 0 1 * *', () => {
+    autonomyGuard.withLeaderLock('billing-cycle', () => runBillingCycle(), { ttlMs: 60 * 60 * 1000 })
+      .catch(err =>
+        tenantEngine.logTenantLog('system', 'error', 'Billing cycle cron error', { err: err.message })
+      );
+  }, { timezone: 'UTC' });
 
-// Overage check: daily at 02:00 / Verificare depășire: zilnic la 02:00
-cron.schedule('0 2 * * *', () => {
-  for (const tenant of tenantEngine.getAllTenants()) {
-    try { enforceLimits(tenant.id); } catch { /* non-fatal */ }
-  }
-}, { timezone: 'UTC' });
+  // Overage check: daily at 02:00 / Verificare depășire: zilnic la 02:00
+  cron.schedule('0 2 * * *', () => {
+    autonomyGuard.withLeaderLock('billing-overage', async () => {
+      for (const tenant of tenantEngine.getAllTenants()) {
+        try { enforceLimits(tenant.id); } catch { /* non-fatal */ }
+      }
+    }).catch(() => { /* non-fatal */ });
+  }, { timezone: 'UTC' });
 
-// Auto-suspend: every 6 hours / Suspendare automată: la fiecare 6 ore
-cron.schedule('0 */6 * * *', () => {
-  autoSuspendCheck().catch(err =>
-    tenantEngine.logTenantLog('system', 'error', 'Auto-suspend cron error', { err: err.message })
-  );
-}, { timezone: 'UTC' });
+  // Auto-suspend: every 6 hours / Suspendare automată: la fiecare 6 ore
+  cron.schedule('0 */6 * * *', () => {
+    autonomyGuard.withLeaderLock('billing-auto-suspend', () => autoSuspendCheck())
+      .catch(err =>
+        tenantEngine.logTenantLog('system', 'error', 'Auto-suspend cron error', { err: err.message })
+      );
+  }, { timezone: 'UTC' });
+}
 
 // ---------------------------------------------------------------------------
 // §10  EXPRESS ROUTER

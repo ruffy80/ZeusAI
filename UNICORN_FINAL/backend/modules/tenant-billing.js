@@ -24,6 +24,7 @@
 
 const crypto = require('crypto');
 const tenantManager = require('./tenant-manager');
+const autonomyGuard = require('./autonomy-guard');
 
 // ── Plan catalog (mirrors tenant-manager, extended with billing) ──────────────
 const PLAN_CATALOG = {
@@ -271,8 +272,19 @@ function runDunning() {
   return { actioned, checked: _invoices.size };
 }
 
-// Run dunning daily
-setInterval(runDunning, 24 * 60 * 60 * 1000).unref();
+// Run dunning daily — primary instance only + per-run leader lock, so
+// duplicate workers/hosts never double-dun or double-suspend a tenant.
+const _dunningGate = autonomyGuard.shouldScheduleCron('tenant-dunning', {
+  disableEnv: 'BILLING_CRONS_DISABLED',
+});
+if (_dunningGate.ok) {
+  setInterval(() => {
+    autonomyGuard.withLeaderLock('tenant-dunning', async () => runDunning())
+      .catch(() => { /* non-fatal */ });
+  }, 24 * 60 * 60 * 1000).unref();
+} else {
+  console.log(`[tenant-billing] dunning interval not scheduled (${_dunningGate.reason})`);
+}
 
 // ── Utilities ─────────────────────────────────────────────────────────────────
 
