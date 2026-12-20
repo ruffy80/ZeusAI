@@ -155,3 +155,14 @@ test('/install/mcp, /install/github-action, /vs, /seo, /press, /report & /api-ex
   assert.ok(!certHtml.includes('href="/cert/openai.com"'), 'cert page must contain zero self-links');
 });
 
+
+test('Academy page shows AI-readiness certification track, Whop CTA and honest FAQ', () => {
+  const { renderAcademyPageHtml } = require('../src/site/academy-page');
+  const html = renderAcademyPageHtml('testNonceAcademyCert');
+  assert.ok(html.includes('AI-Readiness Certification'));
+  assert.ok(html.includes('Proof-of-Fix'));
+  assert.ok(html.includes('whop.com/curious-minds-hub-15e8'));
+  assert.ok(html.includes('Academy FAQ'));
+  assert.ok(html.includes('No income is promised'));
+  assert.ok(!html.includes('guaranteed income'));
+});

@@ -274,7 +274,7 @@ function renderAcademyPageHtml(nonce = '') {
     <section class="hero" data-bandit-variant="${esc(activeVar.id)}">
       <span class="pill">${esc(activeVar.badge)}</span>
       <h1>Learn trading and AI business. Every lesson signed. Every result verifiable. No guru, no promises — just proof.</h1>
-      <p class="sub">The first education platform where every certificate and every delivery is cryptographically signed with Ed25519. Verify any record live in our <a href="/witness">Public Witness Registry (/witness)</a>.</p>
+      <p class="sub">The first education platform where every certificate and every delivery is cryptographically signed with Ed25519. Verify any record live in our <a href="/witness">Public Witness Registry (/witness)</a>. New: the AI-Readiness Certification track for agencies — learn to audit, fix and prove AI-search readiness with signed Proof-of-Fix receipts.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
         <button id="btnSampleLesson" type="button" class="btn btn-green" style="padding:11px 16px;font-size:14px">${esc(activeVar.ctaLabel)}</button>
         <a class="btn" style="padding:11px 15px;font-size:14px" href="#ai-tutor">Ask 24/7 AI Mentor</a>
@@ -380,6 +380,36 @@ function renderAcademyPageHtml(nonce = '') {
           </div>
         </form>
         <div id="execChallengeOut" style="margin-top:14px"></div>
+      </div>
+    </section>
+
+
+    <section id="ai-readiness-certification" style="margin-top:36px">
+      <h2>🎓 AI-Readiness Certification — the agency track</h2>
+      <div class="card">
+        <p class="muted" style="margin-top:0">A practical certification path built on the live ZeusAI audit engine, not guru theory: run the free 12-point AI-search check, read the gaps, apply the fix pack, then prove the repair with a signed Proof-of-Fix receipt anyone can verify.</p>
+        <ol style="margin:0;padding-left:20px;display:grid;gap:8px;font-size:15.5px">
+          <li><strong>Audit:</strong> score any site for ChatGPT, Claude, Perplexity and Google AI readiness.</li>
+          <li><strong>Fix:</strong> llms.txt, AI-crawler robots rules, JSON-LD, security headers and sitemap.</li>
+          <li><strong>Prove:</strong> rescan FAIL→PASS and issue a verifiable Ed25519 Proof-of-Fix receipt.</li>
+          <li><strong>Sell:</strong> package it for clients with white-label reports and monthly monitoring.</li>
+        </ol>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+          <a class="btn btn-green" href="/">Run the free AI-search scan →</a>
+          <a class="btn" href="/samples">See dated sample deliverables</a>
+          <a class="btn btn-ghost" href="https://whop.com/curious-minds-hub-15e8/" rel="noopener">Join on Whop (30% affiliate program)</a>
+        </div>
+        <p class="muted" style="font-size:12.5px;margin-top:10px">No income is promised or guaranteed. Certification proves skills and shipped work; client results depend on execution and market demand.</p>
+      </div>
+    </section>
+
+    <section id="academy-faq" style="margin-top:36px">
+      <h2>Academy FAQ</h2>
+      <div class="card">
+        <p><strong>How are certificates verified?</strong><br/><span class="muted">Every certificate is Ed25519-signed with a SHA-256 content hash and publicly inspectable at <a href="/witness">/witness</a>.</span></p>
+        <p><strong>Can I start free?</strong><br/><span class="muted">Yes — free demo lessons and the 2-minute risk quiz mint a free signed certificate, no card required.</span></p>
+        <p><strong>What does it cost?</strong><br/><span class="muted">Starter $29/mo for one campus, Pro $99/mo for all campuses, Enterprise $299/mo. Cancel anytime; paid deliverables follow the fix-or-refund policy at <a href="/refund">/refund</a>.</span></p>
+        <p><strong>How does affiliation work?</strong><br/><span class="muted">20% recurring commission on zeusai.pro Academy sales, or 30% through the Whop affiliate program. Terms are shown before you share a link; no earnings are guaranteed.</span></p>
       </div>
     </section>
 
