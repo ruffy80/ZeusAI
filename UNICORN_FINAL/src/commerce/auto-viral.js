@@ -19,6 +19,15 @@
  *     of agency client scores from persisted scans only, with agency
  *     branding params. Unscanned domains are listed as "not measured",
  *     never given an invented score.
+ *  4. Citation Theft Alert — shareable artifact; citations claimed
+ *     only from measured evidence, otherwise a readiness risk alert
+ *     with citations labelled "not measured".
+ *  5. Scan My Competitor — one free competitor scan credit per paid
+ *     audit order (idempotent entitlement, founding-assisted pending
+ *     order verification), shareable duel link, never messaged.
+ *  6. Agent-to-agent referral — _meta.referral in MCP responses,
+ *     20% commission / 10% buyer discount, tracked idempotently in
+ *     the existing referral ledger at checkout.
  */
 
 const crypto = require('crypto');
@@ -482,6 +491,314 @@ function renderAgencyLeaderboardPage() {
     + '<h2>Live preview</h2>' + leaderboardEmbedSnippet({}));
 }
 
+/* ---------------- 4. Citation Theft Alert ---------------- */
+
+function shareLinks(url, text) {
+  const u = encodeURIComponent(url);
+  const t = encodeURIComponent(text);
+  return {
+    x: 'https://twitter.com/intent/tweet?text=' + t + '&url=' + u,
+    linkedin: 'https://www.linkedin.com/sharing/share-offsite/?url=' + u,
+    whatsapp: 'https://wa.me/?text=' + t + '%20' + u,
+    telegram: 'https://t.me/share/url?url=' + u + '&text=' + t,
+    email: 'mailto:?subject=' + t + '&body=' + t + '%0A' + u,
+  };
+}
+
+function scanSummary(domain, scan) {
+  if (!scan || typeof scan !== 'object' || !Number.isFinite(Number(scan.score))) {
+    return { domain, score: null, scannedAt: null, status: 'not measured', gaps: [] };
+  }
+  const gaps = Array.isArray(scan.detectedGaps)
+    ? scan.detectedGaps.map((g) => String((g && (g.issue || g.id)) || 'gap')).slice(0, 8)
+    : (Array.isArray(scan.gapIds) ? scan.gapIds.map(String).slice(0, 8) : []);
+  return {
+    domain,
+    score: Math.round(Number(scan.score)),
+    scannedAt: scan.scannedAt || null,
+    status: 'scanned',
+    gaps,
+  };
+}
+
+/**
+ * Shareable Citation Theft Alert artifact. Citations are claimed ONLY
+ * when measured citation evidence is supplied (engine + query + cited
+ * domain + date). Without it the artifact is explicitly a readiness
+ * risk alert based on dated duel scores/gaps — citations labelled
+ * "not measured", never fabricated.
+ */
+function citationTheftAlert(input) {
+  const o = input || {};
+  const domain = normalizeDomain(o.domain);
+  const competitor = normalizeDomain(o.competitor);
+  if (!domain || !competitor) return null;
+  const own = scanSummary(domain, o.own);
+  const rival = scanSummary(competitor, o.rival);
+  const citations = (Array.isArray(o.citations) ? o.citations : [])
+    .filter((c) => c && c.engine && c.query && c.at
+      && normalizeDomain(c.citedDomain) === competitor)
+    .map((c) => ({
+      engine: String(c.engine).slice(0, 60),
+      query: String(c.query).slice(0, 200),
+      citedDomain: competitor,
+      at: String(c.at).slice(0, 40),
+      evidenceUrl: c.evidenceUrl ? String(c.evidenceUrl).slice(0, 300) : null,
+    }));
+  const measured = citations.length > 0;
+  const readinessGap = own.score != null && rival.score != null
+    ? rival.score - own.score : null;
+  const shareUrl = ORIGIN + '/citation-alert/' + encodeURIComponent(domain)
+    + '-vs-' + encodeURIComponent(competitor);
+  const headline = measured
+    ? 'Citation Theft Alert: ' + competitor + ' was cited instead of ' + domain
+      + ' (' + citations.length + ' measured citation' + (citations.length === 1 ? '' : 's') + ')'
+    : 'Citation risk alert: ' + competitor + ' vs ' + domain
+      + ' — actual AI citations not measured; readiness gap '
+      + (readinessGap == null ? 'not measured (missing dated scan)'
+        : (readinessGap > 0 ? '+' + readinessGap + ' pts to ' + competitor
+          : readinessGap + ' pts (you are not behind on readiness)'));
+  return {
+    ok: true,
+    protocol: 'CTA/1.0',
+    domain,
+    competitor,
+    measured,
+    citationStatus: measured ? 'measured' : 'not measured',
+    citations,
+    own,
+    rival,
+    readinessGap,
+    headline,
+    honesty: measured
+      ? 'Citations above are measured evidence supplied by the Citation Monitor (engine, query, date).'
+      : 'Whether an AI engine actually cites either domain is NOT measured here and is never fabricated. '
+        + 'This alert is based only on dated readiness scans (score + gaps) that gate citation.',
+    shareUrl,
+    shareLinks: shareLinks(shareUrl, headline),
+    duelUrl: ORIGIN + '/vs/' + encodeURIComponent(domain + '-vs-' + competitor),
+    monitorUrl: ORIGIN + '/services/instant-citation-monitor-starter',
+    generatedAt: new Date().toISOString(),
+  };
+}
+
+function citationAlertLines(alert) {
+  if (!alert) return [];
+  const out = [
+    '## Citation Theft Alert (shareable artifact)',
+    '',
+    '**' + alert.headline + '**',
+    '',
+    '- Citation status: **' + alert.citationStatus + '** — ' + alert.honesty,
+    '- ' + alert.domain + ': ' + (alert.own.score == null ? 'not measured'
+      : alert.own.score + '/100 (scanned ' + (alert.own.scannedAt || 'date not recorded') + ')')
+      + (alert.own.gaps.length ? ' · gaps: ' + alert.own.gaps.join('; ') : ''),
+    '- ' + alert.competitor + ': ' + (alert.rival.score == null ? 'not measured'
+      : alert.rival.score + '/100 (scanned ' + (alert.rival.scannedAt || 'date not recorded') + ')')
+      + (alert.rival.gaps.length ? ' · gaps: ' + alert.rival.gaps.join('; ') : ''),
+  ];
+  for (const c of alert.citations) {
+    out.push('- Measured citation: ' + c.engine + ' cited ' + c.citedDomain
+      + ' for "' + c.query + '" on ' + c.at
+      + (c.evidenceUrl ? ' · evidence: ' + c.evidenceUrl : ''));
+  }
+  out.push(
+    '- Share (manual, opt-in — nothing is auto-posted or sent to the competitor): ' + alert.shareUrl,
+    '- Duel report: ' + alert.duelUrl,
+    '',
+  );
+  return out;
+}
+
+function renderCitationAlertHtml(alert) {
+  if (!alert) {
+    return pageShell('Citation Theft Alert',
+      '<h1>Citation Theft Alert</h1><p>Use <code>/citation-alert/your-domain.com-vs-competitor.com</code>. '
+      + 'Actual AI citations are labelled measured only when Citation Monitor evidence exists; '
+      + 'otherwise the alert is based on dated readiness scans and says so.</p>'
+      + '<p><a href="/services/instant-citation-monitor-starter">AI Citation &amp; Competitor Monitor</a></p>');
+  }
+  const links = Object.entries(alert.shareLinks)
+    .map(([k, v]) => '<a href="' + esc(v) + '" target="_blank" rel="noopener">Share on ' + esc(k) + '</a>')
+    .join(' · ');
+  return pageShell('Citation Theft Alert',
+    '<h1>' + esc(alert.headline) + '</h1>'
+    + '<div class="card"><p><strong>Citation status: ' + esc(alert.citationStatus) + '</strong></p>'
+    + '<p>' + esc(alert.honesty) + '</p>'
+    + '<table><tr><th>Domain</th><th>Readiness</th><th>Scanned</th></tr>'
+    + '<tr><td>' + esc(alert.domain) + '</td><td>' + (alert.own.score == null ? 'not measured' : alert.own.score + '/100')
+    + '</td><td>' + esc(alert.own.scannedAt || '') + '</td></tr>'
+    + '<tr><td>' + esc(alert.competitor) + '</td><td>' + (alert.rival.score == null ? 'not measured' : alert.rival.score + '/100')
+    + '</td><td>' + esc(alert.rival.scannedAt || '') + '</td></tr></table>'
+    + (alert.citations.length
+      ? '<ul>' + alert.citations.map((c) => '<li>' + esc(c.engine) + ' cited ' + esc(c.citedDomain)
+        + ' for &quot;' + esc(c.query) + '&quot; on ' + esc(c.at) + '</li>').join('') + '</ul>' : '')
+    + '</div><p>' + links + '</p>'
+    + '<p><a href="' + esc(alert.duelUrl) + '">Duel report</a> · '
+    + '<a href="' + esc(alert.monitorUrl) + '">Citation Monitor</a> · '
+    + '<a href="/scan-my-competitor">Scan My Competitor</a></p>');
+}
+
+/* ---------------- 5. Scan My Competitor credit ---------------- */
+
+function competitorEntitlementId(orderId, domain) {
+  return 'scc_' + crypto.createHash('sha256')
+    .update(String(orderId) + '|' + String(domain)).digest('hex').slice(0, 16);
+}
+
+/**
+ * One free competitor scan credit per paid audit order. Idempotent by
+ * orderId in the supplied ledger. Honest status: founding-assisted
+ * pending order verification unless the caller verified the order.
+ */
+function createCompetitorCredit(ledger, input) {
+  const o = input || {};
+  const orderId = String(o.orderId || '').trim().slice(0, 120);
+  const domain = normalizeDomain(o.domain);
+  if (!Array.isArray(ledger) || !orderId || !domain) {
+    return { ok: false, reason: 'missing_order_or_domain' };
+  }
+  const existing = ledger.find((e) => e && e.orderId === orderId);
+  if (existing) return { ok: true, duplicate: true, entitlement: existing };
+  const competitor = normalizeDomain(o.competitor) || null;
+  const entitlement = {
+    entitlementId: competitorEntitlementId(orderId, domain),
+    orderId,
+    serviceId: o.serviceId ? String(o.serviceId).slice(0, 80) : null,
+    domain,
+    competitor,
+    credits: 1,
+    redeemed: false,
+    status: o.orderVerified
+      ? 'active'
+      : 'founding-assisted: pending order verification (operator confirms the paid audit before the credit is honoured)',
+    duelUrl: competitor
+      ? ORIGIN + '/vs/' + encodeURIComponent(domain + '-vs-' + competitor) : null,
+    shareNote: 'Share the duel report manually if you want the competitor to see it; ZeusAI never messages the competitor for you.',
+    createdAt: new Date().toISOString(),
+  };
+  ledger.push(entitlement);
+  return { ok: true, duplicate: false, entitlement };
+}
+
+function redeemCompetitorCredit(ledger, entitlementId, competitorRaw) {
+  const competitor = normalizeDomain(competitorRaw);
+  const entry = (Array.isArray(ledger) ? ledger : [])
+    .find((e) => e && e.entitlementId === String(entitlementId || ''));
+  if (!entry) return { ok: false, reason: 'entitlement_not_found' };
+  if (!competitor) return { ok: false, reason: 'invalid_competitor' };
+  if (entry.redeemed) {
+    return entry.competitor === competitor
+      ? { ok: true, duplicate: true, entitlement: entry }
+      : { ok: false, reason: 'already_redeemed', entitlement: entry };
+  }
+  entry.competitor = competitor;
+  entry.redeemed = true;
+  entry.redeemedAt = new Date().toISOString();
+  entry.duelUrl = ORIGIN + '/vs/' + encodeURIComponent(entry.domain + '-vs-' + competitor);
+  return { ok: true, duplicate: false, entitlement: entry };
+}
+
+function competitorCreditLines(input) {
+  const ledger = [];
+  const res = createCompetitorCredit(ledger, input || {});
+  if (!res.ok) {
+    return [
+      '## Scan My Competitor (free credit)',
+      '',
+      'One free competitor scan credit is included with this paid audit. Reply to the '
+      + 'delivery email with your order id and the competitor domain; the duel report '
+      + 'is shareable by you — ZeusAI never messages the competitor. Status: '
+      + 'founding-assisted intake until the order is verified.',
+      '',
+    ];
+  }
+  const e = res.entitlement;
+  return [
+    '## Scan My Competitor (free credit included)',
+    '',
+    '```json',
+    JSON.stringify(e, null, 2),
+    '```',
+    '',
+    e.duelUrl
+      ? 'Duel report (shareable link): ' + e.duelUrl + '. ' + e.shareNote
+      : 'Name the competitor domain to redeem the credit and get the shareable duel report link. ' + e.shareNote,
+    '',
+  ];
+}
+
+const competitorLedger = [];
+
+function renderScanMyCompetitorHtml() {
+  return pageShell('Scan My Competitor',
+    '<h1>Scan My Competitor — free with a paid audit</h1>'
+    + '<p>Every paid audit includes <strong>one free competitor scan credit</strong>. '
+    + 'Redeem it for a head-to-head duel report with a shareable link. You share it '
+    + 'manually if you want — ZeusAI never messages the competitor for you (no spam).</p>'
+    + '<div class="card"><p>Intake: <code>POST /api/scan-my-competitor</code> with '
+    + '<code>{ "orderId": "...", "domain": "your-domain.com", "competitor": "rival.com" }</code>. '
+    + 'The entitlement record is idempotent per order and labelled founding-assisted '
+    + 'pending order verification until the paid audit is confirmed.</p></div>'
+    + '<p><a href="/tools/ai-readiness-audit">Free scan</a> · '
+    + '<a href="/citation-alert">Citation Theft Alert</a> · '
+    + '<a href="/services/instant-website-audit">Paid audit</a></p>');
+}
+
+/* ---------------- 6. Agent-to-agent referral ---------------- */
+
+const AGENT_REFERRAL_TERMS = Object.freeze({
+  commissionPct: 20,
+  buyerDiscountPct: 10,
+  payout: 'manual BTC payout after settlement (pending ledger -> owner sends BTC -> txid stored)',
+  label: 'Earn 20% referral commission (buyer gets 10% off; BTC payouts are manual)',
+});
+
+function agentReferralCode(agentId) {
+  const id = String(agentId || '').trim().toLowerCase().slice(0, 120);
+  if (!id) return 'AGENT-MCP';
+  return 'AGENT-' + crypto.createHash('sha256').update('agent:' + id)
+    .digest('hex').slice(0, 10).toUpperCase();
+}
+
+/**
+ * Non-intrusive referral block for MCP responses (_meta.referral).
+ * Commission tracking uses the existing referral ledger: checkout
+ * with ?ref=<code> records the redemption idempotently per order.
+ */
+function agentReferralMeta(opts) {
+  const o = opts || {};
+  const code = o.code
+    ? String(o.code).trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 32)
+    : agentReferralCode(o.agentId);
+  return {
+    code,
+    link: ORIGIN + '/?ref=' + encodeURIComponent(code),
+    commissionPct: AGENT_REFERRAL_TERMS.commissionPct,
+    buyerDiscountPct: AGENT_REFERRAL_TERMS.buyerDiscountPct,
+    terms: AGENT_REFERRAL_TERMS.label,
+    payout: AGENT_REFERRAL_TERMS.payout,
+    tracking: 'Pass ?ref=' + code + ' at checkout; the existing referral ledger records '
+      + 'the redemption idempotently per order id. Anonymous MCP calls share the '
+      + 'AGENT-MCP channel code; pass agentId/referrerId in tool arguments for a '
+      + 'stable per-agent code.',
+  };
+}
+
+/** Record agent referral commission in the existing referral ledger. */
+function recordAgentReferralCommission(engine, input) {
+  const o = input || {};
+  const eng = engine || require('./referral-engine-real');
+  const code = o.code ? String(o.code) : agentReferralCode(o.agentId);
+  if (typeof eng.ensureTrackedCode === 'function') eng.ensureTrackedCode(code);
+  return eng.recordRedemption({
+    code,
+    referredEmail: o.referredEmail || 'agent-referral@zeusai.pro',
+    orderId: o.orderId,
+    amountUsd: o.amountUsd,
+  });
+}
+
 /* ---------------- persisted data + discovery + routing ---------------- */
 
 function persistedEntries() {
@@ -535,6 +852,22 @@ function discovery() {
         embed: ORIGIN + '/embed/agency-leaderboard?agency=<name>&color=<hex>&domains=<a.com,b.com>',
         json: ORIGIN + '/embed/agency-leaderboard.json',
         snippet: leaderboardEmbedSnippet({ agency: 'Your Agency' }),
+      },
+      citationTheftAlert: {
+        page: ORIGIN + '/citation-alert/<domain>-vs-<competitor>',
+        json: ORIGIN + '/citation-alert/<domain>-vs-<competitor>?format=json',
+        honesty: 'Citations claimed only from measured Citation Monitor evidence; otherwise readiness-based risk alert, citations not measured.',
+      },
+      scanMyCompetitor: {
+        page: ORIGIN + '/scan-my-competitor',
+        intake: 'POST ' + ORIGIN + '/api/scan-my-competitor {orderId, domain, competitor}',
+        status: 'founding-assisted pending order verification; idempotent per order',
+      },
+      agentReferral: {
+        mcp: ORIGIN + '/api/mcp (tools/call and initialize results carry _meta.referral)',
+        terms: AGENT_REFERRAL_TERMS.label,
+        commissionPct: AGENT_REFERRAL_TERMS.commissionPct,
+        buyerDiscountPct: AGENT_REFERRAL_TERMS.buyerDiscountPct,
       },
     },
   };
@@ -657,6 +990,54 @@ async function handle(req, res) {
     return send(res, 200, 'text/javascript; charset=utf-8', js, headOnly);
   }
 
+  if ((urlPath === '/citation-alert' || urlPath === '/citation-alert/')
+    && (method === 'GET' || headOnly)) {
+    return send(res, 200, 'text/html; charset=utf-8', renderCitationAlertHtml(null), headOnly);
+  }
+  const alertMatch = urlPath.match(/^\/citation-alert\/([^/]+)-vs-([^/]+)$/);
+  if (alertMatch && (method === 'GET' || headOnly)) {
+    const domain = normalizeDomain(decodeURIComponent(alertMatch[1]));
+    const competitor = normalizeDomain(decodeURIComponent(alertMatch[2]));
+    const alert = citationTheftAlert({
+      domain, competitor,
+      own: persistedScanFor(domain),
+      rival: persistedScanFor(competitor),
+    });
+    if (!alert) {
+      return send(res, 400, 'application/json; charset=utf-8',
+        JSON.stringify({ ok: false, reason: 'invalid_domain_pair' }), headOnly);
+    }
+    if (query.get('format') === 'json') {
+      return send(res, 200, 'application/json; charset=utf-8',
+        JSON.stringify(alert, null, 2), headOnly);
+    }
+    return send(res, 200, 'text/html; charset=utf-8', renderCitationAlertHtml(alert), headOnly);
+  }
+
+  if ((urlPath === '/scan-my-competitor' || urlPath === '/scan-my-competitor/')
+    && (method === 'GET' || headOnly)) {
+    return send(res, 200, 'text/html; charset=utf-8', renderScanMyCompetitorHtml(), headOnly);
+  }
+  if (urlPath === '/api/scan-my-competitor' && method === 'POST') {
+    const body = await readJsonBody(req);
+    if (body == null) {
+      return send(res, 400, 'application/json; charset=utf-8',
+        JSON.stringify({ ok: false, reason: 'invalid_json' }));
+    }
+    const created = createCompetitorCredit(competitorLedger, body);
+    if (!created.ok) {
+      return send(res, 400, 'application/json; charset=utf-8', JSON.stringify(created));
+    }
+    const redeemed = body.competitor
+      ? redeemCompetitorCredit(competitorLedger, created.entitlement.entitlementId, body.competitor)
+      : created;
+    return send(res, 200, 'application/json; charset=utf-8', JSON.stringify({
+      ok: redeemed.ok,
+      duplicate: Boolean(created.duplicate || redeemed.duplicate),
+      entitlement: redeemed.entitlement || created.entitlement,
+    }));
+  }
+
   return false;
 }
 
@@ -682,6 +1063,19 @@ module.exports = {
   leaderboardEmbedSnippet,
   renderAgencyLeaderboardHtml,
   renderAgencyLeaderboardPage,
+  shareLinks,
+  citationTheftAlert,
+  citationAlertLines,
+  renderCitationAlertHtml,
+  competitorEntitlementId,
+  createCompetitorCredit,
+  redeemCompetitorCredit,
+  competitorCreditLines,
+  renderScanMyCompetitorHtml,
+  AGENT_REFERRAL_TERMS,
+  agentReferralCode,
+  agentReferralMeta,
+  recordAgentReferralCommission,
   persistedEntries,
   persistedScanFor,
   discovery,

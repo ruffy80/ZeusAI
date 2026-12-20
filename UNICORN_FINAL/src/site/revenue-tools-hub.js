@@ -774,6 +774,7 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
       <a class="btn btn-ghost" href="/cert/${encodeURIComponent(cleanHost)}">🛡️ AI-Readiness Certificate (Ed25519, 90 days)</a>
       <a class="btn btn-ghost" href="/score-drops">📉 Score Drop Feed</a>
       <a class="btn btn-ghost" href="/agency-leaderboard">🏆 Agency Leaderboard Widget</a>
+      <a class="btn btn-ghost" href="/scan-my-competitor">⚔️ Scan My Competitor (free credit with paid audit)</a>
       <a class="btn btn-ghost" href="/partners">🤝 Partners Widget — Earn 20%</a>
       <a class="btn btn-ghost" href="/share">📣 Share Scorecard</a>
       <a class="btn btn-ghost" href="/referral">💸 Referral — Earn 20%</a>
