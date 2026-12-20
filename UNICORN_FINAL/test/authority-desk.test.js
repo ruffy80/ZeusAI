@@ -176,7 +176,7 @@ async function main() {
     const shell = require('../src/site/v2/shell');
     const home = shell.getHtml('/');
     assert.ok(home.includes('id="dtHeroH1"'));
-    assert.ok(home.includes('Cut Your AI API Costs by 70% Automatically'));
+    assert.ok(home.includes('See how AI engines read your site. Fix it. Prove it signed.'));
     assert.ok(!home.includes('id="homeAtlas"'));
     assert.ok(home.includes('href="/learn"'));
     const guide = shell.getHtml('/blog/what-is-ai-code-review');
@@ -202,10 +202,10 @@ async function main() {
     assert.ok((learn.match(/<h3>/g) || []).length >= 10);
   });
 
-  await check('marketing sitemap stays seven URLs', () => {
+  await check('marketing sitemap stays the ten marketing URLs', () => {
     const xml = seo.marketingUrlset('https://zeusai.pro');
     const locs = xml.match(/<loc>/g) || [];
-    assert.strictEqual(locs.length, 7);
+    assert.strictEqual(locs.length, 10);
     assert.ok(!xml.includes('/learn</loc>'));
     assert.ok(!xml.includes('/blog/'));
     const robots = seo.robotsTxt('https://zeusai.pro');

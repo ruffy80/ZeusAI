@@ -33,7 +33,7 @@ check('a Romanian request still receives the English document', () => {
   const html = shell.getHtml('/', { lang: 'ro', autoLang: 'fr', country: 'RO' });
   assert.match(html, /<html lang="en"/);
   assert.match(html, /property="og:locale" content="en_US"/);
-  assert.match(html, /<h1 id="dtHeroH1">Cut Your AI API Costs by 70% Automatically<\/h1>/);
+  assert.match(html, /<h1 id="dtHeroH1">See how AI engines read your site. Fix it. Prove it signed.<\/h1>/);
   assert.ok(html.includes('id="homeLocale"'));
   assert.ok(html.includes('English. The same page in every country. This address is not redirected.'));
   assert.ok(html.includes('class="lang-mark"'));

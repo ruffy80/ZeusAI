@@ -150,7 +150,7 @@ async function main() {
     const home = require('../src/site/v2/shell').getHtml('/');
     assert.ok(home.includes('<title>ZeusAI | Free AI-Search Scan, $49 Website Audit, Signed Proof-of-Fix</title>'));
     assert.ok(home.includes('See how AI engines read your site: free 12-point AI-readiness scan'));
-    assert.ok(home.includes('Get Enterprise Access'));
+    assert.ok(home.includes('ZeusAI Social'));
     const hero = home.slice(home.indexOf('id="costHero"'), home.indexOf('id="homeDoors"'));
     assert.ok(!/resume/i.test(hero));
     assert.ok(home.includes('id="homeDoors"'));

@@ -38,9 +38,9 @@ function check(label, fn) {
 
 // ── A) Home conversion ───────────────────────────────────────────
 check('shell: hero headline is the cost-optimizer promise', () => {
-  assert.ok(shell.includes('Cut Your AI API Costs by 70% Automatically'));
+  assert.ok(shell.includes('See how AI engines read your site. Fix it. Prove it signed.'));
   assert.ok(/class="hero-brand">ZeusAI<\/p>\s*<h1 id="dtHeroH1">/.test(shell));
-  assert.ok(shell.includes('Get Enterprise Access'));
+  assert.ok(shell.includes('ZeusAI Social'));
   assert.ok(shell.includes('Ask ZeusAI'));
 });
 check('shell: Building the future sits above ZeusAI brand (no right panel)', () => {

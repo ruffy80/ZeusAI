@@ -30,12 +30,9 @@ function navBlock() {
 check('public nav keeps exactly the customer-facing IA entries', () => {
   const nav = navBlock();
   const expected = [
-    ['/', 'Home'],
-    ['/products', 'Products'],
-    ['/services', 'Marketplace'],
-    ['/enterprise', 'Enterprise'],
-    ['/pricing', 'Pricing'],
-    ['/trust', 'Trust &amp; Security'],
+    ['/tools/ai-readiness-audit', 'Free scan'],
+    ['/services', 'Services'],
+    ['/social-network', 'Social'],
     ['/docs', 'Developers'],
     ['/account', 'Account'],
   ];
@@ -56,8 +53,8 @@ check('nav has one primary CTA and keeps secondary support links', () => {
   const nav = navBlock();
   const primaryCount = (nav.match(/class="btn btn-primary"/g) || []).length;
   assert.equal(primaryCount, 1, 'one primary CTA in header');
-  assert.ok(nav.includes('href="/products"') && nav.includes('Browse products'));
-  assert.ok(nav.includes('href="/contact"') && nav.includes('Book Demo'));
+  assert.ok(nav.includes('href="/services/instant-website-audit"') && nav.includes('Audit $49'));
+  assert.ok(nav.includes('href="/pricing"') && nav.includes('Pricing'));
   assert.ok(nav.includes('href="/telegram"') && nav.includes('Telegram'));
 });
 

@@ -31,8 +31,8 @@ function lenBetween(html, start, end, min, max) {
 
 check('home metadata stays the locked sentence and the other three pages fit the length window', () => {
   const home = shell.getHtml('/');
-  assert.ok(home.includes('<title>ZeusAI | Enterprise AI Cost Optimization & Orchestration</title>'));
-  assert.ok(home.includes('Reduce your LLM API costs by 70% with our autonomous model router. Enterprise-grade multi-agent orchestration and self-healing infrastructure.'));
+  assert.ok(home.includes('<title>ZeusAI | Free AI-Search Scan, $49 Website Audit, Signed Proof-of-Fix</title>'));
+  assert.ok(home.includes('See how AI engines read your site: free 12-point AI-readiness scan, $49 SEO/AI-search and security audit with fix files, signed Proof-of-Fix receipts, $49/mo monitor.'));
   assert.ok(!home.includes('googletagmanager'));
   assert.ok(home.includes('data-ai-summary='));
   const services = shell.getHtml('/services');
@@ -82,13 +82,13 @@ check('a shelf offer states the USD list price and the Bitcoin amount outside th
   assert.strictEqual((html.match(/schema\.org\/InStock/g) || []).length, 1);
 });
 
-check('llms.txt states the router, the shelf, and the seven-URL sitemap', () => {
+check('llms.txt states the router, the shelf, and the sitemap index', () => {
   const src = require('fs').readFileSync(require('path').join(__dirname, '../src/site/sovereign-extensions.js'), 'utf8');
   assert.ok(src.includes('## Capabilities for language models'));
   assert.ok(src.includes('homepage slogan is not a measured customer saving'));
   assert.ok(src.includes('/seo/sitemap-services.xml'));
   const seo = require('../src/seo/sitemap-helpers');
-  assert.strictEqual((seo.marketingUrlset('https://zeusai.pro').match(/<loc>/g) || []).length, 7);
+  assert.strictEqual((seo.marketingUrlset('https://zeusai.pro').match(/<loc>/g) || []).length, 10);
   assert.ok(seo.robotsTxt('https://zeusai.pro').includes('Sitemap: https://zeusai.pro/seo/sitemap-services.xml'));
 });
 
