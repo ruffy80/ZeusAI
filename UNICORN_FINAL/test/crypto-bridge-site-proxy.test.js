@@ -22,7 +22,8 @@ async function run() {
     const pageRes = await fetch(siteBase + '/crypto-fiat-bridge');
     const pageHtml = await pageRes.text();
     assert.equal(pageRes.status, 200, 'crypto bridge page should return 200');
-    assert.ok(pageHtml.includes('Crypto Bridge'), 'page should contain Crypto Bridge heading');
+    assert.match(pageHtml, /<h1\b[^>]*>Crypto ↔ Fiat [\s\S]*?routing intelligence\.<\/span><\/h1>/);
+    assert.ok(pageHtml.includes('id="cbCards"'), 'bridge service cards must be mounted');
 
     const aliasRes = await fetch(siteBase + '/crypto-bridge', { redirect: 'manual' });
     assert.equal(aliasRes.status, 302, 'legacy alias should redirect');
@@ -55,8 +56,12 @@ async function run() {
 
     console.log('✓ crypto-bridge-site-proxy.test.js — page route, alias, GET/POST site proxy: OK');
   } finally {
-    await new Promise((resolve) => siteServer.close(() => resolve()));
-    await new Promise((resolve) => backendServer.close(() => resolve()));
+    // The site keeps a streaming connection to the backend for module updates.
+    // End both test listeners and active streams even when an assertion fails.
+    await Promise.all([siteServer, backendServer].map(server => new Promise(resolve => {
+      server.close(resolve);
+      server.closeAllConnections();
+    })));
   }
 }
 
