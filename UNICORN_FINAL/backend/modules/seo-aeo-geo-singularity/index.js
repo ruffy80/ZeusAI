@@ -583,6 +583,7 @@ ON CONFLICT (id) DO UPDATE SET
       `- A2A Agent Commerce Protocol: ${ORIGIN}/.well-known/agent-commerce.json`,
       `- Omniscient Chatbot Knowledge Map: ${ORIGIN}/api/concierge/knowledge`,
       `- Signed Proof-of-Fix Receipts (POF/1.0): POST ${ORIGIN}/witness/proof-of-fix/verify verifies an Ed25519 receipt attesting an audit gap flipped FAIL to PASS on a measured rescan (GET same URL for documentation; public key at ${ORIGIN}/witness.json). Issued only from before/after evidence by Done-For-You Fix, Agency White-Label and AI Citation Monitor deliveries.`,
+      `- Autonomous Revenue Guardian (redacted, Ed25519-attested): GET ${ORIGIN}/api/autonomy/guardian/status · Dead-Man Heartbeat: GET ${ORIGIN}/api/autonomy/heartbeat · Self-Healing Proof verify: POST ${ORIGIN}/witness/self-healing/verify`,
       `- Autonomous Services Catalog (ASPE/1.0, derived from public shelf): ${ORIGIN}/.well-known/autonomous-services.json`,
       '',
       '## 6. Viral-Loop Surfaces (opt-in share / embed / referral — no auto-posting)',
