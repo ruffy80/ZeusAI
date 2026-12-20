@@ -203,7 +203,7 @@ async function _runCycle() {
           if (mailer && typeof mailer.sendRaw === 'function') {
             // Phase 2/4 honesty: await send and only mark sent when provider ok.
             try {
-              const r = await mailer.sendRaw({ to: lead.email, subject, text });
+              const r = await mailer.sendRaw({ to: lead.email, subject, text, type: 'lead_outreach', category: 'outreach' });
               if (r && r.ok) {
                 lead.outreachSentAt = new Date().toISOString();
                 lead.outreachDelivery = 'sent';
