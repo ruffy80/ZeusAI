@@ -18,6 +18,14 @@ const LOG_FILE = path.join(DATA_DIR, 'negotiation.jsonl');
 
 function ensureDir() { try { fs.mkdirSync(DATA_DIR, { recursive: true }); } catch (_) {} }
 
+// Negotiation floor: no deal confirms autonomously below 70% of list.
+// A below-floor price can only be confirmed by a human governance OTP.
+const NEGOTIATION_FLOOR_PCT = 70;
+function negotiationFloorUSD(listPriceUSD) {
+  const list = Number(listPriceUSD) || 0;
+  return Math.round(list * (NEGOTIATION_FLOOR_PCT / 100) * 100) / 100;
+}
+
 const _deals = new Map();       // id → deal
 const _otps = new Map();        // dealId → { otp, expiresAt }
 
@@ -97,14 +105,16 @@ function counter(dealId, offerUSD, message) {
   if (!d) throw new Error('deal_not_found');
   if (d.state === 'confirmed' || d.state === 'rejected') throw new Error('deal_closed');
   const offer = Math.max(0, Number(offerUSD || 0));
-  // Auto-counter heuristic: seller never goes below 50% of list and never below current buyer offer.
-  const floor = Math.max(d.listPriceUSD * 0.5, offer);
+  // Auto-counter heuristic: seller never goes below the 70% negotiation
+  // floor and never below the current buyer offer (capped at list).
+  const floor = Math.max(negotiationFloorUSD(d.listPriceUSD), Math.min(offer, d.listPriceUSD || offer));
   const sellerCounter = Math.round(Math.max(d.listPriceUSD * 0.85, floor));
+  d.floorPriceUSD = negotiationFloorUSD(d.listPriceUSD);
   d.currentOfferUSD = offer;
   d.counterOfferUSD = sellerCounter;
   d.state = 'countered';
   d.history.push({ at: new Date().toISOString(), actor: 'buyer', action: 'counter', offerUSD: offer, message: String(message || '') });
-  d.history.push({ at: new Date().toISOString(), actor: 'seller', action: 'counter', offerUSD: sellerCounter, message: 'Auto-counter at 85% list (or 50% floor).' });
+  d.history.push({ at: new Date().toISOString(), actor: 'seller', action: 'counter', offerUSD: sellerCounter, message: 'Auto-counter at 85% list (70% negotiation floor).' });
   d.updatedAt = new Date().toISOString();
   _persist(d);
   return d;
@@ -115,6 +125,10 @@ function accept(dealId) {
   if (!d) throw new Error('deal_not_found');
   if (d.state === 'confirmed') return d;
   d.acceptedPriceUSD = d.counterOfferUSD || d.currentOfferUSD || d.listPriceUSD;
+  d.floorPriceUSD = negotiationFloorUSD(d.listPriceUSD);
+  // Below-floor accepts (e.g. a $0.01 public lowball with no counter) are
+  // never autonomously confirmable: they require a human governance OTP.
+  d.requiresHumanOtp = d.acceptedPriceUSD < d.floorPriceUSD;
   d.state = 'pending_governance';
   // Generate OTP for governance confirmation.
   const otp = ('' + (crypto.randomInt(0, 999999))).padStart(6, '0');
@@ -199,8 +213,16 @@ function confirmAutonomous(dealId) {
   if (d.state !== 'pending_governance' && d.state !== 'countered' && d.state !== 'open') {
     throw new Error('deal_not_confirmable');
   }
+  const candidate = d.state === 'pending_governance'
+    ? (d.acceptedPriceUSD || d.counterOfferUSD || d.currentOfferUSD || d.listPriceUSD)
+    : (d.counterOfferUSD || d.currentOfferUSD || d.listPriceUSD);
+  d.floorPriceUSD = negotiationFloorUSD(d.listPriceUSD);
+  if (candidate < d.floorPriceUSD) {
+    d.requiresHumanOtp = true;
+    throw new Error('human_otp_required_below_floor');
+  }
   if (d.state !== 'pending_governance') {
-    d.acceptedPriceUSD = d.counterOfferUSD || d.currentOfferUSD || d.listPriceUSD;
+    d.acceptedPriceUSD = candidate;
     d.history.push({
       at: new Date().toISOString(),
       actor: 'system',
@@ -224,6 +246,8 @@ function _peekOtp(dealId) { const e = _otps.get(String(dealId||'')); return e ? 
 _hydrate();
 
 module.exports = {
+  NEGOTIATION_FLOOR_PCT,
+  negotiationFloorUSD,
   startDeal,
   counter,
   accept,

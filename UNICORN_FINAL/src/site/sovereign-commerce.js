@@ -793,6 +793,7 @@ async function resolveService(ctx, serviceId) {
           autoPublished: item.autoPublished === true,
           requiresHumanFulfillment: item.requiresHumanFulfillment === true,
           preorderEligible: item.preorderEligible === true,
+          billing: item.billing || undefined,
           fulfillmentRecipe: item.fulfillmentRecipe || item.recipe || item.deliveryRecipe,
           inputs: item.inputs || [],
         });
@@ -887,6 +888,7 @@ async function resolveService(ctx, serviceId) {
         synthetic: false,
         autoPublished: false,
         preorderEligible: row.preorderEligible === true,
+        billing: row.billing || undefined,
       });
     }
   } catch (_) { /* unknown id */ }
@@ -1115,6 +1117,11 @@ async function createOrder(ctx, input) {
     )
   )).slice(0, 6);
   const isBundle = normalizedBundleIds.length >= 2;
+  // H3: preorder deposit never leaks into a bundle. The two are mutually
+  // exclusive — a preorder applies to a single eligible SKU only.
+  if (preorder && isBundle) {
+    return { error: 'preorder_bundle_exclusive', serviceId, status: 400 };
+  }
   let bundleItems = null;
   let bundleDiscountPct = 0;
   let bundleListTotalUsd = 0;
@@ -1126,7 +1133,7 @@ async function createOrder(ctx, input) {
     }
     const primaryPrice = svc.price != null ? Number(svc.price) : 0;
     if (!(primaryPrice > 0)) return { error: 'service_not_priced', serviceId, status: 409 };
-    bundleItems = [{ id: serviceId, name: svc.name || svc.title || serviceId, listPriceUsd: primaryPrice }];
+    bundleItems = [{ id: serviceId, name: svc.name || svc.title || serviceId, listPriceUsd: primaryPrice, billing: svc.billing, tier: svc.tier, group: svc.group }];
     for (let bi = 1; bi < normalizedBundleIds.length; bi++) {
       const bid = normalizedBundleIds[bi];
       const bsvc = await resolveService(ctx, bid);
@@ -1147,7 +1154,7 @@ async function createOrder(ctx, input) {
       const bPrice = bsvc.price != null ? Number(bsvc.price) : 0;
       if (!(bPrice > 0)) return { error: 'service_not_priced', serviceId: bid, status: 409 };
       if (bBuy.mode === 'reserve' || bsvc.requiresHumanFulfillment === true) bundleRequiresHuman = true;
-      bundleItems.push({ id: bid, name: bsvc.name || bsvc.title || bid, listPriceUsd: bPrice });
+      bundleItems.push({ id: bid, name: bsvc.name || bsvc.title || bid, listPriceUsd: bPrice, billing: bsvc.billing, tier: bsvc.tier, group: bsvc.group });
     }
     bundleListTotalUsd = Number(bundleItems.reduce((acc, it) => acc + it.listPriceUsd, 0).toFixed(2));
     bundleDiscountPct = bundleItems.length >= 3 ? 20 : 15;
@@ -1156,6 +1163,9 @@ async function createOrder(ctx, input) {
 
   let unitFull = isBundle ? bundleDiscountedUsd : (svc.price != null ? Number(svc.price) : 0);
   if (!isBundle && amountUsdOverride != null) unitFull = amountUsdOverride;
+  // Undiscounted list unit for the payable-floor test (price lock and
+  // referral discounts below must not lower the floor reference).
+  const listUnitUsd = isBundle ? bundleListTotalUsd : unitFull;
   // Pre-orders pay only PREORDER_PCT of full price; BTC rail gets BTC_DISCOUNT_PCT.
   // PayPal / NOW / dropship quoted totals skip the BTC discount (exact amount).
   const isPreorder = !!preorder;
@@ -1191,23 +1201,49 @@ async function createOrder(ctx, input) {
       subtotalFiat = Number((unit * q).toFixed(2));
     }
     const refCode = affiliateRef;
-    const adj = commercial.previewReferral(refCode, subtotalFiat);
+    const adj = commercial.previewReferral(refCode, subtotalFiat, email);
     if (adj && adj.valid) {
       subtotalFiat = adj.discountedUsd;
       commercialRef = adj.code;
-    } else if (refCode) {
-      // ZEUS-* codes: discount only if the code exists (active) in the
-      // referral-engine DB — no syntactic fallback, no expired promos.
+    } else if (refCode && !(adj && adj.selfReferral)) {
+      // Referral discount only for legitimately ISSUED codes: tracking-only
+      // codes minted by the public ?ref= tracker (issued=0, discount_pct=0)
+      // are attribution-only and never honoured at checkout. Self-referral
+      // (code owner == buyer) never discounts.
       try {
         const row = require('../commerce/referral-engine-real').lookupCode(refCode);
-        if (row && row.active) {
-          const pct = Math.max(0, Math.min(50, Number(row.discount_pct) || 10));
+        const owner = String((row && row.owner_email) || '').trim().toLowerCase();
+        if (row && row.active && row.issued && Number(row.discount_pct) > 0
+          && !(email && owner && email === owner)) {
+          const pct = Math.max(0, Math.min(50, Number(row.discount_pct) || 0));
           subtotalFiat = Number((subtotalFiat * (100 - pct) / 100).toFixed(2));
           commercialRef = row.code;
         }
       } catch (_) {}
     }
   } catch (_) { /* checkout keeps the shelf amount when the commercial layer is absent */ }
+
+  // H4: final payable floor. Whatever stack applied above (bundle + BTC +
+  // referral + price lock), a non-preorder order never pays below its
+  // category floor / 40% total-discount cap. Tips and owner-signed custom
+  // invoices are exempt (amount is chosen/signed, no entitlement discount).
+  let pricingFloor = null;
+  try {
+    const exempt = /^(social-tip|tip|custom):/i.test(serviceId);
+    if (!exempt && !isPreorder && listUnitUsd > 0) {
+      const floors = require('../commerce/pricing-floors');
+      const items = isBundle
+        ? bundleItems.map((it) => ({ id: it.id, listUsd: it.listPriceUsd, billing: it.billing, tier: it.tier, group: it.group }))
+        : [{ id: serviceId, listUsd: listUnitUsd, billing: svc.billing, tier: svc.tier, group: svc.group }];
+      const enforced = floors.enforcePayableFloor({ items, qty: q, payableUsd: subtotalFiat, preorder: isPreorder });
+      pricingFloor = {
+        floorUsd: enforced.floorUsd,
+        listTotalUsd: enforced.listTotalUsd,
+        capped: enforced.capped,
+      };
+      if (enforced.capped) subtotalFiat = enforced.payableUsd;
+    }
+  } catch (_) { return { error: 'pricing_floor_unavailable', serviceId, status: 503 }; }
 
   let wallet = OWNER_BTC;
   try {
@@ -1310,6 +1346,7 @@ async function createOrder(ctx, input) {
         items: bundleItems,
       } : undefined,
       affiliateRef: affiliateRef || undefined,
+      pricingFloor: pricingFloor || undefined,
       commercialRef: commercialRef || undefined,
       growthExperiment: (function () {
         const g = input && (input.growthExperiment || (input.cg_exp && input.cg_var ? { experimentId: input.cg_exp, variantId: input.cg_var } : null));

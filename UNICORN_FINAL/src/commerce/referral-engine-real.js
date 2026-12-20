@@ -62,7 +62,8 @@ function _init() {
         created_at TEXT NOT NULL,
         discount_pct INTEGER DEFAULT 10,
         payout_pct INTEGER DEFAULT 20,
-        active INTEGER DEFAULT 1
+        active INTEGER DEFAULT 1,
+        issued INTEGER DEFAULT 0
       );
       CREATE INDEX IF NOT EXISTS idx_referral_owner ON referral_codes(owner_email);
       CREATE TABLE IF NOT EXISTS referral_redemptions (
@@ -80,6 +81,24 @@ function _init() {
       CREATE INDEX IF NOT EXISTS idx_redemption_code ON referral_redemptions(code);
       CREATE INDEX IF NOT EXISTS idx_redemption_email ON referral_redemptions(referred_email);
     `);
+    // Migration: issued flag separates legitimately issued codes from
+    // tracking-only codes minted by the public ?ref= tracker. Legacy rows
+    // keep issued=1 only when they look legitimately issued (deterministic
+    // ZEUS-* customer code, or an explicit non-default owner); public-minted
+    // rows (default owner) are demoted to tracking-only with 0% terms.
+    try {
+      const cols = db.prepare('PRAGMA table_info(referral_codes)').all().map((r) => r.name);
+      if (!cols.includes('issued')) {
+        db.exec('ALTER TABLE referral_codes ADD COLUMN issued INTEGER DEFAULT 0');
+        const defaults = ['affiliate@zeusai.pro',
+          String(process.env.OWNER_EMAIL || '').trim().toLowerCase(),
+          String(process.env.ADMIN_EMAIL || '').trim().toLowerCase()].filter(Boolean);
+        const placeholders = defaults.map(() => '?').join(',');
+        db.prepare(`UPDATE referral_codes SET issued = 1
+          WHERE code LIKE 'ZEUS-%' OR lower(owner_email) NOT IN (${placeholders})`).run(...defaults);
+        db.prepare('UPDATE referral_codes SET discount_pct = 0, payout_pct = 0 WHERE issued = 0').run();
+      }
+    } catch (e) { console.warn('[referral-real] issued migration:', e.message); }
     usingSqlite = true;
     console.log('[referral-real] SQLite WAL active at ' + file);
   } catch (e) {
@@ -109,15 +128,25 @@ function getOrCreateCode(email, customerId = null) {
 
   if (usingSqlite && db) {
     const existing = db.prepare('SELECT * FROM referral_codes WHERE code = ?').get(code);
-    if (existing) return { ...existing, isNew: false };
-    db.prepare(`INSERT INTO referral_codes (code, owner_email, owner_customer_id, created_at, discount_pct, payout_pct, active) VALUES (?,?,?,?,?,?,1)`)
+    if (existing && existing.issued) return { ...existing, isNew: false };
+    if (existing) {
+      // Claiming a tracking-only code through legitimate issuance.
+      db.prepare('UPDATE referral_codes SET owner_email = ?, owner_customer_id = ?, discount_pct = ?, payout_pct = ?, issued = 1, active = 1 WHERE code = ?')
+        .run(ownerEmail, customerId, discountPct, payoutPct, code);
+      return { code, owner_email: ownerEmail, owner_customer_id: customerId, discount_pct: discountPct, payout_pct: payoutPct, active: 1, issued: 1, isNew: false };
+    }
+    db.prepare(`INSERT INTO referral_codes (code, owner_email, owner_customer_id, created_at, discount_pct, payout_pct, active, issued) VALUES (?,?,?,?,?,?,1,1)`)
       .run(code, ownerEmail, customerId, new Date().toISOString(), discountPct, payoutPct);
-    return { code, owner_email: ownerEmail, owner_customer_id: customerId, discount_pct: discountPct, payout_pct: payoutPct, active: 1, isNew: true };
+    return { code, owner_email: ownerEmail, owner_customer_id: customerId, discount_pct: discountPct, payout_pct: payoutPct, active: 1, issued: 1, isNew: true };
   }
   // Memory fallback
   let existing = memoryStore.codes.find((c) => c.code === code);
-  if (existing) return { ...existing, isNew: false };
-  const rec = { code, owner_email: ownerEmail, owner_customer_id: customerId, discount_pct: discountPct, payout_pct: payoutPct, active: 1, created_at: new Date().toISOString() };
+  if (existing && existing.issued) return { ...existing, isNew: false };
+  if (existing) {
+    Object.assign(existing, { owner_email: ownerEmail, owner_customer_id: customerId, discount_pct: discountPct, payout_pct: payoutPct, active: 1, issued: 1 });
+    return { ...existing, isNew: false };
+  }
+  const rec = { code, owner_email: ownerEmail, owner_customer_id: customerId, discount_pct: discountPct, payout_pct: payoutPct, active: 1, issued: 1, created_at: new Date().toISOString() };
   memoryStore.codes.push(rec);
   return { ...rec, isNew: true };
 }
@@ -133,27 +162,87 @@ function lookupCode(code) {
 }
 
 /**
- * Ensure a free-form URL ?ref= CODE exists in the ledger so sovereign
- * checkout attribution can redeem without a prior email signup.
- * Owner email defaults to OWNER_EMAIL / ADMIN_EMAIL until claimed.
+ * Ensure a free-form URL ?ref= CODE exists in the ledger for attribution.
+ *
+ * Pricing-floor hardening: a bare public ?ref= (GET /tools/ref-track)
+ * creates a TRACKING-ONLY code — discount_pct=0, payout_pct=0, issued=0 —
+ * which checkout must not honour and which earns no commission. A code
+ * becomes issued (discount + payout) only through legitimate issuance:
+ * a server caller asserting an explicit ownerEmail (post-pay mint, agent
+ * program, channel codes), opts.issued === true, the configured owner
+ * referral code, getOrCreateCode(), or claimTrackedCode().
  */
+function _isIssuance(opts, code) {
+  if (opts && opts.issued === true) return true;
+  if (opts && String(opts.ownerEmail || '').trim()) return true;
+  const ownerCode = String(process.env.OWNER_REFERRAL_CODE || '').trim().toUpperCase();
+  return Boolean(ownerCode && code === ownerCode);
+}
+
 function ensureTrackedCode(code, opts) {
   _init();
   const c = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 32);
   if (c.length < 3) return null;
+  const issuance = _isIssuance(opts, c);
   const existing = lookupCode(c);
-  if (existing) return { ...existing, isNew: false };
+  if (existing) {
+    if (issuance && !existing.issued) {
+      return claimTrackedCode(c, (opts && opts.ownerEmail) || existing.owner_email);
+    }
+    return { ...existing, isNew: false };
+  }
   const ownerEmail = String((opts && opts.ownerEmail) || process.env.OWNER_EMAIL || process.env.ADMIN_EMAIL || 'affiliate@zeusai.pro')
     .trim().toLowerCase().slice(0, 254);
-  const discountPct = Math.max(1, Math.min(50, parseInt(_secret('REFERRAL_DISCOUNT_PCT', String(DEFAULT_DISCOUNT_PCT)), 10)));
-  const payoutPct = Math.max(1, Math.min(50, parseInt(_secret('REFERRAL_PAYOUT_PCT', String(DEFAULT_PAYOUT_PCT)), 10)));
+  const discountPct = issuance
+    ? Math.max(1, Math.min(50, parseInt(_secret('REFERRAL_DISCOUNT_PCT', String(DEFAULT_DISCOUNT_PCT)), 10)))
+    : 0;
+  const payoutPct = issuance
+    ? Math.max(1, Math.min(50, parseInt(_secret('REFERRAL_PAYOUT_PCT', String(DEFAULT_PAYOUT_PCT)), 10)))
+    : 0;
+  const issued = issuance ? 1 : 0;
   const now = new Date().toISOString();
   if (usingSqlite && db) {
-    db.prepare(`INSERT OR IGNORE INTO referral_codes (code, owner_email, owner_customer_id, created_at, discount_pct, payout_pct, active) VALUES (?,?,?,?,?,?,1)`)
-      .run(c, ownerEmail, (opts && opts.ownerCustomerId) || null, now, discountPct, payoutPct);
-    return { code: c, owner_email: ownerEmail, discount_pct: discountPct, payout_pct: payoutPct, active: 1, isNew: true };
+    db.prepare(`INSERT OR IGNORE INTO referral_codes (code, owner_email, owner_customer_id, created_at, discount_pct, payout_pct, active, issued) VALUES (?,?,?,?,?,?,1,?)`)
+      .run(c, ownerEmail, (opts && opts.ownerCustomerId) || null, now, discountPct, payoutPct, issued);
+    const row = lookupCode(c);
+    return row ? { ...row, isNew: true } : { code: c, owner_email: ownerEmail, discount_pct: discountPct, payout_pct: payoutPct, active: 1, issued, isNew: true };
   }
-  const rec = { code: c, owner_email: ownerEmail, owner_customer_id: null, discount_pct: discountPct, payout_pct: payoutPct, active: 1, created_at: now };
+  const rec = { code: c, owner_email: ownerEmail, owner_customer_id: null, discount_pct: discountPct, payout_pct: payoutPct, active: 1, issued, created_at: now };
+  memoryStore.codes.push(rec);
+  return { ...rec, isNew: true };
+}
+
+/**
+ * Claim/issue a tracking-only code for a verified owner. Already-issued
+ * codes cannot be re-claimed by a different owner.
+ */
+function claimTrackedCode(code, ownerEmail) {
+  _init();
+  const c = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 32);
+  const owner = String(ownerEmail || '').trim().toLowerCase().slice(0, 254);
+  if (c.length < 3) throw new Error('invalid_referral_code');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(owner)) throw new Error('invalid_email');
+  const existing = lookupCode(c);
+  if (existing && existing.issued && existing.owner_email !== owner) {
+    throw new Error('referral_code_already_issued');
+  }
+  const discountPct = Math.max(1, Math.min(50, parseInt(_secret('REFERRAL_DISCOUNT_PCT', String(DEFAULT_DISCOUNT_PCT)), 10)));
+  const payoutPct = Math.max(1, Math.min(50, parseInt(_secret('REFERRAL_PAYOUT_PCT', String(DEFAULT_PAYOUT_PCT)), 10)));
+  if (usingSqlite && db) {
+    if (existing) {
+      db.prepare('UPDATE referral_codes SET owner_email = ?, discount_pct = ?, payout_pct = ?, issued = 1, active = 1 WHERE code = ?')
+        .run(owner, discountPct, payoutPct, c);
+    } else {
+      db.prepare(`INSERT INTO referral_codes (code, owner_email, owner_customer_id, created_at, discount_pct, payout_pct, active, issued) VALUES (?,?,?,?,?,?,1,1)`)
+        .run(c, owner, null, new Date().toISOString(), discountPct, payoutPct);
+    }
+    return { ...lookupCode(c), isNew: !existing };
+  }
+  if (existing) {
+    Object.assign(existing, { owner_email: owner, discount_pct: discountPct, payout_pct: payoutPct, active: 1, issued: 1 });
+    return { ...existing, isNew: false };
+  }
+  const rec = { code: c, owner_email: owner, owner_customer_id: null, discount_pct: discountPct, payout_pct: payoutPct, active: 1, issued: 1, created_at: new Date().toISOString() };
   memoryStore.codes.push(rec);
   return { ...rec, isNew: true };
 }
@@ -164,11 +253,13 @@ function recordRedemption({ code, referredEmail, orderId, amountUsd }) {
   // ?ref= must never auto-register itself into a payout-bearing code.
   const c = lookupCode(code);
   if (!c) throw new Error('unknown_referral_code');
+  // Tracking-only codes (public ?ref= minting) earn no commission.
+  if (!c.issued) throw new Error('referral_code_not_issued');
   const refEmail = String(referredEmail || '').trim().toLowerCase();
   // Prevent self-referral.
   if (refEmail && refEmail === c.owner_email) throw new Error('self_referral_forbidden');
   const usd = Math.max(0, Number(amountUsd || 0));
-  const payoutUsd = Math.round(usd * (Number(c.payout_pct || DEFAULT_PAYOUT_PCT) / 100) * 100) / 100;
+  const payoutUsd = Math.round(usd * ((Number(c.payout_pct) || 0) / 100) * 100) / 100;
   const now = new Date().toISOString();
 
   // Idempotent on order_id — never double-pay a commission for one invoice.
@@ -354,7 +445,7 @@ function _resetForTests() {
 }
 
 module.exports = {
-  getOrCreateCode, lookupCode, ensureTrackedCode, recordRedemption, clawbackRedemption,
+  getOrCreateCode, lookupCode, ensureTrackedCode, claimTrackedCode, recordRedemption, clawbackRedemption,
   statsFor, globalStats, listPendingPayouts, markPaid, publicProofs, _resetForTests,
   DEFAULT_PAYOUT_PCT, DEFAULT_DISCOUNT_PCT, REFERRAL_TERMS_LABEL,
 };

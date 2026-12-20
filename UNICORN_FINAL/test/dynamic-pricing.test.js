@@ -73,7 +73,7 @@ check('hardcoded coupons give NO discount by default (env-gated, fail-closed)', 
   delete process.env.ZEUS_COUPON_LAUNCH50_ENABLED;
   delete process.env.ZEUS_COUPON_LAUNCH50_EXPIRES_AT;
   for (const coupon of ['UNICORN2026', 'LAUNCH50']) {
-    const base = pricing.getPrice('pro', { basePrice: 100, fresh: true });
+    const base = pricing.getPrice('pro', { basePrice: 100, fresh: true, verifiedContext: true });
     const withCoupon = pricing.getPrice('pro', { basePrice: 100, coupon, fresh: true });
     assert.strictEqual(withCoupon.finalPrice, base.finalPrice,
       `${coupon} must not discount without env enable + expiry`);
@@ -84,7 +84,7 @@ check('coupon discounts only when env-enabled with a future expiry', () => {
   process.env.ZEUS_COUPON_UNICORN2026_ENABLED = '1';
   process.env.ZEUS_COUPON_UNICORN2026_EXPIRES_AT = new Date(Date.now() + 86400000).toISOString();
   try {
-    const base = pricing.getPrice('pro', { basePrice: 100, fresh: true });
+    const base = pricing.getPrice('pro', { basePrice: 100, fresh: true, verifiedContext: true });
     const discounted = pricing.getPrice('pro', { basePrice: 100, coupon: 'UNICORN2026', fresh: true });
     assert.ok(discounted.finalPrice < base.finalPrice);
     // Expired coupon: no discount even when enabled.
@@ -98,7 +98,7 @@ check('coupon discounts only when env-enabled with a future expiry', () => {
 });
 
 check('BTC discount still applies (coupon gating does not break BTC)', () => {
-  const usd = pricing.getPrice('pro', { basePrice: 100, fresh: true });
+  const usd = pricing.getPrice('pro', { basePrice: 100, fresh: true, verifiedContext: true });
   const btc = pricing.getPrice('pro', { basePrice: 100, paymentMethod: 'btc', fresh: true });
   assert.ok(btc.finalPrice < usd.finalPrice);
   assert.strictEqual(btc.discountApplied, true);
@@ -106,7 +106,7 @@ check('BTC discount still applies (coupon gating does not break BTC)', () => {
 
 check('unknown coupon has no effect', () => {
   const a = pricing.getPrice('pro', { basePrice: 100, coupon: 'INVALID', fresh: true });
-  const b = pricing.getPrice('pro', { basePrice: 100, fresh: true });
+  const b = pricing.getPrice('pro', { basePrice: 100, fresh: true, verifiedContext: true });
   assert.strictEqual(a.finalPrice, b.finalPrice);
 });
 
@@ -114,15 +114,15 @@ check('unknown coupon has no effect', () => {
 console.log('\nDynamic Pricing — Volume discounts');
 
 check('quantity >= 10 gets 15% discount', () => {
-  const single = pricing.getPrice('pro', { basePrice: 200, quantity: 1, fresh: true });
-  const bulk = pricing.getPrice('pro', { basePrice: 200, quantity: 10, fresh: true });
+  const single = pricing.getPrice('pro', { basePrice: 200, quantity: 1, fresh: true, verifiedContext: true });
+  const bulk = pricing.getPrice('pro', { basePrice: 200, quantity: 10, fresh: true, verifiedContext: true });
   assert.ok(bulk.finalPrice < single.finalPrice,
     `Expected bulk (${bulk.finalPrice}) < single (${single.finalPrice})`);
 });
 
 check('quantity >= 5 gets 8% discount', () => {
-  const single = pricing.getPrice('pro', { basePrice: 200, quantity: 1, fresh: true });
-  const mid = pricing.getPrice('pro', { basePrice: 200, quantity: 5, fresh: true });
+  const single = pricing.getPrice('pro', { basePrice: 200, quantity: 1, fresh: true, verifiedContext: true });
+  const mid = pricing.getPrice('pro', { basePrice: 200, quantity: 5, fresh: true, verifiedContext: true });
   assert.ok(mid.finalPrice < single.finalPrice,
     `Expected mid (${mid.finalPrice}) < single (${single.finalPrice})`);
 });
@@ -131,8 +131,8 @@ check('quantity >= 5 gets 8% discount', () => {
 console.log('\nDynamic Pricing — Loyalty discount');
 
 check('userId gets 5% loyalty discount', () => {
-  const anon = pricing.getPrice('starter', { basePrice: 100, fresh: true });
-  const user = pricing.getPrice('starter', { basePrice: 100, userId: 'user-123', fresh: true });
+  const anon = pricing.getPrice('starter', { basePrice: 100, fresh: true, verifiedContext: true });
+  const user = pricing.getPrice('starter', { basePrice: 100, userId: 'user-123', fresh: true, verifiedContext: true });
   assert.ok(user.finalPrice < anon.finalPrice,
     `Expected user (${user.finalPrice}) < anon (${anon.finalPrice})`);
 });
@@ -204,7 +204,7 @@ check('activateSurge stays off without a measured demand signal', () => {
 
 check('public quotes stay at list price and BTC quotes receive the 10% discount', () => {
   pricing.setDiscount(true);
-  const a = pricing.getPrice('pro', { basePrice: 100, fresh: true });
+  const a = pricing.getPrice('pro', { basePrice: 100, fresh: true, verifiedContext: true });
   const b = pricing.getPrice('pro', { basePrice: 100, paymentMethod: 'btc', fresh: true });
   assert.strictEqual(a.finalPrice, 100);
   assert.strictEqual(b.finalPrice, 90);
