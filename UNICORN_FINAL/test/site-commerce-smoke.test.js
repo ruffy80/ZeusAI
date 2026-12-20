@@ -106,10 +106,13 @@ async function run() {
     assert.ok(!productRows.some((item) => item.id === 'ent-platform-license'),
       'a contract figure is not a public product');
     const pricingPage = await request('/pricing');
-    // /pricing is the public shelf. A monthly quota is not a product.
+    // /pricing is the public shelf. A monthly quota is not a product, but
+    // monthly monitor services are: their $X/month prices are real shelf
+    // prices (cancel any time), not quota plans.
     // Bitcoin stays 10% under the list price of each file.
     assert.ok(pricingPage.text.includes('Monthly quotas are not a product'), '/pricing must not sell a monthly quota');
-    assert.ok(!/\$\d[\d,.]*\/month/.test(pricingPage.text), 'a monthly quota is not a product price');
+    assert.ok(/\$149\/month/.test(pricingPage.text), 'monthly monitor services show their real $/month shelf price');
+    assert.ok(!/\/checkout\/\?plan=(starter|pro)(?![a-z0-9_-])/i.test(pricingPage.text), 'quota plans are not checkout products');
     assert.ok(/\d{1,2}% under that list/.test(pricingPage.text), '/pricing should show a BTC-specific discount');
     assert.ok(!pricingPage.text.includes("'>/mo</span>"), '/pricing must not label every offer as monthly');
 
