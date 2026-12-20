@@ -209,6 +209,7 @@
 const axios = require('axios');
 const cron = require('node-cron');
 const fs = require('fs');
+const { autonomyKillSwitch, socialAutoPostEnabled } = require('./autonomy-kill-switch');
 
 class SocialMediaViralizer {
   constructor() {
@@ -219,6 +220,11 @@ class SocialMediaViralizer {
     this.autoReplyTimer = null;
     this.viralTimer = null;
     this.ugcTimer = null;
+    this._autoPostingStarted = false;
+    this._autoPostingCron = null;
+    this._autoReplyStarted = false;
+    this._viralDetectorStarted = false;
+    this._ugcStarted = false;
     this.started = false;
     this._http = axios;
 
@@ -353,12 +359,19 @@ class SocialMediaViralizer {
   }
 
   startAutoPosting() {
+    // Idempotent: TAAC ticks every 5 min and calls this unconditionally;
+    // without the flag each tick stacked another cron job (~288/day).
+    if (this._autoPostingStarted) return { started: false, alreadyStarted: true };
+    if (autonomyKillSwitch()) return { started: false, reason: 'autonomy_kill_switch' };
+    if (!socialAutoPostEnabled()) return { started: false, reason: 'social_auto_post_disabled' };
+    this._autoPostingStarted = true;
     // Adaptive 3h check window; AVSE/1.0 + VUK/1.0 enforce per-channel safe
     // daily caps, minimum spacing, anti-repetition similarity & ban quarantine.
-    cron.schedule('0 */3 * * *', async () => {
+    this._autoPostingCron = cron.schedule('0 */3 * * *', async () => {
       await this.postToAllPlatforms();
     });
     // Never fire outbound social blasts immediately on process boot/restart (prevents restart spam loops).
+    return { started: true };
   }
 
   startSocialStoreReload() {
@@ -412,6 +425,22 @@ class SocialMediaViralizer {
   }
 
   async postToAllPlatforms(opts) {
+    // Default-OFF gate: token presence alone never arms posting.
+    // Only ZEUS_SOCIAL_AUTO_POST=1, or an authenticated manual admin
+    // force ({force:true, adminAuthorized:true} from the auth-gated
+    // router), may publish. Master kill switch blocks even admin force.
+    const _adminForce = !!(opts && opts.force && opts.adminAuthorized);
+    if (autonomyKillSwitch() || (!socialAutoPostEnabled() && !_adminForce)) {
+      const reason = autonomyKillSwitch() ? 'autonomy_kill_switch' : 'social_auto_post_disabled';
+      return {
+        _gate: {
+          ok: false, success: false, skipped: true, platform: '_gate', reason,
+          hint: reason === 'autonomy_kill_switch'
+            ? 'AUTONOMY_KILL_SWITCH engaged / UNICORN_AUTONOMY=off'
+            : 'Set ZEUS_SOCIAL_AUTO_POST=1 to enable scheduled social auto-posting',
+        },
+      };
+    }
     // Runtime secrets can be injected/rotated after process boot (QuantumVault /
     // secret bootstrap). Always refresh token snapshot before each outbound cycle.
     this.reloadTokensFromEnv();
@@ -577,8 +606,12 @@ class SocialMediaViralizer {
   }
 
   startAutoReply() {
-    if (this.autoReplyTimer) return;
+    if (this._autoReplyStarted || this.autoReplyTimer) return { started: false, alreadyStarted: true };
+    if (autonomyKillSwitch()) return { started: false, reason: 'autonomy_kill_switch' };
+    this._autoReplyStarted = true;
     this.autoReplyTimer = setInterval(async () => { await this.checkAndReplyComments(); }, 15 * 60 * 1000);
+    if (this.autoReplyTimer.unref) this.autoReplyTimer.unref();
+    return { started: true };
   }
 
   async checkAndReplyComments() {
@@ -610,8 +643,12 @@ class SocialMediaViralizer {
   }
 
   startViralDetector() {
-    if (this.viralTimer) return;
+    if (this._viralDetectorStarted || this.viralTimer) return { started: false, alreadyStarted: true };
+    if (autonomyKillSwitch()) return { started: false, reason: 'autonomy_kill_switch' };
+    this._viralDetectorStarted = true;
     this.viralTimer = setInterval(() => this.analyzeViralPotential().catch(() => {}), 2 * 60 * 60 * 1000);
+    if (this.viralTimer.unref) this.viralTimer.unref();
+    return { started: true };
   }
 
   calculateViralScore(post) {
@@ -642,7 +679,14 @@ class SocialMediaViralizer {
     await this.postToAllPlatforms();
   }
 
-  async createCrossPlatformThread(content = {}) {
+  async createCrossPlatformThread(content = {}, opts = {}) {
+    const _adminForce = !!(opts && opts.force && opts.adminAuthorized);
+    if (autonomyKillSwitch() || (!socialAutoPostEnabled() && !_adminForce)) {
+      return [{
+        platform: '_gate', id: null, success: false, skipped: true,
+        reason: autonomyKillSwitch() ? 'autonomy_kill_switch' : 'social_auto_post_disabled',
+      }];
+    }
     const thread = [];
     const xPost = await this.postToX({ text: String(content.part1 || '🚀 Unicorn update #AI #Unicorn') });
     thread.push({ platform: 'x', id: xPost.tweetId || null, success: Boolean(xPost.success) });
@@ -654,9 +698,16 @@ class SocialMediaViralizer {
   }
 
   startUGCIncentivizer() {
-    if (this.ugcTimer) return;
+    if (this._ugcStarted || this.ugcTimer) return { started: false, alreadyStarted: true };
+    if (autonomyKillSwitch()) return { started: false, reason: 'autonomy_kill_switch' };
+    this._ugcStarted = true;
     this.ugcTimer = setInterval(() => this.rewardUserContent().catch(() => {}), 60 * 60 * 1000);
+    if (this.ugcTimer.unref) this.ugcTimer.unref();
+    return { started: true };
   }
+
+  // Alias named in the scorecard criticals; same idempotent starter.
+  startUGC() { return this.startUGCIncentivizer(); }
 
   calculateReward(reach = 0) {
     return Math.floor(Number(reach) / 1000);
@@ -1015,14 +1066,23 @@ class SocialMediaViralizer {
 
   getRouter(secretMiddleware) {
     const router = require('express').Router();
-    router.use(typeof secretMiddleware === 'function' ? secretMiddleware : (req, res, next) => next());
+    // Fail-closed: without auth middleware every route (incl.
+    // POST /post-now force and /cross-thread) returns 503.
+    if (typeof secretMiddleware !== 'function') {
+      router.use((req, res) => res.status(503).json({
+        ok: false, error: 'auth_middleware_required',
+        hint: 'socialMediaViralizer router refuses to serve without auth middleware',
+      }));
+      return router;
+    }
+    router.use(secretMiddleware);
     router.get('/stats', (req, res) => res.json(this.getStats()));
     router.get('/status', (req, res) => res.json(this.getStats()));
     router.get('/providers', (req, res) => res.json(this.getProviderStatus()));
     router.get('/history', (req, res) => res.json(this.postHistory.slice(-50)));
-    router.post('/post-now', async (req, res) => res.json(await this.postToAllPlatforms({ force: true })));
+    router.post('/post-now', async (req, res) => res.json(await this.postToAllPlatforms({ force: true, adminAuthorized: true })));
     router.get('/trending-hashtags', async (req, res) => res.json({ hashtags: await this.generateSmartHashtags(['AI', 'Unicorn']) }));
-    router.post('/cross-thread', async (req, res) => res.json(await this.createCrossPlatformThread((req.body || {}).content || {})));
+    router.post('/cross-thread', async (req, res) => res.json(await this.createCrossPlatformThread((req.body || {}).content || {}, { force: true, adminAuthorized: true })));
     router.get('/viral-score', (req, res) => {
       const scores = this.postHistory.map((p) => ({ content: String(p.content || '').slice(0, 50), score: this.calculateViralScore(p) }));
       res.json(scores.slice(-10));
