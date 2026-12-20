@@ -17,6 +17,8 @@
  * fire Discord alert).
  */
 const https = require('https');
+const fs = require('fs');
+const path = require('path');
 
 const ledger = require('./btcInvoiceLedger');
 
@@ -90,7 +92,72 @@ async function fetchAddressTxs(address, stats) {
 
 function txOutputsToAddress(tx, address) {
   if (!tx || !Array.isArray(tx.vout)) return [];
-  return tx.vout.filter((o) => o && o.scriptpubkey_address === address);
+  const out = [];
+  tx.vout.forEach((o, index) => {
+    if (o && o.scriptpubkey_address === address) out.push({ out: o, index });
+  });
+  return out;
+}
+
+// Replay guard: a settled (txid, vout) output must never pay a second
+// invoice, even if a later invoice reuses the same exact sats amount.
+// Seen outputs persist on disk and are also rebuilt from paid invoices.
+function seenKey(txid, voutIndex) { return String(txid || '') + ':' + String(voutIndex); }
+
+function seenFile() {
+  const dir = (ledger && ledger.DATA_DIR) || process.env.BTC_INVOICE_DATA_DIR || path.join(__dirname, '..', '..', 'data', 'invoices');
+  return path.join(dir, '_seen-outputs.jsonl');
+}
+
+function loadSeenOutputs() {
+  const seen = new Set();
+  try {
+    for (const line of fs.readFileSync(seenFile(), 'utf8').split('\n').filter(Boolean)) {
+      try { const r = JSON.parse(line); if (r && r.txid != null) seen.add(seenKey(r.txid, r.vout)); } catch (_) {}
+    }
+  } catch (_) { /* first run */ }
+  try {
+    for (const inv of ledger.listInvoices({ status: 'paid', limit: 10000 })) {
+      if (inv && inv.txid) seen.add(seenKey(inv.txid, inv.voutIndex != null ? inv.voutIndex : '*'));
+    }
+  } catch (_) {}
+  return seen;
+}
+
+function persistSeenOutput(txid, voutIndex, invoiceId) {
+  try {
+    fs.mkdirSync(path.dirname(seenFile()), { recursive: true });
+    fs.appendFileSync(seenFile(), JSON.stringify({ txid, vout: voutIndex, invoiceId, at: new Date().toISOString() }) + '\n');
+  } catch (e) { console.warn('[btcPaymentVerifier] seen-output persist failed:', e.message); }
+}
+
+function txTimeMs(tx) {
+  const st = (tx && tx.status) || {};
+  const sec = Number(st.block_time || (tx && tx.time) || 0);
+  return sec > 0 ? sec * 1000 : null;
+}
+
+/** Pure eligibility check (exported for negative tests). */
+function isEligibleTx(invoice, tx, voutIndex, seen, nowMs) {
+  if (!invoice || !tx || !tx.txid) return { ok: false, reason: 'missing_tx' };
+  const set = seen || new Set();
+  if (set.has(seenKey(tx.txid, voutIndex)) || set.has(seenKey(tx.txid, '*'))) {
+    return { ok: false, reason: 'replayed_output' };
+  }
+  const now = Number(nowMs) || Date.now();
+  const createdMs = Date.parse(invoice.createdAt || '');
+  const expiresMs = Date.parse(invoice.expiresAt || '');
+  const tMs = txTimeMs(tx);
+  // A confirmed tx must not predate the invoice it pays (old txs to the
+  // same address with a colliding sats amount are not payment).
+  if (tMs != null && Number.isFinite(createdMs) && tMs < createdMs) {
+    return { ok: false, reason: 'tx_before_invoice' };
+  }
+  if (Number.isFinite(expiresMs)) {
+    if (tMs != null && tMs > expiresMs) return { ok: false, reason: 'tx_after_expiry' };
+    if (tMs == null && now > expiresMs) return { ok: false, reason: 'invoice_expired' };
+  }
+  return { ok: true };
 }
 
 function createPaymentVerifier({
@@ -111,24 +178,33 @@ function createPaymentVerifier({
     const txs = await fetchAddressTxs(address, stats);
     if (!txs.length) return;
 
-    // Build sats -> [tx] map for fast lookup
-    const matches = new Map(); // amountSats -> { tx, vout }
+    // Build sats -> [{ tx, vout, index }] map; keep every candidate so a
+    // replayed/old output cannot shadow a genuine later payment.
+    const matches = new Map();
     for (const tx of txs) {
-      for (const out of txOutputsToAddress(tx, address)) {
-        if (!matches.has(out.value)) matches.set(out.value, { tx, vout: out });
+      for (const { out, index } of txOutputsToAddress(tx, address)) {
+        if (!matches.has(out.value)) matches.set(out.value, []);
+        matches.get(out.value).push({ tx, vout: out, index });
       }
     }
+    const seen = loadSeenOutputs();
 
     for (const inv of pending) {
-      const m = matches.get(inv.amountSats);
-      if (!m) continue;
-      const conf = (m.tx.status && m.tx.status.confirmed) ? 1 : 0;
-      if (!ACCEPT_UNCONF && conf < MIN_CONF) continue;
-      const updated = ledger.markPaid(inv.id, { txid: m.tx.txid, confirmations: conf });
-      if (updated && updated.status === 'paid') {
-        stats.matches += 1;
-        stats.lastMatch = new Date().toISOString();
-        try { onPaid(updated); } catch (e) { try { onError(e); } catch (cbErr) { console.error('[btcPaymentVerifier] onError callback threw:', cbErr.message); } }
+      const candidates = matches.get(inv.amountSats) || [];
+      for (const m of candidates) {
+        const conf = (m.tx.status && m.tx.status.confirmed) ? 1 : 0;
+        if (!ACCEPT_UNCONF && conf < MIN_CONF) continue;
+        const elig = isEligibleTx(inv, m.tx, m.index, seen);
+        if (!elig.ok) continue;
+        const updated = ledger.markPaid(inv.id, { txid: m.tx.txid, confirmations: conf });
+        if (updated && updated.status === 'paid') {
+          seen.add(seenKey(m.tx.txid, m.index));
+          persistSeenOutput(m.tx.txid, m.index, inv.id);
+          stats.matches += 1;
+          stats.lastMatch = new Date().toISOString();
+          try { onPaid(updated); } catch (e) { try { onError(e); } catch (cbErr) { console.error('[btcPaymentVerifier] onError callback threw:', cbErr.message); } }
+        }
+        break;
       }
     }
   }
@@ -156,4 +232,4 @@ function createPaymentVerifier({
   return { start, stop, tick, getStatus };
 }
 
-module.exports = { createPaymentVerifier };
+module.exports = { createPaymentVerifier, isEligibleTx, seenKey, loadSeenOutputs, txTimeMs };
