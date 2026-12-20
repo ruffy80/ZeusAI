@@ -600,10 +600,17 @@ function startGuardianLoop(opts) {
   };
   const timer = setInterval(() => { tick().catch(() => {}); }, intervalMs);
   if (timer.unref) timer.unref();
-  // Attest immediately on (re)start instead of leaving the public status
-  // stale/absent for a full interval after every deploy.
-  tick().catch(() => {});
-  return { started: true, intervalMs, tick, stop: () => clearInterval(timer) };
+  // Attest shortly after (re)start instead of leaving the public status
+  // stale/absent for a full interval after every deploy. The short delay
+  // keeps loop construction itself read-only (public GETs must not mutate
+  // the attestation chain) and lets the host finish booting first.
+  const firstTickDelayMs = Math.max(0, num(o.firstTickDelayMs, 30e3));
+  const firstTimer = setTimeout(() => { tick().catch(() => {}); }, firstTickDelayMs);
+  if (firstTimer.unref) firstTimer.unref();
+  return {
+    started: true, intervalMs, tick,
+    stop: () => { clearInterval(timer); clearTimeout(firstTimer); },
+  };
 }
 
 // ---------------------------------------------------------------------------

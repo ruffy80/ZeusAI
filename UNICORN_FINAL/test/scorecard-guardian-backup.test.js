@@ -149,18 +149,19 @@ check('stuck_payment: abandoned unpaid ages out, paid evidence never does', () =
   assert.equal(stuck.evidence.count, 2);
 });
 
-check('guardian loop attests immediately on start, not after first interval', async () => {
+check('guardian loop attests shortly after start, not after first interval', async () => {
   ai._setDeps({ autonomyGuard: { shouldScheduleCron: () => ({ ok: true, reason: 'primary' }) } });
   try {
     let collected = 0;
     const loop = ai.startGuardianLoop({
       env: { ...process.env, ZEUS_STATE_DIR: tmp },
       intervalMs: 3600e3,
+      firstTickDelayMs: 0,
       collect: () => { collected += 1; return {}; },
     });
     assert.equal(loop.started, true);
-    await new Promise((r) => setImmediate(r));
-    assert.equal(collected, 1, 'first tick runs at startup');
+    await new Promise((r) => setTimeout(r, 25));
+    assert.equal(collected, 1, 'first tick runs shortly after startup');
     loop.stop();
   } finally { ai._setDeps({}); }
 });
