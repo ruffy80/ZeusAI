@@ -52,7 +52,7 @@ for (const id of IDS) {
   assert.equal(rows.length, 1, id + ' exactly one catalog record');
   assert.equal(rows[0].priceUSD, EXPECTED[id].priceUSD, id + ' price');
   assert.equal(rows[0].billing || null, EXPECTED[id].billing, id + ' billing');
-  assert.ok(rows[0].description.includes('$' + EXPECTED[id].priceUSD), id + ' description states price');
+  assert.ok(rows[0].description.includes('$' + EXPECTED[id].priceUSD) || rows[0].description.includes('$' + EXPECTED[id].priceUSD.toLocaleString('en-US')), id + ' description states price');
   assert.ok(rows[0].inputs.some((f) => f.key === 'email'), id + ' delivery email intake');
   const row = shelfRows.find((r) => r.id === id);
   assert.ok(row, id + ' on public shelf');
