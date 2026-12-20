@@ -26,14 +26,14 @@ function check(name, fn) { fn(); passed += 1; console.log('ok -', name); }
 
 // Critical areas -> suites that must stay wired into CI.
 const CRITICAL = {
-  'payments': ['security-money-path', 'pay-fulfill-idempotent', 'payment-honesty', 'all-rails-every-product'],
+  'payments': ['security-money-path', 'pay-fulfill-idempotent', 'payment-honesty', 'all-rails-every-product', 'paid-delivery'],
   'pricing/BTC': ['btc', 'btc-wallet-fail-closed', 'dynamic-pricing', 'price-negotiator-catalog', 'buttons-and-prices'],
   'scan/audit persistence': ['company-audit-door', 'paid-measure-carry', 'seo-ai-collect', 'sale-search-witness'],
   'witness/proof/certificate': ['proof-of-fix-discoverability', 'security-signing', 'receipt-privacy', 'agent-coordination'],
-  'MCP/A2A': ['a2a-message-send', 'glama-mcp-stdio'],
+  'MCP/A2A': ['a2a-message-send', 'glama-mcp-stdio', 'critical-modules-smoke'],
   'autonomy guardian/heartbeat': ['autonomy-innovations', 'autonomy-harden', 'conversion-guardian-wiring'],
   'viral': ['auto-viral-a', 'auto-viral-b', 'viral-loops-activation'],
-  'security SSRF/auth': ['security-ssrf-auth', 'sensitive-path-gate', 'auth-persistence'],
+  'security SSRF/auth': ['security-ssrf-auth', 'sensitive-path-gate', 'auth-persistence', 'public-ai-spend-gate'],
   'commerce catalog': ['money-catalog', 'catalog-reality', 'catalog-cap-contract', 'public-shelf', 'money-services', 'money-services-b'],
   'runner itself': ['run-tests-resilient', 'critical-coverage-contract'],
 };
