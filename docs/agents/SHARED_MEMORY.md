@@ -28,7 +28,7 @@ Entry format:
 
 ## 2026-12-20 — agent=codex — Guardian live checks and missing public routes
 
-- Task: [#1091](https://github.com/ruffy80/ZeusAI/issues/1091#issuecomment-7890723888) · [branch diff](https://github.com/ruffy80/ZeusAI/compare/main...agent/codex/1091-live-verification) · fix [7fee35a0](https://github.com/ruffy80/ZeusAI/commit/7fee35a09ed457e9dff26ebf4c12409302587a87).
+- Task: [#1091](https://github.com/ruffy80/ZeusAI/issues/1091#issuecomment-7890723888) · [PR #1103](https://github.com/ruffy80/ZeusAI/pull/1103) · fix [7fee35a0](https://github.com/ruffy80/ZeusAI/commit/7fee35a09ed457e9dff26ebf4c12409302587a87).
 - Done: Six additional GETs returned generic JSON 404 at 16:54:20–23 UTC
   (revenue-guardian, dashboard, leases, health, stats, decision-log).
   Local backend returned six 200s and a specific 404 for a missing decision.
