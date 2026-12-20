@@ -31,6 +31,24 @@ const PRODUCTION_MODE = process.env.NODE_ENV === 'production';
 
 const pendingPayments = new Map();
 const processedConfirmations = new Set();
+// Webhook replay guard persists across restarts: a confirmed payment_id
+// must never emit payment:confirmed twice, even after a redeploy.
+const fs = require('fs');
+const path = require('path');
+function _seenFile() {
+  return process.env.NOWPAYMENTS_SEEN_FILE || path.join(__dirname, '..', '..', 'data', 'nowpayments-seen.jsonl');
+}
+try {
+  for (const line of fs.readFileSync(_seenFile(), 'utf8').split('\n').filter(Boolean)) {
+    try { const r = JSON.parse(line); if (r && r.key) processedConfirmations.add(r.key); } catch (_) {}
+  }
+} catch (_) { /* first run */ }
+function _persistConfirmation(key) {
+  try {
+    fs.mkdirSync(path.dirname(_seenFile()), { recursive: true });
+    fs.appendFileSync(_seenFile(), JSON.stringify({ key, at: new Date().toISOString() }) + '\n');
+  } catch (_) {}
+}
 
 function deepSortObject(value) {
   if (Array.isArray(value)) return value.map(deepSortObject);
@@ -209,6 +227,7 @@ function processWebhook(payload) {
     global._unicornEventBus.emit('payment:status', eventPayload);
     if (isConfirmed) {
       processedConfirmations.add(confirmationKey);
+      _persistConfirmation(confirmationKey);
       global._unicornEventBus.emit('payment:confirmed', eventPayload);
     }
   } catch (_) {}

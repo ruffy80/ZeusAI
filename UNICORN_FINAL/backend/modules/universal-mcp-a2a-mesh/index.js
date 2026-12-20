@@ -444,7 +444,25 @@ class UniversalMcpA2aMesh {
 
   async _executeTool(name, args) {
     const t0 = Date.now();
-    const safeArgs = (args && typeof args === 'object') ? args : {};
+    const safeArgs = { ...((args && typeof args === 'object') ? args : {}) };
+    // Public MCP callers must never inject fabricated audit HTML.
+    delete safeArgs.dryRunHtml;
+    delete safeArgs.competitorDryRunHtml;
+    // Per-tool rate budget for outbound-fetch (audit) tools: each audit
+    // fans out to several fetches, so cap the global rate per tool.
+    const AUDIT_TOOLS = { zeus_live_website_audit: 30, zeus_competitor_ai_duel: 15, zeus_fix_pack_diff_preview: 30, zeus_live_service_preview: 30 };
+    if (AUDIT_TOOLS[name] && process.env.NODE_ENV !== 'test') {
+      this._toolBudget = this._toolBudget || {};
+      const now = Date.now();
+      const hits = (this._toolBudget[name] || []).filter((ts) => ts > now - 60000);
+      if (hits.length >= AUDIT_TOOLS[name]) {
+        const err = new Error('rate_limited: audit tool budget exceeded, retry in a minute');
+        err.code = -32029;
+        throw err;
+      }
+      hits.push(now);
+      this._toolBudget[name] = hits;
+    }
     this.totalToolCalls += 1;
     this.toolCounters[name] = (this.toolCounters[name] || 0) + 1;
 
@@ -623,8 +641,8 @@ class UniversalMcpA2aMesh {
       const u2 = String(safeArgs.competitorUrl || '').trim();
       if (!u1 || !u2) throw new Error('url_and_competitorUrl_required');
       const [primary, competitor] = await Promise.all([
-        acme.runProofBeforePayTeaser(u1, safeArgs.dryRunHtml ? { dryRunHtml: safeArgs.dryRunHtml } : {}),
-        acme.runProofBeforePayTeaser(u2, safeArgs.competitorDryRunHtml ? { dryRunHtml: safeArgs.competitorDryRunHtml } : {}),
+        acme.runProofBeforePayTeaser(u1),
+        acme.runProofBeforePayTeaser(u2),
       ]);
       if (!primary || !primary.ok || !competitor || !competitor.ok) {
         result = { ok: false, error: 'duel_scan_failed', primary, competitor };
@@ -671,7 +689,6 @@ class UniversalMcpA2aMesh {
       if (!acme) throw new Error('acme_module_unavailable');
       result = await acme.generateFixPackPreview(safeArgs.domain || safeArgs.url || '', {
         liveScanIfMissing: Boolean(safeArgs.runLiveScan),
-        dryRunHtml: typeof safeArgs.dryRunHtml === 'string' ? safeArgs.dryRunHtml : null,
       });
     } else if (name === 'zeus_growth_bandit_telemetry') {
       const cego = safeReq('../cognitive-growth-optimizer');
@@ -919,8 +936,16 @@ class UniversalMcpA2aMesh {
       if (payload.length === 0) {
         return { statusCode: 400, body: { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Empty JSON-RPC batch' } } };
       }
+      if (payload.length > 10) {
+        return { statusCode: 400, body: { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'JSON-RPC batch too large (max 10)' } } };
+      }
+      const auditCalls = payload.filter((i) => i && i.method === 'tools/call'
+        && /audit|duel|fix_pack|live_service_preview/.test(String((i.params && i.params.name) || ''))).length;
+      if (auditCalls > 3) {
+        return { statusCode: 429, body: { jsonrpc: '2.0', id: null, error: { code: -32029, message: 'Too many audit tools in one batch (max 3)' } } };
+      }
       const responses = [];
-      for (const item of payload.slice(0, 20)) {
+      for (const item of payload) {
         const r = await this._handleSingleRpc(item);
         if (r !== null) responses.push(r);
       }

@@ -155,6 +155,8 @@ function isSafePublicUrl(raw) {
   try {
     const u = new URL(String(raw || '').trim());
     if (u.protocol !== 'https:' && u.protocol !== 'http:') return { ok: false, error: 'http_or_https_required' };
+    if (u.username || u.password) return { ok: false, error: 'credentials_not_allowed' };
+    if (u.port && u.port !== '80' && u.port !== '443') return { ok: false, error: 'non_standard_port_blocked' };
     const host = u.hostname.toLowerCase();
     if (isPrivateOrBlockedHost(host)) {
       return { ok: false, error: 'private_host_blocked' };
@@ -308,19 +310,18 @@ class AutonomousClientMagnetEngine {
     let headersMap = {};
     let fetchError = null;
 
-    if (typeof dryRunHtml === 'string') {
-      html = dryRunHtml;
+    // dryRunHtml is a test-only fixture: public callers must never inject
+    // fabricated HTML that then gets persisted/indexed as a real audit.
+    const dryRun = (typeof dryRunHtml === 'string' && process.env.NODE_ENV === 'test') ? dryRunHtml : null;
+    if (typeof dryRun === 'string') {
+      html = dryRun;
     } else {
       try {
-        const res = await fetch(parsed.url, {
-          method: 'GET',
-          redirect: 'follow',
-          headers: { 'User-Agent': 'ZeusAI-ProofMagnet/1.0 (+https://zeusai.pro)' },
-          signal: AbortSignal.timeout(6500),
-        });
-        statusCode = res.status;
-        res.headers.forEach((v, k) => { headersMap[k.toLowerCase()] = v; });
-        html = (await res.text()).slice(0, 180000);
+        const fetched = await require('../../../src/commerce/audit-scan').fetchPublic(parsed.url, { maxBytes: 180000, deadlineMs: 6500 });
+        if (!fetched.ok) throw new Error(fetched.reason || 'fetch_failed');
+        statusCode = fetched.status;
+        for (const [k, v] of Object.entries(fetched.headers || {})) headersMap[String(k).toLowerCase()] = v;
+        html = String(fetched.body || '').slice(0, 180000);
       } catch (e) {
         fetchError = String(e && e.message || e).slice(0, 120);
       }
@@ -339,20 +340,15 @@ class AutonomousClientMagnetEngine {
     }
 
     let robotsText = '';
-    let hasLlmsTxt = typeof dryRunHtml === 'string';
-    let hasSitemap = typeof dryRunHtml === 'string';
-    if (typeof dryRunHtml !== 'string') {
+    let hasLlmsTxt = typeof dryRun === 'string';
+    let hasSitemap = typeof dryRun === 'string';
+    if (typeof dryRun !== 'string') {
       const origin = new URL(parsed.url).origin;
       const fetchQuick = async (u) => {
         try {
-          const r = await fetch(u, {
-            method: 'GET',
-            redirect: 'follow',
-            headers: { 'User-Agent': 'ZeusAI-ProofMagnet/1.0 (+https://zeusai.pro)' },
-            signal: AbortSignal.timeout(3000),
-          });
-          if (!r.ok) return { ok: false, text: '' };
-          return { ok: true, text: (await r.text()).slice(0, 30000) };
+          const r = await require('../../../src/commerce/audit-scan').fetchPublic(u, { maxBytes: 30000, deadlineMs: 3000 });
+          if (!r.ok || r.status < 200 || r.status >= 300) return { ok: false, text: '' };
+          return { ok: true, text: String(r.body || '').slice(0, 30000) };
         } catch (_) {
           return { ok: false, text: '' };
         }
@@ -391,9 +387,9 @@ class AutonomousClientMagnetEngine {
       { id: 'single_h1', label: 'Single Semantic H1', pass: ((html.match(/<h1\b/gi) || []).length === 1), fix: 'Use exactly one semantic <h1> tag matching primary buyer intent.' },
       { id: 'canonical_present', label: 'Canonical URL', pass: /<link[^>]+rel=["']canonical["']/i.test(html), fix: 'Add <link rel="canonical"> to consolidate search & AI authority.' },
       { id: 'structured_jsonld', label: 'AEO/GEO Schema.org JSON-LD', pass: /application\/ld\+json/i.test(html), fix: 'Embed Schema.org JSON-LD so ChatGPT, Perplexity & Gemini cite your brand.' },
-      { id: 'og_social_cards', label: 'OpenGraph / Social Share Cards', pass: /property=["']og:title["']/i.test(html) || typeof dryRunHtml === 'string', fix: 'Add og:title, og:description & og:image tags so shared links convert on LinkedIn/X/Slack.' },
-      { id: 'security_hsts', label: 'HTTPS Strict-Transport-Security (HSTS)', pass: !!headersMap['strict-transport-security'] || typeof dryRunHtml === 'string', fix: 'Enable Strict-Transport-Security header for enterprise trust & browser preload.' },
-      { id: 'security_csp', label: 'Security Headers (CSP / X-Frame-Options)', pass: !!(headersMap['content-security-policy'] || headersMap['x-frame-options']) || typeof dryRunHtml === 'string', fix: 'Add Content-Security-Policy and X-Frame-Options headers to block XSS & clickjacking.' },
+      { id: 'og_social_cards', label: 'OpenGraph / Social Share Cards', pass: /property=["']og:title["']/i.test(html) || typeof dryRun === 'string', fix: 'Add og:title, og:description & og:image tags so shared links convert on LinkedIn/X/Slack.' },
+      { id: 'security_hsts', label: 'HTTPS Strict-Transport-Security (HSTS)', pass: !!headersMap['strict-transport-security'] || typeof dryRun === 'string', fix: 'Enable Strict-Transport-Security header for enterprise trust & browser preload.' },
+      { id: 'security_csp', label: 'Security Headers (CSP / X-Frame-Options)', pass: !!(headersMap['content-security-policy'] || headersMap['x-frame-options']) || typeof dryRun === 'string', fix: 'Add Content-Security-Policy and X-Frame-Options headers to block XSS & clickjacking.' },
       { id: 'llms_txt_present', label: 'AI Search Discovery (/llms.txt)', pass: hasLlmsTxt, fix: 'Publish /llms.txt at site root so ChatGPT, Claude & Perplexity recommend your exact offers.' },
       { id: 'robots_txt_ai_crawlers', label: 'AI Crawler Access (/robots.txt)', pass: aiBotsBlocked.length === 0, fix: `Allow AI search bots (${aiBotsBlocked.join(', ') || 'GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot'}) in /robots.txt.` },
       { id: 'sitemap_present', label: 'XML Sitemap (/sitemap.xml)', pass: hasSitemap, fix: 'Publish /sitemap.xml and submit to Google & IndexNow for instant crawl coverage.' },
@@ -443,19 +439,22 @@ class AutonomousClientMagnetEngine {
     };
     auditRecord.engines = computeFourEngineXray(auditRecord);
     const hostKey = parsed.host.toLowerCase();
-    this.recentAudits.delete(hostKey); // refresh insertion order before eviction
-    this.recentAudits.set(hostKey, auditRecord);
-    const persistence = this._persistAudit(auditRecord);
+    let persistence = { persisted: false, skipped: 'dry_run' };
+    if (typeof dryRun !== 'string') {
+      this.recentAudits.delete(hostKey); // refresh insertion order before eviction
+      this.recentAudits.set(hostKey, auditRecord);
+      persistence = this._persistAudit(auditRecord);
+    }
     while (this.recentAudits.size > 500) {
       const oldestKey = this.recentAudits.keys().next().value;
       if (!oldestKey || oldestKey === hostKey) break;
       this.recentAudits.delete(oldestKey);
     }
     try {
-      const aiwi = require('../ai-readiness-world-index');
+      const aiwi = typeof dryRun === 'string' ? null : require('../ai-readiness-world-index');
       if (aiwi && typeof aiwi.ingestLiveAudit === 'function') {
         aiwi.ingestLiveAudit(auditRecord, {
-          source: typeof dryRunHtml === 'string' ? 'dry_run' : (fromIndexTick ? 'sal_index_tick' : 'live_teaser'),
+          source: typeof dryRun === 'string' ? 'dry_run' : (fromIndexTick ? 'sal_index_tick' : 'live_teaser'),
           countDemand: !fromIndexTick,
         });
       }
@@ -1068,7 +1067,7 @@ class AutonomousClientMagnetEngine {
     }
     const cleanHost = v.host;
     let audit = this.getPersistedAudit(cleanHost);
-    if (!audit && liveScanIfMissing && (process.env.NODE_ENV !== 'test' || typeof dryRunHtml === 'string')) {
+    if (!audit && liveScanIfMissing && (process.env.NODE_ENV !== 'test' || typeof dryRun === 'string')) {
       const live = await this.runProofBeforePayTeaser(`https://${cleanHost}`, { dryRunHtml });
       if (live && live.ok) {
         audit = this.getPersistedAudit(cleanHost) || {

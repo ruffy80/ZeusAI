@@ -20,11 +20,9 @@ async function analyze(rawUrl) {
   const started = Date.now();
   let response;
   try {
-    response = await fetch(url.href, {
-      redirect: 'follow',
-      headers: { 'User-Agent': 'ZeusAI-Score/1.0' },
-      signal: AbortSignal.timeout(8000),
-    });
+    const fetched = await require('../../src/commerce/audit-scan').fetchPublic(url.href, { maxBytes: 200000, deadlineMs: 8000 });
+    if (!fetched.ok) return { ok: false, error: fetched.reason || 'fetch_failed', url: url.href };
+    response = { status: fetched.status, ok: fetched.status >= 200 && fetched.status < 300, text: async () => fetched.body };
   } catch (err) {
     return { ok: false, error: 'fetch_failed', detail: err && err.message, url: url.href };
   }

@@ -1960,6 +1960,16 @@ app.get('/api/world-index/activation', (req, res) => proxyToSite(req, res, '/api
 app.get('/api/share/targets', (req, res) => proxyToSite(req, res, '/api/share/targets'));
 app.get('/api/relay-graft', (req, res) => proxyToSite(req, res, '/api/relay-graft'));
 app.get('/.well-known/keys.json', (_req, res) => res.redirect(302, '/api/v50/keys.json'));
+app.get(['/.well-known/security.txt', '/security.txt'], (_req, res) => {
+  res.type('text/plain').send([
+    'Contact: mailto:vladoi_ionut@yahoo.com',
+    'Expires: 2027-12-31T00:00:00.000Z',
+    'Preferred-Languages: en, ro',
+    'Canonical: https://zeusai.pro/.well-known/security.txt',
+    'Policy: https://github.com/ruffy80/ZeusAI/blob/main/SECURITY.md',
+    '',
+  ].join('\n'));
+});
 
 app.get('/api/constitution', (req, res) => proxyToSite(req, res, '/api/constitution'));
 app.get('/api/receipts/root', (req, res) => proxyToSite(req, res, '/api/receipts/root'));
@@ -2751,7 +2761,7 @@ function adminSecretMiddleware(req, res, next) {
   const headerSecret = req.headers['x-admin-secret'];
   const authHeader = req.headers.authorization || '';
   const bearerSecret = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
-  const provided = headerSecret || bearerSecret || req.query.adminSecret;
+  const provided = headerSecret || bearerSecret;
 
   if (!timingSafeStrEqual(provided, expected)) {
     return res.status(401).json({ error: 'Invalid admin secret' });
@@ -2800,12 +2810,14 @@ function extractAdminToken(req) {
   return headerToken || bearer || '';
 }
 
-function _matchesStaticAdminToken(token) {
+function _matchesStaticAdminToken(token, opts) {
   if (!token || token.length < 16) return false;
   const candidates = [
     process.env.ADMIN_TOKEN,
     process.env.ADMIN_API_TOKEN,
-    process.env.DEEPSEEK_LOOP_ADMIN_TOKEN,
+    // DEEPSEEK_LOOP_ADMIN_TOKEN is scoped to deepseek routes only; it is
+    // not a general admin token.
+    ...((opts && opts.includeDeepseek) ? [process.env.DEEPSEEK_LOOP_ADMIN_TOKEN] : []),
   ].map((s) => String(s || '').trim()).filter((s) => s.length >= 16 && !/^your_|^changeme$|^placeholder/i.test(s));
   const provided = Buffer.from(token);
   for (const expectedStr of candidates) {
@@ -2838,7 +2850,8 @@ function adminTokenMiddleware(req, res, next) {
 
 function deepseekGovernorAuthMiddleware(req, res, next) {
   const token = extractAdminToken(req);
-  if (token && _matchesStaticAdminToken(token)) {
+  const isDeepseekRoute = String(req.path || req.originalUrl || '').includes('/deepseek/');
+  if (token && isDeepseekRoute && _matchesStaticAdminToken(token, { includeDeepseek: true })) {
     req.admin = { role: 'admin', sub: 'deepseek-loop', email: 'deepseek-loop@localhost' };
     return next();
   }
@@ -3007,14 +3020,20 @@ app.post('/api/auth/login', authRateLimit(20, 15 * 60 * 1000), async (req, res) 
 
   // Admin login (password + 2FA)
   if (!email && password && typeof twoFactorCode !== 'undefined') {
+    const adminKey = 'admin:' + (req.ip || 'unknown');
+    if (process.env.NODE_ENV !== 'test' && !emailRateLimit(adminKey, 5, 15 * 60 * 1000)) {
+      return res.status(429).json({ success: false, error: 'Too many admin login attempts. Try again later.' });
+    }
     if (!adminPasswordHash) return res.status(403).json({ success: false, error: 'Admin login disabled — set ADMIN_MASTER_PASSWORD in env' });
     const expected2FA = process.env.ADMIN_2FA_CODE || '';
     if (!expected2FA) return res.status(403).json({ success: false, error: 'Admin 2FA not configured — set ADMIN_2FA_CODE in env' });
     const validPassword = await bcrypt.compare(String(password), adminPasswordHash);
-    if (!validPassword) return res.status(401).json({ success: false, error: 'Parolă invalidă' });
-    if (String(twoFactorCode).trim() !== String(expected2FA).trim()) {
+    if (!validPassword) { recordFailedAuthAttempt(adminKey); return res.status(401).json({ success: false, error: 'Parolă invalidă' }); }
+    if (!timingSafeStrEqual(String(twoFactorCode).trim(), String(expected2FA).trim())) {
+      recordFailedAuthAttempt(adminKey);
       return res.status(401).json({ success: false, error: 'Cod 2FA invalid' });
     }
+    resetAuthAttempts(adminKey);
 
     const token = jwt.sign({ role: 'admin', email: ADMIN_OWNER_EMAIL, name: ADMIN_OWNER_NAME }, JWT_SECRET, { expiresIn: '12h' });
     dbAdminSessions.add(token, ADMIN_OWNER_EMAIL, Date.now() + 12 * 60 * 60 * 1000);
@@ -6002,10 +6021,11 @@ function _verifyOrchestratorBearer(req, res, next) {
     process.env.ORCHESTRATOR_ADMIN_TOKEN,
     process.env.ADMIN_TOKEN,
     process.env.ZEUS_ADMIN_TOKEN,
-    process.env.JWT_SECRET,
-    'zeus-autonomy-token',
-  ].filter(Boolean);
-  if (!token || !allowed.includes(token)) {
+  ].map((x) => String(x || '').trim()).filter((x) => x.length >= 16);
+  if (!allowed.length) {
+    return res.status(503).json({ ok: false, error: 'orchestrator_auth_not_configured' });
+  }
+  if (!token || !allowed.some((expected) => timingSafeStrEqual(token, expected))) {
     return res.status(403).json({ ok: false, error: 'invalid_bearer_token' });
   }
   return next();
@@ -8962,7 +8982,7 @@ function _authorizePaymentConfirm(req, payload, method) {
   const pqTsRaw = String(req.headers['x-pq-timestamp'] || '');
   const pqTs = Number(pqTsRaw);
   const nowMs = Date.now();
-  const isFresh = Number.isFinite(pqTs) && Math.abs(nowMs - pqTs) <= 10 * 60 * 1000;
+  const isFresh = Number.isFinite(pqTs) && pqTs <= nowMs + 60 * 1000 && pqTs >= nowMs - 10 * 60 * 1000;
   const purchaseId = String(payload.purchaseId || payload.receiptId || payload.orderId || '');
   const ref = String(payload.txid || payload.transactionId || payload.paypalOrderId || '');
   const canonical = [String(method || '').toUpperCase(), purchaseId, ref, String(pqTsRaw)].join('|');
@@ -14573,7 +14593,7 @@ app.post('/api/autonomy/os/tick', sensitiveRateLimit({ maxRequests: 30, windowMs
 });
 
 app.post('/api/autonomy/os/arm', sensitiveRateLimit({ maxRequests: 8, windowMs: 60_000, cooldownMs: 180_000 }), (req, res, next) => {
-  const provided = req.headers['x-admin-secret'] || req.body?.adminSecret || req.query?.adminSecret || '';
+  const provided = req.headers['x-admin-secret'] || req.body?.adminSecret || '';
   const expected = process.env.ADMIN_SECRET || '';
   if (timingSafeStrEqual(provided, expected)) { req._adminBypass = true; return next(); }
   return adminTokenMiddleware(req, res, next);
@@ -18781,7 +18801,7 @@ app.get('/api/brain/autonomy', (req, res) => {
 
 app.post('/api/autonomy/activate', sensitiveRateLimit({ maxRequests: 12, windowMs: 60_000, cooldownMs: 180_000 }), (req, res, next) => {
   // Allow direct activation via ADMIN_SECRET header (server-side bootstrap)
-  const provided = req.headers['x-admin-secret'] || req.body?.adminSecret || req.query?.adminSecret || '';
+  const provided = req.headers['x-admin-secret'] || req.body?.adminSecret || '';
   const expected = process.env.ADMIN_SECRET || '';
   if (timingSafeStrEqual(provided, expected)) { req._adminBypass = true; return next(); }
   return adminTokenMiddleware(req, res, next);

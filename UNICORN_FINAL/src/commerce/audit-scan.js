@@ -65,6 +65,9 @@ function normalizePublicUrl(raw) {
     return { ok: false, reason: 'unsupported_protocol' };
   }
   if (parsed.username || parsed.password) return { ok: false, reason: 'credentials_in_url' };
+  if (parsed.port && parsed.port !== '80' && parsed.port !== '443') {
+    return { ok: false, reason: 'non_standard_port_blocked' };
+  }
   const blocked = hostBlocked(parsed.hostname);
   if (blocked) return { ok: false, reason: blocked };
   parsed.hash = '';
@@ -190,7 +193,9 @@ function measure(html, status, headers, finalUrl) {
   };
 }
 
-function requestOnce(target, address) {
+function requestOnce(target, address, opts) {
+  const maxBytes = Math.max(1024, Math.min(MAX_BYTES, Number(opts && opts.maxBytes) || MAX_BYTES));
+  const timeoutMs = Math.max(500, Math.min(TIMEOUT_MS, Number(opts && opts.timeoutMs) || TIMEOUT_MS));
   return new Promise((resolve, reject) => {
     const lib = target.protocol === 'https:' ? https : http;
     const headers = {
@@ -206,7 +211,7 @@ function requestOnce(target, address) {
       method: 'GET',
       headers,
       servername: target.hostname,
-      timeout: TIMEOUT_MS,
+      timeout: timeoutMs,
       rejectUnauthorized: true,
     }, (res) => {
       const code = res.statusCode || 0;
@@ -221,7 +226,7 @@ function requestOnce(target, address) {
       res.on('data', (buf) => {
         if (failed) return;
         size += buf.length;
-        if (size > MAX_BYTES) {
+        if (size > maxBytes) {
           failed = true;
           req.destroy();
           reject(Object.assign(new Error('body_too_large'), { code: 'body_too_large' }));
@@ -250,6 +255,54 @@ function requestOnce(target, address) {
   });
 }
 
+function validateFetchUrl(u) {
+  if (!u || (u.protocol !== 'http:' && u.protocol !== 'https:')) return 'unsupported_protocol';
+  if (u.username || u.password) return 'credentials_in_url';
+  if (u.port && u.port !== '80' && u.port !== '443') return 'non_standard_port_blocked';
+  return hostBlocked(u.hostname);
+}
+
+/**
+ * Hardened public fetcher shared by score/magnet/llms tools: DNS-resolved
+ * private-IP rejection, redirect revalidation, 80/443 only, byte cap,
+ * deadline, no URL credentials. Returns {ok,status,headers,body,finalUrl}
+ * or {ok:false,reason}.
+ */
+async function fetchPublic(raw, opts) {
+  let current;
+  try { current = new URL(String(raw || '').trim()); } catch (_) {
+    return { ok: false, reason: 'invalid_url' };
+  }
+  const deadline = Date.now() + Math.max(500, Math.min(15000, Number(opts && opts.deadlineMs) || TIMEOUT_MS));
+  let redirects = 0;
+  while (redirects <= MAX_REDIRECTS) {
+    const invalid = validateFetchUrl(current);
+    if (invalid) return { ok: false, reason: invalid };
+    let address;
+    try { address = await resolvePublic(current.hostname); } catch (err) {
+      return { ok: false, reason: err.code || 'blocked_host' };
+    }
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) return { ok: false, reason: 'timeout' };
+    let result;
+    try {
+      result = await requestOnce(current, address, { maxBytes: opts && opts.maxBytes, timeoutMs: remaining });
+    } catch (err) {
+      return { ok: false, reason: err.code || 'fetch_failed' };
+    }
+    if (result.redirect) {
+      redirects += 1;
+      if (redirects > MAX_REDIRECTS) return { ok: false, reason: 'too_many_redirects' };
+      try { current = new URL(result.redirect, current); } catch (_) {
+        return { ok: false, reason: 'bad_redirect' };
+      }
+      continue; // loop revalidates protocol/credentials/port/host + DNS
+    }
+    return { ok: true, status: result.status, headers: result.headers, body: result.body, finalUrl: result.finalUrl };
+  }
+  return { ok: false, reason: 'too_many_redirects' };
+}
+
 async function scan(raw) {
   let current;
   try {
@@ -257,11 +310,9 @@ async function scan(raw) {
   } catch (_) {
     return { fetched: false, score: null, scoreMax: 6, reason: 'invalid_url', checks: [] };
   }
-  if (current.username || current.password) {
-    return { fetched: false, score: null, scoreMax: 6, reason: 'credentials_in_url', checks: [] };
-  }
-  if (current.protocol !== 'http:' && current.protocol !== 'https:') {
-    return { fetched: false, score: null, scoreMax: 6, reason: 'unsupported_protocol', checks: [] };
+  const invalid = validateFetchUrl(current);
+  if (invalid) {
+    return { fetched: false, score: null, scoreMax: 6, reason: invalid, checks: [] };
   }
   let redirects = 0;
   while (redirects <= MAX_REDIRECTS) {
@@ -286,6 +337,10 @@ async function scan(raw) {
         current = new URL(result.redirect, current);
       } catch (_) {
         return { fetched: false, score: null, scoreMax: 6, reason: 'bad_redirect', checks: [] };
+      }
+      const redirectInvalid = validateFetchUrl(current);
+      if (redirectInvalid) {
+        return { fetched: false, score: null, scoreMax: 6, reason: redirectInvalid, checks: [] };
       }
       continue;
     }
@@ -465,4 +520,4 @@ function render(opts) {
   ].join('\n') + require('./paid-measure-carry').carrySection();
 }
 
-module.exports = { scan, render, urlFromReceipt, measure, normalizePublicUrl };
+module.exports = { scan, render, urlFromReceipt, measure, normalizePublicUrl, fetchPublic, validateFetchUrl, isPrivateIp };
