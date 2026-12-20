@@ -593,6 +593,12 @@ ON CONFLICT (id) DO UPDATE SET
       `- Referral Program (earn 20% referral commission, buyer gets 10% off, BTC payouts are manual): ${ORIGIN}/referral (canonical page ${ORIGIN}/affiliate; mint a code via POST ${ORIGIN}/api/referral/code)`,
       `- Partners Embed Widget (1-line AI-checker for agencies/blogs, earn 20%): ${ORIGIN}/partners`,
       `- Permanent public audit reports with share strip, OG scorecard, badge snippet and certificate: ${ORIGIN}/audit/<domain> and ${ORIGIN}/cert/<domain>`,
+      `- AI-Readiness Certificate (ZAIC/1.0): Ed25519-signed, issued only from a real persisted scan, 90-day expiry + rescan. Verify POST ${ORIGIN}/witness/certificate/verify (GET for documentation); no scan = unsigned not-yet-issued template.`,
+      `- Score Drop Feed (measured drops between consecutive dated persisted scans only, empty when none, nothing auto-posted): ${ORIGIN}/score-drops (RSS ${ORIGIN}/score-drops.xml, JSON ${ORIGIN}/score-drops.json)`,
+      `- Agency Leaderboard Widget (white-label embed, persisted scores only, unscanned = not measured): ${ORIGIN}/agency-leaderboard, embed ${ORIGIN}/embed/agency-leaderboard?agency=<name>&color=<hex>&domains=<a.com,b.com>`,
+      `- Citation Theft Alert (shareable; citations claimed only from measured evidence, otherwise readiness-based risk alert with citations not measured): ${ORIGIN}/citation-alert/<domain>-vs-<competitor>`,
+      `- Scan My Competitor (one free competitor scan credit with a paid audit, idempotent entitlement, founding-assisted pending order verification, competitor never messaged): ${ORIGIN}/scan-my-competitor`,
+      `- Agent-to-agent referral: MCP initialize/tools-call results carry _meta.referral (earn 20% referral commission, buyer gets 10% off, BTC payouts are manual; ledger-tracked idempotently at checkout). Discovery: ${ORIGIN}/.well-known/auto-viral.json`,
       '',
     ];
     return lines.join('\n');

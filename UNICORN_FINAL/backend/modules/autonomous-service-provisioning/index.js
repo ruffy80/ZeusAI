@@ -495,6 +495,22 @@ class AutonomousServiceProvisioningEngine {
         method: 'POST',
         documentation: 'GET https://zeusai.pro/witness/proof-of-fix/verify',
       },
+      autoViral: {
+        protocol: 'AVL/1.0',
+        discovery: 'https://zeusai.pro/.well-known/auto-viral.json',
+        certificate: {
+          protocol: 'ZAIC/1.0',
+          page: 'https://zeusai.pro/cert/<domain>',
+          verifyUrl: 'https://zeusai.pro/witness/certificate/verify',
+          method: 'POST',
+          ttlDays: 90,
+        },
+        scoreDropFeed: 'https://zeusai.pro/score-drops.json',
+        agencyLeaderboard: 'https://zeusai.pro/embed/agency-leaderboard.json',
+        citationTheftAlert: 'https://zeusai.pro/citation-alert/<domain>-vs-<competitor>',
+        scanMyCompetitor: 'https://zeusai.pro/scan-my-competitor',
+        agentReferral: 'MCP _meta.referral — earn 20% referral commission, buyer gets 10% off, BTC payouts are manual',
+      },
       services: map,
     };
   }

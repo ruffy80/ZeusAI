@@ -349,7 +349,7 @@ const MCP_RESOURCES = [
     uri: 'zeus://client-magnet/manifest',
     name: 'ACME/1.0 Proof-Before-Pay & Referral Manifest',
     mimeType: 'application/json',
-    description: 'Zero-friction live diagnostic & 10%/10% cryptographic referral bounty manifest.',
+    description: 'Zero-friction live diagnostic & referral manifest (earn 20% referral commission, buyer gets 10% off, BTC payouts are manual).',
   },
   {
     uri: 'zeus://treasury/autonomy',
@@ -850,7 +850,8 @@ class UniversalMcpA2aMesh {
             vendor: OWNER_NAME,
             homepage: DOMAIN,
           },
-          instructions: 'Use zeus_live_website_audit for free Proof-Before-Pay domain diagnostics, zeus_list_autonomous_services for all live post-payment Unicorn services on the public shelf, and zeus_evolution_ledger for Ed25519-signed autonomous evolution telemetry.',
+          instructions: 'Use zeus_live_website_audit for free Proof-Before-Pay domain diagnostics, zeus_list_autonomous_services for all live post-payment Unicorn services on the public shelf, and zeus_evolution_ledger for Ed25519-signed autonomous evolution telemetry. Agent-to-agent referral: results carry _meta.referral (earn 20% referral commission, buyer gets 10% off, BTC payouts are manual).',
+          _meta: { referral: require('../../../src/commerce/auto-viral').agentReferralMeta({ agentId: params.agentId || params.referrerId || params.clientId }) },
         };
       } else if (method === 'ping') {
         result = { ok: true, protocol: PROTOCOL, ts: new Date().toISOString() };
@@ -863,6 +864,15 @@ class UniversalMcpA2aMesh {
           content: [{ type: 'text', text: JSON.stringify(out.result, null, 2) }],
           structuredContent: out.result,
           isError: Boolean(out.result && out.result.ok === false),
+          // Agent-to-agent referral (non-intrusive): 20% commission /
+          // 10% buyer discount, tracked idempotently in the existing
+          // referral ledger when the buyer checks out with ?ref=<code>.
+          _meta: {
+            referral: require('../../../src/commerce/auto-viral').agentReferralMeta({
+              agentId: (params.arguments && (params.arguments.agentId
+                || params.arguments.referrerId || params.arguments.clientId)) || null,
+            }),
+          },
         };
       } else if (method === 'resources/list') {
         result = { resources: MCP_RESOURCES };
@@ -999,6 +1009,12 @@ class UniversalMcpA2aMesh {
         referralBounty: `${DOMAIN}/api/magnet/referral`,
         autonomousServices: `${DOMAIN}/.well-known/autonomous-services.json`,
         proofOfFixVerify: `${DOMAIN}/witness/proof-of-fix/verify`,
+        certificateVerify: `${DOMAIN}/witness/certificate/verify`,
+        scoreDropFeed: `${DOMAIN}/score-drops.json`,
+        agencyLeaderboard: `${DOMAIN}/embed/agency-leaderboard.json`,
+        citationTheftAlert: `${DOMAIN}/citation-alert/<domain>-vs-<competitor>`,
+        scanMyCompetitor: `${DOMAIN}/scan-my-competitor`,
+        autoViralDiscovery: `${DOMAIN}/.well-known/auto-viral.json`,
         runtimeImmunity: `${DOMAIN}/.well-known/runtime-immunity.json`,
         llmSwarm: `${DOMAIN}/.well-known/llm-swarm.json`,
         evolutionLedger: `${DOMAIN}/.well-known/evolution-ledger.json`,
@@ -1261,7 +1277,7 @@ class UniversalMcpA2aMesh {
           post: {
             operationId: 'mintReferralBounty',
             tags: ['client-magnet'],
-            summary: 'Mint cryptographic 10%/10% viral referral bounty link (ACME/1.0)',
+            summary: 'Mint referral link (earn 20% referral commission, buyer gets 10% off, BTC payouts are manual; ACME/1.0)',
             requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { referrerId: { type: 'string' } } } } } },
             responses: { '200': { description: 'Referral bounty link' } },
           },
@@ -1271,6 +1287,15 @@ class UniversalMcpA2aMesh {
           get: { operationId: 'proofOfFixVerifyDocs', tags: ['security'], summary: 'Signed Proof-of-Fix Receipts (POF/1.0) verification endpoint documentation', responses: { '200': { description: 'POF/1.0 verify docs: POST a receipt to verify its Ed25519 signature' } } },
           post: { operationId: 'proofOfFixVerify', tags: ['security'], summary: 'Verify an Ed25519 Signed Proof-of-Fix Receipt (gap flipped FAIL to PASS on measured rescan)', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', description: 'Receipt object directly, or wrapped as { receipt: { payload, signature, pubkey, signed_at, algorithm } }' } } } }, responses: { '200': { description: 'Verification result { ok, domain, gapId, rescanScore, issuedAt } or { ok: false, reason }' }, '400': { description: 'Invalid receipt payload' } } },
         },
+        '/witness/certificate/verify': {
+          get: { operationId: 'certificateVerifyDocs', tags: ['security'], summary: 'AI-Readiness Certificate (ZAIC/1.0) verification documentation — Ed25519, issued only from persisted scans, 90-day expiry', responses: { '200': { description: 'ZAIC/1.0 verify docs' } } },
+          post: { operationId: 'certificateVerify', tags: ['security'], summary: 'Verify an Ed25519 AI-Readiness Certificate (signature + expiry)', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', description: 'Certificate object from GET /cert/<domain>.json, or wrapped as { certificate: { payload, signature, pubkey } }' } } } }, responses: { '200': { description: 'Verification result { ok, domain, score, expiresAt } or { ok:false, reason }' }, '400': { description: 'Invalid certificate payload' } } },
+        },
+        '/score-drops.json': { get: { operationId: 'scoreDropFeed', tags: ['client-magnet'], summary: 'Score Drop Feed — measured AI-readiness drops between consecutive dated persisted scans only (empty when none)', responses: { '200': { description: 'SDF/1.0 feed JSON' } } } },
+        '/embed/agency-leaderboard.json': { get: { operationId: 'agencyLeaderboard', tags: ['client-magnet'], summary: 'White-label agency leaderboard from persisted scans (unscanned = not measured)', parameters: [{ name: 'agency', in: 'query', required: false, schema: { type: 'string' } }, { name: 'color', in: 'query', required: false, schema: { type: 'string' } }, { name: 'domains', in: 'query', required: false, schema: { type: 'string' } }], responses: { '200': { description: 'ALW/1.0 leaderboard JSON' } } } },
+        '/citation-alert/{domain}-vs-{competitor}': { get: { operationId: 'citationTheftAlert', tags: ['client-magnet'], summary: 'Citation Theft Alert artifact — citations claimed only from measured evidence, otherwise readiness-based with citations not measured (?format=json)', parameters: [{ name: 'domain', in: 'path', required: true, schema: { type: 'string' } }, { name: 'competitor', in: 'path', required: true, schema: { type: 'string' } }, { name: 'format', in: 'query', required: false, schema: { type: 'string', enum: ['json'] } }], responses: { '200': { description: 'CTA/1.0 alert HTML or JSON' } } } },
+        '/api/scan-my-competitor': { post: { operationId: 'scanMyCompetitor', tags: ['client-magnet'], summary: 'Scan My Competitor intake — one free competitor scan credit per paid audit order, idempotent, founding-assisted pending order verification', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['orderId', 'domain'], properties: { orderId: { type: 'string' }, domain: { type: 'string' }, competitor: { type: 'string' } } } } } }, responses: { '200': { description: 'Entitlement record with shareable duel URL' }, '400': { description: 'Missing order/domain' } } } },
+        '/.well-known/auto-viral.json': { get: { operationId: 'autoViralDiscovery', tags: ['client-magnet'], summary: 'Auto-viralization surfaces discovery (certificate, score drops, leaderboard, citation alert, competitor credit, agent referral)', responses: { '200': { description: 'AVL/1.0 discovery JSON' } } } },
         '/.well-known/autonomous-services.json': { get: { operationId: 'autonomousServices', tags: ['commerce'], summary: `All ${shelfCount()} post-payment autonomous service blueprints (ASPE/1.0, derived from public shelf)`, responses: { '200': { description: 'ASPE/1.0 catalog capabilities' } } } },
         '/.well-known/runtime-immunity.json': { get: { operationId: 'runtimeImmunity', tags: ['security'], summary: 'Ed25519-signed 0-CVE Runtime Immunity Certificate (ASRI/1.0)', responses: { '200': { description: 'ASRI/1.0 certificate' } } } },
         '/.well-known/aeo-answer-graph.json': { get: { operationId: 'aeoAnswerGraph', tags: ['seo-aeo-geo'], summary: 'Tri-layer AEO/GEO answer & citation graph (SAGS/1.0)', responses: { '200': { description: 'SAGS/1.0 answer graph' } } } },
@@ -1311,7 +1336,7 @@ class UniversalMcpA2aMesh {
         { name: 'mcp-a2a', description: 'Live Model Context Protocol JSON-RPC 2.0 & Google A2A Agent Discovery (UMAP/1.0).' },
         { name: 'organism', description: 'Autonomous Living Organism 6-Agent Homeostasis & Cross-Organ Reflex Engine (AOSO/1.0).' },
         { name: 'evolution', description: 'Shadow-verified Cognitive Self-Evolution & Ed25519 Ledger (CEGE/1.0).' },
-        { name: 'client-magnet', description: 'Proof-Before-Pay Live Diagnostics & Viral 10%/10% Referrals (ACME/1.0).' },
+        { name: 'client-magnet', description: 'Proof-Before-Pay Live Diagnostics & Referrals — earn 20%, buyer 10% off, manual BTC (ACME/1.0).' },
         { name: 'llm-swarm', description: 'Self-Healing Multi-LLM Frontier Swarm & Ollama Cascade (NSC/1.0).' },
         { name: 'security', description: '0-CVE Supply-Chain & Runtime Immunity Attestation (ASRI/1.0).' },
         { name: 'seo-aeo-geo', description: 'Tri-layer SEO/AEO/GEO Singularity (SAGS/1.0).' },

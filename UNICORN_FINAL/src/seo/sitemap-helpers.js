@@ -48,6 +48,7 @@ const TOOL_HUB_PAGES = Object.freeze([
   { path: '/certificate', changefreq: 'weekly', priority: '0.85', source: 'shell' },
   { path: '/score-drops', changefreq: 'daily', priority: '0.85', source: 'shell' },
   { path: '/agency-leaderboard', changefreq: 'weekly', priority: '0.85', source: 'shell' },
+  { path: '/scan-my-competitor', changefreq: 'weekly', priority: '0.85', source: 'shell' },
   { path: '/share', changefreq: 'weekly', priority: '0.85', source: 'shell' },
   // Canonical referral page. /referral itself is a 302 alias to /affiliate
   // (src/index.js aliasMap), so the alias stays out of the sitemap.

@@ -270,6 +270,75 @@ function proofOfFixLines(serviceId, receipt, domain, opts) {
   }
 }
 
+/* ------------- Auto-viral artifacts in deliverables ------------- */
+
+function agencyLeaderboardLines(agencyName, brandColor, domains, audits) {
+  try {
+    const av = require('./auto-viral');
+    const entries = (domains || []).map((d) => {
+      const a = auditFor(d, audits);
+      return a ? Object.assign({ host: d, status: 'scanned' }, a) : { host: d, status: 'queued' };
+    });
+    const board = av.agencyLeaderboard(entries, { agency: agencyName, color: brandColor, domains });
+    const out = [
+      '## Agency Leaderboard Widget (white-label embed)',
+      '',
+      'Embed your client leaderboard on your agency site under your own branding. '
+        + 'Scores are persisted dated scans only; unscanned clients show "not measured".',
+      '',
+      '```html',
+      av.leaderboardEmbedSnippet({ agency: agencyName, color: brandColor, domains }),
+      '```',
+      '',
+    ];
+    for (const row of board.entries) {
+      out.push('- ' + row.host + ': ' + (row.score == null ? 'not measured' : row.score + '/100')
+        + (row.scannedAt ? ' (scanned ' + row.scannedAt + ')' : ''));
+    }
+    out.push('');
+    return out;
+  } catch (_) {
+    return ['## Agency Leaderboard Widget', '', 'Embed: https://zeusai.pro/agency-leaderboard', ''];
+  }
+}
+
+function citationAlertSection(domain, competitors, audits) {
+  try {
+    const av = require('./auto-viral');
+    const rival = (competitors || [])[0];
+    if (!rival) {
+      return [
+        '## Citation Theft Alert (shareable artifact)',
+        '',
+        'Name a competitor to generate the shareable alert at '
+          + 'https://zeusai.pro/citation-alert/' + domain + '-vs-<competitor>. '
+          + 'Citations are claimed only from measured evidence; otherwise the alert '
+          + 'is readiness-based and labels citations not measured.',
+        '',
+      ];
+    }
+    const alert = av.citationTheftAlert({
+      domain, competitor: rival,
+      own: auditFor(domain, audits), rival: auditFor(rival, audits),
+    });
+    return av.citationAlertLines(alert);
+  } catch (_) {
+    return [];
+  }
+}
+
+function competitorCreditSection(serviceId, receipt, domain, competitor) {
+  try {
+    const av = require('./auto-viral');
+    return av.competitorCreditLines({
+      orderId: orderIdOf(receipt) === 'unknown' ? '' : orderIdOf(receipt),
+      serviceId, domain, competitor: competitor || '',
+    });
+  } catch (_) {
+    return [];
+  }
+}
+
 /* ---------------- 1. Agency White-Label Audit + Monitor ---------------- */
 
 function agencyBundle(serviceId, lines, receipt, opts) {
@@ -314,6 +383,8 @@ function agencyBundle(serviceId, lines, receipt, opts) {
       'new gap appears that was passing last run',
     ]),
     '',
+    ...agencyLeaderboardLines(agencyName, brandColor, domains, audits),
+    ...competitorCreditSection(serviceId, receipt, domains[0] || ''),
     ...proofOfFixLines(serviceId, receipt, domains[0] || '', opts),
     REFUND_LINE,
   );
@@ -529,6 +600,9 @@ function citationReport(serviceId, lines, receipt, opts) {
       'competitor_overtakes',
       'signal_lost',
     ]),
+    '',
+    ...citationAlertSection(domain, competitors, audits),
+    ...competitorCreditSection(serviceId, receipt, domain, competitors[0] || ''),
     '',
     '## Alert resolution',
     '',
