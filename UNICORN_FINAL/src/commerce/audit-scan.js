@@ -65,7 +65,8 @@ function normalizePublicUrl(raw) {
     return { ok: false, reason: 'unsupported_protocol' };
   }
   if (parsed.username || parsed.password) return { ok: false, reason: 'credentials_in_url' };
-  if (parsed.port && parsed.port !== '80' && parsed.port !== '443') {
+  if (parsed.port && parsed.port !== '80' && parsed.port !== '443'
+    && !(loopbackAllowed() && (parsed.hostname === '127.0.0.1' || parsed.hostname === '::1'))) {
     return { ok: false, reason: 'non_standard_port_blocked' };
   }
   const blocked = hostBlocked(parsed.hostname);
@@ -264,7 +265,10 @@ function validateFetchUrl(u) {
   if (u.username || u.password) return 'credentials_in_url';
   const blocked = hostBlocked(u.hostname);
   if (blocked) return blocked;
-  if (u.port && u.port !== '80' && u.port !== '443') return 'non_standard_port_blocked';
+  if (u.port && u.port !== '80' && u.port !== '443'
+    && !(loopbackAllowed() && (u.hostname === '127.0.0.1' || u.hostname === '::1'))) {
+    return 'non_standard_port_blocked';
+  }
   return null;
 }
 
