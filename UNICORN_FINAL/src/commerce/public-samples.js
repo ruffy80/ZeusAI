@@ -65,6 +65,14 @@ const SAMPLES = Object.freeze([
     redacted: 'Starter codebase, workspace and full contracts are in the paid kit; this excerpt shows structure and depth.',
   },
   {
+    id: 'website-audit-monitor',
+    title: 'Website Audit Monthly Monitor — sample weekly drift report',
+    priceLabel: '$49/mo',
+    date: '2026-12-20',
+    source: 'Excerpt in the paid weekly drift-report structure with an example domain, labelled as such in the file. No customer data.',
+    redacted: 'Example domain only. Paid reports use dated scans of the buyer domain; drift needs two dated scans and is never estimated.',
+  },
+  {
     id: 'agency-audit-monitor',
     title: 'Agency White-Label Audit + Monitor — sample bundle',
     priceLabel: '$149–$499/mo',
@@ -156,6 +164,7 @@ function sampleCategoryForSku(id, priceUsd) {
   const price = Number(priceUsd) || 0;
   if (!sku) return null;
   if (sku === 'instant-website-audit') return 'website-audit';
+  if (sku === 'instant-website-audit-monitor') return 'website-audit-monitor';
   if (sku.startsWith('instant-agency-audit-')) return 'agency-audit-monitor';
   if (sku.startsWith('instant-dfy-fix-')) return 'dfy-fix-implementation';
   if (sku.startsWith('instant-citation-monitor-')) return 'citation-competitor-monitor';
