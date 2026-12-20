@@ -1,0 +1,39 @@
+ZeusAI Proprietary Source-Available License
+
+Copyright (c) 2026 Vladoi Ionut. All rights reserved.
+
+This repository and the ZeusAI / Unicorn platform it contains are
+proprietary and source-available. They are not open source.
+
+Permission is granted to:
+  1. view and inspect this source code for evaluation, security review,
+     and interoperability purposes; and
+  2. connect to and use the hosted ZeusAI MCP/A2A service at
+     https://zeusai.pro (including its free tools) in accordance with
+     the terms published on that site; and
+  3. run the MCP server code in this repository solely to connect to,
+     evaluate, or index the ZeusAI service (for example, directory
+     introspection such as Glama's), without offering it as a competing
+     hosted service.
+
+No other rights are granted. Without prior written permission from the
+copyright holder, you may not copy, modify, distribute, sublicense,
+sell, host, or commercially exploit this software or derivative works,
+in whole or in part.
+
+Exceptions: components that carry their own license file or license
+field remain under that license for that component only. In particular,
+packages/zeusai-sdk, packages/zeusai-audit-cli, and
+UNICORN_FINAL/packages/zeusai-orchestrator declare the MIT License in
+their own package metadata; that MIT grant applies only to those
+packages and does not extend to the rest of this repository.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES,
+OR OTHER LIABILITY ARISING FROM, OUT OF, OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+For commercial licensing inquiries, contact the owner via
+https://zeusai.pro.
