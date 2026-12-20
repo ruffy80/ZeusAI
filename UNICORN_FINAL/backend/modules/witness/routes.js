@@ -150,6 +150,12 @@ function citationBlock(offerId) {
 
 function handleSite(req, res, urlPath) {
   const method = String(req.method || 'GET').toUpperCase();
+  // PR-B autonomy innovations (revenue guardian, heartbeat, registry,
+  // self-healing proof verify) — delegated, guardrailed, see
+  // ../autonomy-innovations.js. Public views redacted; detail owner-token.
+  try {
+    if (require('../autonomy-innovations').handleSite(req, res, urlPath)) return true;
+  } catch (_) { /* autonomy surfaces must never break witness routes */ }
   if (urlPath === '/witness.json' && method === 'GET') {
     send(res, 200, 'application/json; charset=utf-8', jsonList());
     return true;
