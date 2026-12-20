@@ -62,8 +62,8 @@ class EternalEvolution {
         advantage: t.advantage,
         proposal: t.integration,
         // Honest: nothing is queued or merged by this module, with or
-        // without ZACC_AUTO_MERGE — auto-merge is not implemented.
-        action: 'proposed (review required; auto-merge not implemented)',
+        // without ZACC_AUTO_MERGE — auto-merge is unavailable.
+        action: 'proposed (review required; auto-merge unavailable — proposals only)',
         status: 'proposed',
         at: now(),
       }));
