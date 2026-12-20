@@ -533,7 +533,7 @@ const SEED = [
     billing: 'monthly',
     deliveryMinutes: 5,
     when: 'Variant check set + monitor enrollment in ~5 min · daily checks',
-    description: 'Brand impersonation monitor for up to 10 brand domains: up to 5,000 typosquat variants (homoglyph, hyphen, TLD swap, keyword append) checked daily with lawful public DNS and HTTP-status signals only, dated presence alerts, and evidence for your own registrar process. No takedown is claimed. $1,299/month, cancel any time.',
+    description: 'Brand impersonation monitor for up to 10 brand domains: up to 5,000 typosquat variants (homoglyph, hyphen, TLD swap, keyword append) checked daily with lawful public DNS and HTTP-status signals only, dated presence alerts, and evidence for your own registrar process. No takedown is claimed. $1299/month, cancel any time.',
     inputs: [
       { key: 'brandName', label: 'Brand name', required: true, type: 'text' },
       { key: 'brandDomains', label: 'Brand domains (comma-separated, up to 10)', required: true, type: 'textarea' },
