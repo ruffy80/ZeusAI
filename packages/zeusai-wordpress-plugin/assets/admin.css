@@ -1,0 +1,11 @@
+.zeusai-air .zeusai-air-score {
+	font-size: 1.4em;
+	font-weight: 600;
+}
+.zeusai-air .zeusai-air-checks {
+	list-style: disc;
+	margin-left: 1.5em;
+}
+.zeusai-air h2 {
+	margin-top: 2em;
+}
