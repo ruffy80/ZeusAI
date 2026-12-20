@@ -545,7 +545,7 @@ function websiteAuditMonitorReport(serviceId, lines, receipt, opts) {
   const out = [
     '## Website Audit Monthly Monitor — ' + domain,
     '',
-    'Plan: 1 website · weekly re-audit · $' + tier.priceUSD + '/month, cancel any time.',
+    'Plan: 1 website · weekly re-audit of the 12-check SEO, AI-search and security audit · $' + tier.priceUSD + '/month, cancel any time.',
     '',
     '## Baseline audit',
     '',
