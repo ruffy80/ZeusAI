@@ -34,6 +34,8 @@ const TOOL_HUB_PAGES = Object.freeze([
   { path: '/install/extension', changefreq: 'weekly', priority: '0.95', source: 'shell' },
   { path: '/partners', changefreq: 'weekly', priority: '0.95', source: 'shell' },
   { path: '/academy', changefreq: 'weekly', priority: '0.95', source: 'shell' },
+  { path: '/academy/7-day-challenge', changefreq: 'weekly', priority: '0.9', source: 'shell' },
+  { path: '/academy/agency-certification', changefreq: 'weekly', priority: '0.9', source: 'shell' },
   { path: '/services', changefreq: 'weekly', priority: '0.95', source: 'shell' },
   { path: '/samples', changefreq: 'weekly', priority: '0.85', source: 'shell' },
   { path: '/marketplace/unicorn', changefreq: 'weekly', priority: '0.9', source: 'shell' },

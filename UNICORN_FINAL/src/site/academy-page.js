@@ -8,6 +8,7 @@
 'use strict';
 
 const academy = require('../../backend/modules/academy');
+const academyViral = require('./academy-viral');
 
 const DOMAIN = (process.env.PUBLIC_APP_URL || 'https://zeusai.pro')
   .replace(/^['"]|['"]$/g, '')
@@ -96,8 +97,8 @@ function renderAcademyPageHtml(nonce = '') {
     return s;
   };
   const lbHtml = leaderboard.total_certificates_issued === 0
-    ? '<p class="muted" style="margin:8px 0"><strong>Ed25519 certificates are minted and publicly verifiable at <a href="/witness">/witness</a> immediately upon quiz &amp; execution challenge completion.</strong></p>'
-    : `<p style="margin:8px 0"><strong>${leaderboard.total_certificates_issued}</strong> Ed25519-signed certificates issued on-chain/witness ledger.</p>
+    ? `<p class="muted" style="margin:8px 0"><strong>${esc(academyViral.leaderboardNote(0))}</strong></p>`
+    : `<p style="margin:8px 0">${esc(academyViral.leaderboardNote(leaderboard.total_certificates_issued))}</p>
        <ul>${leaderboard.recent_certificates.map((r, i) => `<li><code>${esc(r.id)}</code> · ${esc(safeMemberLabel(r.member, i))} · ${esc(r.campus)} · <a href="/witness/${esc(r.id)}">Verify →</a></li>`).join('')}</ul>`;
 
   const safeLd = (obj) => JSON.stringify(obj).replace(/</g, '\\u003c');
@@ -401,6 +402,15 @@ function renderAcademyPageHtml(nonce = '') {
         </div>
         <p class="muted" style="font-size:12.5px;margin-top:10px">No income is promised or guaranteed. Certification proves skills and shipped work; client results depend on execution and market demand.</p>
       </div>
+    </section>
+
+    ${academyViral.challengeSectionHtml()}
+
+    ${academyViral.agencySectionHtml()}
+
+    <section id="share-loop" style="margin-top:36px">
+      <h2>Share your proof</h2>
+      ${academyViral.shareCardHtml({ url: DOMAIN + '/academy/7-day-challenge', text: 'Free 7-Day AI-Readiness Challenge at ZeusAI Academy — real tasks, Ed25519-signed proof:', heading: 'Invite a peer (referral code preserved)' })}
     </section>
 
     <section id="academy-faq" style="margin-top:36px">
@@ -1029,12 +1039,30 @@ function renderAcademyPageHtml(nonce = '') {
             out.innerHTML = '<div style="color:#fca5a5">' + escH(d && (d.message || d.error) || 'Please check your answers and retry.') + '</div>';
             return;
           }
-          var xUrl = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(d.shareText || '');
+          var certUrl = d.certificate.certificate_url || '';
+          var certAbs = certUrl.indexOf('http') === 0 ? certUrl : (window.location.origin + certUrl);
+          var shareTarget = certAbs + (refCode ? ((certAbs.indexOf('?') >= 0 ? '&' : '?') + 'ref=' + encodeURIComponent(refCode)) : '');
+          var shareTxt = d.shareText || 'I earned a free Ed25519-signed certificate at ZeusAI Academy. Verify it yourself:';
+          var xUrl = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareTxt) + '&url=' + encodeURIComponent(shareTarget);
+          var liUrl = 'https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(shareTarget);
+          var waUrl = 'https://wa.me/?text=' + encodeURIComponent(shareTxt + ' ' + shareTarget);
           out.innerHTML = '<div class="pill" style="background:rgba(16,185,129,.2);color:#6ee7b7">✓ 3/3 PASSED · Ed25519 Certificate Minted (' + escH(d.certificate.id) + ')</div>'
             + '<p style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap">'
-            + '<a class="btn btn-green" href="' + escH(d.certificate.certificate_url) + '">Verify My Certificate at /witness →</a>'
-            + '<a class="btn btn-ghost" href="' + xUrl + '" target="_blank" rel="noopener noreferrer">Share Proof on X →</a>'
-            + '<a class="btn" href="#pricing">Upgrade to Full 4-Campus Pro (-25% Annual) →</a></p>';
+            + '<a class="btn btn-green" href="' + escH(certUrl) + '">Verify My Certificate at /witness →</a>'
+            + '<a class="btn btn-ghost" href="' + xUrl + '" target="_blank" rel="noopener noreferrer">Share on X →</a>'
+            + '<a class="btn btn-ghost" href="' + liUrl + '" target="_blank" rel="noopener noreferrer">Share on LinkedIn →</a>'
+            + '<a class="btn btn-ghost" href="' + waUrl + '" target="_blank" rel="noopener noreferrer">Share on WhatsApp →</a>'
+            + '<button type="button" class="btn" id="copyCertShareBtn">Copy certificate link</button>'
+            + '<a class="btn" href="#pricing">Upgrade to Full Pro (-25% Annual) →</a></p>'
+            + '<p class="muted" id="copyCertShareStatus" style="font-size:12.5px"></p>';
+          var copyBtn = document.getElementById('copyCertShareBtn');
+          if (copyBtn) copyBtn.addEventListener('click', function(){
+            var st = document.getElementById('copyCertShareStatus');
+            function done(){ if (st) st.textContent = 'Link copied: ' + shareTarget; }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(shareTarget).then(done).catch(function(){ if (st) st.textContent = shareTarget; });
+            } else if (st) { st.textContent = shareTarget; }
+          });
         }).catch(function(){ out.textContent = 'Network error — retry.'; });
       });
     }
@@ -1107,6 +1135,7 @@ function renderAcademyPageHtml(nonce = '') {
         }).catch(function(){ out.textContent = 'Network error — retry.'; });
       });
     }
+  ${academyViral.shareClientJs()}
   })();
   </script>
 </body>

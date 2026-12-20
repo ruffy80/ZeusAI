@@ -774,6 +774,7 @@ async function handle(req, res, ctx) {
       `- 8-Language Native Acquisition Doors: ${OWNER.domain}/lang/es, /lang/de, /lang/fr, /lang/pt, /lang/ro, /lang/it, /lang/ja, /lang/ar`,
       `- Instant Live Service Preview Sandbox (All ${shelfCount()} SKUs): POST ${OWNER.domain}/api/demo/live-preview`,
       `- Verifiable Academy (Ed25519 Signed Lessons & Certificates): ${OWNER.domain}/academy`,
+      ...require('./academy-viral').llmsLines(OWNER.domain),
       `- 12-Point Website AI-Search, SEO & Security Audit: ${OWNER.domain}/tools/ai-readiness-audit`,
       `- /llms.txt Validator & AI Citation Checker: ${OWNER.domain}/tools/llms-txt-validator`,
       `- AI Crawler robots.txt Checker (GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot): ${OWNER.domain}/tools/robots-txt-checker`,
@@ -841,7 +842,9 @@ async function handle(req, res, ctx) {
   // ── /llms-full.txt — Complete Omniscient LLM, AEO & GEO Corpus ──
   if (urlPath === '/llms-full.txt') {
     const sags = require('../../backend/modules/seo-aeo-geo-singularity');
-    const body = sags.buildLlmsFullTxt();
+    const body = sags.buildLlmsFullTxt()
+      + '\n\n## ZeusAI Academy (viral funnel, honest)\n'
+      + require('./academy-viral').llmsLines(OWNER.domain).join('\n') + '\n';
     res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
     res.end(body);
     recordMetric(urlPath, 200, body.length);
@@ -1836,6 +1839,21 @@ async function handle(req, res, ctx) {
     const academyPage = require('./academy-page');
     const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
     const html = academyPage.renderAcademyPageHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric(urlPath, 200, html.length);
+    return true;
+  }
+
+  if (urlPath === '/academy/7-day-challenge' || urlPath === '/academy/7-day-challenge/'
+    || urlPath === '/academy/agency-certification' || urlPath === '/academy/agency-certification/') {
+    const academyViral = require('./academy-viral');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    const html = urlPath.startsWith('/academy/7-day-challenge')
+      ? academyViral.renderChallengePageHtml(nonce)
+      : academyViral.renderAgencyCertificationPageHtml(nonce);
     const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' };
     if (nonce) hdrs['X-CSP-Nonce'] = nonce;
     res.writeHead(200, hdrs);
