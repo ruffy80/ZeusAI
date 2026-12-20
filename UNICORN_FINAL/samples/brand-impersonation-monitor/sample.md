@@ -2,8 +2,8 @@
 
 > **Sample deliverable excerpt · 2026-12-20 · ZeusAI**
 > Brand and domains below are examples. This is an excerpt in the
-> same structure as the paid monitor report ($249/mo Starter ·
-> $499/mo Growth · $999/mo Scale).
+> same structure as the paid monitor report ($349/mo Starter ·
+> $699/mo Growth · $1,299/mo Scale).
 
 ## 1. Typosquat variants checked (excerpt format)
 

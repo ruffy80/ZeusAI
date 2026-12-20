@@ -91,7 +91,7 @@ const SAMPLES = Object.freeze([
   {
     id: 'citation-competitor-monitor',
     title: 'AI Citation & Competitor Monitor — sample weekly report',
-    priceLabel: '$79–$249/mo',
+    priceLabel: '$99–$249/mo',
     date: '2026-12-20',
     source: 'Excerpt in the paid weekly-report structure with example queries and competitors, labelled as such in the file.',
     redacted: 'Example inputs only. Paid reports use dated scans; actual AI citations are labelled not measured.',
@@ -115,7 +115,7 @@ const SAMPLES = Object.freeze([
   {
     id: 'brand-impersonation-monitor',
     title: 'Brand Impersonation & Phishing Monitor — sample report',
-    priceLabel: '$249–$999/mo',
+    priceLabel: '$349–$1,299/mo',
     date: '2026-12-20',
     source: 'Excerpt in the paid monitor-report structure with example brand domains, labelled as such in the file.',
     redacted: 'Example domains only. Paid reports check the buyer brand variants with dated public signals.',

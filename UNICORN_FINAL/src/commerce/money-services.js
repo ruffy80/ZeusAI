@@ -39,7 +39,7 @@ const DFY_TIERS = Object.freeze({
   'instant-dfy-fix-scale': { priceUSD: 999, scope: 'single site, all audit gaps + multi-template rollout' },
 });
 const CITATION_TIERS = Object.freeze({
-  'instant-citation-monitor-starter': { priceUSD: 79, queries: 10, competitors: 3 },
+  'instant-citation-monitor-starter': { priceUSD: 99, queries: 10, competitors: 3 },
   'instant-citation-monitor-growth': { priceUSD: 149, queries: 30, competitors: 5 },
   'instant-citation-monitor-scale': { priceUSD: 249, queries: 75, competitors: 10 },
 });
@@ -55,9 +55,9 @@ const RAG_HOSTED_TIERS = Object.freeze({
   'instant-rag-hosted-scale': { priceUSD: 499, pages: 10000, refresh: 'daily' },
 });
 const BRAND_MONITOR_TIERS = Object.freeze({
-  'instant-brand-monitor-starter': { priceUSD: 249, brandDomains: 1, variants: 200, cadence: 'weekly' },
-  'instant-brand-monitor-growth': { priceUSD: 499, brandDomains: 3, variants: 1000, cadence: 'weekly' },
-  'instant-brand-monitor-scale': { priceUSD: 999, brandDomains: 10, variants: 5000, cadence: 'daily' },
+  'instant-brand-monitor-starter': { priceUSD: 349, brandDomains: 1, variants: 200, cadence: 'weekly' },
+  'instant-brand-monitor-growth': { priceUSD: 699, brandDomains: 3, variants: 1000, cadence: 'weekly' },
+  'instant-brand-monitor-scale': { priceUSD: 1299, brandDomains: 10, variants: 5000, cadence: 'daily' },
 });
 const MCP_CREDIT_TIERS = Object.freeze({
   'instant-mcp-credits-starter': { priceUSD: 49, credits: 500 },
