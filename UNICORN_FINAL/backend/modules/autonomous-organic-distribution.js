@@ -15,6 +15,13 @@
 
 const crypto = require('crypto');
 
+function catalogCount() {
+  try {
+    const shelf = require('../../src/commerce/public-shelf').publicShelf();
+    return Array.isArray(shelf) && shelf.length ? shelf.length : null;
+  } catch (_) { return null; }
+}
+
 const PROTOCOL = 'AODE/1.0';
 const PUBLIC_BASE = String(process.env.PUBLIC_APP_URL || process.env.APP_BASE_URL || 'https://zeusai.pro').replace(/\/+$/, '');
 
@@ -199,10 +206,12 @@ async function pushIndexNow(opts = {}) {
 }
 
 function buildSmitheryManifest() {
+  const n = catalogCount();
+  const skuLabel = n ? `${n}-SKU` : 'Commerce';
   return {
     name: 'zeusai-sovereign-mcp',
-    displayName: 'ZeusAI Autonomous Platform & 84-SKU Commerce MCP',
-    description: '27 live MCP tools for AI-Readiness Seismograph movers, Before/After Fix-Pack diff previews, Self-Evolving CEGO/2.0 growth bandit, Competitor AI Duels, live 84-SKU previews, synergy bundles (-15%/-25%), Ed25519 proofs, and multi-rail BTC (-10%) / PayPal / NOWPayments settlement.',
+    displayName: `ZeusAI Platform & ${skuLabel} Commerce MCP`,
+    description: `27 live MCP tools for AI-Readiness Seismograph movers, Before/After Fix-Pack diff previews, Self-Evolving CEGO/2.0 growth bandit, Competitor AI Duels, live ${skuLabel} previews, synergy bundles (-15%/-25%), Ed25519 proofs, and multi-rail BTC (-10%) / PayPal / NOWPayments settlement.`,
     homepage: PUBLIC_BASE,
     flagshipUrl: `${PUBLIC_BASE}/flagship`,
     worldIndexUrl: `${PUBLIC_BASE}/index/ai-readiness`,
@@ -220,6 +229,7 @@ function buildSmitheryManifest() {
 }
 
 function buildJsonFeed() {
+  const n = catalogCount();
   const items = [
     {
       id: `${PUBLIC_BASE}/flagship`,
@@ -231,7 +241,7 @@ function buildJsonFeed() {
     {
       id: `${PUBLIC_BASE}/marketplace/unicorn`,
       url: `${PUBLIC_BASE}/marketplace/unicorn`,
-      title: 'ZeusAI Unicorn Sovereign Marketplace — 84 Live Autonomous Modules & Bundle Composer',
+      title: `ZeusAI Unicorn Marketplace — ${n ? n + ' Live Services' : 'Live Services'} & Bundle Composer`,
       content_text: 'Compose custom multi-module AI bundles with -15% to -25% synergy savings plus -10% Bitcoin direct settlement, PayPal, or NOWPayments (Card + 300+ crypto).',
       tags: ['marketplace', 'unicorn', 'bundles', 'bitcoin'],
     },
