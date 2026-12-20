@@ -234,6 +234,153 @@ const SEED = [
     ]
   },
 
+
+  // ---------- MONEY SERVICES (9) — audit-adjacent recurring + DFY (PR-A) ----------
+  {
+    id: 'instant-agency-audit-5',
+    title: 'Agency White-Label Audit + Monitor — 5 Client Sites',
+    tier: 'instant',
+    priceUSD: 149,
+    billing: 'monthly',
+    deliveryMinutes: 5,
+    when: 'White-label bundle + monitor enrollment in ~5 min · weekly re-scans',
+    description: 'White-label AI-search audit + monitor for agencies: your agency name, logo and brand color on client-ready audit reports for up to 5 client sites, weekly re-scans with the 12-check engine, permanent report per client, and score-drop / engine-blocked alerts. $149/month, cancel any time. First bundle and enrollment record delivered immediately after payment.',
+    inputs: [
+      { key: 'agencyName', label: 'Agency name (shown on client reports)', required: true, type: 'text' },
+      { key: 'logoUrl', label: 'Logo URL (https, optional)', required: false, type: 'url' },
+      { key: 'brandColor', label: 'Brand color (e.g. #2563eb)', required: false, type: 'text' },
+      { key: 'clientDomains', label: 'Client domains (comma-separated, up to 5)', required: true, type: 'textarea' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-agency-audit-20',
+    title: 'Agency White-Label Audit + Monitor — 20 Client Sites',
+    tier: 'instant',
+    priceUSD: 299,
+    billing: 'monthly',
+    deliveryMinutes: 5,
+    when: 'White-label bundle + monitor enrollment in ~5 min · weekly re-scans',
+    description: 'White-label AI-search audit + monitor for agencies: your agency name, logo and brand color on client-ready audit reports for up to 20 client sites, weekly re-scans with the 12-check engine, permanent report per client, and score-drop / engine-blocked alerts. $299/month, cancel any time. First bundle and enrollment record delivered immediately after payment.',
+    inputs: [
+      { key: 'agencyName', label: 'Agency name (shown on client reports)', required: true, type: 'text' },
+      { key: 'logoUrl', label: 'Logo URL (https, optional)', required: false, type: 'url' },
+      { key: 'brandColor', label: 'Brand color (e.g. #2563eb)', required: false, type: 'text' },
+      { key: 'clientDomains', label: 'Client domains (comma-separated, up to 20)', required: true, type: 'textarea' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-agency-audit-50',
+    title: 'Agency White-Label Audit + Monitor — 50 Client Sites',
+    tier: 'instant',
+    priceUSD: 499,
+    billing: 'monthly',
+    deliveryMinutes: 5,
+    when: 'White-label bundle + monitor enrollment in ~5 min · weekly re-scans',
+    description: 'White-label AI-search audit + monitor for agencies: your agency name, logo and brand color on client-ready audit reports for up to 50 client sites, weekly re-scans with the 12-check engine, permanent report per client, and score-drop / engine-blocked alerts. $499/month, cancel any time. First bundle and enrollment record delivered immediately after payment.',
+    inputs: [
+      { key: 'agencyName', label: 'Agency name (shown on client reports)', required: true, type: 'text' },
+      { key: 'logoUrl', label: 'Logo URL (https, optional)', required: false, type: 'url' },
+      { key: 'brandColor', label: 'Brand color (e.g. #2563eb)', required: false, type: 'text' },
+      { key: 'clientDomains', label: 'Client domains (comma-separated, up to 50)', required: true, type: 'textarea' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-dfy-fix-starter',
+    title: 'Done-For-You AI-Search Fix Implementation — Starter',
+    tier: 'instant',
+    priceUSD: 299,
+    deliveryMinutes: 5,
+    requiresHumanFulfillment: true,
+    when: 'Implementation pack in ~5 min · founding-assisted verification review',
+    description: 'Done-for-you fix implementation for one site (up to 5 audit gaps): exact ready-to-publish files and snippets for the gaps your audit found — /llms.txt, AI-crawler robots.txt, Schema.org JSON-LD, security headers, sitemap — plus a verification rescan and founding-assisted review of the result. No credentials are ever requested and we do not access your site: you publish via file upload, CMS, repo PR, or hosting panel. $299 one-time.',
+    inputs: [
+      { key: 'domain', label: 'Domain to fix', required: true, type: 'url' },
+      { key: 'handoffMethod', label: 'Handoff method (file upload / CMS / repo PR / hosting panel — never passwords)', required: false, type: 'textarea' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-dfy-fix-growth',
+    title: 'Done-For-You AI-Search Fix Implementation — Growth',
+    tier: 'instant',
+    priceUSD: 599,
+    deliveryMinutes: 5,
+    requiresHumanFulfillment: true,
+    when: 'Implementation pack in ~5 min · founding-assisted verification review',
+    description: 'Done-for-you fix implementation for one site (up to 12 audit gaps incl. templates): exact ready-to-publish files and snippets for the gaps your audit found — /llms.txt, AI-crawler robots.txt, Schema.org JSON-LD, security headers, sitemap — plus a verification rescan and founding-assisted review of the result. No credentials are ever requested and we do not access your site: you publish via file upload, CMS, repo PR, or hosting panel. $599 one-time.',
+    inputs: [
+      { key: 'domain', label: 'Domain to fix', required: true, type: 'url' },
+      { key: 'handoffMethod', label: 'Handoff method (file upload / CMS / repo PR / hosting panel — never passwords)', required: false, type: 'textarea' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-dfy-fix-scale',
+    title: 'Done-For-You AI-Search Fix Implementation — Scale',
+    tier: 'instant',
+    priceUSD: 999,
+    deliveryMinutes: 5,
+    requiresHumanFulfillment: true,
+    when: 'Implementation pack in ~5 min · founding-assisted verification review',
+    description: 'Done-for-you fix implementation for one site (all audit gaps + multi-template rollout): exact ready-to-publish files and snippets for the gaps your audit found — /llms.txt, AI-crawler robots.txt, Schema.org JSON-LD, security headers, sitemap — plus a verification rescan and founding-assisted review of the result. No credentials are ever requested and we do not access your site: you publish via file upload, CMS, repo PR, or hosting panel. $999 one-time.',
+    inputs: [
+      { key: 'domain', label: 'Domain to fix', required: true, type: 'url' },
+      { key: 'handoffMethod', label: 'Handoff method (file upload / CMS / repo PR / hosting panel — never passwords)', required: false, type: 'textarea' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-citation-monitor-starter',
+    title: 'AI Citation & Competitor Monitor — Starter',
+    tier: 'instant',
+    priceUSD: 79,
+    billing: 'monthly',
+    deliveryMinutes: 5,
+    when: 'First report + monitor enrollment in ~5 min · weekly reports',
+    description: 'Weekly AI citation-readiness and competitor monitor: up to 10 tracked queries/topics and 3 competitors, four-engine status (ChatGPT Search, Perplexity, Claude Search, Google Gemini), competitor duel table from dated scans, and alerts on score drop, engine blocked, or a competitor overtaking you. Measured readiness signals only — actual AI citations are labelled not measured, never fabricated. $79/month, cancel any time.',
+    inputs: [
+      { key: 'domain', label: 'Your domain', required: true, type: 'url' },
+      { key: 'trackedQueries', label: 'Tracked queries/topics (comma-separated, up to 10)', required: true, type: 'textarea' },
+      { key: 'competitors', label: 'Competitor domains (comma-separated, up to 3)', required: false, type: 'textarea' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-citation-monitor-growth',
+    title: 'AI Citation & Competitor Monitor — Growth',
+    tier: 'instant',
+    priceUSD: 149,
+    billing: 'monthly',
+    deliveryMinutes: 5,
+    when: 'First report + monitor enrollment in ~5 min · weekly reports',
+    description: 'Weekly AI citation-readiness and competitor monitor: up to 30 tracked queries/topics and 5 competitors, four-engine status (ChatGPT Search, Perplexity, Claude Search, Google Gemini), competitor duel table from dated scans, and alerts on score drop, engine blocked, or a competitor overtaking you. Measured readiness signals only — actual AI citations are labelled not measured, never fabricated. $149/month, cancel any time.',
+    inputs: [
+      { key: 'domain', label: 'Your domain', required: true, type: 'url' },
+      { key: 'trackedQueries', label: 'Tracked queries/topics (comma-separated, up to 30)', required: true, type: 'textarea' },
+      { key: 'competitors', label: 'Competitor domains (comma-separated, up to 5)', required: false, type: 'textarea' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-citation-monitor-scale',
+    title: 'AI Citation & Competitor Monitor — Scale',
+    tier: 'instant',
+    priceUSD: 249,
+    billing: 'monthly',
+    deliveryMinutes: 5,
+    when: 'First report + monitor enrollment in ~5 min · weekly reports',
+    description: 'Weekly AI citation-readiness and competitor monitor: up to 75 tracked queries/topics and 10 competitors, four-engine status (ChatGPT Search, Perplexity, Claude Search, Google Gemini), competitor duel table from dated scans, and alerts on score drop, engine blocked, or a competitor overtaking you. Measured readiness signals only — actual AI citations are labelled not measured, never fabricated. $249/month, cancel any time.',
+    inputs: [
+      { key: 'domain', label: 'Your domain', required: true, type: 'url' },
+      { key: 'trackedQueries', label: 'Tracked queries/topics (comma-separated, up to 75)', required: true, type: 'textarea' },
+      { key: 'competitors', label: 'Competitor domains (comma-separated, up to 10)', required: false, type: 'textarea' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
+
   // ---------- PROFESSIONAL (8) — live ASPE workspace + runnable starter codebase + milestone build ----------
   {
     id: 'professional-saas-mvp',
@@ -354,7 +501,7 @@ function byId(id) { return _byId.get(String(id || '')) || null; }
 function publicView() {
   return SEED.map(p => ({
     id: p.id, title: p.title, tier: p.tier || 'instant',
-    priceUSD: p.priceUSD, currency: 'USD',
+    priceUSD: p.priceUSD, currency: 'USD', billing: p.billing || null, when: p.when || null,
     deliveryMinutes: p.deliveryMinutes, deliveryDays: p.deliveryDays,
     description: p.description,
     inputs: p.inputs || []

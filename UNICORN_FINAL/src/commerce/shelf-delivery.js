@@ -704,6 +704,8 @@ function write(opts) {
   const serviceId = String(opts && opts.serviceId || '');
   const lines = opts && opts.quoted || [];
   const seed = opts && opts.seed || serviceId;
+  const moneyService = require('./money-services').write(serviceId, lines, opts.receipt);
+  if (moneyService) return moneyService;
   if (serviceId === 'ent-engagement-kickoff') return kickoffBody(lines, opts.receipt);
   if (/^professional-/i.test(serviceId) && opts && opts.professional) return professionalBody(serviceId, lines, opts.receipt);
   if (serviceId === 'instant-logo-kit') return logoKit(lines, seed);
@@ -878,7 +880,9 @@ const FILE_SECTIONS = {
 };
 
 function sectionsFor(serviceId) {
-  return FILE_SECTIONS[String(serviceId || '')] || null;
+  return FILE_SECTIONS[String(serviceId || '')]
+    || require('./money-services').FILE_SECTIONS[String(serviceId || '')]
+    || null;
 }
 
 module.exports = {

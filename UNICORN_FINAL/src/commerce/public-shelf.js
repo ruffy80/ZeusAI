@@ -11,6 +11,9 @@ const LANES = [
   { keys: ['resume', 'cv', 'linkedin', 'curriculum', 'job hunt', 'angajare', 'loc de munca', 'loc de muncă'], ids: ['instant-resume-makeover'], also: ['instant-brand-voice', 'professional-investor-package'] },
   { keys: ['logo', 'brand', 'naming', 'nume de produs', 'identitate'], ids: ['instant-logo-kit', 'instant-product-naming', 'instant-brand-voice'], also: ['instant-social-media-kit'] },
   { keys: ['seo', 'audit', 'keywords', 'cuvinte cheie'], ids: ['instant-website-audit', 'instant-seo-content-pack'], also: ['instant-landing-page'] },
+  { keys: ['agency', 'white-label audit', 'white label audit', 'client sites', 'resell audit'], ids: ['instant-agency-audit-20'], also: ['instant-agency-audit-5', 'instant-website-audit'] },
+  { keys: ['done for you', 'done-for-you', 'fix my site', 'fix implementation', 'implement the fixes'], ids: ['instant-dfy-fix-growth'], also: ['instant-dfy-fix-starter', 'instant-website-audit'] },
+  { keys: ['citation monitor', 'competitor monitor', 'track citations', 'ai citations', 'competitor duel'], ids: ['instant-citation-monitor-growth'], also: ['instant-citation-monitor-starter', 'instant-website-audit'] },
   { keys: ['landing', 'homepage', 'website', 'site web', 'pagina', 'pagină', 'site'], ids: ['instant-landing-page', 'instant-website-audit'], also: ['instant-seo-content-pack', 'professional-ai-chatbot'] },
   { keys: ['social', 'instagram', 'postari', 'postări', 'posts'], ids: ['instant-social-media-kit'], also: ['professional-ai-marketing', 'instant-email-sequence'] },
   { keys: ['email', 'newsletter', 'onboarding'], ids: ['instant-email-sequence'], also: ['professional-ai-marketing'] },
@@ -89,6 +92,10 @@ function whenOf(raw) {
   try {
     const money = require('./money-catalog').byId(id);
     if (money && money.when) return money.when;
+  } catch (_) { /* shelf clocks below */ }
+  try {
+    const row = require('./instant-catalog').byId(id);
+    if (row && row.when) return row.when;
   } catch (_) { /* shelf clocks below */ }
   if (id === 'ent-engagement-kickoff') return 'Instant Sovereign Sandbox + proposal suite · 100% credited to SOW';
   if (/^ent-/i.test(id)) {
@@ -239,7 +246,7 @@ function whenLang(item, lang) {
 
 function strategy(item, lang) {
   const price = money(item.priceUsd);
-  const per = item.billing === 'annual' ? (lang === 'ro' ? '/an' : '/yr') : '';
+  const per = item.billing === 'annual' ? (lang === 'ro' ? '/an' : '/yr') : (item.billing === 'monthly' ? '/mo' : '');
   const when = whenLang(item, lang);
   if (item.tier === 'frontier' && item.mode !== 'contact') {
     return lang === 'ro'
@@ -277,8 +284,8 @@ function strategy(item, lang) {
       : `Pay ${price}. Immediately unlock your live ASPE/1.0 workspace, tailored architecture blueprint, runnable starter codebase, and phased milestone delivery plan.`;
   }
   return lang === 'ro'
-    ? `Plătești ${price}. Primești ${item.title} complet end-to-end + workspace live ASPE și chitanță Ed25519. ${when}. Plată live prin Bitcoin (-10%), Card, PayPal sau NOWPayments.`
-    : `Pay ${price}. Receive ${item.title} end-to-end plus live ASPE workspace and Ed25519 receipt. ${item.when}. Live checkout with Bitcoin (-10%), Card, PayPal, or NOWPayments.`;
+    ? `Plătești ${price}${per}. Primești ${item.title} complet end-to-end + workspace live ASPE și chitanță Ed25519. ${when}. Plată live prin Bitcoin (-10%), Card, PayPal sau NOWPayments.`
+    : `Pay ${price}${per}. Receive ${item.title} end-to-end plus live ASPE workspace and Ed25519 receipt. ${item.when}. Live checkout with Bitcoin (-10%), Card, PayPal, or NOWPayments.`;
 }
 
 function roleLabel(role, lang) {
@@ -326,7 +333,8 @@ function offerView(item, lang, role) {
     clock: item.clock,
     when: item.when,
     priceUsd: item.priceUsd,
-    priceLabel: money(item.priceUsd),
+    priceLabel: money(item.priceUsd) + (item.billing === 'monthly' ? '/mo' : ''),
+    sampleUrl: item.sampleUrl || null,
     priceBtc: item.priceBtc,
     billing: item.billing,
     mode: item.mode,
@@ -503,7 +511,9 @@ function advise(text) {
     const score = scoreLane(raw, lane);
     if (score > bestScore) { best = lane; bestScore = score; }
   }
-  if (platformAsk && platformLane) best = platformLane;
+  // Agency white-label audit is a shelf service, not the enterprise
+  // white-label platform license — do not hijack that lane.
+  if (platformAsk && platformLane && !(best && best.ids[0] && best.ids[0].startsWith('instant-agency-'))) best = platformLane;
   const heard = raw.slice(0, 180);
   if (!best) {
     const ranked = rankShelf(raw, shelf);

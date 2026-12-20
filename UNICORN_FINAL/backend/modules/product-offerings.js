@@ -118,6 +118,8 @@ function shelfProducts() {
       name: item.title || item.id,
       description,
       category: item.tier || item.clock || 'service',
+      billing: item.billing || null,
+      sampleUrl: item.sampleUrl || null,
       usd: quote.usd,
       btc: quote.btc,
       btcUri: quote.btcUri,

@@ -64,6 +64,30 @@ const SAMPLES = Object.freeze([
     source: 'Excerpt of the professional-kit deliverable structure: contents, architecture, API contract sample, milestone plan.',
     redacted: 'Starter codebase, workspace and full contracts are in the paid kit; this excerpt shows structure and depth.',
   },
+  {
+    id: 'agency-audit-monitor',
+    title: 'Agency White-Label Audit + Monitor — sample bundle',
+    priceLabel: '$149–$499/mo',
+    date: '2026-12-20',
+    source: 'Excerpt in the paid bundle structure with a fictional agency name and example client domains, labelled as such in the file. No customer data.',
+    redacted: 'Agency and client names are examples. Paid bundles carry the buyer agency branding and real dated scans per client domain.',
+  },
+  {
+    id: 'dfy-fix-implementation',
+    title: 'Done-For-You Fix Implementation — sample pack',
+    priceLabel: '$299–$999',
+    date: '2026-12-20',
+    source: 'Excerpt in the paid implementation-pack structure for an example domain, labelled as such in the file.',
+    redacted: 'Example domain only. Paid packs are generated from the buyer domain audit gaps; no credentials are ever collected.',
+  },
+  {
+    id: 'citation-competitor-monitor',
+    title: 'AI Citation & Competitor Monitor — sample weekly report',
+    priceLabel: '$79–$249/mo',
+    date: '2026-12-20',
+    source: 'Excerpt in the paid weekly-report structure with example queries and competitors, labelled as such in the file.',
+    redacted: 'Example inputs only. Paid reports use dated scans; actual AI citations are labelled not measured.',
+  },
 ]);
 
 const BY_ID = new Map(SAMPLES.map((s) => [s.id, s]));
@@ -79,7 +103,7 @@ function getSample(id) {
   try { text = fs.readFileSync(samplePath(meta.id), 'utf8'); } catch (_) { text = ''; }
   if (!text) return null;
   return Object.assign({}, meta, {
-    date: SAMPLE_DATE,
+    date: meta.date || SAMPLE_DATE,
     url: '/samples/' + meta.id,
     file: 'samples/' + meta.id + '/sample.md',
     text,
@@ -100,6 +124,9 @@ function sampleCategoryForSku(id, priceUsd) {
   const price = Number(priceUsd) || 0;
   if (!sku) return null;
   if (sku === 'instant-website-audit') return 'website-audit';
+  if (sku.startsWith('instant-agency-audit-')) return 'agency-audit-monitor';
+  if (sku.startsWith('instant-dfy-fix-')) return 'dfy-fix-implementation';
+  if (sku.startsWith('instant-citation-monitor-')) return 'citation-competitor-monitor';
   if (sku === 'professional-ai-chatbot' || /(^|[-:])rag([-:]|$)/.test(sku) || sku.includes('chatbot')) return 'rag-chatbot';
   if (sku.startsWith('ent-')) return 'enterprise-sandbox';
   if (/-os$/.test(sku) || sku.includes('industry')) return 'industry-os';
