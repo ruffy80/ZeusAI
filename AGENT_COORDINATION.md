@@ -18,7 +18,7 @@ file is the protocol.** Machine-readable twin:
 | **Antigravity agents** | Builder agents on Unicorn/site | Site/commerce (`UNICORN_FINAL/src/**`) and backend modules (`UNICORN_FINAL/backend/**`). Branch prefix `agent/antigravity/`. |
 | **Future agents** | Anyone joining later | Claim a zone in the issue before touching files; stay inside it. Branch prefix `agent/<name>/`. |
 
-Live system (context, not a promise): 76 services, MCP at
+Live system (context, not a promise): 77 services, MCP at
 `https://zeusai.pro/api/mcp` (27 tools), A2A at `https://zeusai.pro/a2a`,
 Signed Proof-of-Fix Receipts (POF/1.0) verified at
 `https://zeusai.pro/witness/proof-of-fix/verify`, auto-viral discovery at
