@@ -74,6 +74,24 @@ function mount(app) {
     const pof = require('../../../src/commerce/proof-of-fix');
     return send(res, 200, 'application/json; charset=utf-8', pof.verifyDocs());
   });
+  app.get('/.well-known/agent-coordination.json', (req, res) => {
+    const ac = require('../../../src/commerce/agent-coordination');
+    return send(res, 200, 'application/json; charset=utf-8', ac.coordination());
+  });
+  app.get('/witness/agent-work/verify', (req, res) => {
+    const ac = require('../../../src/commerce/agent-coordination');
+    return send(res, 200, 'application/json; charset=utf-8', ac.verifyDocs());
+  });
+  app.post('/witness/agent-work/verify', (req, res) => {
+    try {
+      const ac = require('../../../src/commerce/agent-coordination');
+      const receipt = req.body && req.body.receipt ? req.body.receipt : req.body;
+      const expectedPrevHash = req.body && req.body.expectedPrevHash;
+      return send(res, 200, 'application/json; charset=utf-8', ac.verifyWorkReceipt(receipt, { expectedPrevHash }));
+    } catch (err) {
+      return send(res, 400, 'application/json; charset=utf-8', { ok: false, reason: 'invalid_receipt' });
+    }
+  });
   app.get('/witness/:id', (req, res) => {
     const contract = getWitness(req.params.id);
     if (!contract) return send(res, 404, 'text/html; charset=utf-8', renderOne(null));
@@ -204,6 +222,31 @@ function handleSite(req, res, urlPath) {
         send(res, 200, 'application/json; charset=utf-8', av.verifyCertificate(body.certificate || body));
       } catch (_) {
         send(res, 400, 'application/json; charset=utf-8', { ok: false, reason: 'invalid_certificate' });
+      }
+    });
+    return true;
+  }
+  if (urlPath === '/.well-known/agent-coordination.json' && method === 'GET') {
+    const ac = require('../../../src/commerce/agent-coordination');
+    send(res, 200, 'application/json; charset=utf-8', ac.coordination());
+    return true;
+  }
+  if (urlPath === '/witness/agent-work/verify' && method === 'GET') {
+    const ac = require('../../../src/commerce/agent-coordination');
+    send(res, 200, 'application/json; charset=utf-8', ac.verifyDocs());
+    return true;
+  }
+  if (urlPath === '/witness/agent-work/verify' && method === 'POST') {
+    let raw = '';
+    req.on('data', (chunk) => { raw += chunk; if (raw.length > 65536) req.destroy(); });
+    req.on('end', () => {
+      try {
+        const body = JSON.parse(raw || '{}');
+        const ac = require('../../../src/commerce/agent-coordination');
+        send(res, 200, 'application/json; charset=utf-8',
+          ac.verifyWorkReceipt(body.receipt || body, { expectedPrevHash: body.expectedPrevHash }));
+      } catch (_) {
+        send(res, 400, 'application/json; charset=utf-8', { ok: false, reason: 'invalid_receipt' });
       }
     });
     return true;

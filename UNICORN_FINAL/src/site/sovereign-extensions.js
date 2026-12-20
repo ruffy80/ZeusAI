@@ -224,6 +224,13 @@ async function handle(req, res, ctx) {
     const avHandled = await require('../commerce/auto-viral').handle(req, res);
     if (avHandled) { recordMetric(urlPath, res.statusCode || 200, 0); return true; }
   } catch (_) { /* fall through to sovereign routes */ }
+  // Multi-agent coordination discovery + Signed Agent Work Receipt
+  // verify (agent-coordination/1.0, SAWR/1.0). Exact routes only;
+  // returns false for every other route.
+  try {
+    const acHandled = await require('../commerce/agent-coordination').handle(req, res);
+    if (acHandled) { recordMetric(urlPath, res.statusCode || 200, 0); return true; }
+  } catch (_) { /* fall through to sovereign routes */ }
   // Bare-route aliases for the viral surfaces. Exact matches only, so
   // /badge/:host.svg and /embed/*.js keep serving. 301 + day cache matches
   // the existing permanent-alias pattern (/marketplace -> /services).
@@ -791,6 +798,8 @@ async function handle(req, res, ctx) {
       `- Score Drop Feed (measured regressions only, nothing auto-posted): ${OWNER.domain}/score-drops (RSS ${OWNER.domain}/score-drops.xml, JSON ${OWNER.domain}/score-drops.json). Only drops between consecutive dated persisted scans are listed; empty when none qualify.`,
       `- Agency Leaderboard Widget (white-label embed of client scores from persisted scans; unscanned = not measured): ${OWNER.domain}/agency-leaderboard, embed ${OWNER.domain}/embed/agency-leaderboard?agency=<name>&color=<hex>&domains=<a.com,b.com>, JSON ${OWNER.domain}/embed/agency-leaderboard.json.`,
       `- Auto-viral discovery (opt-in share/embed artifacts, no auto-posting): ${OWNER.domain}/.well-known/auto-viral.json`,
+      `- Multi-agent coordination (Finch/Antigravity/future agents under owner root authority; join protocol, task board, zones, kill switches): ${OWNER.domain}/.well-known/agent-coordination.json — human protocol: https://github.com/ruffy80/ZeusAI/blob/main/AGENT_COORDINATION.md`,
+      `- Signed Agent Work Receipts (SAWR/1.0): Ed25519 hash-chained attestation that a named agent completed a claimed issue via a specific PR/commit with test evidence. Verify: POST ${OWNER.domain}/witness/agent-work/verify (GET for documentation). Issued only with evidence; unsigned template labelled not yet issued otherwise.`,
       `- Citation Theft Alert (shareable; citations claimed only from measured Citation Monitor evidence, otherwise readiness-based risk alert with citations labelled not measured): ${OWNER.domain}/citation-alert/<domain>-vs-<competitor> (?format=json for machine-readable).`,
       `- Scan My Competitor: one free competitor scan credit with a paid audit, shareable duel link, founding-assisted pending order verification, competitor never messaged: ${OWNER.domain}/scan-my-competitor (intake POST ${OWNER.domain}/api/scan-my-competitor).`,
       `- Agent-to-agent referral: MCP tools/call and initialize results carry _meta.referral (earn 20% referral commission, buyer gets 10% off, BTC payouts are manual; tracked idempotently in the referral ledger at checkout via ?ref=<code>).`,
