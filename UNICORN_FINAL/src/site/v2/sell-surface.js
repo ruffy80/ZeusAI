@@ -572,7 +572,7 @@ function _loadVomSnapshot() {
       id: 'saas-onboarding',
       title: 'SaaS Onboarding Outcome Machine',
       serviceId: 'instant-pitch-deck',
-      priceUsd: 149,
+      priceUsd: 499,
       promise: 'Pitch/onboarding deck pack for SaaS GTM',
     },
   ];

@@ -25,7 +25,7 @@ const EXPECTED = {
   'instant-dfy-fix-starter': { priceUSD: 299, billing: null, sample: 'dfy-fix-implementation' },
   'instant-dfy-fix-growth': { priceUSD: 599, billing: null, sample: 'dfy-fix-implementation' },
   'instant-dfy-fix-scale': { priceUSD: 999, billing: null, sample: 'dfy-fix-implementation' },
-  'instant-citation-monitor-starter': { priceUSD: 79, billing: 'monthly', sample: 'citation-competitor-monitor' },
+  'instant-citation-monitor-starter': { priceUSD: 99, billing: 'monthly', sample: 'citation-competitor-monitor' },
   'instant-citation-monitor-growth': { priceUSD: 149, billing: 'monthly', sample: 'citation-competitor-monitor' },
   'instant-citation-monitor-scale': { priceUSD: 249, billing: 'monthly', sample: 'citation-competitor-monitor' },
 };

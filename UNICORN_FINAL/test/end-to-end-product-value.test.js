@@ -123,10 +123,10 @@ async function check(name, fn) {
   });
 
   await check('flagship instant & professional deliverables contain real code/HTML/SVG/CSV/SQL assets', async () => {
-    const lp = await engine.fulfillService({ id: 'ord_lp', amount: 199, meta: { inputs: { productName: 'NovaApp', valueProp: 'Ship faster with zero downtime.' } } }, 'instant-landing-page');
+    const lp = await engine.fulfillService({ id: 'ord_lp', amount: 499, meta: { inputs: { productName: 'NovaApp', valueProp: 'Ship faster with zero downtime.' } } }, 'instant-landing-page');
     assert.ok(lp.content.includes('<!DOCTYPE html>') && lp.content.includes('application/ld+json') && lp.content.includes('<details>'));
 
-    const deck = await engine.fulfillService({ id: 'ord_dk', amount: 149, meta: { inputs: { idea: 'Autonomous AI security telemetry' } } }, 'instant-pitch-deck');
+    const deck = await engine.fulfillService({ id: 'ord_dk', amount: 499, meta: { inputs: { idea: 'Autonomous AI security telemetry' } } }, 'instant-pitch-deck');
     assert.ok(deck.content.includes('SLIDE 12 / 12') && deck.content.includes('@media print'));
 
     const social = await engine.fulfillService({ id: 'ord_sc', amount: 89, meta: { inputs: { brand: 'NovaApp', channels: 'LinkedIn, X' } } }, 'instant-social-media-kit');

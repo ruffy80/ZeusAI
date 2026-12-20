@@ -2,7 +2,7 @@
 
 > **Sample deliverable excerpt · 2026-12-20 · ZeusAI**
 > Queries and competitor domains below are examples. This is an excerpt
-> in the same structure as the paid weekly report ($79/mo Starter ·
+> in the same structure as the paid weekly report ($99/mo Starter ·
 > $149/mo Growth · $249/mo Scale).
 
 ## 1. Tracked queries/topics (example)

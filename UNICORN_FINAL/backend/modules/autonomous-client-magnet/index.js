@@ -26,11 +26,11 @@ const COMPOUNDING_PATHS = {
   ],
   'instant-resume-makeover': [
     { id: 'instant-brand-voice', reason: 'Establish a consistent executive personal-brand voice across all channels', priceUsd: 129 },
-    { id: 'instant-landing-page', reason: 'Publish a high-converting portfolio or consulting landing page', priceUsd: 199 },
+    { id: 'instant-landing-page', reason: 'Publish a high-converting portfolio or consulting landing page', priceUsd: 499 },
   ],
   'instant-seo-content-pack': [
     { id: 'professional-ai-marketing', reason: 'Activate continuous autonomous SEO/AEO/GEO + viral acquisition loops', priceUsd: 1799 },
-    { id: 'instant-landing-page', reason: 'Convert newly captured organic & AI-citation traffic at higher yield', priceUsd: 199 },
+    { id: 'instant-landing-page', reason: 'Convert newly captured organic & AI-citation traffic at higher yield', priceUsd: 499 },
   ],
   'dropship-listing-desk': [
     { id: 'professional-ecommerce-store', reason: 'Upgrade to a full ZACC autonomous storefront with multi-rail checkout', priceUsd: 2499 },
