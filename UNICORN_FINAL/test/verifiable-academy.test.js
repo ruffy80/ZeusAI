@@ -91,6 +91,25 @@ async function main() {
     assert.ok(html.includes('$29/mo'));
     assert.ok(html.includes('This is educational content, not financial advice.'));
 
+    // 6b. Tier pricing + campus lists must match the real 6 campuses
+    // (Enterprise is "Everything in Pro", so its campus list equals Pro's;
+    // no tier may advertise a campus id that does not exist).
+    const tierById = Object.fromEntries(academy.BASE_TIERS.map((t) => [t.id, t]));
+    assert.deepStrictEqual(
+      academy.BASE_TIERS.map((t) => [t.id, t.priceUsd]),
+      [['free', 0], ['starter', 29], ['pro', 99], ['enterprise', 299]]
+    );
+    const realCampusIds = new Set(academy.getCampuses().map((c) => c.id));
+    assert.strictEqual(realCampusIds.size, 6);
+    for (const tier of academy.BASE_TIERS) {
+      for (const campusId of tier.campusesIncluded) {
+        if (campusId === 'free-preview') continue;
+        assert.ok(realCampusIds.has(campusId), `${tier.id} lists unknown campus ${campusId}`);
+      }
+    }
+    assert.deepStrictEqual(tierById.enterprise.campusesIncluded, tierById.pro.campusesIncluded);
+    assert.deepStrictEqual(new Set(tierById.pro.campusesIncluded), realCampusIds);
+
     // 7. Annual (-25%) + Team Volume (-20% for 10+ seats) + 20% Affiliate Partner (-10% friend discount)
     const aff = academy.enrollAffiliate({ handle: 'quant_partner', payoutBtc: 'bc1q4f7e66z87mdfj56kz0dj5hvcnpmh0qh4wuv22e' });
     assert.strictEqual(aff.ok, true);
