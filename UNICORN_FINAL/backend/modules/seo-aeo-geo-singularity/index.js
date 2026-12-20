@@ -150,7 +150,7 @@ class SeoAeoGeoSingularityEngine {
       // contains dropship SKUs not on the shelf (107) — llms-full must
       // not claim a bigger catalog than every other surface.
       try {
-        const shelf = require('../../src/commerce/public-shelf').publicShelf();
+        const shelf = require('../../../src/commerce/public-shelf').publicShelf();
         if (Array.isArray(shelf) && shelf.length) {
           const byId = new Map(services.map((s) => [s.id, s]));
           // Shelf is canonical: every shelf row appears exactly once,
