@@ -763,6 +763,9 @@ function installResponseFreshnessGuards(res) {
         } catch (_) {}
       }
     }
+    // HSTS site-wide (trust scanners flag its absence on JSON/text routes):
+    // same value the HTML branch below already sent, now on every response.
+    try { res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload'); } catch (_) {}
     if (String(res.getHeader('Content-Type') || '').toLowerCase().includes('text/html')) {
       // PageSpeed/Lighthouse "Best practices" — CSP must be effective against
       // XSS. We use a nonce-based policy combined with `'strict-dynamic'`
@@ -805,6 +808,8 @@ function installResponseFreshnessGuards(res) {
     return finalReason !== undefined ? origWriteHead(statusCode, finalReason) : origWriteHead(statusCode);
   };
   res.end = function patchedEnd(chunk, encoding, callback) {
+    // Handlers that end without writeHead still get HSTS.
+    try { if (!res.headersSent) res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload'); } catch (_) {}
     if (!res.headersSent && String(res.getHeader('Content-Type') || '').toLowerCase().includes('text/html')) {
       applyHtmlFreshnessHeaders(res);
       const nextChunk = injectLegacyNoCacheMeta(chunk);
