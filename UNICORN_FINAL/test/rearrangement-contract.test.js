@@ -189,11 +189,13 @@ check('phase2-D: academy global nav, canonical prices, single 14-day refund', ()
 check('gridinsoft ownership verification meta + well-known token', () => {
   const html = '<!doctype html><html><head><title>x</title></head><body><main>hi</main></body></html>';
   const out = R.transformHtml(html, { route: '/', shelfCount: 77 });
+  assert.ok(out.includes('<meta name="trustpilot-one-time-domain-verification-id" content="ce1252d1-f339-42ad-a24c-aaab35dbf6f3"/>'), 'trustpilot meta on homepage head');
   assert.ok(out.includes('<meta name="gridinsoft-key" content="6m3q3wtsvvp0ep7u4pjtwvfov3gdatcbxdqeplhgxa08fl1ia5xq4ye62g5n4tu4"/>'), 'gridinsoft meta on homepage head');
   const polish = read('backend/modules/polish-pack/index.js');
   assert.ok(polish.includes('/.well-known/gridinsoft-verify.txt'), 'well-known route');
   assert.ok(polish.includes('6m3q3wtsvvp0ep7u4pjtwvfov3gdatcbxdqeplhgxa08fl1ia5xq4ye62g5n4tu4'), 'well-known token updated');
   const client = read('client/index.html');
+  assert.ok(client.includes('name="trustpilot-one-time-domain-verification-id" content="ce1252d1-f339-42ad-a24c-aaab35dbf6f3"'), 'client trustpilot meta');
   assert.ok(client.includes('name="gridinsoft-key" content="6m3q3wtsvvp0ep7u4pjtwvfov3gdatcbxdqeplhgxa08fl1ia5xq4ye62g5n4tu4"'), 'client index meta');
 });
 
