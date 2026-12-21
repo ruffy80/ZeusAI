@@ -1436,6 +1436,13 @@ app.get(['/.well-known/llm-routing-benchmark.json', '/api/llm-routing-benchmark'
     return res.json(require('./site/llm-routing-benchmark-public').report());
   } catch (e) { return res.status(500).json({ ok: false, error: 'llm_routing_benchmark_unavailable' }); }
 });
+// SDKD/1.0 SDK docs/examples: zeusai-sdk 1.1.0 (PyPI) + 27 MCP tools.
+app.get(['/.well-known/sdk.json', '/api/sdk-docs'], (req, res) => {
+  try {
+    res.set('Cache-Control', 'public, max-age=60');
+    return res.json(require('./site/sdk-docs-public').report());
+  } catch (e) { return res.status(500).json({ ok: false, error: 'sdk_docs_unavailable' }); }
+});
 app.get('/api/clos/status', siteProxyToUnicorn('/api/clos/status'));
 app.get('/api/clos/agy', siteProxyToUnicorn('/api/clos/agy'));
 app.get('/api/clos/yield', siteProxyToUnicorn('/api/clos/yield'));
@@ -7671,6 +7678,17 @@ seedSsrMap();if(document.getElementById("ds-sort")&&!document.getElementById("ds
     } catch (e) {
       res.writeHead(302, { Location: '/modules', 'Cache-Control': 'no-store' });
       return res.end('Redirecting to /modules');
+    }
+  }
+
+  if (urlPath === '/sdk') {
+    try {
+      const html = require('./site/sdk-docs-public').pageHtml();
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=60' });
+      return res.end(html);
+    } catch (e) {
+      res.writeHead(302, { Location: '/install/mcp', 'Cache-Control': 'no-store' });
+      return res.end('Redirecting to /install/mcp');
     }
   }
 
