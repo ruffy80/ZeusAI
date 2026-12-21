@@ -129,9 +129,11 @@ function priceLadderHtml() {
   const rung = (href, label) => '<a href="' + href + '"><b>' + label + '</b></a>';
   return '<p class="zpa-ladder" aria-label="Price ladder">'
     + rung('/tools/ai-readiness-audit', 'Free scan') + '<i>→</i>'
+    + rung('/checkout/?plan=unicorn%3Allms-express', '$9 Express') + '<i>→</i>'
     + rung('/services#bundles', '$19 Fix Pack') + '<i>→</i>'
     + rung('/services/instant-website-audit', '$49 Audit') + '<i>→</i>'
     + rung('/services/instant-website-audit-monitor', '$49/mo Monitor') + '<i>→</i>'
+    + rung('/academy', '$99/mo Academy Pro') + '<i>→</i>'
     + rung('/services#bundles', '$149–$499/mo Agency') + '<i>→</i>'
     + rung('/enterprise-pilot', '$2,500 Enterprise pilot')
     + '<span>· Bitcoin −10% · PayPal / card / NOWPayments · fix-or-refund within 14 days</span></p>';
@@ -168,7 +170,9 @@ function powerAtlasHtml(count) {
     + services + ' buyable services, 27 MCP tools for AI agents, signed Proof-of-Fix receipts, '
     + 'white-label for agencies, an Academy with verifiable certificates, ZeusAI Social, and a public module registry. '
     + 'Proof first: dated sample, signed receipts, public benchmark and registry — inspect before you pay.</p>'
-    + '<p class="zpa-proof"><a href="/samples/website-audit">Dated sample</a><a href="/witness">Verify a signature</a>'
+    + '<p class="zpa-proof"><a href="/samples/website-audit">Dated sample</a>'
+    + '<a href="/.well-known/zeusai-proof-manifest.json">Signed proof example</a>'
+    + '<a href="/refund">Signed refund promise</a><a href="/witness">Verify a signature</a>'
     + '<a href="/llm-routing-benchmark">Public benchmark</a><a href="/modules">Module registry</a><a href="/pricing">Full pricing</a></p>'
     + '<div class="zpa-grid">'
     + card('/services/instant-website-audit', 'Live · Hero', 'Audit → Fix → Prove it signed',
@@ -301,6 +305,11 @@ function transformHtml(html, opts) {
   out = out.replace(/\$129(?!\d)(\s*(?:\/mo\s*)?(?:drift[- ]shield|monitor))/gi, (m, post) => '$' + CANONICAL.monitorUsdMonthly + '/mo' + post);
   out = out.replace(/(Monitor[^<$]{0,24}?)\$49(?!\d|\s*\/mo|\.\d)/g, (m, pre) => pre + '$' + CANONICAL.monitorUsdMonthly + '/mo');
 
+  // Legacy footer/tool + monitor slugs point at canonical routes (the
+  // bare /tools/ai-readiness and sample-slug monitor URLs 404'd live).
+  out = out.replace(/href="\/tools\/ai-readiness(\?[^"]*)?"/g, 'href="/tools/ai-readiness-audit$1"');
+  out = out.replace(/href="\/services\/(?:website-audit-monitor|monthly-monitor|website-monitor)(\?[^"]*)?"/g,
+    'href="/services/instant-website-audit-monitor$1"');
   // Leaderboard alias: internal links point at the canonical index.
   out = out.replace(/href="\/leaderboard"/g, 'href="/index/ai-readiness"');
   // Marketplace merge: internal links point at the bundles section of
@@ -366,8 +375,15 @@ function transformHtml(html, opts) {
       + '<style>:focus-visible{outline:3px solid #7dd3fc;outline-offset:2px}'
       + '.skip-link{position:absolute;left:-9999px;top:0;background:#0b1224;color:#fff;padding:10px 16px;z-index:999}'
       + '.skip-link:focus{left:8px;top:8px}'
-      + '@media(max-width:768px){.nav{padding:10px 12px!important;gap:8px}.brand small{display:none!important}'
-      + '.nav-cta{gap:6px;flex-wrap:nowrap}.nav-cta .btn:not(.btn-primary):not(.btn-ghost){display:none!important}'
+      + '@media(max-width:768px){.nav{padding:8px 10px!important;gap:6px;flex-wrap:nowrap!important;align-items:center}'
+      + '.brand{gap:6px!important;min-width:0}.brand-logo{width:38px!important;height:38px!important}.brand small{display:none!important}'
+      + '.brand .zeus-wordmark{font-size:19px!important;white-space:nowrap}'
+      + '.nav-cta{gap:5px;flex-wrap:nowrap!important;margin-left:auto;flex-shrink:0}'
+      + '.nav-cta .lang-mark,.nav-cta a[href="/telegram"],.nav-cta .nav-console-btn{display:none!important}'
+      + '.nav-cta .btn{padding:7px 9px!important;font-size:11.5px!important;min-height:38px!important;white-space:nowrap}'
+      + '.nav-cta .btn:not(.btn-primary):not(.btn-ghost){display:none!important}'
+      + 'html[data-route="/"] .hero{padding-top:92px!important}'
+      + '.cmdk-fab{display:none!important}'
       + '.hero-cta{gap:10px}.hero-cta .btn{flex:1 1 150px;justify-content:center}'
       + '.concierge{right:max(12px,env(safe-area-inset-right,0px))!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important}'
       + '.concierge-btn{width:48px!important;height:48px!important}body{padding-bottom:76px}}'

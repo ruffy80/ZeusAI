@@ -174,6 +174,7 @@ class AutonomousClientMagnetEngine {
     this.teasersRun = 0;
     this.referrals = new Map(); // code -> { code, ownerRef, createdAt, clicks, conversions }
     this.recentAudits = new Map(); // normalized host -> { host, score, passedCount, checksTotal, scannedAt }
+    this._scanInFlight = new Map(); // host -> Promise, coalesces concurrent scans (own-domain self-fetch)
     this.pulses = [];
     this._lastAuditsSig = '';
     this._lastReferralsSig = '';
@@ -300,7 +301,20 @@ class AutonomousClientMagnetEngine {
    * identifies real verifiable SEO/AEO/GEO/Security gaps, and builds a 1-click
    * multi-rail checkout + referral link. Never invents fake metrics.
    */
-  async runProofBeforePayTeaser(rawUrl, { dryRunHtml = null, fromIndexTick = false } = {}) {
+  async runProofBeforePayTeaser(rawUrl, opts = {}) {
+    const parsed0 = isSafePublicUrl(rawUrl);
+    if (!parsed0.ok || (opts && typeof opts.dryRunHtml === 'string')) {
+      return this._runProofBeforePayTeaser(rawUrl, opts);
+    }
+    const key = String(parsed0.host || '').toLowerCase();
+    if (this._scanInFlight && this._scanInFlight.has(key)) return this._scanInFlight.get(key);
+    const pending = this._runProofBeforePayTeaser(rawUrl, opts)
+      .finally(() => { if (this._scanInFlight) this._scanInFlight.delete(key); });
+    if (this._scanInFlight) this._scanInFlight.set(key, pending);
+    return pending;
+  }
+
+  async _runProofBeforePayTeaser(rawUrl, { dryRunHtml = null, fromIndexTick = false } = {}) {
     const parsed = isSafePublicUrl(rawUrl);
     if (!parsed.ok) return { ok: false, error: parsed.error };
 
@@ -317,7 +331,7 @@ class AutonomousClientMagnetEngine {
       html = dryRun;
     } else {
       try {
-        const fetched = await require('../../../src/commerce/audit-scan').fetchPublic(parsed.url, { maxBytes: 512000, deadlineMs: 6500 });
+        const fetched = await require('../../../src/commerce/audit-scan').fetchPublic(parsed.url, { maxBytes: 512000, deadlineMs: 9000 });
         if (!fetched.ok) throw new Error(fetched.reason || 'fetch_failed');
         statusCode = fetched.status;
         for (const [k, v] of Object.entries(fetched.headers || {})) headersMap[String(k).toLowerCase()] = v;
@@ -329,6 +343,39 @@ class AutonomousClientMagnetEngine {
 
     const latencyMs = Date.now() - t0;
     if (fetchError) {
+      // Honest cached fallback: a transient self-fetch failure (own domain
+      // under load/deploy) must not dead-end the free scan when a dated
+      // measured report already exists. Labelled cached/stale, never fresh.
+      try {
+        const cached = this.getPersistedAudit(parsed.host);
+        const ageMs = cached && cached.scannedAt ? (Date.now() - Date.parse(cached.scannedAt)) : Infinity;
+        if (cached && Number.isFinite(Number(cached.score)) && ageMs >= 0 && ageMs < 7 * 24 * 3600 * 1000) {
+          const cChecks = Array.isArray(cached.checks) && cached.checks.length
+            ? cached.checks : reconstructChecksFromAudit(cached);
+          const cGaps = Array.isArray(cached.detectedGaps) ? cached.detectedGaps
+            : cChecks.filter((c) => !c.pass).map((c) => ({ id: c.id, issue: c.label, remediation: c.fix }));
+          const cPassed = Number(cached.passedCount != null ? cached.passedCount : cChecks.filter((c) => c.pass).length);
+          const cRec = cGaps.length === 0 ? 'instant-website-audit-monitor'
+            : (cGaps.length >= 2 ? 'instant-website-audit' : 'instant-seo-content-pack');
+          return {
+            ok: true, protocol: PROTOCOL, url: parsed.url, host: parsed.host,
+            liveScore: Number(cached.score), checksPassed: cPassed, checksTotal: cChecks.length || 12,
+            checks: cChecks, engines: cached.engines || computeFourEngineXray(cached),
+            engineLabel: 'Engine status derived from crawler-access and structured-data signals; engines were not queried live.',
+            scanProof: cached.scanProof || null, detectedGaps: cGaps,
+            scannedAt: cached.scannedAt, stale: true, cached: true, cacheReason: fetchError,
+            latencyMs, shareableReportUrl: `${DOMAIN}/audit/${encodeURIComponent(parsed.host)}`,
+            badgeUrl: `${DOMAIN}/api/magnet/badge?domain=${encodeURIComponent(parsed.host)}`,
+            freeTailoredFix: '',
+            proofSummary: `Cached result from ${cached.scannedAt} — live rescan could not complete just now (${fetchError}). `
+              + `${parsed.host}: ${cPassed} of ${cChecks.length || 12} checks passed in that dated scan.`,
+            instantActivation: { recommendedServiceId: cRec },
+            upsell: cGaps.length === 0
+              ? { kind: 'monitor', serviceId: 'instant-website-audit-monitor', reason: '100/100: nothing to fix; monitor for drift.' }
+              : { kind: 'fix', serviceId: cRec, reason: cGaps.length + ' gap(s) to fix.' },
+          };
+        }
+      } catch (_) { /* fall through to honest error */ }
       return {
         ok: false,
         protocol: PROTOCOL,

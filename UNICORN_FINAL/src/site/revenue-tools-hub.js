@@ -315,6 +315,16 @@ function renderToolPageHtml(slug, nonce = '') {
           if (btn) { var p = btn.textContent; btn.textContent = 'Copied! ✓'; setTimeout(function(){ btn.textContent = p; }, 1800); }
         } catch(_) {}
       }
+      function scanJson(url){
+        return fetch('/api/magnet/instant-audit-teaser', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: url })
+        }).then(function(r){
+          return r.text().then(function(t){
+            try { return JSON.parse(t); }
+            catch(_) { return { ok: false, error: 'scanner_busy', detail: 'HTTP ' + r.status }; }
+          });
+        });
+      }
       function runScan(u, comp){
         u = normUrl(u);
         comp = normUrl(comp);
@@ -323,19 +333,15 @@ function renderToolPageHtml(slug, nonce = '') {
           ? ('Running live 12-point AI-Readiness Duel: ' + u + ' vs ' + comp + '…')
           : ('Running live 12-point scan on ' + u + ' (HTML + /robots.txt + /llms.txt + /sitemap.xml + security headers)…');
         out.style.display = 'none';
-        var p1 = fetch('/api/magnet/instant-audit-teaser', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: u })
-        }).then(function(r){ return r.json(); });
-        var p2 = comp
-          ? fetch('/api/magnet/instant-audit-teaser', {
-              method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: comp })
-            }).then(function(r){ return r.json(); }).catch(function(){ return null; })
-          : Promise.resolve(null);
+        var p1 = scanJson(u);
+        var p2 = comp ? scanJson(comp).catch(function(){ return null; }) : Promise.resolve(null);
         Promise.all([p1, p2]).then(function(pair){
           var d = pair[0];
           var c = pair[1];
           if (!d || !d.ok) {
-            st.textContent = 'Could not scan that URL (' + escH(d && d.error || 'unreachable') + '). Enter a public https:// domain.';
+            var hostGuess = u.replace(/^https?:\/\//i, '').split('/')[0];
+            st.innerHTML = 'Live scan could not complete (' + escH(d && d.error || 'unreachable') + '). '
+              + '<a href="/audit/' + encodeURIComponent(hostGuess) + '">Open the last dated report</a> or retry in a moment.';
             return;
           }
           st.textContent = d.proofSummary || 'Scan complete.';
@@ -436,7 +442,11 @@ function renderToolPageHtml(slug, nonce = '') {
                 return '<div style="margin-bottom:10px"><code>' + escH(f.filename) + '</code> <span class="pill pass">+' + f.pointsImpact + ' pts</span><pre>' + escH((f.diffLines || []).join('\\n')) + '</pre></div>';
               }).join('');
           }).catch(function(){});
-        }).catch(function(){ st.textContent = 'Network error — please retry.'; });
+        }).catch(function(){
+          var hostGuess = u.replace(/^https?:\/\//i, '').split('/')[0];
+          st.innerHTML = 'Scanner connection interrupted. <a href="/audit/' + encodeURIComponent(hostGuess)
+            + '">Open the last dated report</a> or retry in a moment.';
+        });
       }
       out.addEventListener('click', function(ev){
         var b = ev.target && ev.target.closest && ev.target.closest('button[data-copy-val]');

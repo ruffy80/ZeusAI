@@ -81,6 +81,8 @@ check('social is in global nav/footer; hero is scan-to-audit', () => {
 check('sovereign wires manifest, /social alias, sitemap index, transform', () => {
   const sov = read('src/site/sovereign-extensions.js');
   for (const needle of ['zeusai-proof-manifest.json', "'/social': '/social-network'",
+    "'/tools/ai-readiness': '/tools/ai-readiness-audit'",
+    "'/services/website-audit-monitor': '/services/instant-website-audit-monitor'",
     'sitemap-marketing.xml', 'installHtmlTransform', 'buildProofManifest']) {
     assert.ok(sov.includes(needle), needle);
   }
@@ -282,7 +284,8 @@ check('homepage power atlas: total platform visible, honest, idempotent', () => 
   for (const needle of ['77 buyable services', '27 MCP tools', '926 registry rows',
     '2 live, 15 prototype, 572 dormant, 337 shim/alias', 'Ed25519',
     'Agency White-Label', '$149–$499/mo', 'ZeusAI Social', 'Academy',
-    'Proof first:', 'Dated sample', 'Verify a signature', 'Public benchmark', '$2,500 kickoff', 'fix-or-refund within 14 days',
+    'Proof first:', 'Dated sample', 'Signed proof example', 'zeusai-proof-manifest.json', 'Verify a signature', 'Public benchmark',
+    '$9 Express', '$19 Fix Pack', '$49 Audit', '$49/mo Monitor', '$99/mo Academy Pro', 'nav-console-btn', '$2,500 kickoff', 'fix-or-refund within 14 days',
     '@media(max-width:768px)']) {
     assert.ok(out.includes(needle), 'atlas needle: ' + needle);
   }
@@ -292,6 +295,11 @@ check('homepage power atlas: total platform visible, honest, idempotent', () => 
   assert.ok(!other.includes('id="homePowerAtlas"'), 'atlas homepage-only');
   assert.ok(other.includes('id="pricingLadder"') && other.includes('$49/mo Monitor'), 'pricing opens with same ladder');
   assert.strictEqual(R.transformHtml(other, { route: '/pricing', shelfCount: 77 }), other, 'pricing idempotent');
+  const legacy = R.transformHtml(html.replace('Start free.',
+    '<a href="/tools/ai-readiness">scan</a><a href="/services/website-audit-monitor">monitor</a>'),
+    { route: '/', shelfCount: 77 });
+  assert.ok(legacy.includes('href="/tools/ai-readiness-audit"'), 'bare tool slug canonical');
+  assert.ok(legacy.includes('href="/services/instant-website-audit-monitor"'), 'monitor slug canonical');
   const counts = R.transformHtml(html.replace('Start free.', '82 services and 926 registry rows'), { route: '/', shelfCount: 77 });
   assert.ok(counts.includes('77 services') && counts.includes('926 registry rows'), '77/82/926 unified');
 });

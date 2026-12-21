@@ -1271,6 +1271,18 @@ html[data-route="/"] .hero-grid{min-height:0;grid-template-columns:minmax(0,1.05
 }
 body:has(#zeus-cookie:not([hidden])) .concierge{bottom:108px}
 @media(max-width:768px){
+  /* Mobile header: one compact row — brand + Pricing + Audit only.
+     Launch Console / Telegram / language mark move out of the fixed
+     header so it never wraps over the hero; floating CmdK stays hidden. */
+  .nav{flex-wrap:nowrap!important;padding:8px 10px!important;gap:6px}
+  .brand{gap:6px;min-width:0}
+  .brand-logo{width:38px;height:38px}
+  .brand .zeus-wordmark{font-size:19px!important;white-space:nowrap}
+  .nav-cta{flex-wrap:nowrap!important;margin-left:auto;flex-shrink:0;gap:5px}
+  .nav-cta .lang-mark,.nav-cta a[href="/telegram"],.nav-cta .nav-console-btn{display:none!important}
+  .nav-cta .btn{padding:7px 9px!important;font-size:11.5px!important;min-height:38px;white-space:nowrap}
+  html[data-route="/"] .hero{padding-top:92px!important}
+  .cmdk-fab{display:none!important}
   /* Dock the Concierge compact in the viewport corner instead of floating
      it 96px (210px with the consent bar) up over card text. While the
      consent bar is visible it yields entirely and returns after a choice;
