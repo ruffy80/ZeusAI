@@ -92,3 +92,11 @@ test('Dynamic /sitemap-tools.xml includes /partners & curated /vs/ duels, and so
   assert.ok(!virSrc.includes('setTimeout(() => this.postToAllPlatforms()'), 'Boot-time social spam must stay removed');
   assert.ok(virSrc.includes('VIRALIZER_LEGACY_SOCIAL'), 'Legacy viralizer must defer Mastodon/Bluesky to ARSP/1.0');
 });
+
+test('scan result proof metadata and conditional upsell are wired', () => {
+  const fs = require('fs'); const path = require('path');
+  const magnet = fs.readFileSync(path.join(__dirname, '../backend/modules/autonomous-client-magnet/index.js'), 'utf8');
+  const shell = fs.readFileSync(path.join(__dirname, '../src/site/v2/shell.js'), 'utf8');
+  assert.ok(magnet.includes('scanProof') && magnet.includes('engineLabel') && magnet.includes("kind: 'monitor'"));
+  assert.ok(shell.includes('12-point scan ·') && shell.includes('SHA-256') && shell.includes('Keep 100/100 — Monthly Monitor'));
+});
