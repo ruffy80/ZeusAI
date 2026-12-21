@@ -167,7 +167,9 @@ function powerAtlasHtml(count) {
     + '<p style="margin:12px 0 0;max-width:820px;font-size:15px;line-height:1.65;color:#e2ecff">'
     + services + ' buyable services, 27 MCP tools for AI agents, signed Proof-of-Fix receipts, '
     + 'white-label for agencies, an Academy with verifiable certificates, ZeusAI Social, and a public module registry. '
-    + 'Live surfaces are labelled live; prototypes are labelled prototype — the census is published, not inflated.</p>'
+    + 'Proof first: dated sample, signed receipts, public benchmark and registry — inspect before you pay.</p>'
+    + '<p class="zpa-proof"><a href="/samples/website-audit">Dated sample</a><a href="/witness">Verify a signature</a>'
+    + '<a href="/llm-routing-benchmark">Public benchmark</a><a href="/modules">Module registry</a><a href="/pricing">Full pricing</a></p>'
     + '<div class="zpa-grid">'
     + card('/services/instant-website-audit', 'Live · Hero', 'Audit → Fix → Prove it signed',
         'Free 12-point scan, full SEO / AI-search &amp; security report, ready-to-deploy fix files, Ed25519 Proof-of-Fix receipt.', '$49 one-time · sample first')
@@ -188,8 +190,6 @@ function powerAtlasHtml(count) {
     + card('/enterprise-pilot', 'Pilot · Enterprise', 'Enterprise Pilot',
         'A narrow paid pilot through an approved channel: 20 domains, 90 days, measured proof before any portfolio contract.', '$2,500 kickoff, credited')
     + '</div>'
-    + '<p class="zpa-proof"><a href="/samples/website-audit">Dated sample</a><a href="/witness">Verify a signature</a>'
-    + '<a href="/llm-routing-benchmark">Public benchmark</a><a href="/modules">Module registry</a><a href="/pricing">Full pricing</a></p>'
     + priceLadderHtml()
     + '</section>';
 }
