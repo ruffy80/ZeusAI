@@ -49,7 +49,7 @@ check('non-live modules have no checkout, only waitlist/quote', () => {
       assert.strictEqual(m.quoteHref, '/enterprise#enterprise-contact', m.id);
     }
     if (/quantum/i.test(m.id)) assert.strictEqual(m.status, 'prototype', m.id);
-    if (m.kind === 'alias' || m.kind === 'virtual') assert.strictEqual(m.status, 'shim', m.id);
+    else if (m.kind === 'alias' || m.kind === 'virtual') assert.strictEqual(m.status, 'shim', m.id);
   }
   for (const q of r.quoteOnly) assert.strictEqual(q.checkoutHref, null, q.id);
   assert.strictEqual(reg.classify({ id: 'quantumVault', kind: 'file' }).status, 'prototype');
