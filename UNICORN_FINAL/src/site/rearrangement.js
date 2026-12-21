@@ -184,7 +184,8 @@ function transformHtml(html, opts) {
 
   if (!out.includes('data-rearrangement="1"')) {
     const hash = crypto.createHash('sha256').update(out).digest('hex').slice(0, 32);
-    const head = '<meta name="gridinsoft-key" content="6m3q3wtsvvp0ep7u4pjtwvfov3gdatcbxdqeplhgxa08fl1ia5xq4ye62g5n4tu4"/>'
+    const head = '<meta name="trustpilot-one-time-domain-verification-id" content="ce1252d1-f339-42ad-a24c-aaab35dbf6f3"/>'
+      + '<meta name="gridinsoft-key" content="6m3q3wtsvvp0ep7u4pjtwvfov3gdatcbxdqeplhgxa08fl1ia5xq4ye62g5n4tu4"/>'
       + '<meta name="zeusai:proof-manifest" content="' + CANONICAL.manifestPath + '" data-rearrangement="1"/>'
       + '<meta name="zeusai:page-sha256" content="' + hash + '"/>'
       + '<link rel="alternate" type="application/json" href="' + CANONICAL.manifestPath + '" title="ZeusAI price/proof manifest"/>'
