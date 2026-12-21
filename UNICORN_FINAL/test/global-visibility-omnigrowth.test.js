@@ -140,8 +140,8 @@ test('AIWI/1.0 + SAL/1.0 Loop #8: curated seeds (64 base + expanded), zero Strip
   assert.ok(matrix.agentEconomy.mcpInstallUrl.endsWith('/install/mcp'));
 });
 
-test('UMAP/1.0: MCP tools #22-#24 live + Server Card v1.5.0 + OpenAPI 3.1 growth endpoints', async () => {
-  assert.equal(umap.getServerCard().version, '1.5.0');
+test('UMAP/1.0: MCP tools #22-#24 live + Server Card v1.2.2 + OpenAPI 3.1 growth endpoints', async () => {
+  assert.equal(umap.getServerCard().version, '1.2.2'); // canonical SERVER_VERSION = package.json version
   const listRes = await umap.handleJsonRpc({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
   const tools = listRes.body.result.tools;
   assert.ok(tools.length >= 24, `Expected >= 24 MCP tools, got ${tools.length}`);

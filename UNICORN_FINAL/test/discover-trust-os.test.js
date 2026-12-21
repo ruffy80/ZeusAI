@@ -214,7 +214,7 @@ check('pages render trust, articles, faq, and a noindex desk', () => {
   assert.ok(!scoreNote.includes('Scamadviser'));
   assert.ok(!scoreNote.includes('low automated trust score'));
   const faq = shell.getHtml('/faq');
-  assert.ok(faq.includes('Who operates ZeusAI, and how does support work?'));
+  assert.ok(faq.includes('How do I verify I am paying the real ZeusAI?'));
   assert.ok(!faq.includes('Is this a scam?'));
   assert.ok(!faq.includes('unpaid-delivery'));
   const article = shell.getHtml('/insights/bitcoin-checkout-for-ai-services');

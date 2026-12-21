@@ -68,13 +68,13 @@ async function run() {
   assert.strictEqual(upd.arm.paidConversions, 1);
   console.log('PASS [4/6] A2A Affiliate Mesh & Real-Revenue UCB1 Bandit verified');
 
-  // 5. 21 Live MCP Tools + 11 Resources + v1.5.0 Server Card + SDKs + Viral Embed Widget + B2B Invoice
+  // 5. 21 Live MCP Tools + 11 Resources + v1.2.2 Server Card + SDKs + Viral Embed Widget + B2B Invoice
   const umap = require('../backend/modules/universal-mcp-a2a-mesh');
   const tList = await umap.handleJsonRpc({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
   assert.ok(tList.body.result.tools.length >= 21, 'Expected >= 21 MCP tools, got ' + tList.body.result.tools.length);
   const rList = await umap.handleJsonRpc({ jsonrpc: '2.0', id: 2, method: 'resources/list' });
   assert.ok(rList.body.result.resources.length >= 11, 'Expected >= 11 MCP resources');
-  assert.strictEqual(umap.getServerCard().version, '1.5.0');
+  assert.strictEqual(umap.getServerCard().version, '1.2.2'); // canonical SERVER_VERSION = package.json version
 
   const finderTool = await umap.handleJsonRpc({
     jsonrpc: '2.0',
@@ -104,7 +104,7 @@ async function run() {
   const sdk = new ZeusAI({ baseUrl: 'https://zeusai.pro', ref: 'zeus_demo' });
   assert.strictEqual(typeof sdk.auditWebsite, 'function');
   assert.strictEqual(typeof sdk.mcpCall, 'function');
-  console.log('PASS [5/6] 21 Live MCP Tools, v1.5.0, @zeusai/sdk, Viral Embed Widget & B2B Tax Invoice verified');
+  console.log('PASS [5/6] 21 Live MCP Tools, v1.2.2, @zeusai/sdk, Viral Embed Widget & B2B Tax Invoice verified');
 
   // 6. Perpetual Immortality Scripts (syntax + dry-run)
   const scriptsDir = path.resolve(__dirname, '..', 'scripts');
