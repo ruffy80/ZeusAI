@@ -129,13 +129,17 @@ function transformHtml(html, opts) {
 
   // Catalog counts: old hardcodes become the derived shelf count.
   if (Number.isFinite(count) && count > 0) {
-    out = out.replace(/\b(?:76|79|84|86|87)(\+)?(\s+(?:commercial\s+)?(?:services|SKUs|products|modules|offers|deliverables)\b)/gi,
+    out = out.replace(/\b(?:76|79|84|86|87)(\+)?(\s+(?:(?:commercial|autonomous|live|buyable|instant|digital)\s+){0,2}(?:services|SKUs|products|modules|offers|deliverables)\b)/gi,
       (m, plus, noun) => String(count) + noun);
+    out = out.replace(/\b(?:76|79|84|86|87)-(service|SKU|product)\b/gi,
+      (m, noun) => String(count) + '-' + noun);
     out = out.replace(/\ball\s+(?:76|79|84|86|87)\b/gi, 'all ' + count);
   }
 
   // One refund.
   out = out.replace(/\b30-day (?:outcome |money-back )?guarantee\b/gi, '14-day fix-or-refund guarantee');
+  out = out.replace(/\b30-day money-back\b/gi, '14-day fix-or-refund');
+  out = out.replace(/\brefund(?:s|ed)? within 30 days\b/gi, 'fix-or-refund within 14 days');
   out = out.replace(/\bNo questions asked\.?/g, 'Fix-or-refund within 14 days if it is not as described.');
   out = out.replace(/\bno questions asked\b/gi, 'fix-or-refund within 14 days');
 
@@ -149,6 +153,26 @@ function transformHtml(html, opts) {
 
   // Leaderboard alias: internal links point at the canonical index.
   out = out.replace(/href="\/leaderboard"/g, 'href="/index/ai-readiness"');
+
+  // Phase 2 homepage defragmentation below the hero: one featured-services
+  // section (the Six strip, derived total), not Three + Six repeating the
+  // audit card and an enterprise kickoff card. Enterprise / API-cost
+  // sections are demoted into collapsed disclosures: same ids, links and
+  // content, no longer competing with the scan -> audit -> monitor promise.
+  if (route === '/') {
+    out = out.replace(/<section id="homeDoors"[\s\S]*?<\/section>/, '');
+    for (const [id, label] of [
+      ['arbitrageMatrix', 'For API-cost buyers: LLM routing & arbitrage'],
+      ['roiSimulator', 'For enterprise buyers: ROI & token-hedge simulator'],
+      ['instantAudit', 'For enterprise buyers: AI cost & architecture audit'],
+    ]) {
+      const re = new RegExp('<section id="' + id + '"(?![^>]*data-demoted)([\\s\\S]*?)<\\/section>');
+      out = out.replace(re, (m) => '<details data-demoted="enterprise-api-cost" style="margin:32px 0 0">'
+        + '<summary style="cursor:pointer;font-weight:700;padding:14px 18px">' + label + '</summary>'
+        + m.replace('<section id="' + id + '"', '<section id="' + id + '" data-demoted="1"')
+        + '</details>');
+    }
+  }
 
   // Lazy below-fold images; hero (fetchpriority=high) stays eager.
   out = out.replace(/<img(?![^>]*\bloading=)(?![^>]*fetchpriority="high")([^>]*)>/gi,
@@ -174,6 +198,17 @@ function transformHtml(html, opts) {
         + ' in the <a href="/marketplace/unicorn">bundle composer</a> — synergy savings apply at checkout, prices stay the shelf prices above.</p></section>';
       out = /<\/main>/i.test(out) ? out.replace(/<\/main>/i, bundles + '</main>') : out + bundles;
     }
+    // Phase 2 detail pages: same derived catalog count + one refund label
+    // on every /services/<sku>, whatever the underlying template rendered.
+    // Label-only: price/checkout markup is never rewritten here.
+    if (/^\/services\/[a-z0-9][a-z0-9-]*$/.test(route) && !out.includes('data-rearrangement-detail="1"')) {
+      const strip = '<aside data-rearrangement-detail="1" aria-label="Catalog and refund" style="margin:24px auto;max-width:1180px;padding:14px 20px">'
+        + '<p>One catalog'
+        + (Number.isFinite(count) && count > 0 ? ' of ' + count + ' services' : '')
+        + ' at the shelf price above. Fix-or-refund within 14 days if the deliverable is not as described; see <a href="/refund">/refund</a>. '
+        + 'Prices and proof: <a href="' + CANONICAL.manifestPath + '">signed price/proof manifest</a>.</p></aside>';
+      out = /<\/main>/i.test(out) ? out.replace(/<\/main>/i, strip + '</main>') : out.replace(/<\/body>/i, strip + '</body>');
+    }
     // Social is a first-class surface on the homepage even if a template drops it.
     if (route === '/' && !out.includes('id="homeSocialSection"')) {
       const social = '<section id="homeSocialSection" aria-label="ZeusAI Social" style="margin:32px auto;max-width:1180px;padding:20px">'
@@ -185,13 +220,13 @@ function transformHtml(html, opts) {
   return out;
 }
 
-// Phase-1 safety scope: marketing/defragmentation surfaces only. Money
-// paths stay untouched by the transform: no /buy, no /products, no
-// /services/<sku> detail/checkout pages, no bundle composer checkout
-// (/marketplace/unicorn), no academy sub-pages. Those keep serving exactly
-// as before; widening the scope is a later, separately verified phase.
+// Safety scope: marketing/defragmentation surfaces plus (phase 2, separately
+// verified) /services/<sku> detail pages for count/price-label/refund
+// consistency only. Money paths stay untouched by the transform: no /buy,
+// no /checkout, no /products, no bundle composer checkout
+// (/marketplace/unicorn), no academy sub-pages.
 const TRANSFORM_ROUTES = [
-  /^\/$/, /^\/services$/, /^\/pricing$/,
+  /^\/$/, /^\/services$/, /^\/services\/[a-z0-9][a-z0-9-]*$/, /^\/pricing$/,
   /^\/social-network$/, /^\/academy$/,
   /^\/flagship$/, /^\/enterprise$/, /^\/tools(\/.*)?$/, /^\/docs$/,
   /^\/index\/ai-readiness$/, /^\/refund$/, /^\/terms$/,
