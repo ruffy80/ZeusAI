@@ -1428,6 +1428,14 @@ app.get(['/.well-known/agency-tenants.json', '/api/agency-tenants/status'], (req
     return res.json(require('./site/agency-tenant-isolation').status());
   } catch (e) { return res.status(500).json({ ok: false, error: 'agency_tenants_unavailable' }); }
 });
+// LRB/1.0 public LLM routing fixture benchmark: reproducible, no
+// provider called, no savings claim.
+app.get(['/.well-known/llm-routing-benchmark.json', '/api/llm-routing-benchmark'], (req, res) => {
+  try {
+    res.set('Cache-Control', 'public, max-age=60');
+    return res.json(require('./site/llm-routing-benchmark-public').report());
+  } catch (e) { return res.status(500).json({ ok: false, error: 'llm_routing_benchmark_unavailable' }); }
+});
 app.get('/api/clos/status', siteProxyToUnicorn('/api/clos/status'));
 app.get('/api/clos/agy', siteProxyToUnicorn('/api/clos/agy'));
 app.get('/api/clos/yield', siteProxyToUnicorn('/api/clos/yield'));
@@ -7647,6 +7655,17 @@ seedSsrMap();if(document.getElementById("ds-sort")&&!document.getElementById("ds
   if (urlPath === '/agency-tenants') {
     try {
       const html = require('./site/agency-tenant-isolation').pageHtml();
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=60' });
+      return res.end(html);
+    } catch (e) {
+      res.writeHead(302, { Location: '/modules', 'Cache-Control': 'no-store' });
+      return res.end('Redirecting to /modules');
+    }
+  }
+
+  if (urlPath === '/llm-routing-benchmark') {
+    try {
+      const html = require('./site/llm-routing-benchmark-public').pageHtml();
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=60' });
       return res.end(html);
     } catch (e) {

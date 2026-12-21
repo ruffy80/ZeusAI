@@ -870,6 +870,7 @@ async function handle(req, res, ctx) {
       ...require('./module-registry-public').llmsLines(OWNER.domain),
       ...require('./quantum-research-public').llmsLines(OWNER.domain),
       ...require('./agency-tenant-isolation').llmsLines(OWNER.domain),
+      ...require('./llm-routing-benchmark-public').llmsLines(OWNER.domain),
       `- Autonomous Proof-Before-Pay Client Magnet & Referral (ACME/1.0 — earn 20% referral commission, buyer gets 10% off, BTC payouts are manual): ${OWNER.domain}/.well-known/client-magnet.json`,
       `- Cognitive Evolution Genome & Ed25519 Hash-Chained Self-Innovation Ledger (CEGE/1.0): ${OWNER.domain}/.well-known/evolution-ledger.json`,
       `- Live MCP 2025-03-26 JSON-RPC 2.0 Streamable HTTP Server (UMAP/1.0): POST ${OWNER.domain}/api/mcp (discovery: ${OWNER.domain}/.well-known/mcp.json)`,
