@@ -169,9 +169,9 @@ check('pages render trust, articles, faq, and a noindex desk', () => {
   assert.ok(home.includes('href="/solutions/continuous-rd"'));
   assert.ok(!home.includes('id="homeAtlas"'));
   const objections = dto.objectionHtml();
-  assert.ok(objections.includes('Who operates ZeusAI, and how does support work?'));
-  assert.ok(objections.includes('How does the refund work?'));
-  assert.ok(objections.includes('Do I need to pay with Bitcoin?'));
+  assert.ok(objections.includes('How do I verify I am paying the real ZeusAI?'));
+  assert.ok(objections.includes('What if my file was never issued?'));
+  assert.ok(objections.includes('Why is Bitcoin the live payment rail?'));
   const landing = dto.homeLandingHtml();
   assert.ok(landing.includes('No published buyer quotes yet.'));
   assert.ok(landing.includes('does not publish invented testimonials'));
@@ -292,3 +292,4 @@ check('outreach script prints drafts and does not send', () => {
 
 console.log('discover-trust-os: ' + passed + ' checks passed');
 process.exit(0);
+
