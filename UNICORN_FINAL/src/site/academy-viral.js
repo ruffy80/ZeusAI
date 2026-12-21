@@ -301,11 +301,22 @@ ${ld}
     .muted{color:var(--muted)}h1{font-size:clamp(28px,4.2vw,42px);line-height:1.14}
     .btn{display:inline-block;padding:10px 16px;border-radius:10px;background:#8a5cff;color:#fff;font-weight:600;border:1px solid transparent;cursor:pointer;font-size:14px}
     .btn-green{background:#059669}.btn-ghost{background:transparent;border-color:rgba(255,255,255,.25);color:#eef2ff}
+    .global-nav{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;max-width:960px;margin:0 auto;padding:14px 20px;border-bottom:1px solid rgba(255,255,255,.08)}
+    .global-nav .brand{font-weight:800;color:#fff;margin-right:auto}
     table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:10px;border-bottom:1px solid rgba(255,255,255,.1);text-align:left;vertical-align:top}
     code{background:rgba(138,92,255,.18);padding:1px 6px;border-radius:5px}
   </style>
 </head>
 <body>
+  <header><nav class="global-nav" aria-label="Global">
+    <a class="brand" href="/">⚡ ZeusAI</a>
+    <a href="/tools/ai-readiness-audit">Free scan</a>
+    <a href="/services">Services</a>
+    <a href="/social-network">Social</a>
+    <a href="/academy" aria-current="page" style="color:#fff;font-weight:700">Academy</a>
+    <a href="/docs">Developers</a>
+    <a href="/services/instant-website-audit">Audit $49</a>
+  </nav></header>
   <main>
     <p><a href="/academy">← ZeusAI Verifiable Academy</a></p>
 ${bodyHtml}
