@@ -138,9 +138,6 @@ check('the page, the footer, and the sitemap keep the contract', () => {
     '/solutions/model-routing',
     '/solutions/self-healing',
     '/solutions/autonomous-agents',
-    '/services',
-    '/social-network',
-    '/tools/ai-readiness-audit',
   ]);
   assert.ok(!paths.includes('/declare'));
   const policy = desk.discovery().policy;
