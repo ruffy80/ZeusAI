@@ -204,26 +204,91 @@ function installHtmlTransform(req, res, opts) {
   const origWriteHead = typeof res.writeHead === 'function' ? res.writeHead.bind(res) : null;
   const origWrite = typeof res.write === 'function' ? res.write.bind(res) : null;
   const origEnd = res.end.bind(res);
+  const origSetHeader = typeof res.setHeader === 'function' ? res.setHeader.bind(res) : null;
+  const origRemoveHeader = typeof res.removeHeader === 'function' ? res.removeHeader.bind(res) : null;
+  const origGetHeaders = typeof res.getHeaders === 'function' ? res.getHeaders.bind(res) : null;
   let status = 200;
-  let headers = null;
   let buffering = null; // null=undecided, true=buffer, false=passthrough
+  let ended = false;
+  let finalizing = false; // downstream hooks may re-frame after we hand off
   const chunks = [];
-  const decide = (hdrs) => {
-    const ct = String((hdrs && (hdrs['Content-Type'] || hdrs['content-type'])) || '');
-    buffering = /text\/html/i.test(ct) && status === 200;
+  // Headers captured from every path a handler can use: writeHead object/array,
+  // setHeader (Express res.send / legacy senders), and whatever upstream hooks
+  // already set internally (res.getHeaders()).
+  const captured = {}; // lowercase name -> [originalName, value]
+  const capture = (name, value) => {
+    if (name == null || value == null) return;
+    captured[String(name).toLowerCase()] = [String(name), value];
   };
+  const captureAll = (hdrs) => {
+    if (!hdrs) return;
+    if (Array.isArray(hdrs)) {
+      for (let i = 0; i + 1 < hdrs.length; i += 2) capture(hdrs[i], hdrs[i + 1]);
+    } else if (typeof hdrs === 'object') {
+      for (const [k, v] of Object.entries(hdrs)) capture(k, v);
+    }
+  };
+  const snapshotInternal = () => { try { if (origGetHeaders) captureAll(origGetHeaders()); } catch (_) {} };
+  const headerValue = (name) => {
+    const row = captured[name];
+    return row ? String(Array.isArray(row[1]) ? row[1][0] : row[1]) : '';
+  };
+  const decide = () => {
+    snapshotInternal();
+    const ct = headerValue('content-type');
+    const enc = headerValue('content-encoding').toLowerCase();
+    // Only plain 200 HTML is transformed; pre-compressed or non-HTML passes
+    // through untouched so framing/encoding can never be corrupted.
+    buffering = /text\/html/i.test(ct) && status === 200 && (!enc || enc === 'identity');
+    return buffering;
+  };
+  if (origSetHeader) {
+    res.setHeader = function (name, value) {
+      capture(name, value);
+      // While buffering is still possible, never let a stale Content-Length /
+      // ETag reach the socket: the transformed body has a different length.
+      // The exact length is set once, at end, from the final body.
+      const lower = String(name || '').toLowerCase();
+      if (!finalizing && buffering !== false && (lower === 'content-length' || lower === 'etag')) return res;
+      return origSetHeader(name, value);
+    };
+  }
+  if (origRemoveHeader) {
+    res.removeHeader = function (name) {
+      delete captured[String(name || '').toLowerCase()];
+      return origRemoveHeader(name);
+    };
+  }
   if (origWriteHead) {
-    res.writeHead = function (code, hdrs) {
+    res.writeHead = function (code, reason, hdrs) {
+      // Node's implicit-header path calls res.writeHead() from inside the
+      // real res.end(); once we hand off downstream that call must flush,
+      // otherwise the body goes out with no status line/headers at all.
+      if (finalizing) return origWriteHead(code, reason, hdrs);
+      let headers = hdrs;
+      if (reason && typeof reason === 'object') { headers = reason; reason = undefined; }
       status = code || status;
-      if (hdrs && typeof hdrs === 'object') headers = Object.assign({}, hdrs);
-      decide(headers);
-      if (buffering) return res; // hold headers until transformed body is ready
-      return origWriteHead(code, hdrs);
+      captureAll(headers);
+      if (buffering === null) decide();
+      if (!buffering) {
+        return reason !== undefined ? origWriteHead(code, reason, headers) : origWriteHead(code, headers);
+      }
+      // Hold the flush, but mirror headers internally (minus length/etag) so
+      // downstream hooks that read res.getHeader('Content-Type') still work.
+      if (origSetHeader) {
+        for (const [lower, [name, value]] of Object.entries(captured)) {
+          if (lower === 'content-length' || lower === 'etag' || lower === 'transfer-encoding') continue;
+          try { origSetHeader(name, value); } catch (_) {}
+        }
+      }
+      try { res.statusCode = status; } catch (_) {}
+      return res;
     };
   }
   if (origWrite) {
     res.write = function (chunk, enc, cb) {
-      if (buffering === null) decide(headers);
+      if (finalizing) return origWrite(chunk, enc, cb);
+      if (buffering === null) { status = res.statusCode || status; decide(); }
       if (!buffering) return origWrite(chunk, enc, cb);
       if (chunk) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk), typeof enc === 'string' ? enc : 'utf8'));
       if (typeof enc === 'function') enc();
@@ -232,32 +297,44 @@ function installHtmlTransform(req, res, opts) {
     };
   }
   res.end = function (chunk, enc, cb) {
-    if (buffering === null) decide(headers);
+    if (ended) return res;
+    ended = true;
+    if (buffering === null) { status = res.statusCode || status; decide(); }
     if (!buffering) return origEnd(chunk, enc, cb);
     if (chunk && typeof chunk !== 'function') {
       chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk), typeof enc === 'string' ? enc : 'utf8'));
     }
     let body = Buffer.concat(chunks).toString('utf8');
     try { body = transformHtml(body, opts); } catch (_) { /* serve original */ }
-    const finalHeaders = Object.assign({}, headers || {});
-    delete finalHeaders['Content-Length'];
-    delete finalHeaders['content-length'];
-    delete finalHeaders.ETag;
-    delete finalHeaders.etag;
-    finalHeaders['Cache-Control'] = finalHeaders['Cache-Control'] || 'public, max-age=60, stale-while-revalidate=300';
+    snapshotInternal();
+    const finalHeaders = {};
+    for (const [lower, [name, value]] of Object.entries(captured)) {
+      if (lower === 'content-length' || lower === 'etag' || lower === 'transfer-encoding') continue;
+      finalHeaders[name] = value;
+    }
+    if (!Object.keys(finalHeaders).some((k) => k.toLowerCase() === 'cache-control')) {
+      finalHeaders['Cache-Control'] = 'public, max-age=60, stale-while-revalidate=300';
+    }
     finalHeaders['X-ZeusAI-Rearrangement'] = '1';
-    if (typeof res.removeHeader === 'function') { try { res.removeHeader('Content-Length'); res.removeHeader('ETag'); } catch (_) {} }
-    // Do not flush headers here: downstream attestation/canonical hooks
-    // wrap res.end and must still see headersSent === false.
-    if (typeof res.setHeader === 'function') {
+    // Exact framing for the transformed body. Downstream attestation /
+    // freshness hooks re-derive this from the chunk they finally send
+    // (Buffer.byteLength), and compression removes it when it encodes.
+    finalHeaders['Content-Length'] = Buffer.byteLength(body, 'utf8');
+    if (origRemoveHeader) {
+      try { origRemoveHeader('Content-Length'); } catch (_) {}
+      try { origRemoveHeader('ETag'); } catch (_) {}
+      try { origRemoveHeader('Transfer-Encoding'); } catch (_) {}
+    }
+    if (origSetHeader && !res.headersSent) {
       try {
         res.statusCode = status;
-        for (const [k, v] of Object.entries(finalHeaders)) res.setHeader(k, v);
-      } catch (_) { if (origWriteHead) origWriteHead(status, finalHeaders); }
-    } else if (origWriteHead) {
+        for (const [k, v] of Object.entries(finalHeaders)) origSetHeader(k, v);
+      } catch (_) { if (origWriteHead && !res.headersSent) origWriteHead(status, finalHeaders); }
+    } else if (origWriteHead && !res.headersSent) {
       origWriteHead(status, finalHeaders);
     }
     const done = typeof chunk === 'function' ? chunk : (typeof enc === 'function' ? enc : cb);
+    finalizing = true;
     return origEnd(body, 'utf8', done);
   };
   return true;
