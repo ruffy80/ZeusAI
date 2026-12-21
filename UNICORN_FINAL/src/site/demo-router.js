@@ -18,7 +18,9 @@ const SAMPLE = Object.freeze({
   latencyMs: 340,
   costUsd: 0.0001,
   gpt4CostUsd: 0.0035,
-  savingsPct: 97,
+  savingsPct: null,
+  savingsClaim: null,
+  savingsBasis: 'not_measured_simulation',
 });
 
 function round4(n) {
@@ -53,7 +55,9 @@ function optimizePrompt(prompt) {
     gpt4CostUsd = round4(0.012 + n * 0.00002);
   }
   if (!(gpt4CostUsd > costUsd)) gpt4CostUsd = round4(costUsd * 8);
-  const savingsPct = Math.max(1, Math.min(99, Math.round((1 - costUsd / gpt4CostUsd) * 100)));
+  // Simulated figures only: no savings percentage is claimed without
+  // measured baseline and measured actual spend.
+  const savingsPct = null;
   return {
     ok: true,
     simulated: true,
@@ -65,6 +69,8 @@ function optimizePrompt(prompt) {
     costUsd,
     gpt4CostUsd,
     savingsPct,
+    savingsClaim: null,
+    savingsBasis: 'not_measured_simulation',
   };
 }
 
