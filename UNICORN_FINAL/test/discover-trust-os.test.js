@@ -171,7 +171,7 @@ check('pages render trust, articles, faq, and a noindex desk', () => {
   const objections = dto.objectionHtml();
   assert.ok(objections.includes('How do I verify I am paying the real ZeusAI?'));
   assert.ok(objections.includes('What if my file was never issued?'));
-  assert.ok(objections.includes('Why is Bitcoin the live payment rail?'));
+  assert.ok(objections.includes('Which payment rails are live?'));
   const landing = dto.homeLandingHtml();
   assert.ok(landing.includes('No published buyer quotes yet.'));
   assert.ok(landing.includes('does not publish invented testimonials'));
