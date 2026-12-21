@@ -488,9 +488,34 @@ class AutonomousClientMagnetEngine {
       badgeUrl,
       ogCardUrl,
       badgeMarkdown,
+      // Honest free-vs-paid explanation: what already passed, the first
+      // findings in full (not teasers), what free includes, what paid adds.
+      freeScanExplanation: {
+        whatPassed: checks.filter((c) => c.pass).map((c) => c.label),
+        topFindings: detectedGaps.slice(0, 3).map((g) => ({
+          issue: g.issue,
+          whatToDo: g.remediation,
+        })),
+        remainingFindings: Math.max(0, detectedGaps.length - 3),
+        freeIncludes: [
+          'All 12 checks with pass/gap shown — nothing in this result is hidden behind payment',
+          'The first 3 findings explained in full above, with the concrete fix for each',
+          'A free tailored code snippet (canonical + OpenGraph + JSON-LD) you can paste as-is',
+          'Shareable report page and badge, no account required',
+        ],
+        paidAdds: [
+          'The $49 audit: full SEO/AI-search and security report for the site, not just these 12 signals',
+          'Ready-to-deploy fix files generated for your domain (llms.txt, robots.txt, JSON-LD, headers)',
+          'A signed Proof-of-Fix receipt you can verify after deploying, plus optional $49/mo monitoring',
+        ],
+        honestLimits: 'This free scan reads the submitted page plus /robots.txt, /llms.txt and /sitemap.xml. '
+          + 'It does not crawl your whole site, measure rankings or traffic, or guarantee AI citations. '
+          + 'A gap here is a fixable configuration item, not a penalty or an emergency.',
+        paidIsOptional: true,
+      },
       proofSummary: detectedGaps.length > 0
-        ? `Live 12-point scan detected ${detectedGaps.length} verifiable SEO/AEO/AI-Search/Security gap(s) on ${parsed.host} (${passedCount}/${checks.length} checks passed in ${latencyMs}ms).`
-        : `${parsed.host} passed all ${checks.length}/${checks.length} AI-Search & Security checks in ${latencyMs}ms — ready for full Autonomous SEO/AEO/GEO Singularity amplification.`,
+        ? `${parsed.host}: ${passedCount} of ${checks.length} checks already pass. ${detectedGaps.length} item(s) could be improved — the first ${Math.min(3, detectedGaps.length)} are explained in full below, free (scan took ${latencyMs}ms).`
+        : `${parsed.host} passed all ${checks.length} of ${checks.length} checks in ${latencyMs}ms. Nothing to fix from this scan; paid monitoring is optional if you want regression alerts.`,
       instantActivation: {
         recommendedServiceId,
         btcCheckoutUrl: `${checkoutBase}&rail=btc`,
