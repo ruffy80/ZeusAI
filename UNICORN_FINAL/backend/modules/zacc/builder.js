@@ -41,7 +41,7 @@ function buildFaq(idea) {
       : 'Instantly. The AI pipeline runs the second your BTC payment confirms — no human in the loop.' },
     { q: 'How do I pay?', a: 'Self-custody Bitcoin. You get a signed receipt and a verifiable on-chain reference.' },
     { q: 'What exactly do I get?', a: idea.description },
-    { q: 'Can I get a refund?', a: '30-day outcome guarantee. The specialized support agent processes eligible refunds automatically.' },
+    { q: 'Can I get a refund?', a: 'Fix-or-refund within 14 days if the deliverable is not as described; see /refund.' },
   ];
 }
 

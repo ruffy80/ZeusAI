@@ -1,4 +1,5 @@
 'use strict';
+function fmtScore(v){if(v==null||v==='')return 'not measured yet';const n=Number(v);return Number.isFinite(n)&&n>=0&&n<=100?Math.round(n)+'/100':'not measured yet';}
 
 function esc(value) {
   return String(value == null ? '' : value)
@@ -49,7 +50,7 @@ function page(title, body, extraHead) {
 
 function landing(stats, examples) {
   const cards = examples.length
-    ? examples.map((row) => '<p><a href="/score/' + esc(row.public_slug) + '">' + esc(row.domain) + ' · ' + esc(row.score_total) + '/100</a></p>').join('')
+    ? examples.map((row) => '<p><a href="/score/' + esc(row.public_slug) + '">' + esc(row.domain) + ' · ' + esc(fmtScore(row.score_total)) + '</a></p>').join('')
     : '<p style="color:var(--mut)">No business score has been stored yet — run a free scan above or try our <a href="/tools/ai-readiness-audit">12-Point AI-Search Readiness Audit</a>.</p>';
   return page('What\'s your business score? — ZeusAI', [
     '<h1>What\'s your business score? Free, signed, verifiable.</h1>',
@@ -65,13 +66,13 @@ function report(score, pack) {
     '<p>' + esc(name) + ': <strong>' + esc(score.sub_scores[name]) + '/20</strong></p>'
   )).join('');
   const recs = (score.recommendations || []).map((line) => '<li>' + esc(line) + '</li>').join('');
-  const head = '<meta property="og:title" content="' + esc(score.domain) + ' scored ' + esc(score.score_total) + '/100">'
+  const head = '<meta property="og:title" content="' + esc(score.domain) + ' scored ' + esc(fmtScore(score.score_total)) + '">'
     + '<meta property="og:image" content="' + esc(pack.og_image_url) + '">'
     + '<meta name="twitter:card" content="summary_large_image">'
     + '<meta name="twitter:image" content="' + esc(pack.og_image_url) + '">';
-  return page(score.domain + ' · ' + score.score_total + '/100 — ZeusAI', [
+  return page(score.domain + ' · ' + fmtScore(score.score_total) + ' — ZeusAI', [
     '<h1>' + esc(score.domain) + '</h1>',
-    '<div class="card"><p style="font-size:48px;font-weight:900;margin:0 0 12px;color:var(--acc)">' + esc(score.score_total) + '/100</p>',
+    '<div class="card"><p style="font-size:48px;font-weight:900;margin:0 0 12px;color:var(--acc)">' + esc(fmtScore(score.score_total)) + '</p>',
     bars,
     '<p>' + esc(score.summary || 'No summary was produced.') + '</p>',
     '<ul>' + recs + '</ul>',

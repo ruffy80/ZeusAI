@@ -4,13 +4,13 @@
  * ZeusAI Sovereign Unicorn Marketplace & Autonomous Bundle Composer
  * Route: /marketplace/unicorn
  *
- * Exposes all 18 new Unicorn SaaS/API & Modular Academy SKUs (plus link to all
- * 76 unified buyable SKUs) with a live Multi-Module Synergy Bundle Composer
+ * Bundle composer for the one public catalog (count derived from the shelf) with a live Multi-Module Synergy Bundle Composer
  * (-15% for 2-3 items, -25% for 4+ items + extra -10% BTC direct) and all 4
  * payment rails (BTC · PayPal · Card · NOWPayments). Trusted Types compliant.
  */
 
 const usc = require('../../backend/modules/unicorn-sovereign-catalog');
+function shelfCount() { try { return require('../commerce/public-shelf').publicShelf().length; } catch (_) { return 0; } }
 const liveInspect = require('./live-inspect-bootstrap');
 
 function esc(s) {
@@ -60,7 +60,7 @@ function renderMarketplaceHtml(nonce) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="business-profile-verification" content="493GEy6S9jOZHkTSGs_BdiVZD4I2mRoJYKfe7lHH97o">
 <link rel="me" href="https://mastodon.social/@zeusai">
-<title>ZeusAI Unicorn Sovereign Marketplace — 87 Live Autonomous Products &amp; Bundle Composer</title>
+<title>ZeusAI Bundles — Bundle Composer for the One Catalog</title>
 <meta name="description" content="Deploy standalone Unicorn AI modules, MCP/A2A bridges, Ed25519 Witness APIs, and modular Academy campuses with instant BTC (-10%), PayPal, Card, and NOWPayments checkout.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://zeusai.pro/marketplace/unicorn">
@@ -128,7 +128,8 @@ function renderMarketplaceHtml(nonce) {
     <a href="/index/ai-readiness" style="color:#7dd3fc;font-weight:700">🌍 World Index</a>
     <a href="/install/mcp">🤖 MCP (27)</a>
     <a href="/install/github-action">⚙️ GitHub Action</a>
-    <a href="/services">All Core Services</a>
+    <a href="/services">Services</a>
+    <a href="/social-network">Social</a>
     <a href="/academy">Verifiable Academy</a>
     <a href="/login">Account / Login</a>
   </nav>
@@ -136,10 +137,10 @@ function renderMarketplaceHtml(nonce) {
 
 <main class="wrap">
   <section class="hero">
-    <h1>Unicorn Autonomous Module Store &amp; Bundle Composer</h1>
+    <h1>Bundles — compose modules from the one ZeusAI catalog</h1>
     <p>Every Unicorn module on our server is packaged for instant autonomous fulfillment (ASPE/1.0 workspace + Ed25519 receipt). Select any <b>2–3 modules for -15%</b> or <b>4+ modules for -25% Synergy Savings</b> — plus an extra <b>-10% with Bitcoin</b>.</p>
     <div class="stats">
-      <div class="stat"><b>87</b> Live Buyable SKUs (100% Verified)</div>
+      <div class="stat"><b>${shelfCount()}</b> offers on the one public shelf · ${products.length} bundle modules below</div>
       <div class="stat"><b>3 Active Rails:</b> BTC (-10%) · PayPal · NOWPayments (Card &amp; 300+ Crypto)</div>
       <div class="stat"><b>Instant Delivery:</b> ASPE/1.0 + Ed25519 Proof</div>
       <div class="stat"><a href="/flagship" style="color:var(--gold);font-weight:800">⭐ Not sure where to start? Top 3 Flagship →</a></div>
@@ -264,7 +265,7 @@ function renderMarketplaceHtml(nonce) {
         + '<b style="color:#00ffa3">' + escH(bun.hookBadge || ('🔥 Synergy Bundle Upgrade (-' + bun.discountPct + '% + -10% BTC)')) + ':</b> '
         + escH(bun.hookHeadline || ('Add ' + bun.companionId + ' — Pay $' + Number(bun.bundleBtcUsd).toFixed(2) + ' BTC (save $' + Number(bun.savingsUsd).toFixed(2) + ')')) + '<br/>'
         + '<a class="rbtn r-btc" data-pv-bun-co="1" style="display:inline-block;margin-top:8px" href="' + escH(bun.btcCheckoutUrl) + '">' + escH(bun.hookCtaLabel || ('⚡ Unlock Sealed 2-Module Bundle ($' + Number(bun.bundleBtcUsd).toFixed(2) + ' BTC) →')) + '</a></div>') : '';
-      pvBody.innerHTML = '<div style="font-size:12px;color:#8fa5cc;margin-bottom:8px">Preview Fingerprint: <code>' + escH(d.previewFingerprint) + '</code> · Catalog: ' + Number(d.totalCatalogSkus || 87) + ' Live SKUs</div>'
+      pvBody.innerHTML = '<div style="font-size:12px;color:#8fa5cc;margin-bottom:8px">Preview Fingerprint: <code>' + escH(d.previewFingerprint) + '</code> · Catalog: ' + Number(d.totalCatalogSkus || 0) + ' Live SKUs</div>'
         + '<pre class="pv-pre">' + escH(d.sampleDeliverablePreview || '') + '</pre>'
         + bunHtml
         + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'

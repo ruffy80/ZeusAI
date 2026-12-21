@@ -167,11 +167,11 @@ async function run() {
 
     const sitemap = await request('/sitemap.xml');
     assert.equal(sitemap.status, 200, '/sitemap.xml should return 200');
-    const expectedSitemap = seo.marketingUrlset(process.env.PUBLIC_APP_URL || 'https://zeusai.pro');
+    const expectedSitemap = seo.rootSitemapIndexXml(process.env.PUBLIC_APP_URL || 'https://zeusai.pro');
     assert.equal(
       sitemap.text,
       expectedSitemap,
-      '/sitemap.xml must equal the marketing allowlist from sitemap-helpers'
+      '/sitemap.xml must be the index to marketing/tools/services urlsets'
     );
 
     const integrity = await request('/.well-known/unicorn-integrity.json');

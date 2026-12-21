@@ -41,7 +41,7 @@ function check(name, fn) {
   catch (e) { console.error('✗', name, '\n  ', e && e.stack ? e.stack : e); process.exit(1); }
 }
 
-check('public nav is Home / Marketplace / Pricing plus a buyer More menu', () => {
+check('public nav is Free scan / Services / Social / Academy / Developers plus a buyer More menu', () => {
   const home = shell.getHtml('/');
   assert.ok(/data-nav-more/.test(home), 'nav-more overflow container is rendered');
   assert.ok(/nav-more-btn/.test(home), 'nav-more toggle button is rendered');
@@ -49,9 +49,9 @@ check('public nav is Home / Marketplace / Pricing plus a buyer More menu', () =>
   const navBlock = home.match(/<div class="nav-links"[\s\S]*?<\/div>\s*<div class="nav-cta"/);
   assert.ok(navBlock, 'nav-links block is present');
   const nav = navBlock[0];
-  assert.ok(/>Home</.test(nav), 'primary Home link');
-  assert.ok(/Marketplace/.test(nav), 'primary Marketplace link');
-  assert.ok(/>Pricing</.test(nav), 'primary Pricing link');
+  assert.ok(/>Free scan</.test(nav), 'primary Free scan link');
+  assert.ok(/>Services</.test(nav), 'primary Services link');
+  assert.ok(/>Social</.test(nav), 'primary Social link');
   assert.ok(/>Account</.test(nav), 'Account stays in the menu');
   assert.ok(/Model Routing/.test(nav), 'model routing stays in More');
   assert.ok(/Enterprise/.test(nav), 'enterprise stays in More');

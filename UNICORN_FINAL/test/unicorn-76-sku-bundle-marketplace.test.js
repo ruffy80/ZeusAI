@@ -55,7 +55,7 @@ test('sovereign-commerce creates real orders for unicorn:* SKUs and renders Trus
   assert.ok(order.orderId);
 
   const html = mp.renderMarketplaceHtml('noncexyz');
-  assert.ok(html.includes('Unicorn Autonomous Module Store'));
+  assert.ok(html.includes('Bundles — compose modules'));
   assert.ok(html.includes('trustedTypes.createPolicy'));
   assert.ok(html.includes('nonce="noncexyz"'));
   assert.ok(html.includes('unicorn:witness-notary-api'));

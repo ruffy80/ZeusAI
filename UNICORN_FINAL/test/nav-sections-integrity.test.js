@@ -15,6 +15,7 @@ const shell = fs.readFileSync(path.join(ROOT, 'src', 'site', 'v2', 'shell.js'), 
 const indexJs = fs.readFileSync(path.join(ROOT, 'src', 'index.js'), 'utf8');
 const nginx = fs.readFileSync(path.join(ROOT, 'scripts', 'nginx-unicorn.conf'), 'utf8');
 const backend = fs.readFileSync(path.join(ROOT, 'backend', 'index.js'), 'utf8');
+const sovereign = fs.readFileSync(path.join(ROOT, 'src', 'site', 'sovereign-extensions.js'), 'utf8');
 
 let passed = 0;
 function check(name, fn) {
@@ -51,7 +52,7 @@ check('TRUST footer stays off robots-disallowed /status and /origin', () => {
   assert.ok(!f.includes('href="/dashboard"'), 'robots-disallowed dashboard stays off the public footer');
   assert.ok(!f.includes('href="/zacc"') && !f.includes('href="/dropship"'), 'paused dropship desk stays off the public footer');
   assert.ok(!f.includes('href="/how"'), 'internal clockwork stays off the public footer');
-  assert.ok(!f.includes('href="/social-network"'), 'social stays off the public footer');
+  assert.ok(f.includes('href="/social-network"'), 'ZeusAI Social is a first-class footer surface');
   assert.ok(!f.includes('/unicorn-status.html'), 'legacy unicorn-status.html must be gone from footer');
   assert.ok(indexJs.includes("urlPath === '/unicorn-status.html'") && indexJs.includes("Location: '/status'"),
     'site must 301 /unicorn-status.html → /status');
@@ -130,7 +131,7 @@ check('renderRoute covers all data-link footer paths (or explicit redirects)', (
   for (const href of hrefs) {
     if (allowedOutsideRender.has(href)) continue;
     if (href.startsWith('mailto:')) continue;
-    const ok = rr.includes(`'${href}'`) || rr.includes(`"${href}"`) || shell.includes(`case '${href}'`) || indexJs.includes(`urlPath === '${href}'`)
+    const ok = rr.includes(`'${href}'`) || rr.includes(`"${href}"`) || shell.includes(`case '${href}'`) || indexJs.includes(`urlPath === '${href}'`) || sovereign.includes(`urlPath === '${href}'`)
       || (authorityDispatch && authority.has(href))
       || (geoDispatch && geo.has(href));
     assert.ok(ok, `footer href ${href} must have a page/route handler`);

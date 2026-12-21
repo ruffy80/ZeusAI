@@ -176,7 +176,7 @@ async function main() {
     const shell = require('../src/site/v2/shell');
     const home = shell.getHtml('/');
     assert.ok(home.includes('id="dtHeroH1"'));
-    assert.ok(home.includes('Cut Your AI API Costs by 70% Automatically'));
+    assert.ok(home.includes('See how AI engines read your site. Fix it. Prove it signed.'));
     assert.ok(!home.includes('id="homeAtlas"'));
     assert.ok(home.includes('href="/learn"'));
     const guide = shell.getHtml('/blog/what-is-ai-code-review');

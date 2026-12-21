@@ -47,7 +47,7 @@ const offerings = require('../backend/modules/product-offerings');
 
   const home = shell.getHtml('/');
   assert.match(home, new RegExp('Explore all ' + shelfCount + ' services'));
-  assert.match(home, /id="dtHeroH1">Cut Your AI API Costs by 70% Automatically</);
+  assert.match(home, /id="dtHeroH1">See how AI engines read your site. Fix it. Prove it signed.</);
   assert.match(home, /All deliveries are signed and verifiable at/);
 
   const signed = offerings.signWitness({ delivery: { order: 'example', note: 'sample' } }, true);

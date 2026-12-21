@@ -79,7 +79,7 @@ async function main() {
     assert.ok(!/\b\d{2,}\s*%/.test(bench));
   });
 
-  await check('machine documents and the geo sitemap stay out of the seven URLs', async () => {
+  await check('machine documents and the geo sitemap stay out of the marketing URLs', async () => {
     const marketing = seo.marketingUrlset('https://zeusai.pro');
     assert.strictEqual((marketing.match(/<loc>/g) || []).length, 7);
     assert.ok(!marketing.includes('/what-is-zeus-ai'));

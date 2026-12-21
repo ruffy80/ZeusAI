@@ -250,13 +250,12 @@ function renderAcademyPageHtml(nonce = '') {
   <header>
     <a class="brand" href="/">⚡ ZeusAI</a>
     <nav class="nav">
-      <a href="/">Home</a>
+      <a href="/tools/ai-readiness-audit">Free scan</a>
+      <a href="/services">Services</a>
+      <a href="/social-network">Social</a>
       <a href="/academy" style="color:#fff;font-weight:700">Academy</a>
-      <a href="/products">Products</a>
-      <a href="/marketplace/unicorn">Store</a>
-      <a href="/index/ai-readiness">World Index</a>
-      <a href="/witness">Witness</a>
-      <a href="/pricing">Pricing</a>
+      <a href="/docs">Developers</a>
+      <a href="/services/instant-website-audit">Audit $49</a>
       <span id="academyAuthGuest" style="display:inline-flex;gap:6px;align-items:center">
         <a class="btn btn-ghost" style="padding:6px 10px;font-size:12.5px" href="/login">Log in</a>
         <a class="btn btn-green" style="padding:6px 10px;font-size:12.5px" href="/signup">Sign up</a>

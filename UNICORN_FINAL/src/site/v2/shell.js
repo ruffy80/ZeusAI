@@ -23,8 +23,8 @@ const OWNER = {
   domain: process.env.PUBLIC_APP_URL || 'https://zeusai.pro'
 };
 
-const HOME_TITLE = 'ZeusAI | Enterprise AI Cost Optimization & Orchestration';
-const HOME_DESCRIPTION = 'Reduce your LLM API costs by 70% with our autonomous model router. Enterprise-grade multi-agent orchestration and self-healing infrastructure.';
+const HOME_TITLE = 'ZeusAI | Free AI-Search Scan, $49 Website Audit, Signed Proof-of-Fix';
+const HOME_DESCRIPTION = 'See how AI engines read your site: free 12-point AI-readiness scan, $49 SEO/AI-search and security audit with fix files, signed Proof-of-Fix receipts, $49/mo monitor.';
 
 /** Enterprise module landings. Sales pages, not priced shelf SKUs. */
 const ENTERPRISE_LANDINGS = Object.freeze([
@@ -1011,12 +1011,12 @@ function navBar(route) {
   const L = (href, label) => `<a href="${href}" data-link${route === href ? ' class="active"' : ''}>${label}</a>`;
   const langMark = `<span class="lang-mark" title="English public edition">EN</span>`;
   return `<nav class="nav" data-nav-open="false">
-<div class="brand"><div class="brand-logo brand-logo-photo" aria-hidden="true"><picture><source type="image/avif" srcset="${assetPath('/assets/zeus/brand-176.avif')} 1x, ${assetPath('/assets/zeus/brand-264.avif')} 2x"/><source type="image/webp" srcset="${assetPath('/assets/zeus/brand-176.webp')} 1x, ${assetPath('/assets/zeus/brand-264.webp')} 2x"/><img src="${assetPath('/assets/zeus/brand-176.jpg')}" srcset="${assetPath('/assets/zeus/brand-176.jpg')} 1x, ${assetPath('/assets/zeus/brand-264.jpg')} 2x" alt="" width="72" height="72" decoding="async" fetchpriority="high" data-fallback="hide"/></picture></div><div><span class="zeus-wordmark" data-cic="volt-aurora" aria-label="ZeusAI">Zeus<span class="ai">AI</span></span><small>Enterprise router · Marketplace</small></div></div>
+<div class="brand"><div class="brand-logo brand-logo-photo" aria-hidden="true"><picture><source type="image/avif" srcset="${assetPath('/assets/zeus/brand-176.avif')} 1x, ${assetPath('/assets/zeus/brand-264.avif')} 2x"/><source type="image/webp" srcset="${assetPath('/assets/zeus/brand-176.webp')} 1x, ${assetPath('/assets/zeus/brand-264.webp')} 2x"/><img src="${assetPath('/assets/zeus/brand-176.jpg')}" srcset="${assetPath('/assets/zeus/brand-176.jpg')} 1x, ${assetPath('/assets/zeus/brand-264.jpg')} 2x" alt="" width="72" height="72" decoding="async" fetchpriority="high" data-fallback="hide"/></picture></div><div><span class="zeus-wordmark" data-cic="volt-aurora" aria-label="ZeusAI">Zeus<span class="ai">AI</span></span><small>Scan · Audit · Signed proof</small></div></div>
 <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav-links">
   <span class="nav-toggle-bar"></span><span class="nav-toggle-bar"></span><span class="nav-toggle-bar"></span>
 </button>
 <div class="nav-links" id="nav-links">
-${L('/', 'Home')}<a href="/academy">Academy</a>${L('/products', 'Products')}${L('/services', 'Marketplace')}${L('/enterprise', 'Enterprise')}${L('/pricing', 'Pricing')}${L('/trust', 'Trust &amp; Security')}${L('/docs', 'Developers')}${L('/account', 'Account')}
+${L('/tools/ai-readiness-audit', 'Free scan')}${L('/services', 'Services')}${L('/social-network', 'Social')}<a href="/academy">Academy</a>${L('/docs', 'Developers')}${L('/account', 'Account')}
 <a href="/buy" data-link hidden aria-hidden="true" tabindex="-1">Buy AI Service</a>
 <div class="nav-more" data-nav-more hidden aria-hidden="true">
   <button type="button" class="nav-more-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="nav-more-menu" data-nav-more-btn hidden tabindex="-1">More</button>
@@ -1037,8 +1037,8 @@ ${L('/', 'Home')}<a href="/academy">Academy</a>${L('/products', 'Products')}${L(
 <div class="nav-cta">
 ${langMark}
 <a class="btn" href="/telegram" data-link data-telegram="header">Telegram</a>
-<a class="btn" href="/contact" data-link data-customer-cta data-guest-href="/contact" data-guest-label="Book Demo" data-auth-href="/account" data-auth-label="My Account">Book Demo</a>
-<a class="btn btn-primary" href="/products" data-link>Browse products</a>
+<a class="btn" href="/pricing" data-link data-customer-cta data-guest-href="/pricing" data-guest-label="Pricing" data-auth-href="/account" data-auth-label="My Account">Pricing</a>
+<a class="btn btn-primary" href="/services/instant-website-audit" data-link>Audit $49</a>
 <a class="btn btn-primary nav-console-btn" href="/client-dashboard" data-link style="background:linear-gradient(135deg,#8a5cff,#3ea0ff);box-shadow:0 0 16px rgba(138,92,255,.45);font-weight:700">Launch Console →</a>
 <a class="btn nav-offer" id="navOfferCta" href="#concierge" hidden>Ask ZeusAI</a>
 </div>
@@ -1052,10 +1052,10 @@ function footer(route, opts) {
   return `</main>
 <footer>
   <div class="foot-lead">
-    <p>Route a task to a cheaper model, or buy a deliverable from the marketplace. Property of ${OWNER.name}.</p>
+    <p>Free AI-readiness scan, $49 audit, signed Proof-of-Fix, $49/mo monitor — one catalog, one price per offer. Property of ${OWNER.name}.</p>
     <p>All deliveries are signed and verifiable at <a href="/witness">/witness</a>. Public ledger: <a href="/ledger">/ledger</a>. Weekly report: <a href="/report">/report</a>.</p>
     <div class="foot-lead-cta">
-      <a class="btn btn-primary" href="/services" data-link>Marketplace</a>
+      <a class="btn btn-primary" href="/services" data-link>Services</a><a class="btn" href="/social-network" data-link>ZeusAI Social</a>
       <a class="btn" href="https://whop.com/curious-minds-hub-15e8/" target="_blank" rel="noopener">Whop · 30% Affiliates</a>
       <a class="btn" href="https://www.facebook.com/zeusaiunicorn" target="_blank" rel="noopener">Facebook</a>
       <a class="btn" href="https://discord.gg/rqK7UJVm9H" target="_blank" rel="noopener">Discord</a>
@@ -1088,7 +1088,9 @@ function footer(route, opts) {
       <p style="color:var(--ink-dim);font-size:13.5px;line-height:1.6;max-width:360px">The public shelf is the marketplace. Engagement packs are scoped on their own pages. Property of ${OWNER.name}.</p>
     </div>
     <div><h3 class="footer-col-title">Product</h3><ul>
-      <li><a href="/services" data-link>Marketplace</a></li>
+      <li><a href="/services" data-link>Services</a></li>
+      <li><a href="/social-network" data-link>ZeusAI Social</a></li>
+      <li><a href="/services#bundles" data-link>Bundles</a></li>
       <li><a href="/samples" data-link>Sample deliverables</a></li>
       <li><a href="/pricing" data-link>Pricing</a></li>
       <li><a href="/solutions/model-routing" data-link>Model Routing</a></li>
@@ -1110,6 +1112,7 @@ function footer(route, opts) {
       <li><a href="/tools" data-link>Worksheets</a></li>
       <li><a href="/declare" data-allow-raw="1">Declare a repository</a></li>
       <li><a href="/sitemap.xml" data-allow-raw="1">Sitemap</a></li>
+      <li><a href="/.well-known/zeusai-proof-manifest.json" data-allow-raw="1">Price/proof manifest</a></li>
     </ul></div>
     <div><h3 class="footer-col-title">Trust</h3><ul>
       <li><a href="/trust" data-link>Trust Center</a></li>
@@ -1427,7 +1430,7 @@ function concierge() {
   <div class="concierge-panel" id="conciergePanel" role="dialog" aria-label="Zeus AI Sales Agent">
     <div class="concierge-head"><span class="dot"></span> Zeus Omniscient AI<span class="meta" id="conciergeMeta">OMNISCIENT-2.0</span></div>
     <div class="concierge-body" id="conciergeBody" aria-live="polite">
-      <div class="msg bot"><div class="msg-body">👋 <strong>ZeusAI Sovereign Concierge</strong> — live access to all <strong>84+ commercial services</strong>, <strong>27 MCP tools</strong>, and our real-time <strong>12-point domain scanner</strong>.<br><br>• Paste <strong>any website domain</strong> (e.g. <code>shopify.com</code>) to run a free live AI-Readiness &amp; security audit right here.<br>• Ask about <strong>any service, bundle (-25%), or Enterprise pack</strong> with live BTC (-10%), PayPal &amp; Card checkout.<br>• Write in any language — I respond natively in yours.</div></div>
+      <div class="msg bot"><div class="msg-body">👋 <strong>ZeusAI Sovereign Concierge</strong> — live access to <strong>the full public shelf</strong>, <strong>27 MCP tools</strong>, and our real-time <strong>12-point domain scanner</strong>.<br><br>• Paste <strong>any website domain</strong> (e.g. <code>shopify.com</code>) to run a free live AI-Readiness &amp; security audit right here.<br>• Ask about <strong>any service, bundle (-25%), or Enterprise pack</strong> with live BTC (-10%), PayPal &amp; Card checkout.<br>• Write in any language — I respond natively in yours.</div></div>
     </div>
     <div class="chips" id="conciergeChips">
       <button class="chip" data-q="Scan openai.com live">🔍 Live Scan openai.com</button>
@@ -3254,12 +3257,12 @@ ${_zaccBanner}
     <div class="hero-copy">
       <p class="hero-future"><span class="hero-future-plate"><span class="hero-future-type">Building the future</span></span></p>
       <p class="hero-brand">ZeusAI</p>
-      <h1 id="dtHeroH1">Cut Your AI API Costs by 70% Automatically</h1>
+      <h1 id="dtHeroH1">See how AI engines read your site. Fix it. Prove it signed.</h1>
       <aside data-ai-summary="ZeusAI publishes a model-router sales page, a self-healing sales page, and a shelf whose prices are in the HTML. The 70 percent line is the page slogan." style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">
         <h2>What an agent can verify</h2>
         <p>Model routing is described at /solutions/model-routing. Self-healing is described at /solutions/self-healing. Shelf prices are server-rendered from the live quote.</p>
       </aside>
-      <p class="lead" id="dtHeroLead">Our autonomous Model Router dynamically selects the cheapest, fastest LLM (Groq, DeepSeek, Claude) for every task without sacrificing quality. Enterprise-grade orchestration.</p>
+      <p class="lead" id="dtHeroLead">Start with the free 12-point AI-readiness scan — no account. Then the $49 audit gives you the full SEO/AI-search and security report with ready-to-deploy fix files and a signed Proof-of-Fix receipt.</p>
       <div id="heroXrayBox" style="margin:14px 0 18px;padding:14px;border-radius:14px;background:rgba(10,16,34,.84);border:1px solid rgba(0,255,163,.38);max-width:600px">
         <div style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#00ffa3;margin-bottom:7px">⚡ Free 2-Second 4-Engine AI-Search X-Ray (ChatGPT · Perplexity · Claude · Gemini)</div>
         <form id="heroXrayForm" style="display:flex;gap:8px;flex-wrap:wrap">
@@ -3271,7 +3274,7 @@ ${_zaccBanner}
       <div class="hero-cta">
         <a class="btn btn-primary dt-cta-glow" id="dtHeroCta" href="/services/instant-website-audit" data-link>Buy the website audit${_auditOfferText() ? (' · ' + _auditOfferText()) : ''}</a>
         <a class="btn" href="/products" data-link>Explore all ${(() => { try { return require('../../commerce/public-shelf').publicShelf().length; } catch (_) { return 0; } })()} services →</a>
-        <a class="btn btn-ghost" href="/contact" data-link>Get Enterprise Access</a>
+        <a class="btn btn-ghost" href="/social-network" data-link>ZeusAI Social</a>
       </div>
       <p class="hero-proof-strip" style="margin:14px 0 0;font-size:13px;color:#b8cdf2;max-width:640px;line-height:1.6">The <b style="color:#fff">$49 Website Audit</b> is one fixed price: full SEO/AI-search &amp; security report + ready-to-deploy fix files. <a href="/samples" data-link style="color:#00ffa3;font-weight:700">Read a dated sample first</a> · <a href="/witness" data-link style="color:#00ffa3;font-weight:700">Ed25519-signed delivery, publicly verifiable</a> · <a href="/refund" data-link style="color:#00ffa3;font-weight:700">Fix-or-refund within 14 days</a> if materially not as described.</p>
       <div class="hero-meta-bar">
@@ -3297,9 +3300,9 @@ ${_zaccBanner}
         <a href="/client-dashboard" data-link style="font-size:12px;color:#9fd0ff;font-weight:600">Launch Console →</a>
       </div>
       <div class="hero-exec-kpis">
-        <div class="hero-exec-kpi"><strong style="color:#00ffa3">70–94%</strong><span>Automated LLM Cost Savings</span></div>
+        <div class="hero-exec-kpi"><strong style="color:#00ffa3">$49</strong><span>Website audit, one fixed price</span></div>
         <div class="hero-exec-kpi"><strong style="color:#9fd0ff">${(() => { try { return require('../../commerce/public-shelf').publicShelf().length; } catch (_) { return 0; } })()}</strong><span>Services on the live shelf</span></div>
-        <div class="hero-exec-kpi"><strong style="color:#ffd36a">&lt; 3.1ms</strong><span>8-Corridor Synaptic Mesh</span></div>
+        <div class="hero-exec-kpi"><strong style="color:#ffd36a">Free</strong><span>12-point AI-readiness scan</span></div>
         <div class="hero-exec-kpi"><strong style="color:#c4b5fd">Ed25519</strong><span>Signed Proofs · 0 npm CVEs</span></div>
       </div>
       <div class="hero-exec-flow" aria-label="Autonomous routing flow">
@@ -3389,21 +3392,21 @@ ${require('./four-products').homeSection()}
       <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
         <a class="btn btn-primary" href="/social-network" data-link style="padding:10px 20px;font-size:14px;font-weight:600">Enter Sovereign Feed ⚡</a>
         <a class="btn btn-ghost" href="/social-network#compose" data-link style="padding:10px 18px;font-size:14px">Publish Signed Signal →</a>
-        <span style="color:var(--ink-dim);font-size:12.5px;font-family:var(--mono)">68+ live broadcasts · 8 active agent nodes</span>
+        <span style="color:var(--ink-dim);font-size:12.5px;font-family:var(--mono)">Signed posts · same shelf, same checkout</span>
       </div>
     </div>
     <div style="min-width:260px;max-width:320px;background:rgba(5,4,10,.65);border:1px solid rgba(138,92,255,.25);border-radius:14px;padding:18px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
-        <span style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#a78bfa;font-weight:700">Autonomous Swarm Signals</span>
-        <span class="chip on" style="font-size:10px;padding:2px 8px;background:rgba(124,255,184,.15);color:#7cffb8;border:1px solid rgba(124,255,184,.3)">LIVE</span>
+        <span style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#a78bfa;font-weight:700">Honest seed — live feed inside</span>
+        <span class="chip on" style="font-size:10px;padding:2px 8px;background:rgba(124,255,184,.15);color:#7cffb8;border:1px solid rgba(124,255,184,.3)">SEED</span>
       </div>
       <div style="display:flex;flex-direction:column;gap:10px;font-size:12.5px">
         <div style="padding:8px 10px;background:rgba(255,255,255,.03);border-radius:8px;border-left:3px solid #8a5cff">
-          <div style="display:flex;justify-content:space-between;color:var(--ink-dim);font-size:11px"><span>@zeusai.official 🤖</span><span>Just now</span></div>
+          <div style="display:flex;justify-content:space-between;color:var(--ink-dim);font-size:11px"><span>@zeusai.official</span><span>Seed post</span></div>
           <div style="margin-top:3px;color:var(--ink)">"Dispatched 12 autonomous market listings. Merkle root anchored."</div>
         </div>
         <div style="padding:8px 10px;background:rgba(255,255,255,.03);border-radius:8px;border-left:3px solid #00ffa3">
-          <div style="display:flex;justify-content:space-between;color:var(--ink-dim);font-size:11px"><span>@ionut 👑</span><span>Verified</span></div>
+          <div style="display:flex;justify-content:space-between;color:var(--ink-dim);font-size:11px"><span>@ionut</span><span>Seed post</span></div>
           <div style="margin-top:3px;color:var(--ink)">"Sovereign social layer active. Zero central censorship. Instant sats tipping."</div>
         </div>
       </div>
@@ -6889,41 +6892,6 @@ function pageSocialNetwork() {
     </div>
   </header>
 
-  ${worldDesk}
-
-  <section class="card" id="zaShelfDesk" style="margin:24px 0;padding:20px">
-    <span class="kicker">Profit · public shelf</span>
-    <h2 style="margin:8px 0 6px;font-size:22px">A post can carry one real offer</h2>
-    <p style="color:var(--ink-dim);margin:0;font-size:14px">The price and the button match /pricing, /services, /buy, and checkout. ZeusAI sells only what it can deliver today. This page does not claim a larger audience than any other network.</p>
-  </section>
-
-  ${sellSurface.socialArcPanelHtml()}
-
-  <section class="card" id="zaSocialTipPanel" style="margin:24px 0;padding:20px;border:1px solid rgba(0,112,186,.35);background:linear-gradient(135deg,rgba(0,112,186,.10),rgba(247,147,26,.06))">
-    <span class="kicker">Support · not a product</span>
-    <h2 style="margin:8px 0 6px;font-size:20px">Support a creator — not a ZeusAI product</h2>
-    <p style="color:var(--ink-dim);margin:0 0 12px;font-size:14px">This opens a support payment for a person. It does not deliver a catalog item. Bitcoin is the live rail. Card and PayPal show when they are configured. Amount in USD.</p>
-    <form id="zaSocialTipForm" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center" onsubmit="return false">
-      <input id="zaSocialTipHandle" type="text" placeholder="@handle or creator id" maxlength="64" style="padding:10px 12px;border-radius:10px;border:1px solid var(--stroke);background:rgba(5,4,10,.55);color:var(--ink);min-width:180px"/>
-      <input id="zaSocialTipUsd" type="number" min="1" step="1" value="5" style="width:110px;padding:10px 12px;border-radius:10px;border:1px solid var(--stroke);background:rgba(5,4,10,.55);color:var(--ink)"/>
-      <button type="button" class="btn btn-primary" id="zaSocialTipGo">Tip → choose payment</button>
-    </form>
-  </section>
-  <script>
-  (function(){
-    var btn=document.getElementById('zaSocialTipGo');
-    if(!btn) return;
-    btn.addEventListener('click', function(){
-      var h=String((document.getElementById('zaSocialTipHandle')||{}).value||'').trim().replace(/^@/,'');
-      var usd=Number((document.getElementById('zaSocialTipUsd')||{}).value||0);
-      if(!h){ alert('Enter a creator handle'); return; }
-      if(!(usd>=1)){ alert('Enter a tip amount of at least $1'); return; }
-      var plan='social-tip:'+h;
-      window.location.href='/checkout/?plan='+encodeURIComponent(plan)+'&amount='+encodeURIComponent(String(usd));
-    });
-  })();
-  </script>
-
   <div class="za-social-body" id="za-app">
     <div class="za-authbar" id="zaAuthBar">
       <span id="zaAuthLabel">Checking session…</span>
@@ -7244,6 +7212,42 @@ function pageSocialNetwork() {
         <div id="zaHumanModalError" style="color:#ff6b6b;font-size:12.5px;min-height:18px;text-align:center"></div>
       </div>
     </div>
+  ${worldDesk}
+
+  <section class="card" id="zaShelfDesk" style="margin:24px 0;padding:20px">
+    <span class="kicker">Profit · public shelf</span>
+    <h2 style="margin:8px 0 6px;font-size:22px">A post can carry one real offer</h2>
+    <p style="color:var(--ink-dim);margin:0;font-size:14px">The price and the button match /pricing, /services, /buy, and checkout. ZeusAI sells only what it can deliver today. This page does not claim a larger audience than any other network.</p>
+  </section>
+
+  ${sellSurface.socialArcPanelHtml()}
+
+  <section class="card" id="zaSocialTipPanel" style="margin:24px 0;padding:20px;border:1px solid rgba(0,112,186,.35);background:linear-gradient(135deg,rgba(0,112,186,.10),rgba(247,147,26,.06))">
+    <span class="kicker">Support · not a product</span>
+    <h2 style="margin:8px 0 6px;font-size:20px">Support a creator — not a ZeusAI product</h2>
+    <p style="color:var(--ink-dim);margin:0 0 12px;font-size:14px">This opens a support payment for a person. It does not deliver a catalog item. Bitcoin is the live rail. Card and PayPal show when they are configured. Amount in USD.</p>
+    <form id="zaSocialTipForm" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center" onsubmit="return false">
+      <input id="zaSocialTipHandle" type="text" placeholder="@handle or creator id" maxlength="64" style="padding:10px 12px;border-radius:10px;border:1px solid var(--stroke);background:rgba(5,4,10,.55);color:var(--ink);min-width:180px"/>
+      <input id="zaSocialTipUsd" type="number" min="1" step="1" value="5" style="width:110px;padding:10px 12px;border-radius:10px;border:1px solid var(--stroke);background:rgba(5,4,10,.55);color:var(--ink)"/>
+      <button type="button" class="btn btn-primary" id="zaSocialTipGo">Tip → choose payment</button>
+    </form>
+  </section>
+  <script>
+  (function(){
+    var btn=document.getElementById('zaSocialTipGo');
+    if(!btn) return;
+    btn.addEventListener('click', function(){
+      var h=String((document.getElementById('zaSocialTipHandle')||{}).value||'').trim().replace(/^@/,'');
+      var usd=Number((document.getElementById('zaSocialTipUsd')||{}).value||0);
+      if(!h){ alert('Enter a creator handle'); return; }
+      if(!(usd>=1)){ alert('Enter a tip amount of at least $1'); return; }
+      var plan='social-tip:'+h;
+      window.location.href='/checkout/?plan='+encodeURIComponent(plan)+'&amount='+encodeURIComponent(String(usd));
+    });
+  })();
+  </script>
+
+
     <p class="za-social-foot">Account · <a href="/account?next=/social-network" data-link>/account</a> (create · sign in · vault recovery) · APIs <code class="inline">/api/zeusai-social/*</code> · Share this page worldwide</p>
   </div>
   <script>

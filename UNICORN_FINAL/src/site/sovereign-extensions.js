@@ -9,6 +9,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { assetPath } = require('./v2/build-id');
+const rearrangement = require('./rearrangement');
 
 const OWNER = {
   name: process.env.OWNER_NAME || 'Vladoi Ionut',
@@ -88,9 +89,9 @@ function archivePush(payload) {
 function shelfCount() {
   try {
     const rows = require('../commerce/public-shelf').publicShelf() || [];
-    if (rows.length) return rows.length;
-  } catch (_) { /* fallback */ }
-  return 76;
+    return rows.length;
+  } catch (_) { /* shelf unavailable: say so, never invent a count */ }
+  return 0;
 }
 
 // ── Signing (Ed25519, reuses global key) ────────────────────────────────────
@@ -217,6 +218,24 @@ function sendJson(res, code, obj) {
 async function handle(req, res, ctx) {
   const urlPath = (req.url || '/').split('?')[0];
   res.__pathForMetric = urlPath;
+  // Rearrangement: defragment HTML from the legacy dispatcher too.
+  try {
+    if (rearrangement.shouldTransform(urlPath)) {
+      rearrangement.installHtmlTransform(req, res, { route: urlPath, shelfCount: shelfCount() });
+    }
+  } catch (_) { /* transform is additive */ }
+  // Agent-readable price/proof manifest, derived from the live shelf.
+  if (urlPath === '/.well-known/zeusai-proof-manifest.json' && (req.method === 'GET' || req.method === 'HEAD')) {
+    let shelf = [];
+    try { shelf = require('../commerce/public-shelf').publicShelf() || []; } catch (_) { shelf = []; }
+    const manifest = rearrangement.buildProofManifest({
+      domain: OWNER.domain, shelf, sign: (obj) => signPayload(obj),
+    });
+    return sendCacheableCanonical(req, res, {
+      urlPath, contentType: 'application/json; charset=utf-8',
+      body: JSON.stringify(manifest, null, 2), cacheControl: 'public, max-age=300',
+    });
+  }
   // Auto-viralization surfaces (certificate verify, score-drop feed,
   // agency leaderboard widget, discovery). Opt-in artifacts from
   // persisted scans only; returns false for every other route.
@@ -236,6 +255,7 @@ async function handle(req, res, ctx) {
   // the existing permanent-alias pattern (/marketplace -> /services).
   if (req.method === 'GET' || req.method === 'HEAD') {
     const viralAliasMap = {
+      '/social': '/social-network',
       '/leaderboard': '/index/ai-readiness',
       '/badge': '/badges',
       '/embed': '/badges',
@@ -387,8 +407,16 @@ async function handle(req, res, ctx) {
     });
   }
 
-  // ── /sitemap.xml ───────────────────────────────────────────────────────
+  // ── /sitemap.xml is the index; marketing pages live in their urlset ────
   if (urlPath === '/sitemap.xml') {
+    const seo = require('../seo/sitemap-helpers');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'application/xml; charset=utf-8',
+      body: seo.rootSitemapIndexXml(OWNER.domain),
+    });
+  }
+  if (urlPath === '/sitemap-marketing.xml') {
     const seo = require('../seo/sitemap-helpers');
     return sendCacheableCanonical(req, res, {
       urlPath,
@@ -674,7 +702,10 @@ async function handle(req, res, ctx) {
       `- Marketplace: /services lists ${shelfCount()} shelf offers. /pricing groups the same shelf by delivery clock. /marketplace/unicorn lists modules & bundles (-25%).`,
       '- Price: each offer has a USD list price (card/PayPal). priceBtc on the card is the discounted amount payable in Bitcoin: list price minus the 10% Bitcoin discount, divided by the spot rate on the page. The full-list conversion, when shown, is labelled listPriceBtc. The live quote is GET /api/price/{id}.',
       '- Live Settlement Rails: Bitcoin Direct (-10% automatic discount), PayPal, Visa/Mastercard Guest Card Checkout, and NOWPayments (300+ crypto). Every order issues an Ed25519 cryptographic receipt.',
-      '- The marketing sitemap /sitemap.xml has seven URLs. Tools, index & battles are in /sitemap-tools.xml; shelf URLs are in /seo/sitemap-services.xml.',
+      '- /sitemap.xml is a sitemap index to /sitemap-marketing.xml, /sitemap-tools.xml and /seo/sitemap-services.xml (shelf URLs).',
+      `- Price/proof manifest (derived from the live shelf, Ed25519-signed): ${OWNER.domain}/.well-known/zeusai-proof-manifest.json`,
+      `- ZeusAI Social (signed posts; an attached offer uses the same shelf price/checkout): ${OWNER.domain}/social-network (alias /social)`,
+      '- Canonical prices: Fix Pack $19, Website Audit $49, Monitor $49/mo, Academy Starter $29/mo. Refund: fix-or-refund within 14 days.',
       '- This document is server-rendered text. No analytics script is required to read it.',
       '',
       '## Official Verified Brand & Community Profiles',
