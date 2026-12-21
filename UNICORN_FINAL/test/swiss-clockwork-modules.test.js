@@ -11,6 +11,8 @@ const { execFileSync } = require('child_process');
 const path = require('path');
 const { clockwork } = require('../backend/modules/swissClockworkOrchestrator');
 const pool = require('../backend/modules/adaptiveEnginePool');
+const registry = require('../backend/modules/adaptiveEngineRegistry');
+const fs = require('fs');
 
 let passed = 0;
 async function test(name, fn) {
@@ -329,6 +331,71 @@ async function runAll() {
     assert.ok(typeof pool.runChain === 'function');
     const res = await pool.runChain('COMMERCE_CHECKOUT', { basePrice: 50 });
     assert.equal(res.ok, true);
+  });
+
+  // 11. Registry consolidation: one identity source for all 144 shims
+  await test('adaptiveEngineRegistry is the canonical shim identity source', () => {
+    assert.equal(registry.CANONICAL_ADAPTIVE_COUNT, 82);
+    assert.equal(registry.CANONICAL_ENGINE_COUNT, 62);
+    assert.equal(registry.CANONICAL_TOTAL, 144);
+    assert.strictEqual(pool.registry, registry);
+    const canonical = registry.CANONICAL_DESCRIPTORS;
+    assert.equal(canonical.length, 144);
+    assert.equal(new Set(canonical.map((d) => d.name)).size, 144);
+    assert.equal(new Set(canonical.map((d) => d.alias)).size, 144);
+    assert.equal(new Set(canonical.map((d) => d.file)).size, 144);
+    // Configured pool (default env in this suite) describes the same set.
+    assert.deepEqual(pool.listDescriptors(), canonical);
+    assert.equal(pool.ADAPTIVE_COUNT, 82);
+    assert.equal(pool.ENGINE_COUNT, 62);
+    for (const d of canonical) {
+      assert.equal(d.canonical, true, d.name);
+      assert.strictEqual(registry.parseWorkerId(d.name), d);
+      assert.strictEqual(registry.parseWorkerId(d.alias), d);
+      assert.equal(registry.isShimFileName(d.file), true, d.file);
+      // Shim file, pool worker and clockwork worker are one object.
+      const shim = require(`../backend/modules/${d.name}`);
+      assert.strictEqual(shim, pool.getWorker(d.name), d.name);
+      assert.strictEqual(shim, pool.getWorker(d.alias), d.alias);
+      assert.strictEqual(shim, clockwork.getWorker(d.name), d.name);
+      assert.equal(shim.kind, d.kind, d.name);
+      assert.equal(shim.index, d.index, d.name);
+      assert.equal(shim.alias, d.alias, d.name);
+      // On-disk shim stays a thin delegate to the shared pool.
+      const src = fs.readFileSync(path.join(__dirname, '..', 'backend', 'modules', d.file), 'utf8');
+      assert.ok(src.includes("require('./adaptiveEnginePool')"), d.file);
+      assert.ok(src.includes(`getWorker('${d.name}')`), d.file);
+      assert.ok(src.trim().split('\n').length <= 3, d.file + ' must stay a shim');
+    }
+    // No extra/missing shim files beyond the canonical set.
+    const onDisk = fs.readdirSync(path.join(__dirname, '..', 'backend', 'modules'))
+      .filter((f) => /^(AdaptiveModule\d+|Engine\d+)\.js$/.test(f)).sort();
+    assert.deepEqual(onDisk, registry.shimFileNames().slice().sort());
+    // Strict parsing preserves historical getWorker() misses.
+    for (const bad of ['AdaptiveModule1', 'AdaptivePool#1', 'AdaptiveModule00',
+      'AdaptiveModule83', 'Engine0', 'Engine63', 'EnginePool#0', 'constructor', '__proto__', '', null, 42]) {
+      assert.strictEqual(registry.parseWorkerId(bad), null, String(bad));
+      assert.equal(registry.isCanonicalWorkerId(bad), false, String(bad));
+    }
+    assert.equal(registry.isShimFileName('AdaptiveModule83.js'), false);
+    assert.equal(registry.isShimFileName('adaptiveEnginePool.js'), false);
+    // Over-configured slots are describable but not canonical (no spec/shim).
+    const over = registry.descriptor('adaptive', 83);
+    assert.equal(over.name, 'AdaptiveModule83');
+    assert.equal(over.canonical, false);
+    assert.deepEqual(registry.countsFromEnv({}), { adaptiveCount: 82, engineCount: 62 });
+    assert.deepEqual(
+      registry.countsFromEnv({ UNICORN_ADAPTIVE_COUNT: '83', UNICORN_ENGINE_COUNT: '61' }),
+      { adaptiveCount: 83, engineCount: 61 });
+    // Materialized shim source is byte-stable.
+    assert.equal(registry.shimSource('Engine62'),
+      "'use strict';\n/** Engine62 — pool shim (TEP/1.0). Swiss Clockwork precision calibrated. */\n"
+      + "module.exports = require('./adaptiveEnginePool').getWorker('Engine62');\n");
+    // Back-compat: every historical pool export still exists.
+    for (const key of ['listSummary', 'listWorkers', 'getWorker', 'invoke', 'getStatus',
+      'start', 'startAll', 'materializeShims', 'ADAPTIVE_COUNT', 'ENGINE_COUNT', 'clockwork', 'runChain']) {
+      assert.ok(key in pool, 'pool.' + key);
+    }
   });
 
   console.log(`\nSwiss Clockwork: ${passed} checks passed.\n`);
