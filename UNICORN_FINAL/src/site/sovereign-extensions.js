@@ -872,6 +872,7 @@ async function handle(req, res, ctx) {
       ...require('./agency-tenant-isolation').llmsLines(OWNER.domain),
       ...require('./llm-routing-benchmark-public').llmsLines(OWNER.domain),
       ...require('./sdk-docs-public').llmsLines(OWNER.domain),
+      ...require('./enterprise-readiness-public').llmsLines(OWNER.domain),
       `- Autonomous Proof-Before-Pay Client Magnet & Referral (ACME/1.0 — earn 20% referral commission, buyer gets 10% off, BTC payouts are manual): ${OWNER.domain}/.well-known/client-magnet.json`,
       `- Cognitive Evolution Genome & Ed25519 Hash-Chained Self-Innovation Ledger (CEGE/1.0): ${OWNER.domain}/.well-known/evolution-ledger.json`,
       `- Live MCP 2025-03-26 JSON-RPC 2.0 Streamable HTTP Server (UMAP/1.0): POST ${OWNER.domain}/api/mcp (discovery: ${OWNER.domain}/.well-known/mcp.json)`,
@@ -2779,6 +2780,17 @@ async function handle(req, res, ctx) {
       recordMetric(urlPath, 302, 0);
       return true;
     }
+  }
+
+  if (urlPath === '/enterprise-pilot' || urlPath === '/enterprise-pilot/') {
+    const html = require('./enterprise-readiness-public').pageHtml();
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=600' });
+    res.end(html); recordMetric(urlPath, 200, html.length); return true;
+  }
+  if (urlPath === '/.well-known/enterprise-readiness.json') {
+    const body = JSON.stringify(require('./enterprise-readiness-public').report(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+    res.end(body); recordMetric(urlPath, 200, body.length); return true;
   }
 
   if (urlPath === '/.well-known/enterprise-compliance.json') {
