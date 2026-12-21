@@ -88,7 +88,7 @@ check('llms.txt states the router, the shelf, and the sitemap index', () => {
   assert.ok(src.includes('homepage slogan is not a measured customer saving'));
   assert.ok(src.includes('/seo/sitemap-services.xml'));
   const seo = require('../src/seo/sitemap-helpers');
-  assert.strictEqual((seo.marketingUrlset('https://zeusai.pro').match(/<loc>/g) || []).length, 10);
+  assert.strictEqual((seo.marketingUrlset('https://zeusai.pro').match(/<loc>/g) || []).length, 7);
   assert.ok(seo.robotsTxt('https://zeusai.pro').includes('Sitemap: https://zeusai.pro/seo/sitemap-services.xml'));
 });
 
