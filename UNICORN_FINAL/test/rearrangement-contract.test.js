@@ -147,6 +147,28 @@ check('phase2 sources carry no stale catalog counts', () => {
   }
 });
 
+check('marketplace merged into /services#bundles (301, sitemap, llms, links)', () => {
+  const html = '<!doctype html><html><head><title>x</title></head><body>'
+    + '<a href="/marketplace">m</a><a href="/marketplace/">m2</a>'
+    + '<a href="/marketplace/unicorn">u</a>'
+    + '<a href="https://zeusai.pro/marketplace/unicorn">u2</a></body></html>';
+  const out = R.transformHtml(html, { route: '/services', shelfCount: 77 });
+  assert.ok(!out.includes('href="/marketplace'), 'internal marketplace links rewritten');
+  assert.ok(!out.includes('zeusai.pro/marketplace'), 'absolute marketplace links rewritten');
+  assert.ok(out.includes('id="bundles"'), 'bundles section present');
+  assert.ok(out.includes('77 offers'), 'derived count in bundles section');
+  const sov = read('src/site/sovereign-extensions.js');
+  assert.ok(sov.includes("mpPath === '/marketplace/unicorn'"), 'unicorn 301 wired');
+  assert.ok(sov.includes("'#bundles'"), 'redirect target is bundles section');
+  assert.ok(sov.includes('301-redirect to /services#bundles'), 'llms states the merge');
+  assert.ok(!sov.includes('lists modules & bundles'), 'llms old marketplace claim gone');
+  const seo = require('../src/seo/sitemap-helpers');
+  const tools = seo.toolsUrlset('https://zeusai.pro');
+  assert.ok(!tools.includes('/marketplace'), 'sitemap has no marketplace URL');
+  assert.ok(tools.includes('https://zeusai.pro/services<'), 'sitemap keeps canonical catalog');
+  assert.strictEqual(seo.isBlockedPath('/marketplace/unicorn'), true);
+});
+
 check('phase2-D: academy global nav, canonical prices, single 14-day refund', () => {
   const viral = read('src/site/academy-viral.js');
   for (const href of ['/tools/ai-readiness-audit', '/services', '/social-network', '/academy', '/docs']) {
