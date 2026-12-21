@@ -11,9 +11,11 @@ const fs = require('fs');
 const path = require('path');
 const { Engine } = require('./engine-core');
 const { clockwork, microtime } = require('./swissClockworkOrchestrator');
+const registry = require('./adaptiveEngineRegistry');
 
-const ADAPTIVE_COUNT = Math.max(1, parseInt(process.env.UNICORN_ADAPTIVE_COUNT || '82', 10));
-const ENGINE_COUNT = Math.max(1, parseInt(process.env.UNICORN_ENGINE_COUNT || '62', 10));
+// Worker identity (name/alias/kind/index/shim file) is defined once in
+// adaptiveEngineRegistry; this pool only owns worker lifecycle/state.
+const { adaptiveCount: ADAPTIVE_COUNT, engineCount: ENGINE_COUNT } = registry.countsFromEnv();
 const MODULES_DIR = __dirname;
 
 const _adaptive = [];
@@ -154,12 +156,15 @@ function _makeWorker(name, kind, index, alias) {
   return worker;
 }
 
-for (let i = 1; i <= ADAPTIVE_COUNT; i++) {
-  const suffix = String(i).padStart(2, '0');
-  _adaptive.push(_makeWorker('AdaptiveModule' + suffix, 'adaptive', i, 'AdaptivePool#' + suffix));
+for (const d of registry.descriptorsFor('adaptive', ADAPTIVE_COUNT)) {
+  _adaptive.push(_makeWorker(d.name, d.kind, d.index, d.alias));
 }
-for (let i = 1; i <= ENGINE_COUNT; i++) {
-  _engines.push(_makeWorker('Engine' + i, 'engine', i, 'EnginePool#' + i));
+for (const d of registry.descriptorsFor('engine', ENGINE_COUNT)) {
+  _engines.push(_makeWorker(d.name, d.kind, d.index, d.alias));
+}
+
+function listDescriptors() {
+  return registry.descriptors({ adaptiveCount: ADAPTIVE_COUNT, engineCount: ENGINE_COUNT });
 }
 
 function listSummary() {
@@ -240,12 +245,7 @@ function materializeShims(opts = {}) {
       existed += 1;
       continue;
     }
-    const body = [
-      "'use strict';",
-      `/** ${name} — pool shim (TEP/1.0). Swiss Clockwork precision calibrated. */`,
-      `module.exports = require('./adaptiveEnginePool').getWorker('${name}');`,
-      '',
-    ].join('\n');
+    const body = registry.shimSource(name);
     try {
       fs.writeFileSync(file, body, 'utf8');
       written += 1;
@@ -282,6 +282,8 @@ function start() {
 module.exports = {
   listSummary,
   listWorkers,
+  listDescriptors,
+  registry,
   getWorker,
   invoke,
   getStatus,
