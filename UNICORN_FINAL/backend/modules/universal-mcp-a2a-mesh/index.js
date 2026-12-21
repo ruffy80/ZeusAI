@@ -10,6 +10,7 @@
 
 const PROTOCOL = 'UMAP/1.0';
 const MCP_VERSION = '2025-03-26';
+const SERVER_VERSION = '1.2.2'; // single version for initialize/agent.json/mcp.json/server-card/OpenAPI info
 const DOMAIN = (process.env.PUBLIC_APP_URL || 'https://zeusai.pro')
   .replace(/^['"]|['"]$/g, '')
   .replace(/\/+$/, '');
@@ -24,7 +25,7 @@ function shelfCount() {
     const rows = shelf.publicShelf() || [];
     if (rows.length) return rows.length;
   } catch (_) { /* fallback below */ }
-  return 76;
+  return 77;
 }
 
 const MCP_TOOLS = [
@@ -76,7 +77,7 @@ const MCP_TOOLS = [
   },
   {
     name: 'zeus_create_referral_bounty',
-    description: 'Mint a cryptographic 10% friend discount + 10% referrer bounty link via ACME/1.0.',
+    description: 'Mint a cryptographic referral link via ACME/1.0: referrer earns 20% commission, buyer gets 10% off (manual BTC payouts).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -183,11 +184,11 @@ const MCP_TOOLS = [
   },
   {
     name: 'zeus_unicorn_module_atlas',
-    description: 'Inspect or search the full-fleet Universal Module Atlas (UMAS/1.0) covering ALL 900+ Unicorn modules across backend/modules, src/commerce, src/site, 31 manifest modules, and live IAK health.',
+    description: 'Inspect or search the full-fleet Universal Module Atlas (UMAS/1.0) covering the module census across backend/modules, src/commerce and src/site. Honest registry counts (module-registry.json): 926 rows — 2 live, 15 prototype, 572 dormant, 337 shim/alias; most rows are not products and have no checkout.',
     inputSchema: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: 'Optional keyword to search across all 900+ modules' },
+        query: { type: 'string', description: 'Optional keyword to search across the module census (926 registry rows, mostly dormant/shim)' },
         organ: { type: 'string', description: 'Optional organ filter (growth_acquisition, cro_conversion, fulfillment_quality, redteam_security, sre_performance, git_native_evolution, core_infrastructure)' },
         limit: { type: 'integer', description: 'Max search results (default 25)' },
       },
@@ -208,7 +209,7 @@ const MCP_TOOLS = [
   },
   {
     name: 'zeus_enroll_affiliate',
-    description: 'Enroll an external AI agent, developer, or creator into the ZeusAI Global A2A Affiliate Mesh (10% friend discount + 10% partner commission).',
+    description: 'Enroll an external AI agent, developer, or creator into the ZeusAI Global A2A Affiliate Mesh (referrer earns 20% commission, buyer gets 10% off; manual BTC payouts).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -236,7 +237,7 @@ const MCP_TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        refCode: { type: 'string', description: 'Optional partner affiliate code (zeus_...) to attribute 10% commissions automatically' },
+        refCode: { type: 'string', description: 'Optional partner affiliate code (zeus_...) to attribute 20% referrer commission (buyer gets 10% off)' },
       },
     },
   },
@@ -371,7 +372,7 @@ const MCP_RESOURCES = [
   },
   {
     uri: 'zeus://atlas/all-modules',
-    name: 'UMAS/1.0 Universal Full-Fleet Unicorn Module Atlas (900+ modules)',
+    name: 'UMAS/1.0 Universal Module Atlas (926 registry rows, mostly dormant/shim)',
     mimeType: 'application/json',
     description: 'Complete 100%-coverage census of every Unicorn module across backend/modules, src/commerce, src/site, 31 manifest modules, and all 6 living-organism organs.',
   },
@@ -866,7 +867,7 @@ class UniversalMcpA2aMesh {
           },
           serverInfo: {
             name: 'zeusai-unicorn-mcp',
-            version: '1.0.0',
+            version: SERVER_VERSION,
             protocol: PROTOCOL,
             vendor: OWNER_NAME,
             homepage: DOMAIN,
@@ -976,7 +977,7 @@ class UniversalMcpA2aMesh {
       url: `${DOMAIN}/a2a`,
       preferredTransport: 'JSONRPC',
       documentationUrl: `${DOMAIN}/llms-full.txt`,
-      version: '1.2.2',
+      version: SERVER_VERSION,
       provider: {
         organization: 'ZeusAI / Unicorn',
         url: DOMAIN,
@@ -1068,7 +1069,7 @@ class UniversalMcpA2aMesh {
       name: 'io.github.ruffy80/zeusai-unicorn-mcp',
       title: 'ZeusAI Autonomous Unicorn MCP',
       description: `Sovereign AI platform: free website audits, ${shelfCount()} autonomous services, Ed25519 proofs & LLM swarm`,
-      version: '1.5.0',
+      version: SERVER_VERSION,
       protocolVersion: MCP_VERSION,
       websiteUrl: DOMAIN,
       repository: {
@@ -1159,7 +1160,7 @@ class UniversalMcpA2aMesh {
     return {
       mcpVersion: MCP_VERSION,
       protocol: PROTOCOL,
-      server: { name: 'zeusai', version: '1.2.2', vendor: OWNER_NAME },
+      server: { name: 'zeusai', version: SERVER_VERSION, vendor: OWNER_NAME },
       transport: {
         type: 'streamable-http',
         endpoint: `${DOMAIN}/api/mcp`,
@@ -1207,7 +1208,7 @@ class UniversalMcpA2aMesh {
       openapi: '3.1.0',
       info: {
         title: 'ZeusAI Sovereign Autonomous Platform API',
-        version: '1.2.2',
+        version: SERVER_VERSION,
         description: 'Unified OpenAPI 3.1.0 specification covering Autonomous Commerce, Ed25519 Cryptoauth, Proof-Before-Pay Client Magnet (ACME/1.0), Post-Payment Autonomous Service Provisioning (ASPE/1.0), Self-Healing Multi-LLM Frontier Swarm (NSC/1.0), Runtime Immunity (ASRI/1.0), SEO/AEO/GEO Singularity (SAGS/1.0), Cognitive Evolution Genome (CEGE/1.0), and Live MCP JSON-RPC 2.0 + Google A2A (UMAP/1.0).',
         contact: { name: OWNER_NAME, email: OWNER_EMAIL },
       },
@@ -1412,3 +1413,4 @@ class UniversalMcpA2aMesh {
 
 const mesh = new UniversalMcpA2aMesh();
 module.exports = mesh;
+
