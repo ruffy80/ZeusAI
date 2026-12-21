@@ -141,12 +141,43 @@ function transformHtml(html, opts) {
   // Stripe not configured. Copy-only; checkout logic untouched.
   out = out.replace(/Bitcoin is live\. Card and PayPal appear on checkout when they are configured\./g,
     'Bitcoin (-10%), PayPal, and NOWPayments (multi-crypto + card) are live at checkout.');
+  out = out.replace(/Cards\/PayPal appear only when those rails are configured live\./g,
+    'PayPal and NOWPayments (multi-crypto + card) are live at the list price; Bitcoin pays 10% less.');
   out = out.replace(/Card and PayPal pay the list price when configured\./g,
     'PayPal and NOWPayments (card/crypto) pay the list price.');
   out = out.replace(/\b21 Live Tools\b/g, '27 Live Tools');
   // Services breakdown must sum to the catalog: drop partial tier sums.
   out = out.replace(/(\d+ live products) · \d+ instant · \d+ professional · \d+ enterprise/g,
     '$1 across instant, professional, frontier, industry, dropship and enterprise tiers');
+
+  // Homepage honesty (audit 2026-12-21): unmeasured savings/SLA/latency and
+  // neuron/module counts are qualified to the measured truth. The routing
+  // benchmark publishes savingsClaim: null (fixture only, no provider
+  // called); the module registry publishes 926 rows (2 live, 15 prototype,
+  // 572 dormant, 337 shim/alias). Copy-only.
+  out = out.replace(/94\.4% Net Savings/g, 'Savings not measured (savingsClaim: null)');
+  out = out.replace(/70\.0% Net Capital Saved/g, 'Illustrative simulator assumption — savings not measured');
+  out = out.replace(/99\.999% SLA/g, 'SLA per SOW (uptime not measured to 99.999%)');
+  out = out.replace(/zero-downtime hot-reload/g, 'hot-reload (downtime not measured; no zero-downtime claim)');
+  out = out.replace(/728 Neurons Online/g, 'Module registry: 926 rows (2 live, 15 prototype, 572 dormant, 337 shim/alias)');
+  out = out.replace(/728 Neurons Active · 8 Corridors Ready · Zero Defects/g,
+    '926 registry rows: 2 live, 15 prototype, 572 dormant, 337 shim/alias — see /modules');
+  out = out.replace(/all 728 active neurons/g, 'the published module registry rows');
+  out = out.replace(/31 core manifest modules &amp; 900\+ Unicorn modules/g,
+    '926 module-registry rows (2 live, 15 prototype, 572 dormant, 337 shim/alias)');
+  out = out.replace(/31 core manifest modules & 900\+ Unicorn modules/g,
+    '926 module-registry rows (2 live, 15 prototype, 572 dormant, 337 shim/alias)');
+  out = out.replace(/900\+ Unicorn modules/g, '926 module-registry rows (mostly dormant/shim)');
+  out = out.replace(/sub-3ms pulse/g, 'pulse (latency not measured)');
+  out = out.replace(/in under 3\.5ms/g, '(latency not measured)');
+  out = out.replace(/&lt; 3\.1 ms/g, 'not measured');
+  out = out.replace(/< 3\.1 ms/g, 'not measured');
+  out = out.replace(/100% Untampered/g, 'hash-verifiable in your browser');
+  if (route === '/' && out.includes('id="arbitrageMatrix"') && !out.includes('data-honesty-note="savings"')) {
+    out = out.replace('id="arbitrageMatrix"', 'id="arbitrageMatrix" data-honesty-note="savings"');
+    out = out.replace(/(<section id="arbitrageMatrix"[^>]*>)/,
+      '$1<p data-honesty-note="savings" style="margin:12px 0;color:var(--ink-dim)">Honesty note: model prices below are illustrative fixtures, not a live provider comparison. No provider was called and no savings are claimed — the published routing benchmark sets savingsClaim: null. See <a href="/llm-routing-benchmark">/llm-routing-benchmark</a>.</p>');
+  }
 
   // One refund.
   out = out.replace(/\b30-day (?:outcome |money-back )?guarantee\b/gi, '14-day fix-or-refund guarantee');
