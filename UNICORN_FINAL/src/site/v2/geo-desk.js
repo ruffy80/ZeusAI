@@ -828,6 +828,7 @@ function knowledgeGraph() {
       'https://www.producthunt.com/@zeusai',
       'https://www.skool.com/@vladoi-ionut-5899',
       'https://github.com/ruffy80/ZeusAI',
+      'https://www.trustpilot.com/review/zeusai.pro',
     ],
     description: DISCLAIMER,
     knowsAbout: ['AI-Search readiness audits', '/llms.txt', 'MCP tools', 'Ed25519 verifiable education', 'file delivery', 'Bitcoin checkout', 'AI API cost demo'],
@@ -881,3 +882,4 @@ module.exports = {
   llmsExtra,
   factRows,
 };
+
