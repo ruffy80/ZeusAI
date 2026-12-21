@@ -128,6 +128,25 @@ const seo = require('../src/seo/sitemap-helpers');
     }
   }
 
+
+  // --- safe perf/SEO phase: cache + static shell canonical + robots sitemaps ---
+  {
+    let headers = {};
+    const res = { writeHead: (_, h) => { headers = h; }, end: () => {} };
+    await pp.handle({ url: '/humans.txt', headers: {} }, res);
+    assert.match(headers['Cache-Control'] || '', /max-age=86400/);
+    assert.match(headers['Cache-Control'] || '', /stale-while-revalidate=604800/);
+    const fs = require('fs');
+    const path = require('path');
+    const idx = fs.readFileSync(path.join(__dirname, '..', 'client', 'index.html'), 'utf8');
+    assert.doesNotMatch(idx, /zeusai\.app/, 'canonical/OG/schema must use zeusai.pro');
+    assert.match(idx, /rel="canonical" href="https:\/\/zeusai\.pro\//);
+    const robots = fs.readFileSync(path.join(__dirname, '..', 'client', 'public', 'robots.txt'), 'utf8');
+    assert.match(robots, /Sitemap: https:\/\/zeusai\.pro\/sitemap\.xml/);
+    assert.match(robots, /Sitemap: https:\/\/zeusai\.pro\/sitemap-tools\.xml/);
+    assert.match(robots, /Sitemap: https:\/\/zeusai\.pro\/seo\/sitemap-services\.xml/);
+  }
+
   console.log('polish-pack tests passed');
   // Required: shell.js transitively starts long-lived intervals
   // (autonomousInnovation, service-watchdog, orchestrator) that keep the

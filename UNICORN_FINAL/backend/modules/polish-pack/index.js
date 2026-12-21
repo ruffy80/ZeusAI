@@ -101,7 +101,7 @@ function offlineHtml() {
 function send(res, code, type, body, extraHeaders) {
   const headers = Object.assign({
     'Content-Type': type,
-    'Cache-Control': 'public, max-age=3600',
+    'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800',
     'X-Polish-Pack': '1'
   }, extraHeaders || {});
   res.writeHead(code, headers);
