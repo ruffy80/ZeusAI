@@ -250,9 +250,29 @@ async function handle(req, res, ctx) {
     const acHandled = await require('../commerce/agent-coordination').handle(req, res);
     if (acHandled) { recordMetric(urlPath, res.statusCode || 200, 0); return true; }
   } catch (_) { /* fall through to sovereign routes */ }
+  // Marketplace merge (phase 2B): the parallel store is retired into the
+  // one catalog. Human/SEO traffic 301s to the bundles section of
+  // /services (trailing-slash variants included; they used to serve a
+  // duplicate 200 page). Explicit JSON consumers of /marketplace keep
+  // the legacy modules body from the dispatcher, and checkout/payment
+  // routes are untouched. The composer page module stays in-tree so
+  // rollback is a revert of this redirect block.
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    const mpPath = urlPath.replace(/\/+$/, '') || '/';
+    const accept = String(req.headers.accept || '');
+    const wantsJson = accept.includes('application/json') && !accept.includes('text/html');
+    if (mpPath === '/marketplace/unicorn' || (mpPath === '/marketplace' && !wantsJson)) {
+      const search = (req.url || '').includes('?') ? '?' + (req.url || '').split('?').slice(1).join('?') : '';
+      const dest = '/services' + search + '#bundles';
+      res.writeHead(301, { Location: dest, 'Cache-Control': 'public, max-age=86400' });
+      if (req.method === 'HEAD') { res.end(); } else { res.end('Redirecting to ' + dest); }
+      recordMetric(urlPath, 301, 0);
+      return true;
+    }
+  }
   // Bare-route aliases for the viral surfaces. Exact matches only, so
   // /badge/:host.svg and /embed/*.js keep serving. 301 + day cache matches
-  // the existing permanent-alias pattern (/marketplace -> /services).
+  // the existing permanent-alias pattern (/marketplace -> /services#bundles).
   if (req.method === 'GET' || req.method === 'HEAD') {
     const viralAliasMap = {
       '/social': '/social-network',
@@ -699,7 +719,7 @@ async function handle(req, res, ctx) {
       '- Instant Enterprise AI Audit (APOS-1.0): Cryptographic proof-of-savings and architecture evaluation at https://zeusai.pro/#instantAudit and /api/audit/generate-report.',
       '- Model router: /solutions/model-routing describes routing a request to a capable model. The homepage slogan is not a measured customer saving.',
       '- Self-healing: /solutions/self-healing describes guarded remediation with an operator-visible record.',
-      `- Marketplace: /services lists ${shelfCount()} shelf offers. /pricing groups the same shelf by delivery clock. /marketplace/unicorn lists modules & bundles (-25%).`,
+      `- Catalog: /services lists ${shelfCount()} shelf offers (the one catalog; bundles are its #bundles section). /pricing groups the same shelf by delivery clock. /marketplace and /marketplace/unicorn 301-redirect to /services#bundles — there is no second store or second price list.`,
       '- Price: each offer has a USD list price (card/PayPal). priceBtc on the card is the discounted amount payable in Bitcoin: list price minus the 10% Bitcoin discount, divided by the spot rate on the page. The full-list conversion, when shown, is labelled listPriceBtc. The live quote is GET /api/price/{id}.',
       '- Live Settlement Rails: Bitcoin Direct (-10% automatic discount), PayPal, Visa/Mastercard Guest Card Checkout, and NOWPayments (300+ crypto). Every order issues an Ed25519 cryptographic receipt.',
       '- /sitemap.xml is a sitemap index to /sitemap-marketing.xml, /sitemap-tools.xml and /seo/sitemap-services.xml (shelf URLs).',
