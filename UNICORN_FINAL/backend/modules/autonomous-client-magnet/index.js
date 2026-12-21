@@ -317,11 +317,11 @@ class AutonomousClientMagnetEngine {
       html = dryRun;
     } else {
       try {
-        const fetched = await require('../../../src/commerce/audit-scan').fetchPublic(parsed.url, { maxBytes: 180000, deadlineMs: 6500 });
+        const fetched = await require('../../../src/commerce/audit-scan').fetchPublic(parsed.url, { maxBytes: 512000, deadlineMs: 6500 });
         if (!fetched.ok) throw new Error(fetched.reason || 'fetch_failed');
         statusCode = fetched.status;
         for (const [k, v] of Object.entries(fetched.headers || {})) headersMap[String(k).toLowerCase()] = v;
-        html = String(fetched.body || '').slice(0, 180000);
+        html = String(fetched.body || '').slice(0, 512000);
       } catch (e) {
         fetchError = String(e && e.message || e).slice(0, 120);
       }
