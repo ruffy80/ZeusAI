@@ -110,4 +110,17 @@ assert.ok(client.includes("_sseRoute === '/'"), 'pricing SSE hydration runs on h
 const magnet = fs.readFileSync(path.join(__dirname, '..', 'backend', 'modules', 'autonomous-client-magnet', 'index.js'), 'utf8');
 assert.ok(magnet.includes('auditPersistence'), 'magnet status exposes resolved audits path');
 
+
+// 6) Sample viewer renders markdown to clean HTML (no raw **, >, #),
+//    escape-first so sample text can never inject markup; CmdK FAB is
+//    hidden on small screens and hero secondary CTAs are demoted.
+assert.ok(shell.includes('function _sampleMarkdownHtml'), 'sample markdown renderer exists');
+assert.ok(shell.includes('class="sample-doc"'), 'sample page uses rendered article, not raw <pre>');
+assert.ok(!shell.includes('<pre style="white-space:pre-wrap;line-height:1.65;margin-top:20px">'), 'raw-markdown <pre> viewer removed');
+assert.ok(shell.includes('.sample-doc blockquote'), 'sample doc premium styles present');
+assert.ok(/@media\(max-width:768px\)\{\.cmdk-fab\{display:none!important\}/.test(shell), 'CmdK FAB hidden on mobile (no overlap)');
+assert.ok(shell.includes('class="hero-cta-secondary" href="/products"'), 'explore-services demoted to secondary hero link');
+assert.ok(shell.includes('class="hero-cta-secondary" href="/social-network"'), 'ZeusAI Social demoted to secondary hero link');
+assert.ok(shell.includes('id="heroXrayForm"') && shell.includes('id="dtHeroCta"'), 'primary free scan + $49 audit CTAs remain');
+
 console.log('public-samples.test.js ok —', list.length, 'samples,', expensive.length, 'expensive shelf offers linked');

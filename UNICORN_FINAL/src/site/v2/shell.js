@@ -2489,6 +2489,28 @@ body.has-cookie{padding-bottom:76px}
 .cmdk-badge{flex-shrink:0;padding:3px 8px;border-radius:999px;font:700 10.5px/1.2 ui-monospace,monospace;background:rgba(0,255,163,.12);color:#00ffa3;border:1px solid rgba(0,255,163,.3)}
 .cmdk-empty{padding:24px 16px;text-align:center;color:#9aa6c4;font-size:13.5px}
 .cmdk-foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 16px;border-top:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.02);font:11.5px/1.3 ui-monospace,monospace;color:#8e9ab8}
+.sample-doc{margin-top:24px;padding:clamp(20px,4vw,40px);border-radius:20px;background:linear-gradient(160deg,rgba(20,16,44,.72),rgba(9,7,20,.88));border:1px solid rgba(138,92,255,.32);box-shadow:0 24px 60px -28px rgba(0,0,0,.75);color:#dbe4f5;line-height:1.75;font-size:15.5px;overflow-wrap:break-word}
+.sample-doc h2{font-size:clamp(21px,3vw,27px);line-height:1.25;color:#fff;margin:0 0 14px;letter-spacing:-.01em}
+.sample-doc h3{font-size:19px;color:#fff;margin:30px 0 10px;padding-top:22px;border-top:1px solid rgba(255,255,255,.08)}
+.sample-doc h4,.sample-doc h5{font-size:16px;color:#eaf0ff;margin:22px 0 8px}
+.sample-doc p{margin:0 0 14px}
+.sample-doc blockquote{margin:0 0 20px;padding:14px 18px;border-left:3px solid #00ffa3;border-radius:0 12px 12px 0;background:rgba(0,255,163,.06);color:#c9d8f2}
+.sample-doc blockquote p{margin:0 0 8px}.sample-doc blockquote p:last-child{margin-bottom:0}
+.sample-doc ul,.sample-doc ol{margin:0 0 16px;padding-left:22px}.sample-doc li{margin:0 0 7px}
+.sample-doc code{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(138,92,255,.16);border:1px solid rgba(138,92,255,.28);border-radius:6px;padding:1px 6px;color:#c4b5fd}
+.sample-doc pre{overflow-x:auto;padding:16px;border-radius:12px;background:rgba(4,4,14,.72);border:1px solid rgba(255,255,255,.09);margin:0 0 18px}
+.sample-doc pre code{background:transparent;border:0;padding:0;color:#dbe7ff}
+.sample-doc hr{border:0;border-top:1px solid rgba(255,255,255,.1);margin:26px 0}
+.sample-doc a{color:#00ffa3;font-weight:600}
+.sample-table-wrap{overflow-x:auto;margin:0 0 20px;border:1px solid rgba(255,255,255,.1);border-radius:12px}
+.sample-doc table{border-collapse:collapse;width:100%;min-width:520px;font-size:14px}
+.sample-doc th{text-align:left;padding:11px 14px;background:rgba(138,92,255,.14);color:#fff;font-weight:700;border-bottom:1px solid rgba(138,92,255,.3)}
+.sample-doc td{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:top}
+.sample-doc tr:last-child td{border-bottom:0}
+.hero-cta{align-items:center}
+.hero-cta-secondary{font-size:13.5px;font-weight:600;color:#9fd0ff;text-decoration:none;padding:8px 4px;opacity:.85}
+.hero-cta-secondary:hover{opacity:1;text-decoration:underline}
+@media(max-width:768px){.cmdk-fab{display:none!important}.hero-cta{gap:10px 14px}.sample-doc{font-size:15px}}
 </style>`;
 }
 
@@ -3273,8 +3295,8 @@ ${_zaccBanner}
       </div>
       <div class="hero-cta">
         <a class="btn btn-primary dt-cta-glow" id="dtHeroCta" href="/services/instant-website-audit" data-link>Buy the website audit${_auditOfferText() ? (' · ' + _auditOfferText()) : ''}</a>
-        <a class="btn" href="/products" data-link>Explore all ${(() => { try { return require('../../commerce/public-shelf').publicShelf().length; } catch (_) { return 0; } })()} services →</a>
-        <a class="btn btn-ghost" href="/social-network" data-link>ZeusAI Social</a>
+        <a class="hero-cta-secondary" href="/products" data-link>Explore all ${(() => { try { return require('../../commerce/public-shelf').publicShelf().length; } catch (_) { return 0; } })()} services →</a>
+        <a class="hero-cta-secondary" href="/social-network" data-link>ZeusAI Social</a>
       </div>
       <p class="hero-proof-strip" style="margin:14px 0 0;font-size:13px;color:#b8cdf2;max-width:640px;line-height:1.6">The <b style="color:#fff">$49 Website Audit</b> is one fixed price: full SEO/AI-search &amp; security report + ready-to-deploy fix files. <a href="/samples" data-link style="color:#00ffa3;font-weight:700">Read a dated sample first</a> · <a href="/witness" data-link style="color:#00ffa3;font-weight:700">Ed25519-signed delivery, publicly verifiable</a> · <a href="/refund" data-link style="color:#00ffa3;font-weight:700">Fix-or-refund within 14 days</a> if materially not as described.</p>
       <div class="hero-meta-bar">
@@ -4044,6 +4066,77 @@ function _sampleLinkHtml(id, price) {
   } catch (_) { return ''; }
 }
 
+
+// Safe sample-markdown renderer: every text segment is HTML-escaped via
+// _esc BEFORE any inline formatting is applied, and links are allowlisted
+// to http(s)/site-relative URLs, so sample files can never inject markup.
+function _sampleInline(text) {
+  let out = _esc(text);
+  out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
+  out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[^\s)]*)\)/g, '<a href="$2" rel="noopener">$1</a>');
+  out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  out = out.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+  return out;
+}
+function _sampleMarkdownHtml(md) {
+  const lines = String(md || '').replace(/\r\n?/g, '\n').split('\n');
+  const html = [];
+  let para = [], quote = [], list = null, table = null, fence = null;
+  const flushPara = () => { if (para.length) { html.push('<p>' + _sampleInline(para.join(' ')) + '</p>'); para = []; } };
+  const flushQuote = () => { if (quote.length) { const paras = quote.join('\n').split(/\n\s*\n/).map((q) => q.replace(/\n/g, ' ').trim()).filter(Boolean); html.push('<blockquote>' + paras.map((q) => '<p>' + _sampleInline(q) + '</p>').join('') + '</blockquote>'); quote = []; } };
+  const flushList = () => { if (list) { html.push('<' + list.tag + '>' + list.items.map((i) => '<li>' + _sampleInline(i) + '</li>').join('') + '</' + list.tag + '>'); list = null; } };
+  const flushTable = () => {
+    if (!table) return;
+    const head = '<thead><tr>' + table.head.map((c) => '<th>' + _sampleInline(c) + '</th>').join('') + '</tr></thead>';
+    const body = '<tbody>' + table.rows.map((r) => '<tr>' + r.map((c) => '<td>' + _sampleInline(c) + '</td>').join('') + '</tr>').join('') + '</tbody>';
+    html.push('<div class="sample-table-wrap"><table>' + head + body + '</table></div>');
+    table = null;
+  };
+  const flushAll = () => { flushPara(); flushQuote(); flushList(); flushTable(); };
+  const cells = (line) => line.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (fence !== null) {
+      if (/^```/.test(line.trim())) { html.push('<pre><code>' + _esc(fence.join('\n')) + '</code></pre>'); fence = null; }
+      else fence.push(line);
+      continue;
+    }
+    if (/^```/.test(line.trim())) { flushAll(); fence = []; continue; }
+    if (!line.trim()) { flushAll(); continue; }
+    const heading = line.match(/^(#{1,4})\s+(.*)$/);
+    if (heading) {
+      flushAll();
+      const level = Math.min(heading[1].length + 1, 5); // page already has the h1
+      html.push('<h' + level + '>' + _sampleInline(heading[2].trim()) + '</h' + level + '>');
+      continue;
+    }
+    if (/^\s*(-{3,}|\*{3,})\s*$/.test(line)) { flushAll(); html.push('<hr/>'); continue; }
+    const quoted = line.match(/^\s*>\s?(.*)$/);
+    if (quoted) { flushPara(); flushList(); flushTable(); quote.push(quoted[1]); continue; }
+    if (/^\s*\|.*\|\s*$/.test(line)) {
+      const row = cells(line);
+      const next = lines[i + 1] || '';
+      if (!table && /^\s*\|?[\s:|-]+\|?\s*$/.test(next) && next.includes('-')) { flushPara(); flushQuote(); flushList(); table = { head: row, rows: [] }; i++; continue; }
+      if (table) { table.rows.push(row); continue; }
+    }
+    const ul = line.match(/^\s*[-*]\s+(.*)$/);
+    const ol = line.match(/^\s*\d+[.)]\s+(.*)$/);
+    if (ul || ol) {
+      flushPara(); flushQuote(); flushTable();
+      const tag = ul ? 'ul' : 'ol';
+      if (!list || list.tag !== tag) { flushList(); list = { tag, items: [] }; }
+      list.items.push((ul || ol)[1]);
+      continue;
+    }
+    if (list && /^\s{2,}\S/.test(line)) { list.items[list.items.length - 1] += ' ' + line.trim(); continue; }
+    flushQuote(); flushList(); flushTable();
+    para.push(line.trim());
+  }
+  if (fence !== null) html.push('<pre><code>' + _esc(fence.join('\n')) + '</code></pre>');
+  flushAll();
+  return html.join('\n');
+}
+
 function pageSamples() {
   let rows = [];
   try { rows = require('../../commerce/public-samples').listSamples(); } catch (_) { rows = []; }
@@ -4064,7 +4157,7 @@ function pageSample(id) {
   <span class="kicker">Sample deliverable · ${_esc(sample.date)} · ${_esc(sample.priceLabel)}</span>
   <h1 style="font-size:clamp(28px,3.6vw,44px);margin:10px 0 14px">${_esc(sample.title)}</h1>
   <p style="color:var(--ink-dim);line-height:1.7">${_esc(sample.source)} ${_esc(sample.redacted)}</p>
-  <pre style="white-space:pre-wrap;line-height:1.65;margin-top:20px">${_esc(sample.text)}</pre>
+  <article class="sample-doc" aria-label="Sample deliverable excerpt">${_sampleMarkdownHtml(sample.text)}</article>
   <p style="margin-top:22px"><a class="btn" href="/samples" data-link>All samples</a> <a class="btn btn-primary" href="/services" data-link>See services</a></p>
 </section>`;
 }
