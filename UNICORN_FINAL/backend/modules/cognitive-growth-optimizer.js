@@ -34,7 +34,7 @@ const EXPERIMENTS_SCHEMA = Object.freeze({
         copy: {
           kicker: '⭐ Start Here · 3 Highest-ROI Entry Doors',
           h1: 'Test Live Before You Pay. Activate Autonomous AI in 60 Seconds.',
-          sub: 'Instead of digging through all 86 services, start with our 3 proven entry doors below — each with a live interactive test right inside the card, instant autonomous activation, Ed25519 cryptographic receipts, and zero-custody global checkout.',
+          sub: 'Instead of digging through the full catalog, start with our 3 proven entry doors below — each with a live interactive test right inside the card, instant autonomous activation, Ed25519 cryptographic receipts, and zero-custody global checkout.',
           ctaLabel: '⚡ Unlock Fix Pack · Bitcoin ($17.10)',
         },
       },
