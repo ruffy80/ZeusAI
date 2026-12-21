@@ -72,6 +72,19 @@ async function run() {
     const other = shell.getHtml('/checkout', { plan: 'instant-logo-kit', siteUrl: 'https://example.com' });
     assert.ok(!other.includes('placeholder="https://company.com"'));
     assert.ok(!other.includes('data-company-audit-door'));
+    // Monitor intake asks for `domain`, while scan links carry ?url=.
+    // The checkout (and service page) must prefill it, normalized, and a
+    // private host must never be prefilled.
+    const monitor = shell.getHtml('/checkout', { plan: 'instant-website-audit-monitor', siteUrl: 'https://example.com' });
+    assert.ok(monitor.includes('data-order-input="domain"'));
+    assert.ok(monitor.includes('value="https://example.com/"'), 'monitor domain prefilled from ?url=');
+    const monitorBare = shell.getHtml('/checkout', { plan: 'instant-website-audit-monitor', siteUrl: 'example.com' });
+    assert.ok(monitorBare.includes('value="https://example.com/"'), 'bare domain normalized');
+    const monitorService = shell.getHtml('/services/instant-website-audit-monitor', { siteUrl: 'https://example.com' });
+    assert.ok(monitorService.includes('value="https://example.com/"'), 'monitor service page prefilled');
+    const monitorBlocked = shell.getHtml('/checkout', { plan: 'instant-website-audit-monitor', siteUrl: 'http://127.0.0.1/' });
+    assert.ok(monitorBlocked.includes('data-order-input="domain"'));
+    assert.ok(!monitorBlocked.includes('value="http://127.0.0.1'), 'private host never prefilled');
   });
 
   await check('createOrder keeps a missing audit URL and rejects a present private URL', async () => {
