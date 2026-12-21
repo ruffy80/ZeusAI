@@ -134,7 +134,7 @@ check('a buyable service is a merchant listing and a proposal is not', () => {
   assert.ok(buy.includes('"@id":"https://zeusai.pro/services/instant-resume-makeover#offer"'), 'the offer has one id');
   assert.ok(buy.includes('"shippingDetails"'), 'offer names shipping');
   assert.ok(buy.includes('"value":0'), 'digital delivery is a zero shipping rate');
-  assert.ok(buy.includes('"merchantReturnDays":30'), 'return window matches /refund');
+  assert.ok(buy.includes('"merchantReturnDays":14'), 'return window matches /refund');
   assert.ok(!buy.includes('"returnMethod"'), 'Google rejects KeepProduct, so the offer omits returnMethod');
   assert.ok(!buy.includes('KeepProduct'), 'the detail page does not emit the invalid enum');
   assert.ok(!buy.includes('ReturnByMail'), 'a file is not returned by mail');
