@@ -2682,13 +2682,21 @@ function _orderInputsHtml(productId, prefill) {
     const key = _esc(field.key);
     const label = _esc(field.label || field.key);
     const auditUrl = field.key === 'url' && (productId === 'instant-website-audit' || productId === 'website-audit');
-    let shown = filled[field.key] == null ? '' : String(filled[field.key]).slice(0, 2000);
-    if (auditUrl) shown = _auditDoorUrl(shown);
+    // Scan/magnet links carry the site as ?url= (mapped to siteUrl in
+    // src/index.js), but Monitor/DFY/citation intake asks for it as
+    // `domain`. Prefill that field from the same value so a buyer landing
+    // from a scan does not retype the site they just scanned. The value is
+    // normalized through the same public-URL guard as the audit door, so a
+    // private/blocked host in ?url= never lands in the form.
+    const domainUrl = field.key === 'domain' && field.type === 'url';
+    const rawPrefill = filled[field.key] != null ? filled[field.key] : (domainUrl ? filled.url : '');
+    let shown = rawPrefill == null ? '' : String(rawPrefill).slice(0, 2000);
+    if (auditUrl || domainUrl) shown = _auditDoorUrl(shown);
     const value = _esc(shown);
     const control = field.type === 'textarea'
       ? '<textarea data-order-input="' + key + '" rows="4" style="width:100%;margin-top:4px;padding:10px 12px;border-radius:8px;border:1px solid var(--stroke);background:rgba(5,4,10,.55);color:var(--ink)">' + value + '</textarea>'
       : '<input data-order-input="' + key + '" type="' + (field.type === 'url' ? 'url' : 'text') + '"'
-        + (auditUrl ? ' required placeholder="https://company.com"' : '')
+        + ((auditUrl || domainUrl) ? ' required placeholder="https://company.com"' : '')
         + (value ? (' value="' + value + '"') : '')
         + ' style="width:100%;margin-top:4px;padding:10px 12px;border-radius:8px;border:1px solid var(--stroke);background:rgba(5,4,10,.55);color:var(--ink)"/>';
     return '<label style="display:block;margin-top:10px;font-size:12px;color:var(--ink-dim)">' + label + control + '</label>';
