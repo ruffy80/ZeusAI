@@ -115,6 +115,89 @@ function escAttr(s) {
  * Defragment one HTML document. Idempotent: a second pass is a no-op for
  * injected blocks (data-rearrangement marker).
  */
+
+/**
+ * Homepage power atlas (2026-12-21): the first screen keeps one funnel
+ * (free scan -> $49 audit); immediately under it, the full platform behind
+ * that funnel is visible and comparable. Every number is either derived
+ * from the shelf count passed in, a published canonical price, or the
+ * honest registry census (926 rows, mostly dormant/shim — never "926 live
+ * modules"). Prototypes are labelled prototype; no savings, revenue,
+ * client or autonomy claim is invented here.
+ */
+function powerAtlasHtml(count) {
+  const services = Number.isFinite(count) && count > 0 ? String(count) : '77';
+  const card = (href, tag, title, body, price) =>
+    '<a class="zpa-card" href="' + href + '"><span class="zpa-tag">' + tag + '</span>'
+    + '<strong>' + title + '</strong><span class="zpa-body">' + body + '</span>'
+    + '<span class="zpa-price">' + price + '</span></a>';
+  return '<section id="homePowerAtlas" aria-label="The full ZeusAI platform" style="margin:36px auto 0;max-width:1180px;padding:0 20px;box-sizing:border-box">'
+    + '<style>'
+    + '.zpa-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 0;max-width:640px}'
+    + '.zpa-stat{border:1px solid rgba(0,255,163,.35);background:rgba(10,16,34,.82);border-radius:14px;padding:10px 12px;min-width:0}'
+    + '.zpa-stat b{display:block;font-size:22px;line-height:1.1;color:#fff}'
+    + '.zpa-stat span{display:block;font-size:11px;line-height:1.35;color:#b8cdf2;margin-top:3px}'
+    + '.zpa-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}'
+    + '.zpa-card{display:flex;flex-direction:column;gap:6px;min-width:0;padding:16px;border-radius:16px;text-decoration:none;'
+    + 'border:1px solid rgba(125,211,252,.28);background:linear-gradient(160deg,rgba(0,255,163,.08),rgba(56,189,248,.06) 55%,rgba(138,92,255,.10))}'
+    + '.zpa-card strong{color:#fff;font-size:16px;line-height:1.3}'
+    + '.zpa-tag{font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#00ffa3}'
+    + '.zpa-body{font-size:13px;line-height:1.5;color:#c7d7f5}'
+    + '.zpa-price{margin-top:auto;font-size:13px;font-weight:800;color:#ffd36a}'
+    + '.zpa-ladder{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px;font-size:13px;color:#dbeafe}'
+    + '.zpa-ladder b{color:#fff}.zpa-ladder i{font-style:normal;color:#00ffa3;font-weight:800}'
+    + '@media(max-width:768px){.zpa-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.zpa-grid{grid-template-columns:minmax(0,1fr)}'
+    + '.zpa-stat b{font-size:20px}}'
+    + '</style>'
+    + '<p style="margin:0;font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#00ffa3">The Unicorn behind the scan</p>'
+    + '<h2 style="margin:8px 0 0;font-size:clamp(26px,4vw,42px);line-height:1.12;color:#fff">One audit in front. <span style="color:#00ffa3">A full AI commerce platform</span> behind it.</h2>'
+    + '<p style="margin:12px 0 0;max-width:820px;font-size:15px;line-height:1.65;color:#c7d7f5">'
+    + services + ' buyable services, 27 MCP tools for AI agents, signed Proof-of-Fix receipts, '
+    + 'white-label for agencies, an Academy with verifiable certificates, ZeusAI Social, and a public module registry. '
+    + 'Live surfaces are labelled live; prototypes are labelled prototype — the census is published, not inflated.</p>'
+    + '<div class="zpa-grid">'
+    + card('/services/instant-website-audit', 'Live · Hero', 'Audit → Fix → Prove it signed',
+        'Free 12-point scan, full SEO / AI-search &amp; security report, ready-to-deploy fix files, Ed25519 Proof-of-Fix receipt.', '$49 one-time · sample first')
+    + card('/services/instant-website-audit-monitor', 'Live · Recurring', 'Monthly Monitor',
+        'Baseline, drift detection and alerts when AI engines or security headers change on your domain.', '$49/mo per domain')
+    + card('/services#bundles', 'Live · Agencies', 'Agency White-Label',
+        'Audits and monitoring under your brand, for 5, 20 or 50 client sites, with signed proof you can resell.', '$149–$499/mo')
+    + card('/services#bundles', 'Live · Done for you', 'Done-For-You Fix',
+        'We apply the fix pack for you and rescan until the gap closes — or the receipt says it has not yet.', '$299–$999 per site')
+    + card('/academy', 'Live · Education', 'Academy &amp; Certification',
+        'Six campuses, signed lessons and Ed25519 certificates anyone can verify. No income promises.', 'Free · $29/$99/mo · cert $149')
+    + card('/social-network', 'Live · Innovation', 'ZeusAI Social',
+        'Signed purchasable posts, intent feed, attention receipts and a portable reputation passport. Zero ads.', 'Same shelf price &amp; checkout')
+    + card('/llm-routing-benchmark', 'Prototype · Honest', 'Swarm &amp; LLM Routing',
+        'Multi-model cascade with a public fixture benchmark. Savings are not claimed until measured: savingsClaim: null.', 'Benchmark before price')
+    + card('/modules', 'Registry · Comparable', 'Module Registry &amp; Buyable Map',
+        '926 registry rows — 2 live, 15 prototype, 572 dormant, 337 shim/alias. Buyable only where complete; the rest is waitlist/quote.', 'Every row labelled')
+    + card('/enterprise-pilot', 'Pilot · Enterprise', 'Enterprise Pilot',
+        'A narrow paid pilot through an approved channel: 20 domains, 90 days, measured proof before any portfolio contract.', '$2,500 kickoff, credited')
+    + '</div>'
+    + '<p class="zpa-ladder" aria-label="Price ladder"><b>Free scan</b><i>→</i><b>$19 Fix Pack</b><i>→</i>'
+    + '<b>$49 Audit</b><i>→</i><b>$49/mo Monitor</b><i>→</i><b>$149–$499/mo Agency</b><i>→</i><b>$2,500 Enterprise pilot</b>'
+    + '<span>· Bitcoin −10% · PayPal / card / NOWPayments · fix-or-refund within 14 days</span></p>'
+    + '</section>';
+}
+
+function heroPowerStatsHtml(count) {
+  const services = Number.isFinite(count) && count > 0 ? String(count) : '77';
+  const stat = (value, label) => '<div class="zpa-stat"><b>' + value + '</b><span>' + label + '</span></div>';
+  return '<div id="heroPowerStats" aria-label="Platform at a glance">'
+    + '<style>.zpa-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 0;max-width:640px}'
+    + '.zpa-stat{border:1px solid rgba(0,255,163,.35);background:rgba(10,16,34,.82);border-radius:14px;padding:10px 12px;min-width:0;box-sizing:border-box}'
+    + '.zpa-stat b{display:block;font-size:22px;line-height:1.1;color:#fff}'
+    + '.zpa-stat span{display:block;font-size:11px;line-height:1.35;color:#b8cdf2;margin-top:3px}'
+    + '@media(max-width:768px){.zpa-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.zpa-stat b{font-size:20px}}</style>'
+    + '<div class="zpa-stats">'
+    + stat(services, 'buyable services on the live shelf')
+    + stat('27', 'MCP tools AI agents can call')
+    + stat('926', 'registry rows, honestly labelled')
+    + stat('Ed25519', 'signed proof, publicly verifiable')
+    + '</div></div>';
+}
+
 function transformHtml(html, opts) {
   const o = opts || {};
   const route = String(o.route || '/');
@@ -229,6 +312,23 @@ function transformHtml(html, opts) {
         + '<summary style="cursor:pointer;font-weight:700;padding:14px 18px">' + label + '</summary>'
         + m.replace('<section id="' + id + '"', '<section id="' + id + '" data-demoted="1"')
         + '</details>');
+    }
+  }
+
+
+  // Homepage power: compact platform stats inside the hero (first screen,
+  // under the one funnel promise) + the full ecosystem atlas as the second
+  // screen, before the free-tools hub. Idempotent via the section ids.
+  if (route === '/' && !out.includes('id="homePowerAtlas"')) {
+    if (!out.includes('id="heroPowerStats"')) {
+      out = out.replace(/(<p class="lead" id="dtHeroLead">[\s\S]*?<\/p>)/,
+        (m) => m + heroPowerStatsHtml(count));
+    }
+    const atlas = powerAtlasHtml(count);
+    if (out.includes('<section id="freeToolsHubHome"')) {
+      out = out.replace('<section id="freeToolsHubHome"', atlas + '<section id="freeToolsHubHome"');
+    } else if (/<\/main>/i.test(out)) {
+      out = out.replace(/<\/main>/i, atlas + '</main>');
     }
   }
 

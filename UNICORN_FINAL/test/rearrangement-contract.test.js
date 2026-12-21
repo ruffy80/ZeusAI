@@ -267,5 +267,30 @@ check('consistency: $49/mo9 typo, payment variants, stale counts/titles at sourc
   assert.ok(idx.includes('no direct Stripe rail'), 'honest Stripe story');
 });
 
+
+check('homepage power atlas: total platform visible, honest, idempotent', () => {
+  const html = '<!doctype html><html><head><title>x</title></head><body><main>'
+    + '<section class="hero" id="costHero"><p class="lead" id="dtHeroLead">Start free.</p>'
+    + '<div id="heroXrayBox"></div><a id="dtHeroCta" href="/services/instant-website-audit">Buy</a></section>'
+    + '<section id="freeToolsHubHome"><h2>Free tools</h2></section>'
+    + '</main></body></html>';
+  const out = R.transformHtml(html, { route: '/', shelfCount: 77 });
+  assert.ok(out.includes('id="heroPowerStats"'), 'hero stats present');
+  assert.ok(out.includes('id="homePowerAtlas"'), 'atlas present');
+  assert.ok(out.indexOf('id="heroPowerStats"') < out.indexOf('id="heroXrayBox"'), 'stats in first screen');
+  assert.ok(out.indexOf('id="homePowerAtlas"') < out.indexOf('id="freeToolsHubHome"'), 'atlas is second screen');
+  for (const needle of ['77 buyable services', '27 MCP tools', '926 registry rows',
+    '2 live, 15 prototype, 572 dormant, 337 shim/alias', 'Ed25519',
+    'Agency White-Label', '$149–$499/mo', 'ZeusAI Social', 'Academy',
+    'savingsClaim: null', '$2,500 kickoff', 'fix-or-refund within 14 days',
+    '@media(max-width:768px)']) {
+    assert.ok(out.includes(needle), 'atlas needle: ' + needle);
+  }
+  assert.ok(!/926 live modules|guaranteed revenue|billions/i.test(out), 'no fabricated power claim');
+  assert.strictEqual(R.transformHtml(out, { route: '/', shelfCount: 77 }), out, 'idempotent');
+  const other = R.transformHtml(html, { route: '/pricing', shelfCount: 77 });
+  assert.ok(!other.includes('id="homePowerAtlas"'), 'atlas homepage-only');
+});
+
 console.log('✅ rearrangement-contract: ' + passed + ' tests passed'); // CI rerun after supersede cancel (2)
 
