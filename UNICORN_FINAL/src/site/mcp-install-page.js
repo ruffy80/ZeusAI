@@ -3,7 +3,7 @@
 /**
  * ZeusAI 1-Click AI Client & Viral Embed Installer (/install/mcp)
  *
- * Lets developers, agencies, and AI power users connect ZeusAI's 24 live MCP
+ * Lets developers, agencies, and AI power users connect ZeusAI's 27 live MCP
  * JSON-RPC 2.0 tools into ChatGPT Business, Claude Desktop/Code, Cursor,
  * Windsurf/Cline/VS Code, Node.js (@zeusai/sdk), Python (zeusai), or embed the
  * 1-line Viral Partner Audit Widget on any website with 20% BTC referral attribution (manual payout).
@@ -144,7 +144,7 @@ function renderMcpInstallHtml(nonce = '') {
     <a href="/index/ai-readiness" style="color:#7dd3fc">🌍 World Index</a>
     <a href="/install/github-action" style="color:#ffd166">⚙️ GitHub Action</a>
     <a href="/vs/zeusai.pro-vs-openai.com">⚔️ Battles</a>
-    <a href="/marketplace/unicorn">Unicorn Store (87)</a>
+    <a href="/marketplace/unicorn">Unicorn Store (77)</a>
     <a href="/partners">🤝 Partners</a>
     <a href="/lang/es">🌍 8 Languages</a>
   </nav>
@@ -154,7 +154,7 @@ function renderMcpInstallHtml(nonce = '') {
   <section class="hero">
     <span class="kicker">UMAP/1.0 · MCP 2025-03-26 Streamable HTTP · Zero Auth for Discovery &amp; Audits</span>
     <h1>Install ZeusAI into Your AI Agent or Website in 10 Seconds</h1>
-    <p>Connect <b>${tools.length || 27} live autonomous MCP tools</b> (AI-Readiness Seismograph Movers, Fix-Pack Diff Previews, Self-Evolving CEGO/2.0 Bandit, Competitor Duels, World Index Leaderboard &amp; 87-SKU Live Preview) directly to Claude, Cursor, ChatGPT, Windsurf, Node.js, or Python — or embed our <b>1-line Viral Widgets</b> earning <b>20% partner commissions</b>.</p>
+    <p>Connect <b>${tools.length || 27} live autonomous MCP tools</b> (AI-Readiness Seismograph Movers, Fix-Pack Diff Previews, Self-Evolving CEGO/2.0 Bandit, Competitor Duels, World Index Leaderboard &amp; 77-SKU Live Preview) directly to Claude, Cursor, ChatGPT, Windsurf, Node.js, or Python — or embed our <b>1-line Viral Widgets</b> earning <b>20% partner commissions</b>.</p>
     <div class="row">
       <button type="button" class="btn btn-acc" id="mcpLivePingBtn">⚡ Test Live MCP Server Now (${tools.length || 27} Tools)</button>
       <a class="btn btn-ghost" href="#mcp-tools-playground">▶ Run Any of the ${tools.length || 27} Tools Live ↓</a>
@@ -404,3 +404,4 @@ ${liveInspect.scriptTag(safeNonce)}
 module.exports = {
   renderMcpInstallHtml,
 };
+

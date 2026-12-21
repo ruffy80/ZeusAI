@@ -29,7 +29,7 @@ const HEADLINES = {
   B: {
     id: 'B',
     h1: 'Tell me the work. I will price a real next step.',
-    lead: 'The reply uses only offers ZeusAI can deliver. Bitcoin is the live payment. Card and PayPal appear on checkout when they are configured.',
+    lead: 'The reply uses only offers ZeusAI can deliver. Bitcoin (-10%), PayPal, and NOWPayments (multi-crypto + card) are live at checkout.',
     cta: 'Show me the offer',
     href: '#concierge',
   },
@@ -89,7 +89,7 @@ const ARTICLES = [
     keywords: 'AI resume service',
     paragraphs: [
       'Ask ZeusAI what you do and what you want. The reply is one shelf offer with a price and a delivery clock, plus a neighboring offer you did not have to name. A resume file is one minute-file on that shelf. You provide the current text, a target role, and an email. The deliverable is a Markdown resume plus a LinkedIn headline and About section, written from that text. It does not invent an employer.',
-      'Bitcoin is the primary checkout. The card on the shelf shows the live price, including the Bitcoin discount. PayPal and card appear on the same checkout only when those processors are configured. If a button is missing, that rail is not armed. The page should not pretend it is.',
+      'Bitcoin is the primary checkout. The card on the shelf shows the live price, including the Bitcoin discount. PayPal and NOWPayments (multi-crypto + card) are live on the same checkout; there is no direct Stripe card rail. Live rail status is published at /api/payment/methods — if a button is missing, that rail is not armed.',
       'Payment and delivery are separate facts. A signed receipt proves an order was recorded and, once settled, that the payment matched the quote. It does not by itself prove you liked the writing. If the result is wrong, the refund contract at /refund is the remedy, together with a message to the owner.',
       'A minute-file is not a career guarantee and it is not a claim that employers prefer AI-edited resumes. It is a paid rewrite with a public price, a public operator, and a public refund page.',
       'Start at the homepage and describe the work. The shelf lists the rewrite beside the website audit and the other minute-files. Pay only the card whose deliverable you actually want.',
@@ -154,7 +154,7 @@ const ARTICLES = [
     keywords: 'model routing',
     paragraphs: [
       'Model routing usually means software that sends each request to a different model based on cost or quality. That is a real category. It is not a ZeusAI checkout SKU. The public shelf prices a resume, an audit, a logo, a kickoff, and the other named offers. It does not price a router.',
-      'The number on the card is the number on checkout. Bitcoin is the live rail. Card and PayPal appear when those processors are configured. None of those rails is a token meter for a model you did not choose.',
+      'The number on the card is the number on checkout. Bitcoin (-10%), PayPal, and NOWPayments (multi-crypto + card) are the live rails. None of those rails is a token meter for a model you did not choose.',
       'A later lease of models, if one is published, has to appear as its own offer with its own price. Until that row exists, a landing page about routing must not grow a buy button for a product that is not for sale.',
       'What you can buy today is listed on /services and /guides. Each guide repeats the deliverable, the clock, and the same checkout href. That repetition is the routing a buyer can verify.',
       'If you need a specific file, ask the concierge. The reply should name the shelf id. If it names a router you cannot find on /services, do not pay.',
@@ -182,7 +182,7 @@ const ARTICLES = [
       'A multi-agent system is a set of programs that hand work to each other. ZeusAI publishes an agent commerce protocol at /agents and a machine-readable catalog at /agents.json. An agent can request a quote and, if the offer is buyable, open the same checkout a person uses.',
       'Loading a page is not a purchase. A bot, a crawler, and an agent are not added to the buyer ledger because they fetched HTML. The ledger on /origin moves when a settlement is confirmed.',
       'There is no rented swarm of employees on the shelf. If a card says the engagement is a kickoff, paying does not hire a team of agents to run your company. The clock on the card is the contract.',
-      'Agent checkout still has to show a real offer id, a price, and a rail that is actually configured. Bitcoin is live. Other rails appear only when their keys exist. An agent that skips that check is not using the protocol.',
+      'Agent checkout still has to show a real offer id, a price, and a rail that is actually configured. Bitcoin, PayPal, and NOWPayments are live (status: /api/payment/methods). An agent that skips that check is not using the protocol.',
       'Read /agents before you connect anything that can spend money. Then read /refund. Autonomous payment does not delete the refund contract or the owner email.',
     ],
   },
@@ -194,7 +194,7 @@ const ARTICLES = [
     paragraphs: [
       'Cost, for a buyer, is the price on the card. That price is repeated on the service page, the guide, and checkout. If those three differ, trust the defect report, not a marketing sentence about optimization.',
       'The site also has a public pricing experiment page at /transparency. Experiments are supposed to show impressions and conversions that actually happened. An empty experiment is not a winner. No page should crown a headline from zero visits.',
-      'Bitcoin checkout shows the discount the shelf already includes. It is not a second, secret price. Card and PayPal, when configured, are the same checkout, not a cheaper hidden catalog.',
+      'Bitcoin checkout shows the discount the shelf already includes. It is not a second, secret price. PayPal and NOWPayments are the same checkout at the list price, not a cheaper hidden catalog.',
       'There is no shelf line that promises a percentage cut of your cloud bill. If you want a file, an audit, or a kickoff, pay for that. If you want a cost-cutting retainer, it has to be written as its own offer before it is a cart.',
       'The useful optimization is the one you can recompute: open /guides, read the price, open checkout, and see the same figure. That check does not require an analytics vendor.',
     ],
@@ -211,8 +211,8 @@ const OBJECTIONS = [
     a: 'Read /refund before you pay. Fix-or-refund within 14 days if a deliverable is not delivered, is the wrong product, or is materially not as described/sampled. Duplicate charges are always refunded. An order whose file was never issued can be reported within 14 days. Email the owner with your order id and claim reason. Bitcoin is not automatically reversible; an approved BTC refund is sent at the purchase USD value within 7 days.',
   },
   {
-    q: 'Why is Bitcoin the live payment rail?',
-    a: 'Bitcoin is the payment method that is live today. Card and PayPal show on the same checkout when those processors are configured. If a button is missing, that method is not available yet. Compare the Bitcoin address with /trust before you send coins.',
+    q: 'Which payment rails are live?',
+    a: 'Bitcoin (-10%), PayPal, and NOWPayments (multi-crypto + card) are live at checkout; card goes through NOWPayments/PayPal, there is no direct Stripe rail. Live status: /api/payment/methods. If you pay in Bitcoin, compare the address with /trust before you send coins.',
   },
 ];
 
@@ -430,7 +430,7 @@ function draftOutreach(rows) {
     const body = [
       hello,
       '',
-      companyLine + noteLine + 'ZeusAI answers from a public shelf: say what you do and what you want, and the reply is a real offer with a price, a delivery clock, and one next step. Bitcoin is the live checkout. Card and PayPal appear on the same checkout when they are configured.',
+      companyLine + noteLine + 'ZeusAI answers from a public shelf: say what you do and what you want, and the reply is a real offer with a price, a delivery clock, and one next step. Bitcoin (-10%), PayPal, and NOWPayments (multi-crypto + card) are live at checkout.',
       'The public ledger currently shows zero paid customers. That number is not invented. Refund terms: ' + OWNER.domain + '/refund',
       'Trust notes: ' + OWNER.domain + '/trust-safety',
       'Operator: ' + OWNER.name + ' <' + OWNER.email + '>',
@@ -599,7 +599,7 @@ function pageTrustSafety() {
     <div class="card"><span class="tag">Address and phone</span><h3 style="margin:8px 0">Not published</h3><p style="color:var(--ink-dim);font-size:14.5px;line-height:1.65;margin:0">No street address, phone number, or registration number is printed here. Those values are omitted until the owner supplies them. A placeholder would be a false trust signal.</p></div>
     <div class="card"><span class="tag">Server</span><h3 style="margin:8px 0">One VPS</h3><p style="color:var(--ink-dim);font-size:14.5px;line-height:1.65;margin:0">zeusai.pro is a single VPS behind nginx, with the site and API managed by PM2. A shared IP can sit next to unrelated sites. That is a property of the host, not a claim about those neighbors.</p></div>
     <div class="card"><span class="tag">Support</span><h3 style="margin:8px 0">Delivery and contact</h3><p style="color:var(--ink-dim);font-size:14.5px;line-height:1.65;margin:0">Minute files quote a delivery clock that starts at settlement. Engagements open a kickoff, then the operator delivers on the stated window. Email <a href="mailto:${esc(OWNER.email)}">${esc(OWNER.email)}</a> or use <a href="/contact" data-link>/contact</a>. The refund contract is <a href="/refund" data-link>/refund</a>.</p></div>
-    <div class="card"><span class="tag">Payment</span><h3 style="margin:8px 0">Settlement, then delivery</h3><p style="color:var(--ink-dim);font-size:14.5px;line-height:1.65;margin:0">Bitcoin is paid to the owner wallet published on <a href="/trust" data-link>/trust</a>. Match that address to the invoice before you send. A signed receipt follows a matched settlement. The refund contract is <a href="/refund" data-link>/refund</a>.</p></div>
+    <div class="card"><span class="tag">Payment</span><h3 style="margin:8px 0">Settlement, then delivery</h3><p style="color:var(--ink-dim);font-size:14.5px;line-height:1.65;margin:0">Bitcoin (-10%), PayPal, and NOWPayments (multi-crypto + card) are live at checkout. Bitcoin is paid to the owner wallet published on <a href="/trust" data-link>/trust</a> — match that address to the invoice before you send. Live rail status: <a href="/api/payment/methods">/api/payment/methods</a>. A signed receipt follows a matched settlement. The refund contract is <a href="/refund" data-link>/refund</a>.</p></div>
     <div class="card"><span class="tag">Data</span><h3 style="margin:8px 0">No training on your text</h3><p style="color:var(--ink-dim);font-size:14.5px;line-height:1.65;margin:0">Order email, the brief you submit, and the receipt are the data. The privacy policy and DPA forbid resale and model training on personal data. See <a href="/privacy" data-link>/privacy</a> and <a href="/dpa" data-link>/dpa</a>.</p></div>
     <div class="card"><span class="tag">Buyers</span><h3 style="margin:8px 0">Not a marketing number</h3><p style="color:var(--ink-dim);font-size:14.5px;line-height:1.65;margin:0">ZeusAI does not publish a customer count on the marketing site. A count moves only after a confirmed settlement, and it is not linked from public pages.</p></div>
     <div class="card"><span class="tag">Identity</span><h3 style="margin:8px 0">Only zeusai.pro is us</h3><p style="color:var(--ink-dim);font-size:14.5px;line-height:1.65;margin:0">This business operates only at <b>zeusai.pro</b>, run by ${esc(OWNER.name)}. Similarly named sites are not us and we do not control them: <b>zeusai.online</b>, <b>zeusseller.com</b>, <b>zeus.uk.com</b>, <b>gozeusai.com</b>, <b>myzeus.ai</b> and <b>getzeusai.com</b> are unrelated domains — trust scores, reviews or complaints attached to those names do not describe zeusai.pro. If a page, invoice or wallet address does not come from zeusai.pro, do not pay it as ZeusAI.</p></div>
@@ -689,7 +689,7 @@ function howBuyerHtml() {
   <p>The architecture above is the machine. This is the contract a person can use.</p></div>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px">
     <div class="card"><span class="tag">1 · Choose</span><p style="color:var(--ink-dim);line-height:1.65">Say what you do, or pick a named shelf item. Minute files are paid now, including the listing desk, frontier tool packs, and industry architecture packs. A day row buys that kickoff file. The enterprise price is the kickoff file. None of them is a finished company in a download.</p></div>
-    <div class="card"><span class="tag">2 · Quote</span><p style="color:var(--ink-dim);line-height:1.65">Checkout locks one dollar price. Bitcoin is the primary rail and shows the owner wallet. Other rails appear only when configured.</p></div>
+    <div class="card"><span class="tag">2 · Quote</span><p style="color:var(--ink-dim);line-height:1.65">Checkout locks one dollar price. Bitcoin is the primary rail and shows the owner wallet. PayPal and NOWPayments (multi-crypto + card) are live at the list price.</p></div>
     <div class="card"><span class="tag">3 · Settle</span><p style="color:var(--ink-dim);line-height:1.65">Delivery follows a matched payment. Instant SKUs quote minutes (resume about 10, website audit about 5). Engagements quote days. A signed receipt is the record.</p></div>
     <div class="card"><span class="tag">4 · Refund</span><p style="color:var(--ink-dim);line-height:1.65">Fix-or-refund within 14 days if a deliverable is not delivered, is the wrong product, or is materially not as described/sampled. Duplicate charges are always refunded. If the file was never issued, use <a href="/refund" data-link>/refund</a> within 14 days and email ${esc(OWNER.email)}. Bitcoin is not auto-reversed. Operator, wallet, and delivery notes are on <a href="/trust-safety" data-link>/trust-safety</a>.</p></div>
   </div>
@@ -704,7 +704,7 @@ function homeLandingHtml() {
   <p style="margin:12px 0 0"><a class="btn btn-primary" href="/services" data-link>Open the marketplace</a> <a class="btn btn-ghost" href="/how" data-link>How payment works</a> <a class="btn btn-ghost" href="/refund" data-link>Refund contract</a></p>
 </section>
 <section id="homeTrust" class="home-trust" aria-label="Trust and safety">
-  <a class="trust-badge" href="/trust" data-link><b>Secure payment</b><span>Bitcoin to the published wallet. Card and PayPal when that checkout is live.</span></a>
+  <a class="trust-badge" href="/trust" data-link><b>Secure payment</b><span>Bitcoin (-10%) to the published wallet, or PayPal / NOWPayments (card/crypto) at list price — all live.</span></a>
   <a class="trust-badge" href="/refund" data-link><b>Refund guarantee</b><span>Fix-or-refund within 14 days for non-delivery or material mismatch. Duplicate charges always refunded.</span></a>
   <a class="trust-badge" href="/privacy" data-link><b>Privacy and GDPR rights</b><span>Export and delete from your account. No resale of your brief.</span></a>
 </section>

@@ -136,6 +136,18 @@ function transformHtml(html, opts) {
     out = out.replace(/\ball\s+(?:76|79|84|86|87)\b/gi, 'all ' + count);
   }
 
+  // Payment rails + counts consistency (audit 2026-12-21): live truth is
+  // /api/payment/methods — BTC (-10%), PayPal and NOWPayments operational,
+  // Stripe not configured. Copy-only; checkout logic untouched.
+  out = out.replace(/Bitcoin is live\. Card and PayPal appear on checkout when they are configured\./g,
+    'Bitcoin (-10%), PayPal, and NOWPayments (multi-crypto + card) are live at checkout.');
+  out = out.replace(/Card and PayPal pay the list price when configured\./g,
+    'PayPal and NOWPayments (card/crypto) pay the list price.');
+  out = out.replace(/\b21 Live Tools\b/g, '27 Live Tools');
+  // Services breakdown must sum to the catalog: drop partial tier sums.
+  out = out.replace(/(\d+ live products) · \d+ instant · \d+ professional · \d+ enterprise/g,
+    '$1 across instant, professional, frontier, industry, dropship and enterprise tiers');
+
   // One refund.
   out = out.replace(/\b30-day (?:outcome |money-back )?guarantee\b/gi, '14-day fix-or-refund guarantee');
   out = out.replace(/\b30-day money-back\b/gi, '14-day fix-or-refund');
@@ -403,3 +415,4 @@ module.exports = {
   CANONICAL, GLOBAL_NAV, fmtScore, scoreOrNull, priceLabel,
   buildProofManifest, transformHtml, shouldTransform, installHtmlTransform, escAttr,
 };
+

@@ -199,4 +199,25 @@ check('gridinsoft ownership verification meta + well-known token', () => {
   assert.ok(client.includes('name="gridinsoft-key" content="6m3q3wtsvvp0ep7u4pjtwvfov3gdatcbxdqeplhgxa08fl1ia5xq4ye62g5n4tu4"'), 'client index meta');
 });
 
+check('payment rails + counts consistency (audit 2026-12-21)', () => {
+  const html = '<!doctype html><html><head><title>x</title></head><body><main>'
+    + '<p>Bitcoin is live. Card and PayPal appear on checkout when they are configured.</p>'
+    + '<p>Card and PayPal pay the list price when configured.</p>'
+    + '<p>21 Live Tools</p><p>77 live products · 39 instant · 8 professional · 1 enterprise</p>'
+    + '</main></body></html>';
+  const out = R.transformHtml(html, { route: '/services', shelfCount: 77 });
+  assert.ok(out.includes('Bitcoin (-10%), PayPal, and NOWPayments (multi-crypto + card) are live at checkout.'));
+  assert.ok(out.includes('PayPal and NOWPayments (card/crypto) pay the list price.'));
+  assert.ok(out.includes('27 Live Tools') && !out.includes('21 Live Tools'));
+  assert.ok(!out.includes('39 instant · 8 professional · 1 enterprise'), 'partial breakdown removed');
+  assert.ok(out.includes('77 live products across instant, professional, frontier, industry, dropship and enterprise tiers'));
+  const umap = read('backend/modules/universal-mcp-a2a-mesh/index.js');
+  assert.ok(!umap.includes('10% referrer bounty') && !umap.includes('10% partner commission'));
+  assert.ok(umap.includes('referrer earns 20% commission, buyer gets 10% off'));
+  assert.ok(umap.includes("const SERVER_VERSION = '1.2.2';") && !umap.includes("version: '1.5.0'"));
+  const install = read('src/site/mcp-install-page.js');
+  assert.ok(!install.includes('87-SKU') && install.includes('77-SKU'));
+});
+
 console.log('✅ rearrangement-contract: ' + passed + ' tests passed'); // CI rerun after supersede cancel (2)
+

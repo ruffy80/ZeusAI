@@ -349,7 +349,7 @@ function pageRails() {
   <div class="hero-copy">
     <span class="hero-eyebrow"><span class="dot"></span> Armed Rails Continuum</span>
     <h1><span class="hero-brand">ZeusAI</span> <span class="grad">What is armed — honestly.</span></h1>
-    <p class="lead">BTC-direct is primary. Telegram outbound already boots when tokens exist. NOWPayments &amp; PayPal stay idle until you add keys later — this page will never claim them ready without secrets.</p>
+    <p class="lead">BTC-direct is primary. Telegram outbound already boots when tokens exist. NOWPayments &amp; PayPal are operational (config-backed status at /api/payment/methods); Stripe is not configured, so card goes through NOWPayments/PayPal.</p>
   </div>
 </section>
 
@@ -786,3 +786,4 @@ module.exports = {
   homeBuyStripHtml,
   _loadBuyable,
 };
+
