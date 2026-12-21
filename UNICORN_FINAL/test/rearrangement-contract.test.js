@@ -263,6 +263,7 @@ check('consistency: $49/mo9 typo, payment variants, stale counts/titles at sourc
   const idx = read('src/index.js');
   assert.ok(!idx.includes('external providers optional later'), 'trust payment mode derived');
   assert.ok(!idx.includes('can be enabled later as optional rails'), 'trust payment action derived');
+  assert.ok(!idx.includes('NOWPayments/PayPal optional later'), 'security summary derived');
   assert.ok(idx.includes('no direct Stripe rail'), 'honest Stripe story');
 });
 
