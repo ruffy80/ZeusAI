@@ -182,9 +182,14 @@ function transformHtml(html, opts) {
   return out;
 }
 
+// Phase-1 safety scope: marketing/defragmentation surfaces only. Money
+// paths stay untouched by the transform: no /buy, no /products, no
+// /services/<sku> detail/checkout pages, no bundle composer checkout
+// (/marketplace/unicorn), no academy sub-pages. Those keep serving exactly
+// as before; widening the scope is a later, separately verified phase.
 const TRANSFORM_ROUTES = [
-  /^\/$/, /^\/services(\/.*)?$/, /^\/pricing$/, /^\/products$/, /^\/buy$/,
-  /^\/social-network$/, /^\/academy(\/.*)?$/, /^\/marketplace\/unicorn$/,
+  /^\/$/, /^\/services$/, /^\/pricing$/,
+  /^\/social-network$/, /^\/academy$/,
   /^\/flagship$/, /^\/enterprise$/, /^\/tools(\/.*)?$/, /^\/docs$/,
   /^\/index\/ai-readiness$/, /^\/refund$/, /^\/terms$/,
 ];
