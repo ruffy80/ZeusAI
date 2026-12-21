@@ -14,6 +14,43 @@ function loopbackAllowed() {
   return process.env.AUDIT_SCAN_ALLOW_LOOPBACK === '1';
 }
 
+// Own canonical domain: on the production host, zeusai.pro often resolves
+// via /etc/hosts / split-horizon DNS to 127.0.0.1 (or hairpin to the
+// server's own public IP fails), so the generic SSRF guard correctly
+// rejected the self-scan as blocked_host -> target_unreachable. The fix
+// is narrow: for the canonical own host only, resolve through public DNS
+// (dns.resolve4/6 bypass the hosts file) and pin the connection to that
+// public address. If public resolution or the pinned connection fails,
+// fall back to loopback ONLY for the public scan paths below, with Host
+// and TLS SNI still pinned to the canonical name and ports 80/443 only.
+// No other hostname gains any private-address access.
+const OWN_CANONICAL_HOSTS = new Set(['zeusai.pro', 'www.zeusai.pro']);
+const OWN_LOOPBACK_PATHS = new Set(['/', '/robots.txt', '/llms.txt', '/sitemap.xml']);
+
+function ownHosts() {
+  const hosts = new Set(OWN_CANONICAL_HOSTS);
+  try {
+    const configured = new URL(String(process.env.PUBLIC_APP_URL || '').trim()).hostname
+      .toLowerCase().replace(/\.$/, '');
+    // Server-configured canonical host only; never an IP or local name.
+    if (configured.includes('.') && !net.isIP(configured)
+      && configured !== 'localhost' && !configured.endsWith('.local')
+      && !configured.endsWith('.internal')) hosts.add(configured);
+  } catch (_) { /* unset/invalid PUBLIC_APP_URL: canonical set stands */ }
+  return hosts;
+}
+
+function isOwnHost(hostname) {
+  return ownHosts().has(hostNameLiteral(hostname));
+}
+
+function ownLoopbackAllowed(url) {
+  if (!url || !isOwnHost(url.hostname)) return false;
+  if (url.username || url.password) return false;
+  if (url.port && url.port !== '80' && url.port !== '443') return false;
+  return OWN_LOOPBACK_PATHS.has(url.pathname || '/');
+}
+
 function isPrivateIp(ip) {
   const kind = net.isIP(String(ip || ''));
   if (kind === 4) {
@@ -81,6 +118,26 @@ function normalizePublicUrl(raw) {
   return { ok: true, url: parsed.toString() };
 }
 
+async function resolveOwnPublic(hostname) {
+  // Public DNS only (no /etc/hosts): a hosts-file entry pointing the own
+  // domain at loopback must not turn into a blocked_host self-scan.
+  const settled = await Promise.allSettled([
+    dns.resolve4(hostname),
+    dns.resolve6(hostname),
+  ]);
+  const addresses = [];
+  for (const r of settled) {
+    if (r.status === 'fulfilled' && Array.isArray(r.value)) addresses.push(...r.value);
+  }
+  const publicAddresses = addresses.filter((a) => net.isIP(a) && !isPrivateIp(a));
+  if (!publicAddresses.length) {
+    const err = new Error(addresses.length ? 'blocked_host' : 'dns_failed');
+    err.code = err.message;
+    throw err;
+  }
+  return publicAddresses.find((a) => net.isIP(a) === 4) || publicAddresses[0];
+}
+
 async function resolvePublic(hostname) {
   hostname = hostNameLiteral(hostname);
   const blocked = hostBlocked(hostname);
@@ -90,6 +147,7 @@ async function resolvePublic(hostname) {
     throw err;
   }
   if (net.isIP(hostname)) return hostname;
+  if (isOwnHost(hostname)) return resolveOwnPublic(hostname);
   let records = [];
   try {
     records = await dns.lookup(hostname, { all: true, verbatim: true });
@@ -115,6 +173,42 @@ async function resolvePublic(hostname) {
   // eyeballs masked this). All records were already private-checked.
   const v4 = records.find((r) => r.family === 4);
   return (v4 || records[0]).address;
+}
+
+// Candidate addresses for one hop: the pinned public address first; for
+// the own canonical host on a public scan path, loopback second (covers
+// hairpin-NAT failure). Every other host gets exactly one public address.
+async function candidateAddresses(url) {
+  const candidates = [];
+  let resolveError = null;
+  try {
+    candidates.push(await resolvePublic(url.hostname));
+  } catch (err) {
+    resolveError = err;
+  }
+  if (ownLoopbackAllowed(url) && !candidates.includes('127.0.0.1')) {
+    candidates.push('127.0.0.1');
+  }
+  if (!candidates.length) throw resolveError || Object.assign(new Error('dns_failed'), { code: 'dns_failed' });
+  return candidates;
+}
+
+async function requestWithCandidates(url, opts) {
+  const candidates = await candidateAddresses(url);
+  let lastError = null;
+  for (let i = 0; i < candidates.length; i += 1) {
+    // Keep total time bounded when a loopback fallback follows: the
+    // first (public) attempt gets at most half the caller's budget.
+    const attemptOpts = (candidates.length > 1 && i === 0 && opts && opts.timeoutMs)
+      ? { ...opts, timeoutMs: Math.max(500, Math.floor(opts.timeoutMs / 2)) }
+      : opts;
+    try {
+      return await requestOnce(url, candidates[i], attemptOpts);
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError || Object.assign(new Error('fetch_failed'), { code: 'fetch_failed' });
 }
 
 function clip(value, max) {
@@ -295,15 +389,11 @@ async function fetchPublic(raw, opts) {
   while (redirects <= MAX_REDIRECTS) {
     const invalid = validateFetchUrl(current);
     if (invalid) return { ok: false, reason: invalid };
-    let address;
-    try { address = await resolvePublic(current.hostname); } catch (err) {
-      return { ok: false, reason: err.code || 'blocked_host' };
-    }
     const remaining = deadline - Date.now();
     if (remaining <= 0) return { ok: false, reason: 'timeout' };
     let result;
     try {
-      result = await requestOnce(current, address, { maxBytes: opts && opts.maxBytes, timeoutMs: remaining });
+      result = await requestWithCandidates(current, { maxBytes: opts && opts.maxBytes, timeoutMs: remaining });
     } catch (err) {
       return { ok: false, reason: err.code || 'fetch_failed' };
     }
@@ -333,15 +423,9 @@ async function scan(raw) {
   }
   let redirects = 0;
   while (redirects <= MAX_REDIRECTS) {
-    let address;
-    try {
-      address = await resolvePublic(current.hostname);
-    } catch (err) {
-      return { fetched: false, score: null, scoreMax: 6, reason: err.code || 'blocked_host', checks: [], requestedUrl: current.href };
-    }
     let result;
     try {
-      result = await requestOnce(current, address);
+      result = await requestWithCandidates(current);
     } catch (err) {
       return { fetched: false, score: null, scoreMax: 6, reason: err.code || 'fetch_failed', checks: [], requestedUrl: current.href };
     }
@@ -537,4 +621,4 @@ function render(opts) {
   ].join('\n') + require('./paid-measure-carry').carrySection();
 }
 
-module.exports = { scan, render, urlFromReceipt, measure, normalizePublicUrl, fetchPublic, validateFetchUrl, isPrivateIp };
+module.exports = { scan, render, urlFromReceipt, measure, normalizePublicUrl, fetchPublic, validateFetchUrl, isPrivateIp, isOwnHost, ownLoopbackAllowed };

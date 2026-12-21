@@ -47,3 +47,23 @@ test('backend auth hardening is present in source (no literal/query/deepseek-glo
   assert.ok(src.includes('includeDeepseek'), 'deepseek token scoped');
   assert.ok(src.includes('/.well-known/security.txt'), 'security.txt route');
 });
+
+test('own canonical domain: public-DNS pinning, loopback only for public scan paths', () => {
+  const audit = require('../src/commerce/audit-scan');
+  assert.equal(audit.isOwnHost('zeusai.pro'), true);
+  assert.equal(audit.isOwnHost('www.zeusai.pro'), true);
+  // Lookalikes and subdomains gain nothing.
+  for (const host of ['evilzeusai.pro', 'zeusai.pro.evil.com', 'sub.zeusai.pro', 'example.com', '127.0.0.1']) {
+    assert.equal(audit.isOwnHost(host), false, host);
+  }
+  for (const url of ['https://zeusai.pro/', 'https://www.zeusai.pro/robots.txt',
+    'https://zeusai.pro/llms.txt', 'https://zeusai.pro/sitemap.xml']) {
+    assert.equal(audit.ownLoopbackAllowed(new URL(url)), true, url);
+  }
+  // No internal paths, ports, credentials or other hosts via loopback.
+  for (const url of ['https://zeusai.pro/api/admin', 'https://zeusai.pro/services',
+    'https://zeusai.pro:8443/', 'https://user:pass@zeusai.pro/',
+    'https://example.com/', 'http://127.0.0.1/']) {
+    assert.equal(audit.ownLoopbackAllowed(new URL(url)), false, url);
+  }
+});

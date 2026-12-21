@@ -28,12 +28,14 @@ const TOOL_CATALOG = {
     title: 'Free Website AI-Search, SEO & Security Audit (12-Point Live Scanner)',
     description: 'Run a free real-time 12-point scan of any website: SEO tags, /llms.txt, AI crawler robots.txt, Schema.org JSON-LD, OpenGraph, HSTS & CSP headers + get a free tailored code fix.',
     h1: 'Free Website AI-Search & Security Scanner',
-    subtitle: 'Enter any public URL to inspect 12 live SEO, ChatGPT/Perplexity AI-readiness, and security signals in seconds — plus get an instant copy-paste fix for your exact domain.',
+    subtitle: 'Enter any public URL: we show which of 12 SEO, AI-readiness and security checks already pass, explain the first 3 findings in full for free, and give you a copy-paste fix snippet. No account, no hidden results.',
     mode: 'scanner',
     defaultPlan: 'instant-website-audit',
     faq: [
       ['What does the ZeusAI AI-Readiness Scanner check?', 'It performs a live HTTP fetch of your URL, /robots.txt, /llms.txt, and /sitemap.xml to verify 12 signals including SEO metadata, Schema.org JSON-LD, OpenGraph cards, AI bot access, HSTS, and CSP headers.'],
-      ['Is the scan really free with no signup?', 'Yes. You get the full 12-point score, detected gaps, a free tailored code snippet, and a shareable report badge with zero account required.'],
+      ['Is the scan really free with no signup?', 'Yes. You get all 12 checks with pass/gap shown, the first 3 findings explained in full with the concrete fix, a free tailored code snippet, and a shareable report badge — zero account required, and nothing in the result is hidden behind payment.'],
+      ['What does the paid audit add, and do I need it?', 'It is optional. The $49 audit goes beyond these 12 signals: a full SEO/AI-search and security report, ready-to-deploy fix files generated for your domain, and a signed Proof-of-Fix receipt after you deploy (monitoring is $49/mo). If the free findings are enough, just fix those — a gap here is a configuration item, not a penalty or an emergency.'],
+      ['What does the free scan not cover?', 'It reads the submitted page plus /robots.txt, /llms.txt and /sitemap.xml. It does not crawl your whole site, measure rankings or traffic, or guarantee AI citations.'],
       ['What is included in the Deployable Fix Pack?', 'A tailored /llms.txt, AI-crawler /robots.txt, validated Schema.org JSON-LD, drop-in <head> SEO/OG patch, and Nginx/Vercel/Cloudflare security headers generated for your domain.'],
     ],
   },
@@ -390,6 +392,24 @@ function renderToolPageHtml(slug, nonce = '') {
                 + '<a class="btn btn-ghost" href="' + directCard + '">💳 Card ($19)</a>'
                 + '<a class="btn" href="' + bundleCo + '">Agency 10-Site Pack ($71.10 BTC) →</a>')
             + '</div></div>'
+            + (function(){
+                var ex = d.freeScanExplanation || {};
+                var passed = (ex.whatPassed && ex.whatPassed.length) ? ex.whatPassed : (d.checks || []).filter(function(c){ return c.pass; }).map(function(c){ return c.label; });
+                var findings = (ex.topFindings && ex.topFindings.length) ? ex.topFindings : (d.detectedGaps || []).slice(0, 3).map(function(g){ return { issue: g.issue, whatToDo: g.remediation }; });
+                var html = '<div style="margin-top:14px;padding:14px;border-radius:12px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.3)">'
+                  + '<h3 style="margin:0 0 6px">What this free result means</h3>';
+                if (passed.length) html += '<p class="muted" style="margin:0 0 8px"><strong>Already passing (' + passed.length + '):</strong> ' + passed.map(escH).join(' · ') + '</p>';
+                if (findings.length) {
+                  html += '<p class="muted" style="margin:0 0 4px"><strong>First ' + findings.length + ' finding(s), explained in full — free:</strong></p><ul class="muted" style="margin:0 0 8px;padding-left:18px">'
+                    + findings.map(function(f){ return '<li><strong>' + escH(f.issue) + '</strong> — ' + escH(f.whatToDo) + '</li>'; }).join('') + '</ul>';
+                } else {
+                  html += '<p class="muted" style="margin:0 0 8px">No findings: everything this scan checks is already in place.</p>';
+                }
+                html += '<p class="muted" style="margin:0">Free includes all 12 checks, these findings and the snippet below — nothing is hidden behind payment. '
+                  + 'The optional $49 audit adds a full-site report, ready-to-deploy fix files and a signed Proof-of-Fix receipt. '
+                  + 'This scan reads the submitted page plus /robots.txt, /llms.txt and /sitemap.xml; it does not crawl your whole site or guarantee AI citations.</p></div>';
+                return html;
+              })()
             + (enginesHtml ? '<div class="grid">' + enginesHtml + '</div>' : '')
             + '<div class="grid">' + checksHtml + '</div>'
             + '<div style="margin-top:18px"><h3>🎁 Free Instant Tailored Fix for ' + escH(d.host) + '</h3><pre>' + escH(d.freeTailoredFix || '') + '</pre></div>'
