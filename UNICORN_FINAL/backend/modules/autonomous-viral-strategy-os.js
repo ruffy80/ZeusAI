@@ -44,7 +44,7 @@ const PILLARS = Object.freeze([
   { id: 'ai_readiness_index', label: 'AI-Readiness World Index', path: '/index/ai-readiness', tags: ['AI', 'SEO', 'llmsTxt', 'AEO'] },
   { id: 'mcp_devtools', label: '27-Tool Live MCP Server & CLI', path: '/install/mcp', tags: ['MCP', 'DevTools', 'AIAgents', 'OpenSource'] },
   { id: 'verifiable_academy', label: 'Verifiable 6-Campus Academy', path: '/academy', tags: ['AIAcademy', 'DeFi', 'Ed25519', 'Web3'] },
-  { id: 'autonomous_store', label: '87 Autonomous Digital Services', path: '/services', tags: ['AIAutomation', 'SaaS', 'IndieHackers'] },
+  { id: 'autonomous_store', label: 'Autonomous Digital Services', path: '/services', tags: ['AIAutomation', 'SaaS', 'IndieHackers'] },
   { id: 'sovereign_crypto', label: 'Self-Custody BTC (-10%) & Proofs', path: '/witness', tags: ['Bitcoin', 'Crypto', 'SelfCustody', 'Ed25519'] },
   { id: 'enterprise_battles', label: 'AI-Readiness Head-to-Head & B2B', path: '/enterprise', tags: ['EnterpriseAI', 'GEO', 'Benchmark'] },
 ]);
@@ -545,7 +545,7 @@ function composeStrategicPost(channel = 'web', opts = {}) {
     } else if (pick.pillar === 'sovereign_crypto') {
       targetPath = '/witness';
       title = 'Zero-Custody Bitcoin (-10%) + Ed25519 Public Witness Ledger at ZeusAI';
-      shortBody = `Every ZeusAI delivery, academy certificate, and weekly 5-KPI report is cryptographically signed with Ed25519 on /witness — and direct Bitcoin checkout saves 10% automatically across all 87 services:`;
+      shortBody = `Every ZeusAI delivery, academy certificate, and weekly 5-KPI report is cryptographically signed with Ed25519 on /witness — and direct Bitcoin checkout saves 10% automatically across the catalog:`;
       longBody = `Verifiable commerce beats marketing claims: every ZeusAI certificate, delivery receipt, and weekly public report is signed with Ed25519 and inspectable on /witness. Pay via PayPal, Card, NOWPayments (300+ crypto), or save 10% automatically with direct self-custody Bitcoin:`;
     } else {
       const pair = _liveBattlePair(cursor);
@@ -703,7 +703,7 @@ function buildRotatingSocialJsonFeed(opts = {}) {
     title: 'ZeusAI Unicorn · Autonomous Multi-Channel Social Syndication Feed',
     home_page_url: `${APP_URL}/`,
     feed_url: `${APP_URL}/social/autoviral-feed.json`,
-    description: 'Auto-rotating 6-hour verified social posts across AI-Readiness Research, 27-Tool MCP, Verifiable Academy, 87 Autonomous Services, Sovereign BTC & Live Rival Duels.',
+    description: 'Auto-rotating 6-hour verified social posts across AI-Readiness Research, 27-Tool MCP, Verifiable Academy, Autonomous Services, Sovereign BTC & Live Rival Duels.',
     language: 'en',
     updated: updatedIso,
     items: items.map((it) => ({
