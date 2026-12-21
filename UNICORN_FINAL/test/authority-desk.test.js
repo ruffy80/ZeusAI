@@ -202,10 +202,10 @@ async function main() {
     assert.ok((learn.match(/<h3>/g) || []).length >= 10);
   });
 
-  await check('marketing sitemap stays the ten marketing URLs', () => {
+  await check('marketing sitemap stays seven URLs', () => {
     const xml = seo.marketingUrlset('https://zeusai.pro');
     const locs = xml.match(/<loc>/g) || [];
-    assert.strictEqual(locs.length, 10);
+    assert.strictEqual(locs.length, 7);
     assert.ok(!xml.includes('/learn</loc>'));
     assert.ok(!xml.includes('/blog/'));
     const robots = seo.robotsTxt('https://zeusai.pro');
