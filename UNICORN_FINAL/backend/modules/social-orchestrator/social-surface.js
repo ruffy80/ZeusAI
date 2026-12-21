@@ -42,7 +42,12 @@ function _liveShelfOffer(offerId) {
     id: item.id,
     title: item.title,
     priceUsd: item.priceUsd,
-    priceLabel: typeof shelf.money === 'function' ? shelf.money(item.priceUsd) : null,
+    // Recurring offers keep their period everywhere the shelf label is
+    // shown ($49/mo, never a bare $49 that reads as one-time).
+    priceLabel: typeof shelf.money === 'function'
+      ? shelf.money(item.priceUsd) + (item.billing === 'monthly' ? '/mo' : (item.billing === 'annual' ? '/yr' : ''))
+      : null,
+    billing: item.billing || null,
     ctaHref: item.ctaHref,
     ctaLabel: item.ctaLabel,
     mode: item.mode,
@@ -855,8 +860,10 @@ class SocialSurface {
     if (!body) return { ok: false, error: 'empty' };
     const existing = this.state.posts.find((p) => p && p.authorId === authorId && p.offerId === attached.offerId);
     if (existing) {
-      const live = _liveShelfOffer(attached.offerId);
-      if (live && live.priceLabel && !String(existing.text).includes(live.priceLabel)) {
+      // Official cards mirror the live shelf exactly: refresh on any
+      // drift (price, /mo period, stale typo like $49/mo9), not only
+      // when the price label is absent.
+      if (existing.text !== body) {
         existing.text = body;
         this._save();
       }

@@ -47,9 +47,22 @@ if (contact && contact.buyable !== true) {
   assert.equal(noCart.ok, false);
 }
 
+// Recurring offers keep /mo in the list, the card text and the post.
+const monitor = shelf.byId('instant-website-audit-monitor');
+assert.ok(monitor && monitor.billing === 'monthly', 'monitor is monthly');
+const monitorCard = report.items.find((p) => p.id === monitor.id);
+assert.ok(monitorCard, 'monitor posted');
+assert.equal(monitorCard.priceLabel, '$49/mo', 'social list priceLabel keeps /mo');
+assert.ok(broadcast.cardText(monitor, shelf).includes('$49/mo.'), 'card text keeps /mo');
+const stale = surface.publishOfficial({ offerId: monitor.id, text: 'Website Audit Monthly Monitor\n$49/mo9 stale' });
+assert.equal(stale.ok, true);
+assert.ok(!stale.post.text.includes('$49/mo9'), 'official card refreshes stale typo text');
+assert.ok(stale.post.text.includes('$49/mo.'), 'official card refreshed to live shelf text');
+
 const html = broadcast.deskHtml(report);
 assert.ok(html.includes('id="zaWorldDesk"'));
 assert.ok(html.includes('data-product-id="' + seo.id + '"'));
+assert.ok(html.includes('$49/mo'), 'desk list shows recurring /mo');
 assert.ok(html.includes('Waiting for keys'));
 assert.ok(!/outclass/i.test(html));
 

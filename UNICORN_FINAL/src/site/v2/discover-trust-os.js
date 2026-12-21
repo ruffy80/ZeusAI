@@ -285,7 +285,7 @@ const LANDINGS = [
 const SOCIAL_DRAFTS = [
   { channel: 'linkedin', text: 'ZeusAI prices a named deliverable on a public shelf. The guide, the card, and checkout use the same number. Bitcoin is live. No published buyer count. https://zeusai.pro/guides' },
   { channel: 'linkedin', text: 'I wrote a plain note on what AI orchestration means here: one sentence in, one shelf offer out. No hidden router. https://zeusai.pro/insights/ai-orchestration-on-a-public-shelf' },
-  { channel: 'x', text: 'Public shelf. Same price on the guide and at checkout. Bitcoin is the live rail. No published buyer count. https://zeusai.pro/buy' },
+  { channel: 'x', text: 'Public shelf. Same price on the guide and at checkout. Bitcoin (-10%), PayPal and NOWPayments live. No published buyer count. https://zeusai.pro/buy' },
   { channel: 'reddit', text: 'Showing the work, not a launch thread with fake users. ZeusAI is an owner-operated checkout for named AI deliverables. Refund contract: https://zeusai.pro/refund — questions go to the owner email on /contact.' },
   { channel: 'reddit', text: 'If you want the long version of how a Bitcoin checkout is supposed to match the card, this note stays specific: https://zeusai.pro/insights/bitcoin-checkout-for-ai-services' },
 ];

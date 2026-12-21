@@ -12,7 +12,9 @@ function esc(value) {
 
 function money(usd, btc, billing) {
   if (!(Number(usd) > 0)) return 'Free';
-  const btcText = btc ? (' · ' + esc(btc) + ' BTC') : '';
+  // btc is the amount payable (list USD minus the 10% Bitcoin discount,
+  // divided by spot) — label it so it never reads as list/rate.
+  const btcText = btc ? (' · ' + esc(btc) + ' BTC payable (-10%)') : '';
   return '$' + Number(usd).toFixed(2) + btcText + (billing === 'monthly' ? '/mo' : '');
 }
 

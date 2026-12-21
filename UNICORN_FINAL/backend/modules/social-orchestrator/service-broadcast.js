@@ -56,7 +56,8 @@ function _abs(href) {
 }
 
 function cardText(item, shelf) {
-  const price = shelf && typeof shelf.money === 'function' ? shelf.money(item.priceUsd) : ('$' + item.priceUsd);
+  const base = shelf && typeof shelf.money === 'function' ? shelf.money(item.priceUsd) : ('$' + item.priceUsd);
+  const price = base + (item.billing === 'monthly' ? '/mo' : (item.billing === 'annual' ? '/yr' : ''));
   return [
     item.title,
     price + '. ' + String(item.when || ''),

@@ -37,10 +37,13 @@ check('home metadata stays the locked sentence and the other three pages fit the
   assert.ok(home.includes('data-ai-summary='));
   const services = shell.getHtml('/services');
   const servicesTitle = lenBetween(services, '<title>', '</title>', 50, 60);
-  assert.ok(servicesTitle.includes('Model Router'));
+  assert.ok(servicesTitle.includes('AI Services Catalog'), servicesTitle);
+  assert.ok(!servicesTitle.includes('Enterprise AI Marketplace'), 'stale services title gone');
   lenBetween(services, '<meta name="description" content="', '"/>', 150, 160);
   const pricing = shell.getHtml('/pricing');
-  lenBetween(pricing, '<title>', '</title>', 50, 60);
+  const pricingTitle = lenBetween(pricing, '<title>', '</title>', 50, 60);
+  assert.ok(!pricingTitle.includes('$9'), 'stale pricing range gone: ' + pricingTitle);
+  assert.ok(pricing.includes('NOWPayments'), 'pricing names live rails');
   lenBetween(pricing, '<meta name="description" content="', '"/>', 150, 160);
   const docs = shell.getHtml('/docs');
   lenBetween(docs, '<title>', '</title>', 50, 60);
