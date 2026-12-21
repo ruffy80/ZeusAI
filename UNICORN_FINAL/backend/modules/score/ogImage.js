@@ -1,5 +1,5 @@
 'use strict';
-function fmtScore(v){const n=Number(v);return Number.isFinite(n)&&n>=0&&n<=100?Math.round(n)+'/100':'not measured yet';}
+function fmtScore(v){if(v==null||v==='')return 'not measured yet';const n=Number(v);return Number.isFinite(n)&&n>=0&&n<=100?Math.round(n)+'/100':'not measured yet';}
 
 const fs = require('fs');
 const path = require('path');
