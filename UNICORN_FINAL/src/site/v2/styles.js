@@ -1271,9 +1271,14 @@ html[data-route="/"] .hero-grid{min-height:0;grid-template-columns:minmax(0,1.05
 }
 body:has(#zeus-cookie:not([hidden])) .concierge{bottom:108px}
 @media(max-width:768px){
-  .concierge{right:12px;bottom:96px}
-  .concierge-btn{width:52px;height:52px;font-size:22px}
-  body:has(#zeus-cookie:not([hidden])) .concierge{bottom:210px}
+  /* Dock the Concierge compact in the viewport corner instead of floating
+     it 96px (210px with the consent bar) up over card text. While the
+     consent bar is visible it yields entirely and returns after a choice;
+     the reserved body padding lets the last card scroll clear of it. */
+  .concierge{right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  .concierge-btn{width:48px;height:48px;font-size:20px}
+  .concierge-btn::after{inset:-3px}
+  body:has(#zeus-cookie:not([hidden])) .concierge{visibility:hidden;pointer-events:none}
 }
 
 /* ============ INNOVATIONS V2: ARBITRAGE MATRIX, SYNAPTIC MESH & ROI SIMULATOR ============ */
