@@ -15,6 +15,7 @@ const shell = fs.readFileSync(path.join(ROOT, 'src', 'site', 'v2', 'shell.js'), 
 const indexJs = fs.readFileSync(path.join(ROOT, 'src', 'index.js'), 'utf8');
 const nginx = fs.readFileSync(path.join(ROOT, 'scripts', 'nginx-unicorn.conf'), 'utf8');
 const backend = fs.readFileSync(path.join(ROOT, 'backend', 'index.js'), 'utf8');
+const sovereign = fs.readFileSync(path.join(ROOT, 'src', 'site', 'sovereign-extensions.js'), 'utf8');
 
 let passed = 0;
 function check(name, fn) {
@@ -130,7 +131,7 @@ check('renderRoute covers all data-link footer paths (or explicit redirects)', (
   for (const href of hrefs) {
     if (allowedOutsideRender.has(href)) continue;
     if (href.startsWith('mailto:')) continue;
-    const ok = rr.includes(`'${href}'`) || rr.includes(`"${href}"`) || shell.includes(`case '${href}'`) || indexJs.includes(`urlPath === '${href}'`)
+    const ok = rr.includes(`'${href}'`) || rr.includes(`"${href}"`) || shell.includes(`case '${href}'`) || indexJs.includes(`urlPath === '${href}'`) || sovereign.includes(`urlPath === '${href}'`)
       || (authorityDispatch && authority.has(href))
       || (geoDispatch && geo.has(href));
     assert.ok(ok, `footer href ${href} must have a page/route handler`);
