@@ -408,7 +408,7 @@ class AutonomousClientMagnetEngine {
       + `<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":${JSON.stringify(extractedTitle)},"url":${JSON.stringify(parsed.url)}}</script>`;
 
     const ref = this.createReferralLink(parsed.host);
-    const recommendedServiceId = detectedGaps.length >= 2 ? 'instant-website-audit' : 'instant-seo-content-pack';
+    const recommendedServiceId = detectedGaps.length === 0 ? 'instant-website-audit-monitor' : (detectedGaps.length >= 2 ? 'instant-website-audit' : 'instant-seo-content-pack');
     const checkoutBase = `${DOMAIN}/checkout/?plan=${encodeURIComponent(recommendedServiceId)}&url=${encodeURIComponent(parsed.url)}`;
     const shareableReportUrl = `${DOMAIN}/audit/${encodeURIComponent(parsed.host)}`;
     const badgeUrl = `${DOMAIN}/api/magnet/badge?domain=${encodeURIComponent(parsed.host)}`;
@@ -438,6 +438,20 @@ class AutonomousClientMagnetEngine {
       scannedAt: new Date().toISOString(),
     };
     auditRecord.engines = computeFourEngineXray(auditRecord);
+    const scanPayload = {
+      type: 'free-scan-result', protocol: PROTOCOL, host: parsed.host, url: parsed.url,
+      score, checksPassed: passedCount, checksTotal: checks.length,
+      checks: checks.map((c) => ({ id: c.id, label: c.label, pass: c.pass })),
+      scannedAt: auditRecord.scannedAt,
+      engineLabel: 'Engine status derived from crawler-access and structured-data signals; engines were not queried live.',
+    };
+    const scanSha256 = crypto.createHash('sha256').update(JSON.stringify(scanPayload)).digest('hex');
+    let scanSignature = null;
+    try {
+      const signed = require('../../../modules/witness/signer').signContract({ ...scanPayload, sha256: scanSha256 });
+      scanSignature = { algorithm: 'Ed25519', signature: signed.signature, pubkey: signed.pubkey, kid: signed.kid, signedAt: signed.signed_at };
+    } catch (_) { scanSignature = null; }
+    auditRecord.scanProof = { ...scanPayload, sha256: scanSha256, signature: scanSignature };
     const hostKey = parsed.host.toLowerCase();
     // dryRun is test-only (see above), so persistence here can never be
     // triggered by a public caller injecting fabricated HTML.
@@ -472,6 +486,9 @@ class AutonomousClientMagnetEngine {
       checksTotal: checks.length,
       checks,
       engines: auditRecord.engines,
+      engineLabel: auditRecord.scanProof.engineLabel,
+      scanProof: auditRecord.scanProof,
+      upsell: detectedGaps.length === 0 ? { kind: 'monitor', serviceId: 'instant-website-audit-monitor', reason: '100/100: nothing to fix; monitor for drift.' } : { kind: 'fix', serviceId: recommendedServiceId, reason: detectedGaps.length + ' gap(s) to fix.' },
       detectedGaps,
       aiBotsBlocked,
       stale: false,
