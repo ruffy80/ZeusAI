@@ -93,4 +93,58 @@ check('score renderers guard non-finite scores', () => {
   }
 });
 
+
+check('phase2 homepage: duplicate doors removed, enterprise/API-cost demoted', () => {
+  const html = '<!doctype html><html><head><title>x</title></head><body><main>'
+    + '<section id="homeDoors"><h2>Three autonomous Unicorn services</h2><article>audit dup</article></section>'
+    + '<section id="homeFeaturedServices"><h2>Six autonomous Unicorn services</h2></section>'
+    + '<section id="arbitrageMatrix"><h2>LLM Arbitrage</h2></section>'
+    + '<section id="roiSimulator"><h2>Enterprise ROI</h2></section>'
+    + '<section id="instantAudit"><h2>AI Cost Audit</h2></section>'
+    + '<p>87 Autonomous Digital Services · 86 live services · 79-service catalog · all 84</p>'
+    + '<p>30-day money-back · refunds within 30 days · 30-day roadmap stays</p>'
+    + '</main></body></html>';
+  const once = R.transformHtml(html, { route: '/', shelfCount: 77 });
+  assert.ok(!once.includes('id="homeDoors"'), 'duplicate Three section removed');
+  assert.ok(!once.includes('audit dup'), 'duplicate audit card removed');
+  assert.ok(once.includes('Six autonomous Unicorn services'), 'one featured section kept');
+  for (const id of ['arbitrageMatrix', 'roiSimulator', 'instantAudit']) {
+    assert.ok(once.includes('id="' + id + '" data-demoted="1"'), id + ' demoted, id preserved');
+  }
+  assert.strictEqual((once.match(/data-demoted="enterprise-api-cost"/g) || []).length, 3);
+  assert.ok(once.includes('77 Autonomous Digital Services'));
+  assert.ok(once.includes('77 live services'));
+  assert.ok(once.includes('77-service catalog'));
+  assert.ok(once.includes('all 77'));
+  assert.ok(!/\b(?:76|79|84|86|87)\b[^<]{0,24}services/.test(once), 'no stale count');
+  assert.ok(once.includes('14-day fix-or-refund'));
+  assert.ok(once.includes('30-day roadmap stays'), 'roadmap is not a refund promise');
+  assert.strictEqual(R.transformHtml(once, { route: '/', shelfCount: 77 }), once, 'idempotent');
+});
+
+check('phase2 detail pages: consistent count/refund; money paths excluded', () => {
+  assert.ok(R.shouldTransform('/services/instant-website-audit'));
+  assert.ok(R.shouldTransform('/services/instant-website-audit-monitor'));
+  for (const route of ['/checkout', '/checkout/', '/buy', '/products', '/marketplace/unicorn', '/academy/x', '/services/a/b']) {
+    assert.ok(!R.shouldTransform(route), route + ' untouched');
+  }
+  const html = '<!doctype html><html><head><title>d</title></head><body><main>'
+    + '<h1>Audit</h1><p>$49 · 87 services · 30-day guarantee</p>'
+    + '<a href="/checkout/?plan=instant-website-audit">Buy</a></main></body></html>';
+  const once = R.transformHtml(html, { route: '/services/instant-website-audit', shelfCount: 77 });
+  assert.ok(once.includes('77 services'));
+  assert.ok(once.includes('data-rearrangement-detail="1"'));
+  assert.ok(once.includes('catalog of 77 services'));
+  assert.ok(once.includes('Fix-or-refund within 14 days'));
+  assert.ok(once.includes('href="/checkout/?plan=instant-website-audit"'), 'checkout link preserved');
+  assert.ok(once.includes('$49'), 'shelf price label preserved');
+  assert.strictEqual(R.transformHtml(once, { route: '/services/instant-website-audit', shelfCount: 77 }), once, 'idempotent');
+});
+
+check('phase2 sources carry no stale catalog counts', () => {
+  for (const f of ['backend/modules/autonomous-viral-strategy-os.js', 'backend/modules/cognitive-growth-optimizer.js']) {
+    assert.ok(!/\b(?:76|79|84|86|87)\b[^'"]{0,24}services/i.test(read(f)), f + ' stale count');
+  }
+});
+
 console.log('✅ rearrangement-contract: ' + passed + ' tests passed'); // CI rerun after supersede cancel (2)
