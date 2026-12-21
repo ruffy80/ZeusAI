@@ -119,7 +119,7 @@ test('/install/mcp, /install/github-action, /vs, /seo, /press, /report & /api-ex
   const mcpPage = require('../src/site/mcp-install-page').renderMcpInstallHtml('nMcp');
   assert.ok(!mcpPage.includes('registry.modelcontextprotocol.io/v0/servers'), 'must not link to raw external JSON API');
   assert.ok(mcpPage.includes('data-run-mcp-tool='), 'every MCP tool card must be interactively runnable');
-  assert.ok(mcpPage.includes('Unicorn Store (87)'));
+  assert.ok(mcpPage.includes('Services &amp; Bundles'));
   assert.ok(mcpPage.includes('btn.dataset.origLabel'));
   const mcpScripts = [...mcpPage.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
     .filter((m) => !/application\/ld\+json/i.test(m[0]))
@@ -127,7 +127,7 @@ test('/install/mcp, /install/github-action, /vs, /seo, /press, /report & /api-ex
   for (const s of mcpScripts) assert.doesNotThrow(() => new Function(s));
 
   const ghPage = require('../src/site/github-action-install-page').renderGithubActionInstallHtml('nGh');
-  assert.ok(ghPage.includes('Unicorn Store (87)'));
+  assert.ok(ghPage.includes('Services &amp; Bundles'));
   assert.ok(ghPage.includes('badgeLiveStatus'));
   assert.ok(ghPage.includes('btn.dataset.origLabel'));
   const ghScripts = [...ghPage.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
