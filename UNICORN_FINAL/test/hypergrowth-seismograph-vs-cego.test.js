@@ -228,7 +228,7 @@ test('CEGO/2.0 Self-Evolving Growth Bandit + SAL/1.0 Loop #9 + CEGE/1.0 Ed25519 
 });
 
 test('MCP Tools #25-#27, Embeddable Trust Seal/Ticker, GitHub Action Gate & Sitemap/AODE Invariants', async () => {
-  assert.equal(umap.getServerCard().version, '1.5.0');
+  assert.equal(umap.getServerCard().version, '1.2.2'); // canonical SERVER_VERSION = package.json version
   const listRes = await umap.handleJsonRpc({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
   const tools = listRes.body.result.tools;
   assert.ok(tools.length >= 27, `Expected >= 27 MCP tools, got ${tools.length}`);
