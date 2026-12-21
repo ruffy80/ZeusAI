@@ -228,7 +228,17 @@ function installHtmlTransform(req, res, opts) {
       for (const [k, v] of Object.entries(hdrs)) capture(k, v);
     }
   };
-  const snapshotInternal = () => { try { if (origGetHeaders) captureAll(origGetHeaders()); } catch (_) {} };
+  const snapshotInternal = () => {
+    // Fill only gaps: headers captured from writeHead/setHeader are newer
+    // than whatever upstream hooks set internally (e.g. a stale Link header
+    // must not clobber the handler's prefetch Link).
+    try {
+      if (!origGetHeaders) return;
+      for (const [k, v] of Object.entries(origGetHeaders() || {})) {
+        if (!captured[String(k).toLowerCase()]) capture(k, v);
+      }
+    } catch (_) {}
+  };
   const headerValue = (name) => {
     const row = captured[name];
     return row ? String(Array.isArray(row[1]) ? row[1][0] : row[1]) : '';
