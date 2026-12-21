@@ -62,6 +62,7 @@ class NeuralSwarmLLMCascade {
       ollama: [...PREFERRED_MODELS.ollama],
     };
     this.lastDiscoveryAt = null;
+    this.discovery = { groq: 'not_probed', openrouter: 'not_probed', ollama: 'not_probed' };
     this.totalCalls = 0;
     this.totalRefinements = 0;
     this.totalFailovers = 0;
@@ -103,7 +104,7 @@ class NeuralSwarmLLMCascade {
     if (isUsableSecret(process.env.OPENROUTER_API_KEY)) {
       rails.push({
         id: 'openrouter',
-        tier: 'tier-2-ultra-zero-cost',
+        tier: 'tier-2-free-tier-when-available',
         family: 'openrouter-frontier',
         endpoint: 'https://openrouter.ai/api/v1/chat/completions',
         apiKey: process.env.OPENROUTER_API_KEY.trim(),
@@ -137,7 +138,7 @@ class NeuralSwarmLLMCascade {
         costPer1MTokensUsd: 0.15,
       });
     }
-    // Always include Local Sovereign Ollama (zero marginal cost, zero external outage risk)
+    // Always list local Ollama as a candidate rail; it is only 'live' after a measured probe/success (see status taxonomy).
     const ollamaUrl = String(process.env.OLLAMA_URL || 'http://127.0.0.1:11434')
       .replace(/^['"]|['"]$/g, '')
       .replace('://localhost', '://127.0.0.1')
@@ -168,6 +169,7 @@ class NeuralSwarmLLMCascade {
           headers: { Authorization: 'Bearer ' + process.env.GROQ_API_KEY.trim() },
           signal: AbortSignal.timeout(6000),
         });
+        this.discovery.groq = r.ok ? 'reachable' : 'unreachable_http_' + r.status;
         if (r.ok) {
           const j = await r.json();
           const ids = (j.data || []).map((m) => m.id).filter((id) => !/whisper|guard|orpheus/i.test(id));
@@ -180,7 +182,7 @@ class NeuralSwarmLLMCascade {
             this.discoveredModels.groq = discovered.groq;
           }
         }
-      } catch (_) {}
+      } catch (_) { this.discovery.groq = 'unreachable'; }
     }
 
     if (isUsableSecret(process.env.OPENROUTER_API_KEY)) {
@@ -189,6 +191,7 @@ class NeuralSwarmLLMCascade {
           headers: { Authorization: 'Bearer ' + process.env.OPENROUTER_API_KEY.trim() },
           signal: AbortSignal.timeout(6000),
         });
+        this.discovery.openrouter = r.ok ? 'reachable' : 'unreachable_http_' + r.status;
         if (r.ok) {
           const j = await r.json();
           const free = (j.data || [])
@@ -203,7 +206,7 @@ class NeuralSwarmLLMCascade {
             this.discoveredModels.openrouter = discovered.openrouter;
           }
         }
-      } catch (_) {}
+      } catch (_) { this.discovery.openrouter = 'unreachable'; }
     }
 
     try {
@@ -212,6 +215,7 @@ class NeuralSwarmLLMCascade {
         .replace('://localhost', '://127.0.0.1')
         .replace(/\/+$/, '');
       const r = await fetch(`${ollamaUrl}/api/tags`, { signal: AbortSignal.timeout(3000) });
+      this.discovery.ollama = r.ok ? 'reachable' : 'unreachable_http_' + r.status;
       if (r.ok) {
         const j = await r.json();
         const names = (j.models || []).map((m) => m.name).filter(Boolean);
@@ -220,7 +224,7 @@ class NeuralSwarmLLMCascade {
           this.discoveredModels.ollama = names;
         }
       }
-    } catch (_) {}
+    } catch (_) { this.discovery.ollama = 'unreachable'; }
 
     this.lastDiscoveryAt = ts;
     return { ok: true, protocol: PROTOCOL, discoveredAt: ts, discovered: this.discoveredModels };
@@ -671,6 +675,80 @@ class NeuralSwarmLLMCascade {
     };
   }
 
+  // Comparable orchestration status taxonomy (same words on every surface):
+  //   live      = configured AND at least one measured success in this process
+  //   prototype = configured/listed but no measured success yet (incl. unprobed Ollama)
+  //   dormant   = not configured (no usable key / not listed)
+  // A configured key or a preferred model id is never, by itself, proof of live routing.
+  _railStatus(rail) {
+    const m = this.metrics.get(rail.id) || {};
+    if (m.successes > 0) return 'live';
+    return 'prototype';
+  }
+
+  orchestrationStatus() {
+    const rails = this._buildRails();
+    const byId = {};
+    for (const id of ['groq', 'openrouter', 'deepseek', 'openai', 'ollama']) {
+      const rail = rails.find((r) => r.id === id);
+      byId[id] = rail ? this._railStatus(rail) : 'dormant';
+    }
+    const anyLive = Object.values(byId).includes('live');
+    const anyConfigured = rails.length > 0;
+    return {
+      status: anyLive ? 'live' : (anyConfigured ? 'prototype' : 'dormant'),
+      taxonomy: 'live=measured success in this process; prototype=configured/listed, no measured success yet; dormant=not configured',
+      providers: byId,
+      discovery: Object.assign({}, this.discovery),
+      lastDiscoveryAt: this.lastDiscoveryAt,
+      measured: {
+        totalCalls: this.totalCalls,
+        councilRuns: this.totalCouncilRuns,
+        failovers: this.totalFailovers,
+        refinements: this.totalRefinements,
+      },
+      // No savings figure is published without measured baseline + measured actual spend.
+      savingsClaim: null,
+      savingsBasis: 'not_measured',
+    };
+  }
+
+  /**
+   * Reproducible routing benchmark over caller-supplied fixtures/mocks.
+   * No provider is called; identical fixtures always yield the identical
+   * scoreboard, winner and fixture hash. Latency/cost in fixtures are
+   * fixture inputs, not measured production data, so no savings claim is made.
+   */
+  benchmarkRouting(fixtures) {
+    const rows = (Array.isArray(fixtures) ? fixtures : [])
+      .filter((f) => f && f.provider && typeof f.content === 'string' && f.content.trim())
+      .map((f) => ({
+        provider: String(f.provider),
+        model: String(f.model || 'fixture-model'),
+        latencyMs: Number(f.latencyMs || 0),
+        content: String(f.content),
+      }));
+    if (!rows.length) return { ok: false, protocol: PROTOCOL, error: 'fixtures_required', providerCalled: false, savingsClaim: null };
+    const canonical = JSON.stringify(rows.map((r) => [r.provider, r.model, r.latencyMs, r.content]));
+    const fixtureHash = crypto.createHash('sha256').update(canonical).digest('hex');
+    const scoreboard = rows.map((r) => {
+      const q = this.scoreDeliverableQuality(r.content);
+      return { provider: r.provider, model: r.model, latencyMs: r.latencyMs, score: q.score, grade: q.grade };
+    }).sort((a, b) => (b.score - a.score) || (a.latencyMs - b.latencyMs) || a.provider.localeCompare(b.provider));
+    return {
+      ok: true,
+      protocol: PROTOCOL,
+      mode: 'fixture-benchmark',
+      providerCalled: false,
+      reproducible: true,
+      fixtureHash,
+      winner: scoreboard[0],
+      scoreboard,
+      savingsClaim: null,
+      savingsBasis: 'not_measured_fixture_only',
+    };
+  }
+
   getSwarmManifest() {
     const rails = this._buildRails();
     return {
@@ -679,14 +757,20 @@ class NeuralSwarmLLMCascade {
       name: 'ZeusAI Neural Swarm LLM Cascade',
       startedAt: this.startedAt,
       lastDiscoveryAt: this.lastDiscoveryAt,
+      orchestration: this.orchestrationStatus(),
       activeRailsCount: rails.length,
       rails: rails.map((r) => ({
         id: r.id,
+        status: this._railStatus(r),
+        configured: true,
+        discovery: this.discovery[r.id] || 'not_probed',
         tier: r.tier,
         family: r.family,
         model: r.model,
+        modelBasis: 'preferred_or_env_id_not_availability_proof',
         fallbacks: r.fallbacks,
         costPer1MTokensUsd: r.costPer1MTokensUsd,
+        costBasis: 'catalog_estimate_not_measured_spend',
         metrics: this.metrics.get(r.id),
       })),
       totals: {
@@ -696,6 +780,16 @@ class NeuralSwarmLLMCascade {
         councilRuns: this.totalCouncilRuns,
       },
       recentCalls: this.recentCalls.slice(0, 10),
+      commerce: {
+        // Buyable only via the canonical shelf SKU below (founding-assisted,
+        // dated sample, standard checkout). The virtual unicorn: council id
+        // is not a canonical shelf SKU and is not presented as buyable here.
+        canonicalSku: 'instant-hosted-agent-starter',
+        label: 'founding-assisted',
+        sampleUrl: '/samples/hosted-agent-runtime',
+        checkoutUrl: '/checkout/?plan=instant-hosted-agent-starter',
+        nonCanonicalIdsNotBuyableHere: ['unicorn:multi-llm-council-api'],
+      },
     };
   }
 
@@ -705,12 +799,17 @@ class NeuralSwarmLLMCascade {
 
   health() {
     const rails = this._buildRails();
+    const orch = this.orchestrationStatus();
     return {
       ok: rails.length >= 1,
       protocol: PROTOCOL,
+      status: orch.status,
+      providers: orch.providers,
       activeRailsCount: rails.length,
       primaryModel: rails[0] ? `${rails[0].id}:${rails[0].model}` : 'none',
-      sovereignLocalReady: rails.some((r) => r.id === 'ollama'),
+      // Ready means measured reachable/successful, not merely listed.
+      sovereignLocalReady: orch.providers.ollama === 'live' || this.discovery.ollama === 'reachable',
+      ollamaDiscovery: this.discovery.ollama,
       totalCalls: this.totalCalls,
     };
   }

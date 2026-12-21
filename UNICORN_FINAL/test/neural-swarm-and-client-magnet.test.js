@@ -44,6 +44,41 @@ async function check(name, fn) {
     assert.ok(ol && ol.tier === 'tier-3-sovereign-local', 'sovereign Ollama local fallback must always exist');
   });
 
+  await check('NSC/1.0 status taxonomy is honest: configured != live, no savings claim, canonical SKU only', () => {
+    const m = nsc.getSwarmManifest();
+    assert.ok(['live', 'prototype', 'dormant'].includes(m.orchestration.status));
+    // No provider was called in this test, so nothing may claim live.
+    assert.strictEqual(m.orchestration.status, 'prototype');
+    assert.strictEqual(m.orchestration.providers.groq, 'prototype');
+    assert.strictEqual(m.orchestration.providers.openrouter, 'prototype');
+    assert.strictEqual(m.orchestration.providers.ollama, 'prototype');
+    assert.strictEqual(m.orchestration.savingsClaim, null);
+    assert.strictEqual(nsc.health().sovereignLocalReady, false, 'unprobed Ollama must not claim ready');
+    assert.strictEqual(m.commerce.canonicalSku, 'instant-hosted-agent-starter');
+    assert.strictEqual(m.commerce.label, 'founding-assisted');
+    assert.ok(m.commerce.sampleUrl.includes('/samples/'));
+    assert.ok(m.commerce.checkoutUrl.includes('instant-hosted-agent-starter'));
+    assert.ok(m.commerce.nonCanonicalIdsNotBuyableHere.includes('unicorn:multi-llm-council-api'));
+    for (const r of m.rails) assert.strictEqual(r.costBasis, 'catalog_estimate_not_measured_spend');
+  });
+
+  await check('NSC/1.0 routing benchmark is reproducible from fixtures/mocks, no provider, no savings', () => {
+    const fixtures = [
+      { provider: 'groq', model: 'fixture-a', latencyMs: 300, content: 'Short note.' },
+      { provider: 'openrouter', model: 'fixture-b', latencyMs: 900, content: '# Plan\n- Implement HTTPS and verify API latency 120ms.\n- Configure SEO, AEO and GEO checks and deploy the fix.\n- Measure the audit score and automate regression tests at $49.\n'.repeat(2) },
+      { provider: 'ollama', model: 'fixture-c', latencyMs: 100, content: 'Local draft with some structure.\n- Implement one step.' },
+    ];
+    const a = nsc.benchmarkRouting(fixtures);
+    const b = nsc.benchmarkRouting(JSON.parse(JSON.stringify(fixtures)));
+    assert.strictEqual(a.ok, true);
+    assert.strictEqual(a.providerCalled, false);
+    assert.strictEqual(a.savingsClaim, null);
+    assert.deepStrictEqual(a, b, 'identical fixtures must reproduce identical benchmark');
+    assert.strictEqual(a.winner.provider, 'openrouter');
+    assert.ok(/^[0-9a-f]{64}$/.test(a.fixtureHash));
+    assert.strictEqual(nsc.benchmarkRouting([]).ok, false);
+  });
+
   await check('NSC/1.0 adversarial quality scorer rewards concrete structured output and flags empty/fluff', () => {
     const empty = nsc.scoreDeliverableQuality('');
     assert.strictEqual(empty.needsRefinement, true);

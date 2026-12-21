@@ -40,8 +40,8 @@ const MODULE_PURPOSE_CATALOG = {
   'neural-swarm-llm-cascade': {
     title: 'NSC/1.0 — Self-Healing Multi-LLM Frontier Swarm & Sovereign Ollama Cascade',
     tier: 'autonomy',
-    purposeRo: 'Roiul neuronal multi-LLM auto-vindecător (NSC/1.0): descoperă automat modelele active de top (`Groq openai/gpt-oss-120b` în ~120ms, `OpenRouter nvidia/nemotron-3-ultra-550b-a55b:free` gratuit + `Ollama` local suveran la 34ms), înlocuiește automat modelele expirate, evaluează calitatea fiecărui livrabil (0–100) și aplică rafinare adversarială cross-model.',
-    purposeEn: 'Self-healing multi-LLM frontier swarm (NSC/1.0): auto-discovers live top models (`Groq openai/gpt-oss-120b` ~120ms, `OpenRouter nvidia/nemotron-3-ultra-550b-a55b:free` zero-cost + local sovereign `Ollama` ~34ms), heals deprecated model IDs automatically, scores every deliverable (0–100), and runs adversarial cross-family refinement.',
+    purposeRo: 'Roiul neuronal multi-LLM (NSC/1.0): rutează între providerii configurați (Groq, OpenRouter free-tier când e disponibil, Ollama local când e accesibil), înlocuiește ID-urile de model expirate cunoscute, evaluează calitatea (0–100) și poate rafina cross-model. Statusul live/prototype/dormant și măsurătorile sunt la /.well-known/llm-swarm.json; fără economii promise fără date măsurate.',
+    purposeEn: 'Multi-LLM swarm (NSC/1.0): routes across configured providers (Groq, OpenRouter free-tier models when available, local Ollama when reachable), heals known deprecated model IDs, scores deliverables (0-100) and can run cross-family refinement. Live/prototype/dormant status and measurements: /.well-known/llm-swarm.json; no savings promised without measured data.',
     relatedServices: ['professional-ai-agent', 'professional-ai-chatbot', 'ent-engagement-kickoff'],
   },
   'autonomous-client-magnet': {
@@ -131,8 +131,8 @@ const MODULE_PURPOSE_CATALOG = {
   'universal-ai-connector': {
     title: 'UAIC — Universal AI Connector & Model Router',
     tier: 'autonomy',
-    purposeRo: 'Conectorul universal care descoperă și rutează cererile către cele mai rapide și eficiente modele AI (DeepSeek, Claude, GPT-4o, Groq, Qwen, Llama/Ollama local), reducând costurile API cu până la 70–94%.',
-    purposeEn: 'Universal AI connector that discovers and routes workloads across frontier and local models (DeepSeek, Claude, GPT-4o, Groq, Qwen, Ollama), cutting LLM API spend by 70–94%.',
+    purposeRo: 'Conectorul universal care descoperă și rutează cererile către cele mai rapide și eficiente modele AI (DeepSeek, Claude, GPT-4o, Groq, Qwen, Llama/Ollama local), fără economii promise fără date măsurate (baseline + cheltuială reală).',
+    purposeEn: 'Universal AI connector that discovers and routes workloads across frontier and local models (DeepSeek, Claude, GPT-4o, Groq, Qwen, Ollama), with no savings promised without measured baseline and actual spend.',
     relatedServices: ['professional-ai-agent', 'professional-ai-chatbot', 'ent-ai-transformation'],
   },
   'marketing-innovations': {
@@ -656,27 +656,27 @@ class ZeusOmniscientBrain {
           routerSimulation = sim;
           if (lang === 'ro') {
             sections.push(
-              `⚡ **Test Live Router AI ZeusAI (Cost Optimizer & Arbitrage):**\n`
+              `⚡ **Simulare Router AI ZeusAI (fără apel la provider, fără economii măsurate):**\n`
               + `• **Prompt analizat:** \`${cleanedPrompt.slice(0, 120)}${cleanedPrompt.length > 120 ? '…' : ''}\`\n`
               + `• **Model selectat optim:** **${sim.routedTo}**\n`
               + `• **Latență estimată:** \`${sim.latencyMs} ms\`\n`
               + `• **Cost prin ZeusAI Router:** \`$${Number(sim.costUsd).toFixed(4)}\` vs. **GPT-4 direct:** \`$${Number(sim.gpt4CostUsd).toFixed(4)}\`\n`
-              + `• **Economie netă instant:** **🔥 ${sim.savingsPct}% mai ieftin!**\n`
+              + `• **Economii:** nemăsurate — simularea nu promite niciun procent.\n`
               + `*Notă transparentă: rutare simulată local — promptul NU este stocat. Poți testa orice alt prompt direct în tab-ul **⚡ Router Tester** de sus sau tastând \`/route <promptul tău>\`.*`
             );
           } else {
             sections.push(
-              `⚡ **ZeusAI Live Model Router Test (Cost Optimizer & Arbitrage):**\n`
+              `⚡ **ZeusAI Simulated Model Router (no provider called, no measured savings):**\n`
               + `• **Prompt analyzed:** \`${cleanedPrompt.slice(0, 120)}${cleanedPrompt.length > 120 ? '…' : ''}\`\n`
               + `• **Optimal model selected:** **${sim.routedTo}**\n`
               + `• **Estimated latency:** \`${sim.latencyMs} ms\`\n`
               + `• **ZeusAI Routed Cost:** \`$${Number(sim.costUsd).toFixed(4)}\` vs. **GPT-4 Baseline:** \`$${Number(sim.gpt4CostUsd).toFixed(4)}\`\n`
-              + `• **Instant Net Savings:** **🔥 ${sim.savingsPct}% saved!**\n`
+              + `• **Savings:** not measured — this simulation promises no percentage.\n`
               + `*Transparent note: simulated route — your prompt is never stored. Switch to the **⚡ Router Tester** tab above or type \`/route <your prompt>\` to benchmark any prompt.*`
             );
           }
           if (byServiceId.has('instant-website-audit')) {
-            recItems.push({ svc: byServiceId.get('instant-website-audit'), badge: lang === 'ro' ? 'ECONOMIE ' + sim.savingsPct + '%' : 'SAVE ' + sim.savingsPct + '%' });
+            recItems.push({ svc: byServiceId.get('instant-website-audit'), badge: lang === 'ro' ? 'SIMULARE' : 'SIMULATED' });
           }
         }
       } catch (_) {}
