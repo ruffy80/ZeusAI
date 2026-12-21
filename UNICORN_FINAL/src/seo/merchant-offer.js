@@ -11,7 +11,7 @@
  * from): fix or full refund within 14 days of delivery if a deliverable is
  * not delivered, is the wrong product, or is materially not as
  * described/sampled; duplicate charges are always refunded; an unissued
- * order can be reported within 30 days; change-of-mind after conforming
+ * order can be reported within 14 days; change-of-mind after conforming
  * delivery is not refunded. Bitcoin is not pulled back on-chain; approved
  * BTC refunds are sent at the purchase USD value within 7 days. The buyer
  * keeps an issued file. There is no mail, store, or kiosk return, and no
@@ -31,7 +31,7 @@
  * No rating or review is invented to satisfy that requirement.
  */
 
-const RETURN_DAYS = 30;
+const RETURN_DAYS = 14; // single public window: 14-day fix-or-refund
 const RETURN_PATH = '/refund';
 
 // Single source for the refund policy. Every public surface (refund page,
@@ -45,7 +45,7 @@ const REFUND_POLICY = Object.freeze({
   subscriptionDowntimeDays: 7,
   btcRefundDays: 7,
   shortLine: 'Fix-or-refund within 14 days if a deliverable is not delivered, is the wrong product, or is materially not as described/sampled. Duplicate charges are always refunded.',
-  faqAnswer: 'Yes, for real failures: if a deliverable is not delivered, is the wrong product, or is materially not as described/sampled, we fix it or refund in full within 14 days of delivery. Duplicate charges are always refunded. An order whose file was never issued can be reported within 30 days. Change-of-mind after a conforming delivery is not refunded. Approved BTC refunds are sent at the purchase USD value within 7 days. See /refund.',
+  faqAnswer: 'Yes, for real failures: if a deliverable is not delivered, is the wrong product, or is materially not as described/sampled, we fix it or refund in full within 14 days of delivery. Duplicate charges are always refunded. An order whose file was never issued can be reported within the same 14 days. Change-of-mind after a conforming delivery is not refunded. Approved BTC refunds are sent at the purchase USD value within 7 days. See /refund.',
   changeOfMind: 'Change-of-mind after a conforming delivery is not refunded.',
 });
 
