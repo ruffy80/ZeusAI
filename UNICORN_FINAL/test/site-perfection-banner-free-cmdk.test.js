@@ -90,3 +90,11 @@ test('MCP count updated to 27 Tools, academy has footer & privacy-masked leaderb
   assert.ok(academySrc.includes('<footer'));
   assert.ok(academySrc.includes('Verified Graduate #'));
 });
+
+test('mobile Concierge docks in the corner instead of floating over card text', () => {
+  assert.ok(!stylesSrc.includes('.concierge{right:12px;bottom:96px}'), 'no 96px float over cards');
+  assert.ok(!stylesSrc.includes('body:has(#zeus-cookie:not([hidden])) .concierge{bottom:210px}'), 'no 210px float over cards');
+  assert.ok(stylesSrc.includes('.concierge{right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px))}'), 'docked safe-area corner');
+  assert.ok(stylesSrc.includes('.concierge-btn{width:48px;height:48px;font-size:20px}'), 'compact 48px touch target');
+  assert.ok(stylesSrc.includes('body:has(#zeus-cookie:not([hidden])) .concierge{visibility:hidden;pointer-events:none}'), 'yields to consent bar on mobile');
+});
