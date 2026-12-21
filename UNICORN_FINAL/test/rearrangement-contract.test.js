@@ -147,4 +147,21 @@ check('phase2 sources carry no stale catalog counts', () => {
   }
 });
 
+check('phase2-D: academy global nav, canonical prices, single 14-day refund', () => {
+  const viral = read('src/site/academy-viral.js');
+  for (const href of ['/tools/ai-readiness-audit', '/services', '/social-network', '/academy', '/docs']) {
+    assert.ok(viral.includes('href="' + href + '"'), 'academy subpage nav ' + href);
+  }
+  const academy = read('src/site/academy-page.js');
+  assert.ok(academy.includes('20% Partner Commission on zeusai.pro (30% on Whop)'), 'affiliate labelled by channel');
+  assert.ok(academy.includes('14-day fix-or-refund'), 'academy refund window');
+  assert.ok(!academy.includes('c.priceUsd || 49'), 'no $49 campus fallback');
+  const outreach = read('backend/modules/surgical-audit-outreach.js');
+  assert.ok(!outreach.includes("priceLabel: '$29 (or -10% BTC)'"), 'fix pack not $29 in outreach');
+  assert.ok(outreach.includes("priceLabel: '$19 (or -10% BTC)'"), 'fix pack $19 canonical');
+  const merchant = read('src/seo/merchant-offer.js');
+  assert.ok(merchant.includes('const RETURN_DAYS = 14;'), 'single 14-day return window');
+  assert.ok(!/reported within 30 days/.test(merchant), 'no 30-day refund claim');
+});
+
 console.log('✅ rearrangement-contract: ' + passed + ' tests passed'); // CI rerun after supersede cancel (2)
