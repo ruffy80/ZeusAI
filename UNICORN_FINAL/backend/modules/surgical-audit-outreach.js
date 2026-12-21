@@ -95,7 +95,7 @@ function matchServiceOffer(prospect) {
     return {
       sku: 'unicorn:ai-fix-pack',
       name: 'AI-Search Readiness & /llms.txt Express Fix Pack',
-      priceLabel: '$29 (or -10% BTC)',
+      priceLabel: '$19 (or -10% BTC)',
       pitch: `Auto-generated /llms.txt, AI-crawler robots.txt rules (OAI-SearchBot, PerplexityBot, Claude-SearchBot), and validated Schema.org JSON-LD ready to drop into ${host}.`,
       ctaLabel: 'Get Ready-to-Deploy Fix Pack →',
       checkoutUrl: `${APP_URL}/checkout/?plan=unicorn%3Aai-fix-pack&url=${urlEnc}`,
@@ -127,7 +127,7 @@ function matchServiceOffer(prospect) {
   return {
     sku: 'unicorn:ai-fix-pack',
     name: 'AI-Search Readiness & Autonomous Growth Pack',
-    priceLabel: '$29 (or -10% BTC)',
+    priceLabel: '$19 (or -10% BTC)',
     pitch: `Complete 12-point AI-Search remediation package + live continuous drift alerts for ${host}.`,
     ctaLabel: 'Unlock Full Remediation Pack →',
     checkoutUrl: `${APP_URL}/checkout/?plan=unicorn%3Aai-fix-pack&url=${urlEnc}`,
