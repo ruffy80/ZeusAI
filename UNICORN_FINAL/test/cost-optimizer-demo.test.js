@@ -16,7 +16,8 @@ assert.strictEqual(sample.routedTo, 'Groq (Llama 3 70B)');
 assert.strictEqual(sample.latencyMs, 340);
 assert.strictEqual(sample.costUsd, 0.0001);
 assert.strictEqual(sample.gpt4CostUsd, 0.0035);
-assert.strictEqual(sample.savingsPct, 97);
+assert.strictEqual(sample.savingsPct, null);
+assert.strictEqual(sample.savingsClaim, null);
 assert.strictEqual(sample.simulated, true);
 assert.strictEqual(sample.stored, false);
 assert.strictEqual(sample.providerCalled, false);
@@ -27,7 +28,8 @@ assert.strictEqual(demo.optimizePrompt('z'.repeat(4001)).error, 'prompt_too_long
 const mid = demo.optimizePrompt('x'.repeat(400));
 assert.strictEqual(mid.ok, true);
 assert.strictEqual(mid.routedTo, 'DeepSeek (V3)');
-assert.ok(mid.savingsPct >= 1 && mid.savingsPct <= 99);
+assert.strictEqual(mid.savingsPct, null);
+assert.strictEqual(mid.savingsBasis, 'not_measured_simulation');
 assert.ok(mid.gpt4CostUsd > mid.costUsd);
 
 const long = demo.optimizePrompt('y'.repeat(1200));
