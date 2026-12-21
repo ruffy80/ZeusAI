@@ -31,9 +31,25 @@ check('trust-safety disambiguates identity and states the contract', () => {
   const dto = require('../src/site/v2/discover-trust-os');
   const html = dto.pageTrustSafety();
   for (const s of ['Only zeusai.pro is us', 'zeusai.online', 'zeusseller.com', 'zeus.uk.com',
+    'gozeusai.com', 'myzeus.ai', 'getzeusai.com', 'independent operator of ZeusAI, based in Romania',
     'Fix-or-refund within 14 days', '/samples', '/witness/proof-of-fix/verify',
-    '/.well-known/security.txt', 'No fake reviews', 'Claiming profiles', '/refund', '/contact']) {
+    '/.well-known/security.txt', 'Claimed Trustpilot profile, 0 reviews',
+    'https://www.trustpilot.com/review/zeusai.pro', 'invitations are off on the free plan',
+    'Scamadviser', 'Likely Safe', '64/100', 'Gridinsoft', 'Trust 71', 'URLVoid', '0 of 36',
+    'ScamDoc shows 25%', 'pending the operator signature', '2026-12-21',
+    'Claiming profiles', '/refund', '/contact']) {
     assert.ok(html.includes(s), 'missing: ' + s);
   }
 });
+check('unissued-order window is 14 days everywhere, FAQ deduped', () => {
+  const src = read('src/site/v2/discover-trust-os.js');
+  assert.ok(!src.includes('within 30 days'), 'stale 30-day unissued window');
+  const dto = require('../src/site/v2/discover-trust-os');
+  const qs = dto.objections().map((o) => o.q);
+  assert.strictEqual(new Set(qs).size, qs.length, 'duplicate objection questions');
+  for (const o of dto.objections()) assert.ok(!o.a.includes('30 days'), o.q);
+  assert.ok(read('src/commerce/ai-merchant-feeds.js').includes('https://www.trustpilot.com/review/zeusai.pro'));
+  assert.ok(read('src/site/v2/geo-desk.js').includes('https://www.trustpilot.com/review/zeusai.pro'));
+});
 console.log('trust-hsts-mcp: ' + passed + ' passed');
+
