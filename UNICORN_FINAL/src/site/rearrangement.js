@@ -153,6 +153,10 @@ function transformHtml(html, opts) {
 
   // Leaderboard alias: internal links point at the canonical index.
   out = out.replace(/href="\/leaderboard"/g, 'href="/index/ai-readiness"');
+  // Marketplace merge: internal links point at the bundles section of
+  // the one catalog instead of relying on the 301.
+  out = out.replace(/href="https:\/\/zeusai\.pro\/marketplace(?:\/unicorn)?\/?(?:\?[^"]*)?"/g, 'href="/services#bundles"');
+  out = out.replace(/href="\/marketplace(?:\/unicorn)?\/?(?:\?[^"]*)?"/g, 'href="/services#bundles"');
 
   // Phase 2 homepage defragmentation below the hero: one featured-services
   // section (the Six strip, derived total), not Three + Six repeating the
@@ -195,7 +199,7 @@ function transformHtml(html, opts) {
       const bundles = '<section id="bundles" aria-label="Bundles" style="margin:32px auto;max-width:1180px;padding:20px">'
         + '<h2>Bundles</h2><p>Combine modules from this same catalog'
         + (Number.isFinite(count) && count > 0 ? ' (' + count + ' offers)' : '')
-        + ' in the <a href="/marketplace/unicorn">bundle composer</a> — synergy savings apply at checkout, prices stay the shelf prices above.</p></section>';
+        + ' — bundle savings are quoted before payment and prices stay the shelf prices above. The old marketplace URLs redirect to this section; there is no second store or second price list.</p></section>';
       out = /<\/main>/i.test(out) ? out.replace(/<\/main>/i, bundles + '</main>') : out + bundles;
     }
     // Phase 2 detail pages: same derived catalog count + one refund label
@@ -223,8 +227,8 @@ function transformHtml(html, opts) {
 // Safety scope: marketing/defragmentation surfaces plus (phase 2, separately
 // verified) /services/<sku> detail pages for count/price-label/refund
 // consistency only. Money paths stay untouched by the transform: no /buy,
-// no /checkout, no /products, no bundle composer checkout
-// (/marketplace/unicorn), no academy sub-pages.
+// no /checkout, no /products, no academy sub-pages. The old bundle-
+// composer URL 301s to /services#bundles (sovereign-extensions).
 const TRANSFORM_ROUTES = [
   /^\/$/, /^\/services$/, /^\/services\/[a-z0-9][a-z0-9-]*$/, /^\/pricing$/,
   /^\/social-network$/, /^\/academy$/,
