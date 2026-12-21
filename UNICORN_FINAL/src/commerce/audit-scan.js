@@ -328,27 +328,37 @@ function requestOnce(target, address, opts) {
       }
       const chunks = [];
       let size = 0;
-      let failed = false;
-      res.on('data', (buf) => {
-        if (failed) return;
-        size += buf.length;
-        if (size > maxBytes) {
-          failed = true;
-          req.destroy();
-          reject(Object.assign(new Error('body_too_large'), { code: 'body_too_large' }));
-          return;
-        }
-        chunks.push(buf);
-      });
-      res.on('end', () => {
-        if (failed) return;
+      let settled = false;
+      const finish = (truncated) => {
+        if (settled) return;
+        settled = true;
         resolve({
           status: code,
           headers: res.headers,
           body: Buffer.concat(chunks).toString('utf8'),
           finalUrl: target.href,
+          truncated: !!truncated,
         });
+      };
+      res.on('data', (buf) => {
+        if (settled) return;
+        // A large homepage must not fail the whole scan (own domain:
+        // 211 KB > the magnet's old 180 KB cap -> body_too_large ->
+        // target_unreachable). Keep the first maxBytes - the head/meta
+        // signals the checks read - stop the download, and flag the
+        // truncation honestly instead of rejecting.
+        if (size + buf.length > maxBytes) {
+          const keep = maxBytes - size;
+          if (keep > 0) chunks.push(buf.subarray(0, keep));
+          size = maxBytes;
+          finish(true);
+          req.destroy();
+          return;
+        }
+        size += buf.length;
+        chunks.push(buf);
       });
+      res.on('end', () => finish(false));
     });
     req.on('timeout', () => {
       req.destroy();
@@ -405,7 +415,7 @@ async function fetchPublic(raw, opts) {
       }
       continue; // loop revalidates protocol/credentials/port/host + DNS
     }
-    return { ok: true, status: result.status, headers: result.headers, body: result.body, finalUrl: result.finalUrl };
+    return { ok: true, status: result.status, headers: result.headers, body: result.body, finalUrl: result.finalUrl, truncated: !!result.truncated };
   }
   return { ok: false, reason: 'too_many_redirects' };
 }
@@ -446,6 +456,7 @@ async function scan(raw) {
       continue;
     }
     const measured = measure(result.body, result.status, result.headers, result.finalUrl);
+    measured.truncated = !!result.truncated;
     measured.requestedUrl = String(raw || '').trim();
     return measured;
   }
