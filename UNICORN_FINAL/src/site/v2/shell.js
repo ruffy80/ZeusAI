@@ -1037,7 +1037,7 @@ ${L('/tools/ai-readiness-audit', 'Free scan')}${L('/services', 'Services')}${L('
 <div class="nav-cta">
 ${langMark}
 <a class="btn" href="/telegram" data-link data-telegram="header">Telegram</a>
-<a class="btn" href="/pricing" data-link>Pricing</a>
+<a class="btn" href="/pricing" data-link data-customer-cta data-guest-href="/pricing" data-guest-label="Pricing" data-auth-href="/account" data-auth-label="My Account">Pricing</a>
 <a class="btn btn-primary" href="/services/instant-website-audit" data-link>Audit $49</a>
 <a class="btn btn-primary nav-console-btn" href="/client-dashboard" data-link style="background:linear-gradient(135deg,#8a5cff,#3ea0ff);box-shadow:0 0 16px rgba(138,92,255,.45);font-weight:700">Launch Console →</a>
 <a class="btn nav-offer" id="navOfferCta" href="#concierge" hidden>Ask ZeusAI</a>
