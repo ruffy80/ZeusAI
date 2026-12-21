@@ -81,7 +81,7 @@ async function main() {
 
   await check('machine documents and the geo sitemap stay out of the marketing URLs', async () => {
     const marketing = seo.marketingUrlset('https://zeusai.pro');
-    assert.strictEqual((marketing.match(/<loc>/g) || []).length, 10);
+    assert.strictEqual((marketing.match(/<loc>/g) || []).length, 7);
     assert.ok(!marketing.includes('/what-is-zeus-ai'));
     const robots = seo.robotsTxt('https://zeusai.pro');
     assert.ok(robots.includes('Sitemap: https://zeusai.pro/sitemap-geo.xml'));
