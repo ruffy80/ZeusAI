@@ -278,7 +278,7 @@ const TRANSFORM_ROUTES = [
   /^\/$/, /^\/services$/, /^\/services\/[a-z0-9][a-z0-9-]*$/, /^\/pricing$/,
   /^\/social-network$/, /^\/academy$/,
   /^\/flagship$/, /^\/enterprise$/, /^\/tools(\/.*)?$/, /^\/docs$/,
-  /^\/index\/ai-readiness$/, /^\/refund$/, /^\/terms$/,
+  /^\/index\/ai-readiness$/, /^\/refund$/, /^\/terms$/, /^\/trust-safety$/,
 ];
 function shouldTransform(route) {
   return TRANSFORM_ROUTES.some((re) => re.test(String(route || '')));
