@@ -277,7 +277,7 @@ function mockRes() {
     assert.ok(!/API_KEY|SECRET|PRIVATE KEY/.test(script));
   });
 
-  await check('roadmap page links every shipped desk and the marketing sitemap stays at ten', () => {
+  await check('roadmap page links every shipped desk and the marketing sitemap stays at seven', () => {
     const html = shell.getHtml('/roadmap');
     ['/funnel', '/recovery', '/affiliate/desk', '/agents/quote', '/pq', '/replicas', '/byo', '/module-registry'].forEach((href) => {
       assert.ok(html.includes('href="' + href + '"'), href);
@@ -290,7 +290,7 @@ function mockRes() {
     assert.ok(funnel.includes('No visits recorded'));
     assert.ok(funnel.includes('href="/go"'));
     const paths = seo.MARKETING_PAGES.map((row) => row.path);
-    assert.strictEqual(paths.length, 10);
+    assert.strictEqual(paths.length, 7);
     ['/funnel', '/recovery', '/pq', '/replicas', '/byo', '/module-registry'].forEach((href) => {
       assert.ok(!paths.includes(href), href);
     });
