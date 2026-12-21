@@ -1399,6 +1399,18 @@ app.get('/api/rocs/verdict', siteProxyToUnicorn('/api/rocs/verdict'));
 app.get('/.well-known/rocs.json', siteProxyToUnicorn('/api/rocs/status'));
 app.get('/api/modules/reality', siteProxyToUnicorn('/api/modules/reality'));
 app.get('/.well-known/module-reality.json', siteProxyToUnicorn('/api/modules/reality'));
+// MREG/1.0 public module registry + BUYMAP/1.0 buyable sheet (canonical
+// checkout links only for live rows; prototype/dormant/shim = quote only).
+app.get(['/.well-known/module-registry.json', '/api/module-registry-public'], (req, res) => {
+  try {
+    res.set('Cache-Control', 'public, max-age=60');
+    return res.json(require('./site/module-registry-public').registry());
+  } catch (e) { return res.status(500).json({ ok: false, error: 'module_registry_unavailable' }); }
+});
+app.get(['/.well-known/buyable.json', '/api/buyable'], (req, res) => {
+  try { return require('./commerce/buyable-mapping').routeHandler(req, res); }
+  catch (e) { return res.status(500).json({ ok: false, error: 'buyable_unavailable' }); }
+});
 app.get('/api/clos/status', siteProxyToUnicorn('/api/clos/status'));
 app.get('/api/clos/agy', siteProxyToUnicorn('/api/clos/agy'));
 app.get('/api/clos/yield', siteProxyToUnicorn('/api/clos/yield'));
@@ -7615,8 +7627,16 @@ seedSsrMap();if(document.getElementById("ds-sort")&&!document.getElementById("ds
       || (accept.indexOf('text/html') !== -1 && accept.indexOf('application/json') === -1)
     );
     if (wantsHtml && req.method === 'GET') {
-      res.writeHead(302, { Location: '/services#unicornModulesMirror', 'Cache-Control': 'no-store' });
-      return res.end('Redirecting to /services#unicornModulesMirror');
+      // MREG/1.0 registry page (live/prototype/dormant/shim); the live
+      // mirror remains at /services#unicornModulesMirror.
+      try {
+        const html = require('./site/module-registry-public').pageHtml();
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=60' });
+        return res.end(html);
+      } catch (e) {
+        res.writeHead(302, { Location: '/services#unicornModulesMirror', 'Cache-Control': 'no-store' });
+        return res.end('Redirecting to /services#unicornModulesMirror');
+      }
     }
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({ updatedAt: new Date().toISOString(), modules }));
