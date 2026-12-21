@@ -146,7 +146,7 @@ check('search console meta is inert until a token is set', () => {
 check('pages render trust, articles, faq, and a noindex desk', () => {
   const home = shell.getHtml('/');
   assert.ok(home.includes('id="dtHeroH1"'));
-  assert.ok(home.includes('Cut Your AI API Costs by 70% Automatically'));
+  assert.ok(home.includes('See how AI engines read your site. Fix it. Prove it signed.'));
   assert.ok(home.includes('id="dtHeroCta"'));
   assert.ok(home.includes('ZeusAI Social'));
   assert.ok(!home.includes('id="costDemo"'));
