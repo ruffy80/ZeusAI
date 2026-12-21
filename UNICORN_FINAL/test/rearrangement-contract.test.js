@@ -186,4 +186,15 @@ check('phase2-D: academy global nav, canonical prices, single 14-day refund', ()
   assert.ok(!/reported within 30 days/.test(merchant), 'no 30-day refund claim');
 });
 
+check('gridinsoft ownership verification meta + well-known token', () => {
+  const html = '<!doctype html><html><head><title>x</title></head><body><main>hi</main></body></html>';
+  const out = R.transformHtml(html, { route: '/', shelfCount: 77 });
+  assert.ok(out.includes('<meta name="gridinsoft-key" content="6m3q3wtsvvp0ep7u4pjtwvfov3gdatcbxdqeplhgxa08fl1ia5xq4ye62g5n4tu4"/>'), 'gridinsoft meta on homepage head');
+  const polish = read('backend/modules/polish-pack/index.js');
+  assert.ok(polish.includes('/.well-known/gridinsoft-verify.txt'), 'well-known route');
+  assert.ok(polish.includes('6m3q3wtsvvp0ep7u4pjtwvfov3gdatcbxdqeplhgxa08fl1ia5xq4ye62g5n4tu4'), 'well-known token updated');
+  const client = read('client/index.html');
+  assert.ok(client.includes('name="gridinsoft-key" content="6m3q3wtsvvp0ep7u4pjtwvfov3gdatcbxdqeplhgxa08fl1ia5xq4ye62g5n4tu4"'), 'client index meta');
+});
+
 console.log('✅ rearrangement-contract: ' + passed + ' tests passed'); // CI rerun after supersede cancel (2)

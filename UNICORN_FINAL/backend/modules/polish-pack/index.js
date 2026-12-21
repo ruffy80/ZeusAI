@@ -120,7 +120,7 @@ async function handle(req, res) {
 
   // Gridinsoft domain ownership verification
   if (urlPath === '/.well-known/gridinsoft-verify.txt') {
-    send(res, 200, 'text/plain; charset=utf-8', 'e06e7a0a9e5e7b6b40a2cfa1b6d8d5a1\n', {
+    send(res, 200, 'text/plain; charset=utf-8', '6m3q3wtsvvp0ep7u4pjtwvfov3gdatcbxdqeplhgxa08fl1ia5xq4ye62g5n4tu4\n', {
       'Cache-Control': 'public, max-age=300'
     });
     return true;
