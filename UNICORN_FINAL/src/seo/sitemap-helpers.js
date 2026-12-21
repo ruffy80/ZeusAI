@@ -42,7 +42,8 @@ const TOOL_HUB_PAGES = Object.freeze([
   { path: '/services', changefreq: 'weekly', priority: '0.95', source: 'shell' },
   { path: '/social-network', changefreq: 'daily', priority: '0.9', source: 'shell' },
   { path: '/samples', changefreq: 'weekly', priority: '0.85', source: 'shell' },
-  { path: '/marketplace/unicorn', changefreq: 'weekly', priority: '0.9', source: 'shell' },
+  // /marketplace and /marketplace/unicorn 301 to /services#bundles
+  // (marketplace merge); redirect aliases stay out of the sitemap.
   { path: '/verticals', changefreq: 'weekly', priority: '0.9', source: 'shell' },
   { path: '/docs', changefreq: 'weekly', priority: '0.85', source: 'shell' },
   { path: '/enterprise', changefreq: 'weekly', priority: '0.85', source: 'shell' },
@@ -111,6 +112,8 @@ const TOOL_HUB_PAGES = Object.freeze([
 
 /** Exact paths and prefixes that must never appear in a public sitemap. */
 const BLOCKED_EXACT = new Set([
+  '/marketplace',
+  '/marketplace/unicorn',
   '/status',
   '/health',
   '/origin',

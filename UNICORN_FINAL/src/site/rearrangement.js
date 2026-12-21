@@ -149,6 +149,10 @@ function transformHtml(html, opts) {
 
   // Leaderboard alias: internal links point at the canonical index.
   out = out.replace(/href="\/leaderboard"/g, 'href="/index/ai-readiness"');
+  // Marketplace merge: internal links point at the bundles section of
+  // the one catalog instead of relying on the 301.
+  out = out.replace(/href="https:\/\/zeusai\.pro\/marketplace(?:\/unicorn)?\/?(?:\?[^"]*)?"/g, 'href="/services#bundles"');
+  out = out.replace(/href="\/marketplace(?:\/unicorn)?\/?(?:\?[^"]*)?"/g, 'href="/services#bundles"');
 
   // Lazy below-fold images; hero (fetchpriority=high) stays eager.
   out = out.replace(/<img(?![^>]*\bloading=)(?![^>]*fetchpriority="high")([^>]*)>/gi,
@@ -171,7 +175,7 @@ function transformHtml(html, opts) {
       const bundles = '<section id="bundles" aria-label="Bundles" style="margin:32px auto;max-width:1180px;padding:20px">'
         + '<h2>Bundles</h2><p>Combine modules from this same catalog'
         + (Number.isFinite(count) && count > 0 ? ' (' + count + ' offers)' : '')
-        + ' in the <a href="/marketplace/unicorn">bundle composer</a> — synergy savings apply at checkout, prices stay the shelf prices above.</p></section>';
+        + ' — bundle savings are quoted before payment and prices stay the shelf prices above. The old marketplace URLs redirect to this section; there is no second store or second price list.</p></section>';
       out = /<\/main>/i.test(out) ? out.replace(/<\/main>/i, bundles + '</main>') : out + bundles;
     }
     // Social is a first-class surface on the homepage even if a template drops it.
@@ -187,8 +191,8 @@ function transformHtml(html, opts) {
 
 // Phase-1 safety scope: marketing/defragmentation surfaces only. Money
 // paths stay untouched by the transform: no /buy, no /products, no
-// /services/<sku> detail/checkout pages, no bundle composer checkout
-// (/marketplace/unicorn), no academy sub-pages. Those keep serving exactly
+// /services/<sku> detail/checkout pages, no academy sub-pages. The old
+// bundle-composer URL 301s here (sovereign-extensions). Those keep serving exactly
 // as before; widening the scope is a later, separately verified phase.
 const TRANSFORM_ROUTES = [
   /^\/$/, /^\/services$/, /^\/pricing$/,
