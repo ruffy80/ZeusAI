@@ -283,6 +283,7 @@ server_tokens off;
 add_header X-Content-Type-Options "nosniff" always;
 add_header Referrer-Policy "strict-origin-when-cross-origin" always;
 add_header X-Permitted-Cross-Domain-Policies "none" always;
+add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
 EOF
   echo "[deploy-local] wrote fallback /etc/nginx/snippets/zeus-security-headers.conf"
 fi

@@ -56,6 +56,36 @@ EXACT_SECURITY = """\
     }
 """
 
+EXACT_MCP = """\
+    location = /api/mcp {
+        proxy_pass http://127.0.0.1:3001;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+    location = /api/mcp/status {
+        proxy_pass http://127.0.0.1:3001;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 30s;
+    }
+    location = /mcp {
+        proxy_pass http://127.0.0.1:3001;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+"""
+
 EXACT_ZEUSAI = """\
     location = /.well-known/zeusai.json {
         proxy_pass http://127.0.0.1:3001;
@@ -161,6 +191,12 @@ def main() -> int:
         src, ok = ensure_block(src, "location = /.well-known/security.txt", EXACT_SECURITY)
         if ok:
             notes.append("added exact /.well-known/security.txt proxy")
+    # MCP streamable-http lives in unicorn_site (:3001); without exact pins
+    # the generic /api/ rule sends it to the backend, which 405/503s it.
+    if "location = /api/mcp" not in included_text:
+        src, ok = ensure_block(src, "location = /api/mcp", EXACT_MCP)
+        if ok:
+            notes.append("added exact /api/mcp + /mcp proxy to :3001")
     if "location = /.well-known/zeusai.json" not in included_text:
         src, ok = ensure_block(src, "location = /.well-known/zeusai.json", EXACT_ZEUSAI)
         if ok:

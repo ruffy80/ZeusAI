@@ -1222,9 +1222,34 @@ async function handle(req, res, ctx) {
       res.end();
       return true;
     }
+    // Streamable HTTP: a GET that asks only for an SSE stream gets a
+    // spec-compliant 405 (this server offers no server-initiated SSE
+    // stream) with Allow + JSON discovery, instead of a transport error.
+    // Plain GET keeps returning the server card for discovery tools.
+    const accept = String((req.headers && req.headers.accept) || '');
+    if (accept.includes('text/event-stream') && !accept.includes('application/json')) {
+      const body405 = JSON.stringify({
+        jsonrpc: '2.0', id: null,
+        error: { code: -32000, message: 'Method Not Allowed: no server-initiated SSE stream; use POST for MCP JSON-RPC (streamable-http).' },
+        transport: 'streamable-http', endpoint: OWNER.domain.replace(/\/+$/, '') + '/api/mcp',
+        discovery: OWNER.domain.replace(/\/+$/, '') + '/.well-known/mcp.json',
+        serverCard: OWNER.domain.replace(/\/+$/, '') + '/.well-known/mcp/server-card.json',
+      }, null, 2);
+      res.writeHead(405, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Allow': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Origin': '*',
+        'MCP-Protocol-Version': umap.mcpVersion || '2025-03-26',
+        'Cache-Control': 'no-store',
+      });
+      res.end(body405);
+      recordMetric(urlPath, 405, body405.length);
+      return true;
+    }
     const body = JSON.stringify(umap.getServerCard(), null, 2);
     res.writeHead(200, {
       'Content-Type': 'application/json; charset=utf-8',
+      'Allow': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Origin': '*',
       'MCP-Protocol-Version': umap.mcpVersion || '2025-03-26',
       'Cache-Control': 'public, max-age=300',
@@ -1263,6 +1288,24 @@ async function handle(req, res, ctx) {
         res.end(body);
       }
     });
+    return true;
+  }
+
+  if ((urlPath === '/api/mcp' || urlPath === '/mcp') && req.method !== 'GET' && req.method !== 'POST' && req.method !== 'OPTIONS') {
+    const body405 = JSON.stringify({
+      jsonrpc: '2.0', id: null,
+      error: { code: -32000, message: 'Method Not Allowed: MCP streamable-http endpoint accepts GET (discovery), POST (JSON-RPC) and OPTIONS.' },
+      transport: 'streamable-http', endpoint: OWNER.domain.replace(/\/+$/, '') + '/api/mcp',
+      discovery: OWNER.domain.replace(/\/+$/, '') + '/.well-known/mcp.json',
+    }, null, 2);
+    res.writeHead(405, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Allow': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Origin': '*',
+      'Cache-Control': 'no-store',
+    });
+    res.end(body405);
+    recordMetric(urlPath, 405, body405.length);
     return true;
   }
 
