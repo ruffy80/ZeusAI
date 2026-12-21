@@ -127,14 +127,14 @@ function escAttr(s) {
  */
 function priceLadderHtml() {
   const rung = (href, label) => '<a href="' + href + '"><b>' + label + '</b></a>';
-  return '<nav class="zpa-ladder" aria-label="Price ladder">'
+  return '<p class="zpa-ladder" aria-label="Price ladder">'
     + rung('/tools/ai-readiness-audit', 'Free scan') + '<i>→</i>'
     + rung('/services#bundles', '$19 Fix Pack') + '<i>→</i>'
     + rung('/services/instant-website-audit', '$49 Audit') + '<i>→</i>'
     + rung('/services/instant-website-audit-monitor', '$49/mo Monitor') + '<i>→</i>'
     + rung('/services#bundles', '$149–$499/mo Agency') + '<i>→</i>'
     + rung('/enterprise-pilot', '$2,500 Enterprise pilot')
-    + '<span>· Bitcoin −10% · PayPal / card / NOWPayments · fix-or-refund within 14 days</span></nav>';
+    + '<span>· Bitcoin −10% · PayPal / card / NOWPayments · fix-or-refund within 14 days</span></p>';
 }
 
 function powerAtlasHtml(count) {
