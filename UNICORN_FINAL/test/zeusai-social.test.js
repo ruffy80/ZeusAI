@@ -138,3 +138,46 @@ Promise.resolve(orchestrator.process({ action: 'run-decision' })).then(() => {
   console.error(err);
   process.exit(1);
 });
+
+// Demo personas mixed with real users must be stripped unconditionally.
+{
+  const mixed = {
+    users: [{ id: 'u_aria' }, { id: 'u_nova' }, { id: 'zid_real_1' }],
+    posts: [{ id: 'p_demo', authorId: 'u_aria' }, { id: 'p_real', authorId: 'zid_real_1' }],
+    stories: [{ id: 's1', authorId: 'u_nova' }],
+    threads: [{ id: 't1', participants: ['u_aria', 'zid_real_1'] }],
+    follows: [['u_aria', 'zid_real_1'], ['zid_real_1', 'zid_real_2']],
+    reactions: [{ actorId: 'zid_real_1', postId: 'p_demo' }, { actorId: 'zid_real_1', postId: 'p_real' }],
+    comments: [{ authorId: 'u_mira', postId: 'p_real' }],
+    bookmarks: [{ actorId: 'zid_real_1', postId: 'p_demo' }],
+    notifications: [{ userId: 'zid_real_1', actorId: 'u_orbit' }],
+    receipts: [{ viewer: 'u_zeus', postId: 'p_real' }],
+    trending: [{ id: 'p_demo' }, { id: 'p_real' }],
+  };
+  assert.equal(surface.stripTheaterPersonas(mixed), true);
+  assert.deepEqual(mixed.users.map((u) => u.id), ['zid_real_1']);
+  assert.deepEqual(mixed.posts.map((x) => x.id), ['p_real']);
+  assert.equal(mixed.stories.length, 0);
+  assert.equal(mixed.threads.length, 0);
+  assert.deepEqual(mixed.follows, [['zid_real_1', 'zid_real_2']]);
+  assert.equal(mixed.reactions.length, 1);
+  assert.equal(mixed.comments.length, 0);
+  assert.equal(mixed.bookmarks.length, 0);
+  assert.equal(mixed.notifications.length, 0);
+  assert.equal(mixed.receipts.length, 0);
+  assert.deepEqual(mixed.trending.map((x) => x.id), ['p_real']);
+  assert.equal(surface.ensureProfile('u_aria', { name: 'Aria' }).error, 'auth_required');
+}
+// Every invention carries an honest Live/Prototype badge.
+{
+  const items = surface.labelledInventions();
+  assert.ok(items.length >= 8);
+  for (const inv of items) {
+    assert.ok(inv.badge === 'Live' || inv.badge === 'Prototype', inv.id);
+    assert.equal(inv.status, inv.badge === 'Live' ? 'live' : 'prototype', inv.id);
+  }
+  assert.equal(items.find((i) => i.id === 'creator-royalty-mirror').badge, 'Prototype');
+  assert.equal(items.find((i) => i.id === 'intent-match-feed').badge, 'Live');
+  assert.deepEqual(surface.inventions().items.map((i) => i.badge), items.map((i) => i.badge));
+}
+console.log('zeusai-social demo-labelling checks passed');

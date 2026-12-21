@@ -159,9 +159,52 @@ function _hash(payload) {
 }
 
 const THEATER_SEED_IDS = new Set(['u_zeus', 'u_aria', 'u_nova', 'u_orbit', 'u_mira']);
-function _isTheaterPersonaSeed(state) {
-  if (!state || !Array.isArray(state.users) || !state.users.length) return false;
-  return state.users.every((u) => u && THEATER_SEED_IDS.has(u.id));
+// Demo/theater personas must never render as real users, even when persisted
+// state mixes them with real accounts (the old all-demo check missed that).
+// Strip them and every row they authored/touched, unconditionally, on load
+// and on disk merge. Real users and their posts are untouched.
+function _stripTheaterPersonas(state) {
+  if (!state || typeof state !== 'object') return false;
+  const demo = (id) => THEATER_SEED_IDS.has(id);
+  let changed = false;
+  const keep = (key, pred) => {
+    if (!Array.isArray(state[key])) return;
+    const next = state[key].filter(pred);
+    if (next.length !== state[key].length) { state[key] = next; changed = true; }
+  };
+  const demoPostIds = new Set((Array.isArray(state.posts) ? state.posts : [])
+    .filter((x) => x && demo(x.authorId)).map((x) => x.id));
+  keep('users', (u) => u && !demo(u.id));
+  keep('posts', (x) => x && !demo(x.authorId));
+  keep('stories', (x) => x && !demo(x.authorId) && !demo(x.userId));
+  keep('threads', (x) => x && !demo(x.from) && !demo(x.to)
+    && !(Array.isArray(x.participants) && x.participants.some(demo)));
+  keep('follows', (x) => Array.isArray(x) && !demo(x[0]) && !demo(x[1]));
+  keep('reactions', (x) => x && !demo(x.actorId) && !demo(x.userId) && !demoPostIds.has(x.postId));
+  keep('comments', (x) => x && !demo(x.authorId) && !demo(x.actorId) && !demoPostIds.has(x.postId));
+  keep('bookmarks', (x) => x && !demo(x.actorId) && !demo(x.userId) && !demoPostIds.has(x.postId));
+  keep('notifications', (x) => x && !demo(x.userId) && !demo(x.actorId));
+  keep('receipts', (x) => x && !demo(x.viewer) && !demo(x.authorId) && !demoPostIds.has(x.postId));
+  keep('trending', (x) => x && !demo(x.authorId) && !demoPostIds.has(x.postId) && !demoPostIds.has(x.id));
+  return changed;
+}
+
+// Honest invention labelling: Live = working API/behaviour today;
+// Prototype = panel/hint/federation handoff not yet a working product surface.
+const PROTOTYPE_INVENTION_IDS = new Set([
+  'creator-royalty-mirror', // royalty hint only, no payout mapping
+  'local-first-federation', // CID lookup panel, no federation yet
+  'reputation-without-mob', // score panel, no ledger-backed trust score yet
+]);
+function _inventionBadge(inv) {
+  return PROTOTYPE_INVENTION_IDS.has(inv && inv.id) ? 'Prototype' : 'Live';
+}
+function _labelledInventions() {
+  return WORLD_INVENTIONS.map((inv) => ({
+    ...inv,
+    badge: _inventionBadge(inv),
+    status: _inventionBadge(inv) === 'Prototype' ? 'prototype' : 'live',
+  }));
 }
 
 function _seed() {
@@ -199,10 +242,11 @@ class SocialSurface {
         this.state = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
       }
     } catch (_) { /* seed */ }
-    if (!this.state || !Array.isArray(this.state.posts) || !Array.isArray(this.state.users) || _isTheaterPersonaSeed(this.state)) {
+    if (!this.state || !Array.isArray(this.state.posts) || !Array.isArray(this.state.users)) {
       this.state = _seed();
       this._save();
     }
+    if (_stripTheaterPersonas(this.state)) this._save();
     if (!this.state.session) {
       this.state.session = { startedAt: Date.now(), views: 0, wellbeingScore: 100, intent: 'discover' };
     }
@@ -235,14 +279,14 @@ class SocialSurface {
       const ids = new Set(this.state.posts.map((p) => p && p.id));
       let mergedPosts = 0;
       for (const p of disk.posts) {
-        if (!p || !p.id || ids.has(p.id)) continue;
+        if (!p || !p.id || ids.has(p.id) || THEATER_SEED_IDS.has(p.authorId)) continue;
         this.state.posts.push(p);
         ids.add(p.id);
         mergedPosts += 1;
       }
       const users = new Set(this.state.users.map((u) => u && u.id));
       for (const u of disk.users || []) {
-        if (!u || !u.id || users.has(u.id)) continue;
+        if (!u || !u.id || users.has(u.id) || THEATER_SEED_IDS.has(u.id)) continue;
         this.state.users.push(u);
       }
       return { ok: true, mergedPosts };
@@ -286,7 +330,7 @@ class SocialSurface {
   }
 
   ensureProfile(userId, meta = {}) {
-    if (!userId || typeof userId !== 'string') return { ok: false, error: 'auth_required' };
+    if (!userId || typeof userId !== 'string' || THEATER_SEED_IDS.has(userId)) return { ok: false, error: 'auth_required' };
     let u = this._user(userId);
     if (!u) {
       const base = String(meta.handle || meta.name || userId.replace(/^zid_/, 'user')).toLowerCase()
@@ -1022,7 +1066,7 @@ class SocialSurface {
     return {
       ok: true,
       brand: 'ZeusAI Social',
-      items: WORLD_INVENTIONS,
+      items: _labelledInventions(),
       worldStandard: worldStandard.status(),
     };
   }
@@ -1093,7 +1137,8 @@ class SocialSurface {
         featuresLive: live,
         featuresPlanned: planned,
         platformsCovered: Object.keys(PLATFORM_PARITY).length,
-        inventionsLive: WORLD_INVENTIONS.length,
+        inventionsLive: _labelledInventions().filter((i) => i.badge === 'Live').length,
+        inventionsPrototype: _labelledInventions().filter((i) => i.badge === 'Prototype').length,
       },
       claim: 'Feature names compared with Facebook, X, Instagram, and TikTok. Planned stays planned. Audience size is not claimed.',
     };
@@ -1113,6 +1158,8 @@ class SocialSurface {
       groups: this.state.groups.length,
       wellbeing: this.getWellbeing('_anon'),
       inventions: WORLD_INVENTIONS.length,
+      inventionsLive: _labelledInventions().filter((i) => i.badge === 'Live').length,
+      inventionsPrototype: _labelledInventions().filter((i) => i.badge === 'Prototype').length,
       parity: this.parity().totals,
       feedPreview: tl.items,
       trending: this.state.trending,
@@ -1157,4 +1204,7 @@ const surface = new SocialSurface();
 module.exports = surface;
 module.exports.SocialSurface = SocialSurface;
 module.exports.WORLD_INVENTIONS = WORLD_INVENTIONS;
+module.exports.THEATER_SEED_IDS = THEATER_SEED_IDS;
+module.exports.stripTheaterPersonas = _stripTheaterPersonas;
+module.exports.labelledInventions = _labelledInventions;
 module.exports.PLATFORM_PARITY = PLATFORM_PARITY;
