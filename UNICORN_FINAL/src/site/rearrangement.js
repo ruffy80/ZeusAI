@@ -142,10 +142,10 @@ function transformHtml(html, opts) {
   // One price per product (label-level; checkout prices come from the shelf).
   // Function replacers: a '$' in a replacement string is a group reference
   // and would corrupt prices ('Fix Pack $19' -> 'Fix Pack 9').
-  out = out.replace(/(Fix Pack[^<]{0,24}?)\$(?:29|49)\b/g, (m, pre) => pre + '$' + CANONICAL.fixPackUsd);
+  out = out.replace(/(Fix Pack[^<$]{0,24}?)\$(?:29|49)\b/g, (m, pre) => pre + '$' + CANONICAL.fixPackUsd);
   out = out.replace(/\$49(\s+(?:Drop-In\s+)?Fix Pack)/g, (m, post) => '$' + CANONICAL.fixPackUsd + post);
   out = out.replace(/\$129(\s*(?:\/mo\s*)?(?:drift[- ]shield|monitor))/gi, (m, post) => '$' + CANONICAL.monitorUsdMonthly + '/mo' + post);
-  out = out.replace(/(Monitor[^<]{0,24}?)\$49(?!\s*\/mo|\.\d)/g, (m, pre) => pre + '$' + CANONICAL.monitorUsdMonthly + '/mo');
+  out = out.replace(/(Monitor[^<$]{0,24}?)\$49(?!\s*\/mo|\.\d)/g, (m, pre) => pre + '$' + CANONICAL.monitorUsdMonthly + '/mo');
 
   // Leaderboard alias: internal links point at the canonical index.
   out = out.replace(/href="\/leaderboard"/g, 'href="/index/ai-readiness"');
