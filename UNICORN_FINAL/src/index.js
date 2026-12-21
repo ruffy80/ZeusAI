@@ -1411,6 +1411,15 @@ app.get(['/.well-known/buyable.json', '/api/buyable'], (req, res) => {
   try { return require('./commerce/buyable-mapping').routeHandler(req, res); }
   catch (e) { return res.status(500).json({ ok: false, error: 'buyable_unavailable' }); }
 });
+// QRES/1.0 quantum research: deterministic classical Grover simulation
+// vs linear-search baseline; NOT quantum hardware, no speedup claim,
+// prototype waitlist/quote only, no checkout.
+app.get(['/.well-known/quantum-research.json', '/api/quantum-research'], (req, res) => {
+  try {
+    res.set('Cache-Control', 'public, max-age=60');
+    return res.json(require('./site/quantum-research-public').report());
+  } catch (e) { return res.status(500).json({ ok: false, error: 'quantum_research_unavailable' }); }
+});
 app.get('/api/clos/status', siteProxyToUnicorn('/api/clos/status'));
 app.get('/api/clos/agy', siteProxyToUnicorn('/api/clos/agy'));
 app.get('/api/clos/yield', siteProxyToUnicorn('/api/clos/yield'));
@@ -7612,6 +7621,19 @@ seedSsrMap();if(document.getElementById("ds-sort")&&!document.getElementById("ds
     const sprint = generateSprintPlan();
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify(sprint));
+  }
+
+  if (urlPath === '/quantum') {
+    // QRES/1.0 research page: classical simulation, honestly labelled;
+    // prototype waitlist/quote only, no checkout.
+    try {
+      const html = require('./site/quantum-research-public').pageHtml();
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=60' });
+      return res.end(html);
+    } catch (e) {
+      res.writeHead(302, { Location: '/modules', 'Cache-Control': 'no-store' });
+      return res.end('Redirecting to /modules');
+    }
   }
 
   if (urlPath === '/modules') {

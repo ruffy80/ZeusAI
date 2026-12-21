@@ -43,6 +43,7 @@ const TOOL_HUB_PAGES = Object.freeze([
   { path: '/social-network', changefreq: 'daily', priority: '0.9', source: 'shell' },
   { path: '/samples', changefreq: 'weekly', priority: '0.85', source: 'shell' },
   { path: '/modules', changefreq: 'weekly', priority: '0.85', source: 'shell' },
+  { path: '/quantum', changefreq: 'weekly', priority: '0.7', source: 'shell' },
   // /marketplace and /marketplace/unicorn 301 to /services#bundles
   // (marketplace merge); redirect aliases stay out of the sitemap.
   { path: '/verticals', changefreq: 'weekly', priority: '0.9', source: 'shell' },
