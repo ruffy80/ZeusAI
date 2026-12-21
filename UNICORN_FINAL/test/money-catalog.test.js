@@ -92,7 +92,7 @@ async function run() {
     assert.ok(/refund-intent|signed refund/i.test(checkout));
     const industry = shell.getHtml('/services/fintech-os');
     assert.ok(industry.includes('Get Architecture Suite'));
-    assert.ok(industry.includes('"merchantReturnDays":30'));
+    assert.ok(industry.includes('"merchantReturnDays":14'));
     assert.ok(!industry.includes('KeepProduct'));
     assert.ok(!industry.includes('ReturnByMail'));
     assert.strictEqual((industry.match(/schema\.org\/InStock/g) || []).length, 1);

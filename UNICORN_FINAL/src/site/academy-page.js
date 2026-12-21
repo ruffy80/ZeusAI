@@ -134,7 +134,7 @@ function renderAcademyPageHtml(nonce = '') {
           '@type': 'Offer',
           category: 'Paid',
           priceCurrency: 'USD',
-          price: String(c.priceUsd || 49),
+          price: String(c.priceUsd || 29),
           availability: 'https://schema.org/InStock',
           url: `${DOMAIN}/academy`,
         },
@@ -253,7 +253,7 @@ function renderAcademyPageHtml(nonce = '') {
       <a href="/tools/ai-readiness-audit">Free scan</a>
       <a href="/services">Services</a>
       <a href="/social-network">Social</a>
-      <a href="/academy" style="color:#fff;font-weight:700">Academy</a>
+      <a href="/academy" aria-current="page" style="color:#fff;font-weight:700">Academy</a>
       <a href="/docs">Developers</a>
       <a href="/services/instant-website-audit">Audit $49</a>
       <span id="academyAuthGuest" style="display:inline-flex;gap:6px;align-items:center">
@@ -417,7 +417,7 @@ function renderAcademyPageHtml(nonce = '') {
       <div class="card">
         <p><strong>How are certificates verified?</strong><br/><span class="muted">Every certificate is Ed25519-signed with a SHA-256 content hash and publicly inspectable at <a href="/witness">/witness</a>.</span></p>
         <p><strong>Can I start free?</strong><br/><span class="muted">Yes — free demo lessons and the 2-minute risk quiz mint a free signed certificate, no card required.</span></p>
-        <p><strong>What does it cost?</strong><br/><span class="muted">Starter $29/mo for one campus, Pro $99/mo for all campuses, Enterprise $299/mo. Cancel anytime; paid deliverables follow the fix-or-refund policy at <a href="/refund">/refund</a>.</span></p>
+        <p><strong>What does it cost?</strong><br/><span class="muted">Starter $29/mo for one campus, Pro $99/mo for all campuses, Enterprise $299/mo. Cancel anytime; paid deliverables follow the 14-day fix-or-refund policy at <a href="/refund">/refund</a>.</span></p>
         <p><strong>How does affiliation work?</strong><br/><span class="muted">20% recurring commission on zeusai.pro Academy sales, or 30% through the Whop affiliate program. Terms are shown before you share a link; no earnings are guaranteed.</span></p>
       </div>
     </section>
@@ -460,7 +460,7 @@ function renderAcademyPageHtml(nonce = '') {
     </section>
 
     <section id="affiliate" style="margin-top:36px">
-      <h2>Earn 20% Verifiable Partner Commission (On-Chain Tracked)</h2>
+      <h2>Earn 20% Partner Commission on zeusai.pro (30% on Whop)</h2>
       <div class="card">
         <p class="muted" style="margin-top:0">Share ZeusAI Verifiable Academy with your audience: friends get <strong>10% OFF</strong> and you earn <strong>20% recurring commission</strong> — zero hidden dashboards, deterministic tracking.</p>
         <form id="affForm" style="display:flex;gap:10px;flex-wrap:wrap">
@@ -505,7 +505,7 @@ function renderAcademyPageHtml(nonce = '') {
             <tr><td>Price</td><td>$99/mo</td><td>$1,995 one-time</td><td>$797-$2,997</td><td class="hl-col">$29/mo</td></tr>
             <tr><td>Proof of delivery</td><td>None</td><td>None</td><td>None</td><td class="hl-col">Ed25519 signed</td></tr>
             <tr><td>Verify results</td><td>No</td><td>No</td><td>No</td><td class="hl-col">Yes, at <a href="/witness" style="color:#a7f3d0;text-decoration:underline">/witness</a></td></tr>
-            <tr><td>Refund</td><td>None stated</td><td>7 days</td><td>Varies</td><td class="hl-col">Cancel anytime</td></tr>
+            <tr><td>Refund</td><td>None stated</td><td>7 days</td><td>Varies</td><td class="hl-col">Cancel anytime; 14-day fix-or-refund</td></tr>
             <tr><td>Content delivery</td><td>Manual (videos, chat)</td><td>Manual</td><td>Manual</td><td class="hl-col">Automatic + signed</td></tr>
           </tbody>
         </table>
