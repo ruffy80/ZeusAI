@@ -386,12 +386,17 @@ function renderToolPageHtml(slug, nonce = '') {
             + '<div><div class="muted">Live AI-Search &amp; Security Score for ' + escH(d.host) + '</div><div class="score-big">' + d.liveScore + '/100 <span style="font-size:16px;color:#a9b4d4">(' + d.checksPassed + '/' + d.checksTotal + ' passed)</span></div></div>'
             + '<div style="display:flex;gap:8px;flex-wrap:wrap">'
             + (isPerfect
-              ? '<a class="btn btn-green" href="/checkout/?plan=instant-website-audit&url=' + encodeURIComponent(d.url) + '&rail=btc">🛡️ Keep 100/100 — Audit + Weekly Monitor ($49) →</a>'
+              ? '<a class="btn btn-green" href="/checkout/?plan=instant-website-audit-monitor&url=' + encodeURIComponent(d.url) + '&rail=btc">🛡️ Keep 100/100 — Monthly Monitor ($49/mo) →</a>'
               : '<a class="btn btn-green" href="' + directBtc + '">⚡ Drop-In Fix Pack BTC ($17.10 · -10%)</a>'
                 + '<a class="btn btn-ghost" href="' + directPp + '">PayPal ($19)</a>'
                 + '<a class="btn btn-ghost" href="' + directCard + '">💳 Card ($19)</a>'
                 + '<a class="btn" href="' + bundleCo + '">Agency 10-Site Pack ($71.10 BTC) →</a>')
             + '</div></div>'
+            + (function(){
+                var sp = d.scanProof || {};
+                var sig = sp.signature ? 'Ed25519 signed' : 'signature unavailable';
+                return '<p class="muted" style="margin:10px 0 0;font-size:12.5px">12-point scan · ' + escH(d.scannedAt || sp.scannedAt || '') + ' · SHA-256 ' + escH(String(sp.sha256 || '').slice(0, 16)) + '… · ' + sig + '<br>' + escH(d.engineLabel || sp.engineLabel || 'Engine status derived from crawler-access signals.') + '</p>';
+              })()
             + (function(){
                 var ex = d.freeScanExplanation || {};
                 var passed = (ex.whatPassed && ex.whatPassed.length) ? ex.whatPassed : (d.checks || []).filter(function(c){ return c.pass; }).map(function(c){ return c.label; });
