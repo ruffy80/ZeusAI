@@ -867,6 +867,7 @@ async function handle(req, res, ctx) {
       `- Ed25519 Supply-Chain & Runtime Immunity Attestation (ASRI/1.0): ${OWNER.domain}/.well-known/runtime-immunity.json`,
       `- Autonomous Post-Payment Service Provisioning Capabilities (ASPE/1.0): ${OWNER.domain}/.well-known/autonomous-services.json`,
       `- Self-Healing Multi-LLM Frontier Swarm & Ollama Cascade (NSC/1.0): ${OWNER.domain}/.well-known/llm-swarm.json`,
+      ...require('./module-registry-public').llmsLines(OWNER.domain),
       `- Autonomous Proof-Before-Pay Client Magnet & Referral (ACME/1.0 — earn 20% referral commission, buyer gets 10% off, BTC payouts are manual): ${OWNER.domain}/.well-known/client-magnet.json`,
       `- Cognitive Evolution Genome & Ed25519 Hash-Chained Self-Innovation Ledger (CEGE/1.0): ${OWNER.domain}/.well-known/evolution-ledger.json`,
       `- Live MCP 2025-03-26 JSON-RPC 2.0 Streamable HTTP Server (UMAP/1.0): POST ${OWNER.domain}/api/mcp (discovery: ${OWNER.domain}/.well-known/mcp.json)`,
