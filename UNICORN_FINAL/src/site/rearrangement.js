@@ -158,7 +158,7 @@ function transformHtml(html, opts) {
   out = out.replace(/94\.4% Net Savings/g, 'Savings not measured (savingsClaim: null)');
   out = out.replace(/70\.0% Net Capital Saved/g, 'Illustrative simulator assumption — savings not measured');
   out = out.replace(/99\.999% SLA/g, 'SLA per SOW (uptime not measured to 99.999%)');
-  out = out.replace(/zero-downtime hot-reload/g, 'hot-reload (downtime not measured; no zero-downtime claim)');
+  out = out.replace(/zero-downtime hot-reload/g, 'hot-reload (downtime not measured)');
   out = out.replace(/728 Neurons Online/g, 'Module registry: 926 rows (2 live, 15 prototype, 572 dormant, 337 shim/alias)');
   out = out.replace(/728 Neurons Active · 8 Corridors Ready · Zero Defects/g,
     '926 registry rows: 2 live, 15 prototype, 572 dormant, 337 shim/alias — see /modules');
