@@ -17,7 +17,7 @@ function check(name, fn) {
   console.log('✓', name);
 }
 
-check('robots names the service sitemap and the marketing urlset stays ten URLs', () => {
+check('robots names the service sitemap and the marketing urlset stays seven URLs', () => {
   const seo = require('../src/seo/sitemap-helpers');
   const robots = seo.robotsTxt('https://zeusai.pro');
   assert.ok(robots.includes('Sitemap: https://zeusai.pro/sitemap.xml'));
@@ -25,7 +25,7 @@ check('robots names the service sitemap and the marketing urlset stays ten URLs'
   assert.ok(robots.includes('Sitemap: https://zeusai.pro/sitemap-authority.xml'));
   assert.ok(robots.includes('Sitemap: https://zeusai.pro/sitemap-geo.xml'));
   const xml = seo.marketingUrlset('https://zeusai.pro');
-  assert.strictEqual((xml.match(/<loc>/g) || []).length, 10);
+  assert.strictEqual((xml.match(/<loc>/g) || []).length, 7);
   assert.ok(!xml.includes('/services/instant-website-audit'));
   assert.ok(!xml.includes('/buy</loc>'));
   assert.ok(!xml.includes('/commercial</loc>'));
