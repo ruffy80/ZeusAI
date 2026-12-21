@@ -32,6 +32,7 @@ const GLOBAL_NAV = Object.freeze([
 
 /** Finite-guarded score label. badge-svg was the correct model. */
 function fmtScore(value) {
+  if (value == null || value === '') return 'not measured yet';
   const n = Number(value);
   if (!Number.isFinite(n) || n < 0 || n > 100) return 'not measured yet';
   return Math.round(n) + '/100';
@@ -139,10 +140,12 @@ function transformHtml(html, opts) {
   out = out.replace(/\bno questions asked\b/gi, 'fix-or-refund within 14 days');
 
   // One price per product (label-level; checkout prices come from the shelf).
-  out = out.replace(/(Fix Pack[^<]{0,24}?)\$(?:29|49)\b/g, '$1$' + CANONICAL.fixPackUsd);
-  out = out.replace(/\$49(\s+(?:Drop-In\s+)?Fix Pack)/g, '$' + CANONICAL.fixPackUsd + '$1');
-  out = out.replace(/\$129(\s*(?:\/mo\s*)?(?:drift[- ]shield|monitor))/gi, '$' + CANONICAL.monitorUsdMonthly + '/mo$1');
-  out = out.replace(/(Monitor[^<]{0,24}?)\$49(?!\s*\/mo|\.\d)/g, '$1$' + CANONICAL.monitorUsdMonthly + '/mo');
+  // Function replacers: a '$' in a replacement string is a group reference
+  // and would corrupt prices ('Fix Pack $19' -> 'Fix Pack 9').
+  out = out.replace(/(Fix Pack[^<]{0,24}?)\$(?:29|49)\b/g, (m, pre) => pre + '$' + CANONICAL.fixPackUsd);
+  out = out.replace(/\$49(\s+(?:Drop-In\s+)?Fix Pack)/g, (m, post) => '$' + CANONICAL.fixPackUsd + post);
+  out = out.replace(/\$129(\s*(?:\/mo\s*)?(?:drift[- ]shield|monitor))/gi, (m, post) => '$' + CANONICAL.monitorUsdMonthly + '/mo' + post);
+  out = out.replace(/(Monitor[^<]{0,24}?)\$49(?!\s*\/mo|\.\d)/g, (m, pre) => pre + '$' + CANONICAL.monitorUsdMonthly + '/mo');
 
   // Leaderboard alias: internal links point at the canonical index.
   out = out.replace(/href="\/leaderboard"/g, 'href="/index/ai-readiness"');
