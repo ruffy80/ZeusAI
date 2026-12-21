@@ -1,7 +1,7 @@
 {
   "name": "neural-swarm-llm-cascade",
   "version": "1.0.0",
-  "description": "NSC/1.0 — Self-Discovering Multi-LLM Frontier Swarm (Groq 120B + OpenRouter 550B Free + Local Sovereign Ollama), Automatic Deprecated-Model Self-Healer, and Adversarial Cross-Family Quality Critic",
+  "description": "NSC/1.0 \u2014 Multi-LLM cascade over configured providers (Groq, OpenRouter free-tier models when available, local Ollama when reachable). Preferred model ids are not availability proof; status is live only after a measured success, otherwise prototype/dormant. No savings claim without measured data.",
   "capabilities": [
     {
       "id": "health",
@@ -42,6 +42,26 @@
         "maxCpuMs": 1000,
         "maxMemoryMb": 128
       }
+    },
+    {
+      "id": "benchmarkRouting",
+      "type": "read",
+      "schedule": "on_demand",
+      "timeout_ms": 5000,
+      "resourceBudget": {
+        "maxCpuMs": 1000,
+        "maxMemoryMb": 128
+      }
+    },
+    {
+      "id": "orchestrationStatus",
+      "type": "read",
+      "schedule": "on_demand",
+      "timeout_ms": 5000,
+      "resourceBudget": {
+        "maxCpuMs": 1000,
+        "maxMemoryMb": 128
+      }
     }
   ],
   "dependencies": [
@@ -53,7 +73,7 @@
     "auto_model_deprecation_healer",
     "adversarial_quality_critic",
     "sovereign_ollama_failover",
-    "zero_cost_frontier_cascade"
+    "free_tier_when_available_no_savings_claim"
   ],
   "failureModes": [
     {
@@ -62,8 +82,14 @@
     }
   ],
   "sla": {
-    "maxLatencyMs": 150,
-    "maxErrorRate": 0.005
+    "maxLatencyMs": 20000,
+    "maxErrorRate": 0.005,
+    "basis": "timeout_budget_not_measured_latency"
   },
-  "healthCheck": "health"
+  "healthCheck": "health",
+  "statusTaxonomy": {
+    "live": "measured success in this process",
+    "prototype": "configured/listed, no measured success yet",
+    "dormant": "not configured"
+  }
 }
