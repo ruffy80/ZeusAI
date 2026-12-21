@@ -2233,14 +2233,28 @@ function globalChrome(N) {
               titleLine.appendChild(document.createTextNode(' (' + Number(d.checksPassed || 0) + '/' + Number(d.checksTotal || 12) + ' passed)'));
               hxOut.appendChild(titleLine);
               var pillsRow = mkEl('div');
-              pillsRow.appendChild(mkPill('ChatGPT', hasLlms && hasLd && sc >= 80));
-              pillsRow.appendChild(mkPill('Perplexity', hasLlms && sc >= 75));
-              pillsRow.appendChild(mkPill('Claude', hasLlms && hasLd && sc >= 80));
-              pillsRow.appendChild(mkPill('Gemini', hasLd && sc >= 75));
+              (Array.isArray(d.engines) && d.engines.length ? d.engines : [
+                { name: 'ChatGPT', status: hasLlms && hasLd && sc >= 80 ? 'OPEN' : 'GAP' },
+                { name: 'Perplexity', status: hasLlms && sc >= 75 ? 'OPEN' : 'GAP' },
+                { name: 'Claude', status: hasLlms && hasLd && sc >= 80 ? 'OPEN' : 'GAP' },
+                { name: 'Gemini', status: hasLd && sc >= 75 ? 'OPEN' : 'GAP' }
+              ]).forEach(function(e){ pillsRow.appendChild(mkPill(e.name, e.status === 'OPEN')); });
               hxOut.appendChild(pillsRow);
+              var checksRow = mkEl('div', 'margin:4px 0;font-size:12px;color:#d7e6ff;line-height:1.55');
+              checksRow.textContent = checks.map(function(c){ return (c.pass ? '✓ ' : '✗ ') + c.label; }).join(' · ');
+              hxOut.appendChild(checksRow);
+              var sp = d.scanProof || {};
+              var proofLine = mkEl('div', 'margin:4px 0;font-size:11.5px;color:#b9c9ee;line-height:1.5');
+              proofLine.textContent = '12-point scan · ' + (d.scannedAt || sp.scannedAt || '') + ' · SHA-256 ' + String(sp.sha256 || '').slice(0, 16) + '… · ' + (sp.signature ? 'Ed25519 signed' : 'signature unavailable') + ' · ' + (d.engineLabel || sp.engineLabel || 'Engine status derived from crawler-access signals; engines were not queried live.');
+              hxOut.appendChild(proofLine);
               var actRow = mkEl('div', 'display:flex;gap:8px;flex-wrap:wrap;margin-top:6px');
-              actRow.appendChild(mkLink(fUrl, 'padding:6px 11px;border-radius:8px;background:#00ffa3;color:#041018;font-weight:800;text-decoration:none;font-size:12px', '⚡ 5-File Fix Pack ($17.10 BTC / $19) →'));
-              actRow.appendChild(mkLink(eUrl, 'padding:6px 11px;border-radius:8px;background:rgba(56,189,248,.18);color:#7dd3fc;border:1px solid rgba(56,189,248,.4);font-weight:700;text-decoration:none;font-size:12px', 'Express /llms.txt ($9)'));
+              var isPerfect = sc >= 100 && !(d.detectedGaps || []).length;
+              if (isPerfect) {
+                actRow.appendChild(mkLink('/checkout/?plan=instant-website-audit-monitor&url=' + encodeURIComponent(d.url) + '&rail=btc', 'padding:6px 11px;border-radius:8px;background:#00ffa3;color:#041018;font-weight:800;text-decoration:none;font-size:12px', '🛡️ Keep 100/100 — Monthly Monitor ($49/mo) →'));
+              } else {
+                actRow.appendChild(mkLink(fUrl, 'padding:6px 11px;border-radius:8px;background:#00ffa3;color:#041018;font-weight:800;text-decoration:none;font-size:12px', '⚡ 5-File Fix Pack ($17.10 BTC / $19) →'));
+                actRow.appendChild(mkLink(eUrl, 'padding:6px 11px;border-radius:8px;background:rgba(56,189,248,.18);color:#7dd3fc;border:1px solid rgba(56,189,248,.4);font-weight:700;text-decoration:none;font-size:12px', 'Express /llms.txt ($9)'));
+              }
               actRow.appendChild(mkLink(aUrl, 'padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.08);color:#fff;text-decoration:none;font-size:12px', 'Full Report'));
               actRow.appendChild(mkLink(cUrl, 'padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.08);color:#fff;text-decoration:none;font-size:12px', '🛡️ Ed25519 Cert'));
               hxOut.appendChild(actRow);
