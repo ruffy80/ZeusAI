@@ -84,5 +84,47 @@ mail._setDeps({
   assert.equal(drain.remaining, 2);
   assert.equal(httpsCalls, 3);
 
+  // duplicate deferred mail does not multiply in retry queue
+  const dup = await mail.sendRaw({ to: 'owner@example.com', subject: 'alert2', text: 'x', type: 'owner_alert' });
+  assert.equal(dup.queued, true);
+  assert.equal(JSON.parse(fs.readFileSync(queueFile, 'utf8')).length, 2, 'queue deduped');
+
+  // backend bridge must not force every caller into transactional reserve
+  const backend = fs.readFileSync(path.join(__dirname, '..', 'backend', 'email.js'), 'utf8');
+  assert.ok(!backend.includes("category: 'transactional'"), 'backend does not force transactional');
+
+  // child-process checks: parallel race + provider 429 sync
+  const { execFileSync } = require('child_process');
+  const child = `
+    process.env.NODE_ENV='test';
+    const fs=require('fs'),os=require('os'),path=require('path');
+    process.env.ZEUS_STATE_DIR=fs.mkdtempSync(path.join(os.tmpdir(),'zeus-rq-'));
+    process.env.RESEND_API_KEY='fixture-resend-key';
+    process.env.RESEND_DAILY_LIMIT='5'; process.env.RESEND_TRANSACTIONAL_RESERVE='2';
+    for (const k of ['BREVO_API_KEY','SENDINBLUE_API_KEY','MAILERSEND_API_KEY','SMTP_HOST','SMTP_USER','SMTP_PASS']) delete process.env[k];
+    const mail=require(process.argv[1]);
+    let calls=0;
+    mail._setDeps({ httpsJson: async () => { calls++; await new Promise(r=>setTimeout(r,20));
+      return process.env.MODE==='429' ? {ok:false,status:429,body:{message:'daily quota exceeded'}} : {ok:true,status:200,body:{id:'m'+calls}}; },
+      alertOwner: () => {} });
+    (async () => {
+      if (process.env.MODE==='429') {
+        const a=await mail.sendRaw({to:'a@x.com',subject:'s',text:'x',category:'transactional'});
+        const b=await mail.sendRaw({to:'a@x.com',subject:'s2',text:'x',category:'transactional'});
+        console.log(JSON.stringify({calls, used: mail.resendQuotaStatus().used, a:a.reason, b:b.reason}));
+      } else {
+        const rs=await Promise.all(Array.from({length:20},(_,i)=>mail.sendRaw({to:'a@x.com',subject:'s'+i,text:'x',category:'transactional'})));
+        console.log(JSON.stringify({calls, ok: rs.filter(r=>r.ok).length, used: mail.resendQuotaStatus().used}));
+      }
+    })().catch(e=>{console.error(e);process.exit(1)});
+  `;
+  const mod = path.join(__dirname, '..', 'src', 'commerce', 'transactional-email.js');
+  const par = JSON.parse(execFileSync(process.execPath, ['-e', child, mod], { encoding: 'utf8' }).trim().split('\n').pop());
+  assert.deepEqual(par, { calls: 5, ok: 5, used: 5 }, 'parallel sends cannot overshoot limit');
+  const q429 = JSON.parse(execFileSync(process.execPath, ['-e', child, mod], { encoding: 'utf8', env: { ...process.env, MODE: '429' } }).trim().split('\n').pop());
+  assert.equal(q429.calls, 1, 'after provider 429 no further Resend calls');
+  assert.equal(q429.used, 5, 'local counter synced to exhausted');
+
   console.log('✅ resend-quota-guard: all checks passed');
 })().catch((e) => { console.error(e); process.exit(1); });
+// appended checks are inside file after main IIFE via child processes below
