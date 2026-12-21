@@ -363,6 +363,26 @@ function _writeJson0600(file, value) {
   fs.writeFileSync(tmp, JSON.stringify(value, null, 2), { mode: 0o600 });
   fs.renameSync(tmp, file);
 }
+// Cross-process lock: PM2 runs backend + site cluster + phoenix against the
+// same quota file. Check-then-send-then-record raced: parallel senders all
+// passed the block check and read-modify-write lost increments, so real
+// Resend usage ran to 200% of the free daily cap while local state lagged.
+// Reserve (increment) BEFORE the API call, under an atomic mkdir lock.
+function _withQuotaLock(fn) {
+  const dir = _quotaDir();
+  fs.mkdirSync(dir, { recursive: true });
+  const lock = path.join(dir, 'resend-quota.lock');
+  const deadline = Date.now() + 5000;
+  for (;;) {
+    try { fs.mkdirSync(lock); break; } catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+      try { if (Date.now() - fs.statSync(lock).mtimeMs > 30000) { fs.rmdirSync(lock); continue; } } catch (_) {}
+      if (Date.now() > deadline) throw new Error('resend_quota_lock_timeout');
+      const end = Date.now() + 10; while (Date.now() < end) { /* spin briefly */ }
+    }
+  }
+  try { return fn(); } finally { try { fs.rmdirSync(lock); } catch (_) {} }
+}
 function _quotaState() {
   const st = _readJson(_quotaFile(), null);
   if (!st || st.day !== _todayUtc()) {
@@ -398,27 +418,49 @@ function _alertOwnerQuota(threshold, status) {
     }
   } catch (_) { /* alerting is best-effort; quota state is persisted */ }
 }
-function _recordResendSend(category) {
-  const st = _quotaState();
-  st.used += 1;
-  st.byCategory[category] = (st.byCategory[category] || 0) + 1;
-  const limit = resendDailyLimit();
-  const pct = Math.floor((st.used / limit) * 100);
-  const crossed = [70, 90, 100].filter((t) => pct >= t && !st.alertedThresholds.includes(t));
-  st.alertedThresholds.push(...crossed);
-  try { _writeJson0600(_quotaFile(), st); } catch (e) {
-    console.warn('[resend-quota] persist failed:', e && e.message);
-  }
+function _reserveResendSend(category) {
+  return _withQuotaLock(() => {
+    const block = _resendQuotaBlock(category);
+    if (block) return { block };
+    const st = _quotaState();
+    st.used += 1;
+    st.byCategory[category] = (st.byCategory[category] || 0) + 1;
+    const limit = resendDailyLimit();
+    const pct = Math.floor((st.used / limit) * 100);
+    const crossed = [70, 90, 100].filter((t) => pct >= t && !st.alertedThresholds.includes(t));
+    st.alertedThresholds.push(...crossed);
+    _writeJson0600(_quotaFile(), st);
+    return { crossed };
+  });
+}
+function _afterReserve(crossed) {
+  if (!crossed || !crossed.length) return;
   const status = resendQuotaStatus();
   for (const t of crossed) _alertOwnerQuota(t, status);
-  return status;
+}
+// Provider is truth: a 429/daily-quota error means local state undercounted
+// (another process/key consumer). Sync local used to the limit so every
+// later sender defers instead of hammering Resend and inflating usage.
+function _markResendExhausted() {
+  try {
+    _withQuotaLock(() => {
+      const st = _quotaState();
+      st.used = Math.max(st.used, resendDailyLimit());
+      if (!st.alertedThresholds.includes(100)) st.alertedThresholds.push(100);
+      _writeJson0600(_quotaFile(), st);
+    });
+  } catch (e) { console.warn('[resend-quota] exhaust sync failed:', e && e.message); }
 }
 function _readQueue() {
   const q = _readJson(_queueFile(), []);
   return Array.isArray(q) ? q : [];
 }
 function _enqueueRetry(entry) {
+  return _withQuotaLock(() => {
   const q = _readQueue();
+  const key = [entry.category, String(entry.to || '').toLowerCase(), String(entry.subject || '')].join('|');
+  const dup = q.find((i) => [i.category, String(i.to || '').toLowerCase(), String(i.subject || '')].join('|') === key);
+  if (dup) return dup;
   const item = {
     id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random(),
     queuedAt: new Date().toISOString(),
@@ -426,8 +468,9 @@ function _enqueueRetry(entry) {
     ...entry,
   };
   q.push(item);
-  _writeJson0600(_queueFile(), q);
+  _writeJson0600(_queueFile(), q.slice(-500));
   return item;
+  });
 }
 // Returns null when Resend may be used, otherwise a quota-block descriptor.
 function _resendQuotaBlock(category) {
@@ -454,11 +497,15 @@ async function processEmailRetryQueue() {
   let sent = 0;
   const keep = [];
   try {
-    for (const item of q) {
+    const ordered = [...q].sort((a, b) => (classifyEmail(b) === 'transactional') - (classifyEmail(a) === 'transactional'));
+    let attempted = 0;
+    for (const item of ordered) {
+      if (attempted >= 10) { keep.push(item); continue; }
       const category = classifyEmail(item);
       if (_resendQuotaBlock(category) && configuredProviders().length <= 1) {
         keep.push(item); continue;
       }
+      attempted += 1;
       const r = await _cascadeSend(item, category, { fromQueue: true });
       if (r && r.ok) { sent += 1; continue; }
       keep.push({ ...item, attempts: (item.attempts || 0) + 1, lastError: (r && (r.error || r.reason)) || 'send_failed' });
@@ -471,8 +518,13 @@ async function processEmailRetryQueue() {
 async function sendViaResend({ to, subject, text, html, headers, category }) {
   const apiKey = getGrowthSecret('RESEND_API_KEY');
   if (!apiKey) return null;
-  const block = _resendQuotaBlock(category || 'non_transactional');
-  if (block) return { ok: false, provider: 'resend', quotaBlocked: true, ...block };
+  const cat = category || 'non_transactional';
+  let reservation;
+  try { reservation = _reserveResendSend(cat); } catch (e) {
+    return { ok: false, provider: 'resend', quotaBlocked: true, reason: 'resend_quota_lock_timeout', error: e && e.message };
+  }
+  if (reservation.block) return { ok: false, provider: 'resend', quotaBlocked: true, ...reservation.block };
+  _afterReserve(reservation.crossed);
   const fromAddr = envResendFrom();
   const fromName = envFromName();
   const from = fromName ? (fromName + ' <' + fromAddr + '>') : fromAddr;
@@ -487,10 +539,14 @@ async function sendViaResend({ to, subject, text, html, headers, category }) {
     body: payload
   });
   if (r.ok) {
-    _recordResendSend(category || 'non_transactional');
     return { ok: true, provider: 'resend', messageId: r.body && r.body.id };
   }
-  return { ok: false, provider: 'resend', error: fmtHttpError(r) };
+  const error = fmtHttpError(r);
+  if (r.status === 429 || /quota|rate.?limit|too many/i.test(error)) {
+    _markResendExhausted();
+    return { ok: false, provider: 'resend', quotaBlocked: true, reason: 'resend_daily_quota_exhausted', error };
+  }
+  return { ok: false, provider: 'resend', error };
 }
 
 async function sendViaBrevo({ to, subject, text, html, headers }) {
