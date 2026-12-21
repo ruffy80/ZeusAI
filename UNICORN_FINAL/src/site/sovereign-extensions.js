@@ -279,8 +279,17 @@ async function handle(req, res, ctx) {
       '/leaderboard': '/index/ai-readiness',
       '/badge': '/badges',
       '/embed': '/badges',
+      // Bare tool slug linked from older footers/bookmarks: canonical
+      // scanner is /tools/ai-readiness-audit (bare slug 404'd live).
+      '/tools/ai-readiness': '/tools/ai-readiness-audit',
+      // Sample-slug / short monitor slugs: canonical shelf SKU page.
+      '/services/website-audit-monitor': '/services/instant-website-audit-monitor',
+      '/services/monthly-monitor': '/services/instant-website-audit-monitor',
+      '/services/website-monitor': '/services/instant-website-audit-monitor',
     };
-    const viralDest = viralAliasMap[urlPath.replace(/\/+$/, '') || '/'];
+    const viralBase = viralAliasMap[urlPath.replace(/\/+$/, '') || '/'];
+    const viralSearch = (req.url || '').includes('?') ? '?' + (req.url || '').split('?').slice(1).join('?') : '';
+    const viralDest = viralBase ? viralBase + viralSearch : null;
     if (viralDest) {
       res.writeHead(301, { Location: viralDest, 'Cache-Control': 'public, max-age=86400' });
       if (req.method === 'HEAD') { res.end(); } else { res.end('Redirecting to ' + viralDest); }
