@@ -118,6 +118,14 @@ async function handle(req, res) {
     return true;
   }
 
+  // Gridinsoft domain ownership verification
+  if (urlPath === '/.well-known/gridinsoft-verify.txt') {
+    send(res, 200, 'text/plain; charset=utf-8', 'e06e7a0a9e5e7b6b40a2cfa1b6d8d5a1\n', {
+      'Cache-Control': 'public, max-age=300'
+    });
+    return true;
+  }
+
   // /humans.txt
   if (urlPath === '/humans.txt') {
     send(res, 200, 'text/plain; charset=utf-8', humansTxt());
