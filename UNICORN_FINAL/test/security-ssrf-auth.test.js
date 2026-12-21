@@ -67,3 +67,32 @@ test('own canonical domain: public-DNS pinning, loopback only for public scan pa
     assert.equal(audit.ownLoopbackAllowed(new URL(url)), false, url);
   }
 });
+
+test('oversized homepage truncates at the byte cap instead of failing the scan', async () => {
+  // Regression: zeusai.pro homepage is ~211 KB, above the magnet's old
+  // 180 KB cap, so the own-domain free scan returned
+  // target_unreachable/body_too_large even after the #1149 connection fix.
+  const http = require('http');
+  const audit = require('../src/commerce/audit-scan');
+  const srv = http.createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/html' });
+    res.end('<title>Big</title>' + 'x'.repeat(300000));
+  });
+  await new Promise((resolve) => srv.listen(0, '127.0.0.1', resolve));
+  process.env.AUDIT_SCAN_ALLOW_LOOPBACK = '1';
+  try {
+    const url = 'http://127.0.0.1:' + srv.address().port + '/';
+    const capped = await audit.fetchPublic(url, { maxBytes: 50000, deadlineMs: 5000 });
+    assert.equal(capped.ok, true);
+    assert.equal(capped.truncated, true);
+    assert.ok(capped.body.length <= 50000);
+    assert.ok(capped.body.includes('<title>Big</title>'));
+    const full = await audit.fetchPublic(url, { maxBytes: 512000, deadlineMs: 5000 });
+    assert.equal(full.ok, true);
+    assert.equal(full.truncated, false);
+    assert.equal(full.body.length, 300018);
+  } finally {
+    delete process.env.AUDIT_SCAN_ALLOW_LOOPBACK;
+    await new Promise((resolve) => srv.close(resolve));
+  }
+});
