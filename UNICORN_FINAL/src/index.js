@@ -1420,6 +1420,14 @@ app.get(['/.well-known/quantum-research.json', '/api/quantum-research'], (req, r
     return res.json(require('./site/quantum-research-public').report());
   } catch (e) { return res.status(500).json({ ok: false, error: 'quantum_research_unavailable' }); }
 });
+// ATEN/1.0 agency tenant isolation: strict exact-match guard status;
+// founding-assisted, buyable only via canonical agency SKU.
+app.get(['/.well-known/agency-tenants.json', '/api/agency-tenants/status'], (req, res) => {
+  try {
+    res.set('Cache-Control', 'public, max-age=60');
+    return res.json(require('./site/agency-tenant-isolation').status());
+  } catch (e) { return res.status(500).json({ ok: false, error: 'agency_tenants_unavailable' }); }
+});
 app.get('/api/clos/status', siteProxyToUnicorn('/api/clos/status'));
 app.get('/api/clos/agy', siteProxyToUnicorn('/api/clos/agy'));
 app.get('/api/clos/yield', siteProxyToUnicorn('/api/clos/yield'));
@@ -7628,6 +7636,17 @@ seedSsrMap();if(document.getElementById("ds-sort")&&!document.getElementById("ds
     // prototype waitlist/quote only, no checkout.
     try {
       const html = require('./site/quantum-research-public').pageHtml();
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=60' });
+      return res.end(html);
+    } catch (e) {
+      res.writeHead(302, { Location: '/modules', 'Cache-Control': 'no-store' });
+      return res.end('Redirecting to /modules');
+    }
+  }
+
+  if (urlPath === '/agency-tenants') {
+    try {
+      const html = require('./site/agency-tenant-isolation').pageHtml();
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=60' });
       return res.end(html);
     } catch (e) {
