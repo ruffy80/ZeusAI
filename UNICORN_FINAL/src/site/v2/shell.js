@@ -132,6 +132,17 @@ function _btcPayUsd(listUsd) {
   if (!Number.isFinite(cents) || cents <= 0) return 0;
   return Math.round(cents * 90 / 100) / 100;
 }
+// Rate provenance for the BTC line: quantity = payable USD (list -10%)
+// divided by spot, never list/rate. The implied rate is derived from
+// the quoted quantity itself so the equation shown is exact.
+function _btcPayTitle(listUsd, btcQty, rate) {
+  const payUsd = _btcPayUsd(listUsd);
+  const qty = Number(btcQty);
+  if (!(payUsd > 0) || !(qty > 0)) return '';
+  const spot = Number(rate) > 0 ? Number(rate) : payUsd / qty;
+  return 'BTC payable = $' + payUsd.toFixed(2) + ' (list -10%) / $'
+    + Math.round(spot).toLocaleString('en-US') + ' spot';
+}
 function _guideBack(id) {
   const map = {
     'instant-website-audit': ['/learn', 'Engineering guides'],
@@ -423,6 +434,7 @@ function _catalogCard(p) {
   // with a sync fallback via _toBtc(usd) for items the broker hasn't tagged.
   const priceBtcNum = Number(p.priceBtc || 0) || _toBtc(price);
   const btcTxt = priceBtcNum > 0 ? ('≈ ' + priceBtcNum.toFixed(8) + ' BTC') : '';
+  const btcTitle = _btcPayTitle(price, priceBtcNum);
   const catalogCta = _ctaForProduct(p);
   const payRails = (price > 0 && catalogCta.buyable === true && catalogCta.mode !== 'contact' && catalogCta.mode !== 'unavailable')
     ? require('../../commerce/pay-options').payOptionsHtml(p.id)
@@ -451,7 +463,7 @@ function _catalogCard(p) {
     : priceFigure;
   return `<article class="card" data-tier="${_esc(p.tier || '')}" data-product-id="${id}" data-price-source="${_esc(p.livePriceSource || 'static')}"${productAttrs} style="display:flex;flex-direction:column;gap:10px">
     ${identity}
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">${_tierBadge(p.tier)}<div style="font-family:var(--mono);font-size:18px;color:var(--gold);text-align:right">${offerBlock}${liveBadge}<span class="btc-line" data-price-btc-value="${id}" style="display:block;font-size:11.5px;color:#f7a13b;font-weight:600;margin-top:3px;letter-spacing:.2px">${btcTxt}</span>${btcDiscountNote}</div></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">${_tierBadge(p.tier)}<div style="font-family:var(--mono);font-size:18px;color:var(--gold);text-align:right">${offerBlock}${liveBadge}<span class="btc-line" data-price-btc-value="${id}" title="${_esc(btcTitle)}" style="display:block;font-size:11.5px;color:#f7a13b;font-weight:600;margin-top:3px;letter-spacing:.2px">${btcTxt}</span>${btcDiscountNote}</div></div>
     <h3 style="margin:4px 0 0;font-size:18px;line-height:1.25"${schema.merchant ? ' itemprop="name"' : ''}>${title}</h3>
     <p style="margin:0;color:var(--ink-dim);font-size:13px;line-height:1.45;flex:1"${schema.merchant ? ' itemprop="description"' : ''}>${desc}</p>
     <div style="display:flex;gap:8px;margin-top:6px">${price > 0
@@ -1450,6 +1462,8 @@ function concierge() {
 
 function globalChrome(N) {
   N = N || '';
+  let shelfCount = 0;
+  try { shelfCount = require('../../commerce/public-shelf').publicShelf().length; } catch (_) { shelfCount = 0; }
   return `<div id="zeus-cookie" class="zeus-cookie" hidden>
   <div class="zeus-cookie-text">We use only first-party, signed analytics — no trackers, no ad networks. <a href="/privacy" data-link>Privacy</a> · <a href="/pledge" data-link>Pledge</a>.</div>
   <div class="zeus-cookie-cta"><button id="zeus-cookie-accept" class="btn btn-primary btn-sm">Accept</button><button id="zeus-cookie-deny" class="btn btn-ghost btn-sm">Deny</button></div>
@@ -1459,7 +1473,7 @@ function globalChrome(N) {
   <div class="cmdk-box">
     <div class="cmdk-head">
       <span class="cmdk-icon" aria-hidden="true">⚡</span>
-      <input type="text" id="cmdkInput" class="cmdk-input" placeholder="Search 84+ services, World AI Index, 27 MCP tools, or type any domain (e.g. shopify.com)…" autocomplete="off" spellcheck="false" aria-label="Search ZeusAI catalog or enter domain to audit"/>
+      <input type="text" id="cmdkInput" class="cmdk-input" placeholder="Search ${shelfCount > 0 ? shelfCount + ' ' : ''}services, World AI Index, 27 MCP tools, or type any domain (e.g. shopify.com)…" autocomplete="off" spellcheck="false" aria-label="Search ZeusAI catalog or enter domain to audit"/>
       <button type="button" id="cmdkClose" class="cmdk-esc" aria-label="Close command palette">ESC</button>
     </div>
     <div id="cmdkList" class="cmdk-list" role="listbox" aria-label="Command palette results"></div>
@@ -1707,7 +1721,7 @@ function globalChrome(N) {
           });
           return;
         }
-        note.innerHTML = '<div class="msg-body">⚡ Analyzing 84+ services &amp; 760+ Unicorn modules…</div>';
+        note.innerHTML = '<div class="msg-body">⚡ Analyzing the live catalog &amp; module registry…</div>';
         dockBody.appendChild(note);
         dockBody.scrollTop = dockBody.scrollHeight;
         fetch('/api/concierge', {
@@ -2326,7 +2340,7 @@ function globalChrome(N) {
         { title: 'Start Here — Top 3 Flagship Products', sub: 'Drop-In Fix Pack ($19) · Website Audit ($49) · AI CFO + SDR Suite · Witness API ($79)', href: '/flagship', badge: 'FLAGSHIP', kw: 'flagship top 3 start audit fix pack cfo enterprise' },
         { title: 'Global AI-Readiness World Index', sub: 'Live-scanned leaderboard of 529+ global leaders + movers RSS', href: '/index/ai-readiness', badge: '529+ SITES', kw: 'world index leaderboard ai readiness seismograph movers' },
         { title: 'Live Head-to-Head /vs/ Battle', sub: 'Compare openai.com vs anthropic.com live 12-point AI-Readiness', href: '/vs/openai.com-vs-anthropic.com', badge: 'VS DUEL', kw: 'vs battle duel compare openai anthropic competitor' },
-        { title: 'Unicorn 86-SKU Store & -25% Bundles', sub: 'Interactive Live Preview Sandbox + 86 commercial AI modules', href: '/marketplace/unicorn', badge: '86 SKUs', kw: 'unicorn store modules bundles sandbox preview marketplace' },
+        { title: 'Services Catalog & Bundles', sub: 'Live shelf services, bundles and checkout', href: '/services#bundles', badge: 'CATALOG', kw: 'unicorn store modules bundles sandbox preview marketplace services' },
         { title: 'Connect 27 Live MCP Tools (Claude / Cursor / ChatGPT)', sub: 'Zero-config Streamable HTTP MCP endpoint + tool explorer', href: '/install/mcp', badge: '27 MCP', kw: 'mcp tools claude cursor chatgpt agent api' },
         { title: 'Zero-Key GitHub Action CI Quality Gate', sub: 'uses: ruffy80/zeusai-audit-action@v1 — PR comments + live badge', href: '/install/github-action', badge: 'CI/CD', kw: 'github action ci cd workflow quality gate' },
         { title: 'Chrome & Edge Extension (1-Click Inspector)', sub: 'Manifest V3 zero-tracking toolbar scanner for any open tab', href: '/install/extension', badge: 'CHROME EXT', kw: 'chrome extension edge brave browser plugin inspector' },
@@ -2528,7 +2542,7 @@ function _payReceiptHtml(listUsd, opts) {
     + extra
     + '<div><dt>Delivery</dt><dd>$0</dd></div>'
     + '</dl>'
-    + (o.note === false ? '' : '<p class="pay-receipt-note">Bitcoin is 10% under the list price. Card and PayPal pay the list price when they are configured. The file delivery is $0. You keep the file. ' + merchantOffer.REFUND_POLICY.shortLine + ' See /refund.</p>');
+    + (o.note === false ? '' : '<p class="pay-receipt-note">Bitcoin is 10% under the list price. PayPal and NOWPayments (card/crypto) pay the list price. The file delivery is $0. You keep the file. ' + merchantOffer.REFUND_POLICY.shortLine + ' See /refund.</p>');
 }
 function _atlasMoney(n) {
   const price = Number(n) || 0;
@@ -2738,6 +2752,7 @@ function _atlasCard(p) {
     : '';
   const btcExact = quote && quote.btc ? String(quote.btc) : '';
   const btcTxt = btcExact ? (btcExact + ' BTC') : '';
+  const btcTitle = _btcPayTitle(price, btcExact, quote && quote.btcRate);
   const btcDiscountNote = price > 0
     ? '<span class="btc-discount">10% BTC discount applied · Bitcoin ' + _atlasMoney(_btcPayUsd(price)) + '</span>'
     : '';
@@ -2777,7 +2792,7 @@ function _atlasCard(p) {
       </div>
       <div class="atlas-card-top" style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px">
         <h3 style="margin:0;font-size:19px;font-weight:700;line-height:1.25;color:#fff;flex:1"${schema.merchant ? ' itemprop="name"' : ''}>${title}</h3>
-        <div class="atlas-price" style="font-family:var(--mono);font-size:21px;font-weight:800;color:var(--gold);text-align:right">${offerBlock}${share}<span class="btc-line" data-price-btc-value="${_esc(id)}">${btcTxt}</span>${btcDiscountNote}</div>
+        <div class="atlas-price" style="font-family:var(--mono);font-size:21px;font-weight:800;color:var(--gold);text-align:right">${offerBlock}${share}<span class="btc-line" data-price-btc-value="${_esc(id)}" title="${_esc(btcTitle)}">${btcTxt}</span>${btcDiscountNote}</div>
       </div>
       <p style="margin:0 0 14px;color:var(--ink-dim);font-size:13.5px;line-height:1.55;flex:1"${schema.merchant ? ' itemprop="description"' : ''}>${desc}</p>
       ${_aspeAutonomousPill(id)}
@@ -2810,7 +2825,7 @@ function _homeAtlasHtml() {
   </nav>
   <div id="atlasMinutes" class="atlas-band">
     <div class="section-title"><div><span class="kicker">Instant Autonomous</span><h2>Pay, then Unicorn activates your live service automatically.</h2></div>
-    <p>Each service automatically triggers its dedicated Unicorn backend modules, live workspace, and Ed25519-signed deliverables upon payment. The number on the card is the list price. Bitcoin pays 10% less. Card and PayPal pay the list price when configured. Activation &amp; delivery is $0.</p></div>
+    <p>Each service automatically triggers its dedicated Unicorn backend modules, live workspace, and Ed25519-signed deliverables upon payment. The number on the card is the list price. Bitcoin pays 10% less. PayPal and NOWPayments (card/crypto) pay the list price. Activation &amp; delivery is $0.</p></div>
     <div class="grid atlas-grid" data-card-grid="minutes">${cards(instant)}</div>
   </div>
   <div id="atlasDays" class="atlas-band">
@@ -2907,7 +2922,7 @@ function pageHome() {
     <div id="homeLiveSales" class="card" style="background:linear-gradient(135deg,rgba(0,255,163,.06),rgba(0,212,255,.06));border:1px solid rgba(0,255,163,.30);padding:18px" data-home-live-sales>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
         <span class="kicker" style="color:#00ffa3">⚡ Live settlements</span>
-        <span style="font-size:11px;color:var(--ink-dim)">Bitcoin live · card and PayPal when configured</span>
+        <span style="font-size:11px;color:var(--ink-dim)">Bitcoin (-10%) · PayPal · NOWPayments (card/crypto) live</span>
       </div>
       <div id="homeLiveSalesBody" style="margin-top:10px;font-family:var(--mono);font-size:12.5px;line-height:1.7;color:var(--ink-dim)">Settlements appear here after a payment is confirmed. <a href="#concierge" style="color:#00ffa3">Ask what to buy →</a></div>
     </div>
@@ -2962,7 +2977,7 @@ function pageHome() {
     return `<option value="${id}"${selected}>${label}</option>`;
   }).join('');
   const _heroQuickBuy = _heroQuickPicks.length ? `<form id="heroQuickBuy" data-hero-quick-buy class="card" style="margin:18px 0 0;padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:rgba(11,15,23,.55);border:1px solid var(--stroke)" onsubmit="return false">
-      <span class="kicker" style="width:100%;margin-bottom:4px">30-second checkout · Bitcoin live · card and PayPal when configured</span>
+      <span class="kicker" style="width:100%;margin-bottom:4px">30-second checkout · Bitcoin (-10%) · PayPal · NOWPayments (card/crypto) live</span>
       <select id="heroQuickPick" aria-label="Pick a ZeusAI service" style="flex:2;min-width:180px;padding:10px 12px;border-radius:10px;border:1px solid var(--stroke);background:rgba(5,4,10,.55);color:var(--ink);font-size:13.5px">${_heroQuickOpts}</select>
       <input id="heroQuickEmail" type="email" placeholder="you@company.com" autocomplete="email" aria-label="Email for activation" style="flex:2;min-width:180px;padding:10px 12px;border-radius:10px;border:1px solid var(--stroke);background:rgba(5,4,10,.55);color:var(--ink);font-size:13.5px"/>
       <button type="button" class="btn btn-primary" id="heroQuickBuyBtn" data-hero-quick-buy-btn style="flex:1;min-width:180px;justify-content:center">Get BTC invoice →</button>
@@ -3072,7 +3087,7 @@ ${_zaccBanner}
     <div class="card" style="border-color:rgba(247,147,26,.45)">
       <span class="tag" style="background:rgba(247,147,26,.15);color:#f7931a">Multi-rail pay</span>
       <h3 id="commerceProofBtcProvider">Checking payment rail…</h3>
-      <p id="commerceProofPaymentCopy">BTC direct is primary. PayPal and NOWPayments appear only when credentials + settle webhooks are armed live.</p>
+      <p id="commerceProofPaymentCopy">Bitcoin (-10%), PayPal, and NOWPayments (multi-crypto + card) are live at checkout. There is no direct Stripe rail; card goes through NOWPayments/PayPal.</p>
       <a class="btn btn-primary" href="/checkout/?plan=instant-website-audit" data-link>Test checkout →</a>
     </div>
     <div class="card" style="border-color:rgba(110,231,183,.42)">
@@ -3346,7 +3361,7 @@ ${_zaccBanner}
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:var(--ink-dim);flex-wrap:wrap">
         <a href="/install/mcp" style="color:#c4b5fd;font-weight:700;text-decoration:none">🤖 27 Live MCP Tools →</a>
-        <a href="/marketplace/unicorn" style="color:#38bdf8;font-weight:700;text-decoration:none">⚡ 84+ Module Store (-25%) →</a>
+        <a href="/services#bundles" style="color:#38bdf8;font-weight:700;text-decoration:none">⚡ Services &amp; Bundles →</a>
         <a href="/services" data-link style="color:#00ffa3;font-weight:600">All Services →</a>
       </div>
     </aside>
@@ -4388,7 +4403,7 @@ function pagePricing() {
   return `<section style="padding-top:140px">
   <div class="section-title">
     <div><span class="kicker">Pricing · the public shelf</span><h1 style="font-size:clamp(34px,4.4vw,56px);margin:10px 0 18px">Same offers. <span class="grad">Three clocks.</span></h1></div>
-    <p>This page is the homepage shelf. Minute files, day kickoff files, and the enterprise kickoff file. A monthly quota is not a product. Bitcoin is live. Card and PayPal appear on checkout when they are configured. Last sync: <span id="pricingLastSync" style="font-family:var(--mono)">server</span></p>
+    <p>This page is the homepage shelf. Minute files, day kickoff files, and the enterprise kickoff file. A monthly quota is not a product. Bitcoin (-10%), PayPal, and NOWPayments (multi-crypto + card) are live at checkout. Last sync: <span id="pricingLastSync" style="font-family:var(--mono)">server</span></p>
   </div>
   ${_subscriptionPlansHtml()}
   ${require('./four-products').pageConsolidatedPricing()}
@@ -4398,7 +4413,7 @@ ${_homeAtlasHtml()}
 <div id="pricingCatalogCrossLink" class="card" style="margin-top:20px;padding:18px">
   <span class="kicker">One door</span>
   <h3 style="margin:6px 0 4px;font-size:20px">The list price on the card is the checkout amount.</h3>
-  <p style="margin:0;color:var(--ink-dim);font-size:13.5px">Bitcoin on the card is 10% under that list. Card and PayPal pay the list price when they are configured. Delivery of the file is $0. Ask what you do and what you want. The reply uses this shelf only.</p>
+  <p style="margin:0;color:var(--ink-dim);font-size:13.5px">Bitcoin on the card is 10% under that list. PayPal and NOWPayments (card/crypto) pay the list price. Delivery of the file is $0. Ask what you do and what you want. The reply uses this shelf only.</p>
   <p style="margin:12px 0 0"><a class="btn btn-primary" href="/#concierge" data-link>Ask ZeusAI</a> <a class="btn btn-ghost" href="/services" data-link>Open one-time catalog →</a></p>
 </div>`;
 }
@@ -4761,7 +4776,7 @@ function pageAbout() {
   <span class="kicker">About</span>
   <h1 style="font-size:clamp(34px,4.5vw,58px);margin:10px 0 24px;line-height:1.05">Two doors. <span style="background:linear-gradient(120deg,#fff,var(--violet2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">One owner.</span></h1>
   <p style="color:var(--ink-dim);font-size:17px;line-height:1.7">ZeusAI is the model-router demo and the marketplace. Both are operated by ${OWNER.name}. A module file on the server is not a product.</p>
-  <p style="color:var(--ink-dim);font-size:17px;line-height:1.7">The public site is two doors: a model router you can try on the homepage, and a marketplace of files and engagement packs. Both are owned by ${OWNER.name}. Bitcoin is the live payment rail. Card and PayPal appear on checkout only when they are configured.</p>
+  <p style="color:var(--ink-dim);font-size:17px;line-height:1.7">The public site is two doors: a model router you can try on the homepage, and a marketplace of files and engagement packs. Both are owned by ${OWNER.name}. Bitcoin (-10%), PayPal, and NOWPayments (multi-crypto + card) are live at checkout.</p>
   <p style="color:var(--ink-dim);font-size:17px;line-height:1.7">There is no published customer count, no published revenue, and no claim that a module file on the server is a product for sale.</p>
   <ul id="aboutIdentity" style="color:var(--ink-dim);font-size:15.5px;line-height:1.8;padding-left:18px">
     <li>Founder: ${OWNER.name}</li>
@@ -4775,7 +4790,7 @@ function pageAbout() {
   <h2>Mission</h2>
   <p style="color:var(--ink-dim);font-size:17px;line-height:1.7">Show the cost-router demo and sell a named file. The site does not review a repository and does not invent a customer.</p>
   <h2>Product philosophy</h2>
-  <p style="color:var(--ink-dim);font-size:17px;line-height:1.7">The card names the file and the list price. Bitcoin pays 10% under that list. Card and PayPal pay the list price when they are configured. Delivery of the file is $0. The buyer keeps the file.</p>
+  <p style="color:var(--ink-dim);font-size:17px;line-height:1.7">The card names the file and the list price. Bitcoin pays 10% under that list. PayPal and NOWPayments (card/crypto) pay the list price. Delivery of the file is $0. The buyer keeps the file.</p>
   <h2>Security</h2>
   <p style="color:var(--ink-dim);font-size:17px;line-height:1.7">Public pages do not ask for a model-provider key. Operator secrets stay off the site. The posture page is <a href="/security" data-link>/security</a>.</p>
   <h2>Engineering principles</h2>
@@ -4853,7 +4868,7 @@ function pageSecurity() {
   return _policyPage('Security', 'Security posture', [
     ['Runtime hardening', 'Helmet CSP, HSTS in production, CORS allow-listing, rate limits and body sanitization protect public APIs.'],
     ['Secrets', 'GitHub Actions can sync secrets to Hetzner .env with masked values, SSH validation and PM2 reload. External provider secrets are optional until enabled.'],
-    ['Payments', 'Direct BTC owner-wallet checkout is the current production rail. NOWPayments uses HMAC IPN verification only when enabled later.'],
+    ['Payments', 'Bitcoin (-10%) settles to the owner wallet; PayPal and NOWPayments (multi-crypto + card, HMAC IPN verified) are live at the list price. There is no direct Stripe rail.'],
     ['Integrity', 'The site publishes Ed25519-signed integrity at /.well-known/unicorn-integrity.json and DID discovery at /.well-known/did.json.'],
     ['QuantumIntegrityShield', 'The backend exposes exact diagnostics at /api/quantum-integrity/status and avoids false degraded state from retired PM2 process names.'],
     ['Incident handling', 'Incidents are sealed publicly and linked from /status and /trust.']
@@ -4884,8 +4899,8 @@ function pageDpa() {
 
 function pagePaymentTerms() {
   return _policyPage('Payment Terms', 'Payment Terms', [
-    ['Current rail', 'BTC direct wallet is the active production payout path; revenue goes to the owner-controlled BTC address.'],
-    ['Later rails', 'PayPal and NOWPayments are optional integrations that can be configured later without changing the BTC primary path.'],
+    ['Live rails', 'Bitcoin (-10%) to the owner wallet, PayPal, and NOWPayments (multi-crypto + card) are live at checkout.'],
+    ['Card', 'Card payments go through NOWPayments/PayPal guest checkout; there is no direct Stripe rail.'],
     ['Settlement', 'Paid receipts issue delivery/license credentials after confirmation or admin settlement.'],
     ['Refunds', 'Refund guarantee and SLA breach logic are documented at /refund and /sla.'],
     ['Taxes', 'Customer is responsible for applicable taxes unless an enterprise contract states otherwise.'],
@@ -6230,7 +6245,7 @@ function pageEnterprise() {
   <div style="max-width:980px;margin:0 auto;padding:0 28px">
     <span class="kicker" style="color:#ffd36a">Enterprise · engagement packs</span>
     <h1 style="font-size:clamp(36px,5vw,64px);line-height:1.05;margin:14px 0 18px;letter-spacing:-0.02em">Enterprise work is an engagement pack.</h1>
-    <p style="color:var(--ink-dim);font-size:18px;max-width:760px;line-height:1.6">The payable enterprise offer is a pack on the marketplace. Bitcoin is the live rail. Card and PayPal appear only when they are configured. Direct enterprise engagements, sovereign deployments, and the full Unicorn Acquisition Pack ($4,000,000) are backed by formal MSA and autonomous deal orchestration.</p>
+    <p style="color:var(--ink-dim);font-size:18px;max-width:760px;line-height:1.6">The payable enterprise offer is a pack on the marketplace. Bitcoin (-10%), PayPal, and NOWPayments (multi-crypto + card) are live at checkout. Direct enterprise engagements, sovereign deployments, and the full Unicorn Acquisition Pack ($4,000,000) are backed by formal MSA and autonomous deal orchestration.</p>
     <div style="display:flex;gap:14px;flex-wrap:wrap;margin:28px 0 8px">
       <a class="btn btn-primary" href="/checkout/?plan=ent-engagement-kickoff" data-link>Buy the engagement pack</a>
       <a class="btn" href="/services" data-link>Open the marketplace</a>
@@ -7318,7 +7333,7 @@ function pageSocialNetwork() {
   <section class="card" id="zaSocialTipPanel" style="margin:24px 0;padding:20px;border:1px solid rgba(0,112,186,.35);background:linear-gradient(135deg,rgba(0,112,186,.10),rgba(247,147,26,.06))">
     <span class="kicker">Support · not a product</span>
     <h2 style="margin:8px 0 6px;font-size:20px">Support a creator — not a ZeusAI product</h2>
-    <p style="color:var(--ink-dim);margin:0 0 12px;font-size:14px">This opens a support payment for a person. It does not deliver a catalog item. Bitcoin is the live rail. Card and PayPal show when they are configured. Amount in USD.</p>
+    <p style="color:var(--ink-dim);margin:0 0 12px;font-size:14px">This opens a support payment for a person. It does not deliver a catalog item. Bitcoin (-10%), PayPal, and NOWPayments (multi-crypto + card) are live at checkout. Amount in USD.</p>
     <form id="zaSocialTipForm" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center" onsubmit="return false">
       <input id="zaSocialTipHandle" type="text" placeholder="@handle or creator id" maxlength="64" style="padding:10px 12px;border-radius:10px;border:1px solid var(--stroke);background:rgba(5,4,10,.55);color:var(--ink);min-width:180px"/>
       <input id="zaSocialTipUsd" type="number" min="1" step="1" value="5" style="width:110px;padding:10px 12px;border-radius:10px;border:1px solid var(--stroke);background:rgba(5,4,10,.55);color:var(--ink)"/>
@@ -9837,7 +9852,7 @@ function pageContact() {
 
 const FAQ_ITEMS = [
   { q: 'What exactly am I buying?', a: 'A real deliverable: curated instant/professional SKUs with fulfillment recipes, or an engagement kickoff / architecture pack for frontier and vertical offers (not a finished OS shipped on payment). Every purchase mints an Ed25519-signed entitlement credential plus an API key — verifiable offline, owned by you.' },
-  { q: 'How does payment work?', a: 'Direct BTC checkout settles on-chain to the owner wallet — no custodian, no processor in the middle. A 10% sovereign discount applies automatically to BTC checkouts. Cards/PayPal appear only when those rails are configured live.' },
+  { q: 'How does payment work?', a: 'Direct BTC checkout settles on-chain to the owner wallet — no custodian, no processor in the middle. A 10% sovereign discount applies automatically to BTC checkouts. PayPal and NOWPayments (multi-crypto + card) are live at the list price; Bitcoin pays 10% less.' },
   { q: 'Is the card price the same as the checkout price?', a: 'Yes — one canonical price engine quotes the card, the /pricing page and checkout. The quote is locked for 90 seconds so it never shifts mid-purchase.' },
   { q: 'What happens right after I pay?', a: 'The server watches the mempool, auto-confirms settlement, then issues the signed receipt, license token and delivery credentials — typically within one confirmation.' },
   { q: 'Can I verify my receipt independently?', a: 'Yes. Receipts are Ed25519-signed and Merkle-chained. Fetch the public key from /api/v50/keys.json (also /.well-known/keys.json) and verify offline — no trust in us required.' },
@@ -10035,7 +10050,7 @@ function pagePress() {
   <h1 style="font-size:clamp(34px,4.4vw,56px);margin:10px 0 14px">ZeusAI — <span class="grad">facts &amp; assets.</span></h1>
   <p style="color:var(--ink-dim);max-width:640px">Everything below is independently verifiable on this domain — link to the proofs, not to us.</p>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:26px">
-    <div class="card" style="padding:20px"><span class="tag">What it is</span><p style="color:var(--ink-dim);font-size:14px;line-height:1.7;margin:10px 0 0">Two public doors: a model-router demo on the homepage, and a marketplace of files and engagement packs at /services. Bitcoin is the live rail. Owner-operated by ${OWNER.name}. No published customer count and no published revenue.</p></div>
+    <div class="card" style="padding:20px"><span class="tag">What it is</span><p style="color:var(--ink-dim);font-size:14px;line-height:1.7;margin:10px 0 0">Two public doors: a model-router demo on the homepage, and a marketplace of files and engagement packs at /services. Bitcoin (-10%), PayPal, and NOWPayments (multi-crypto + card) are live at checkout. Owner-operated by ${OWNER.name}. No published customer count and no published revenue.</p></div>
     <div class="card" style="padding:20px"><span class="tag">Verifiable claims</span><p style="color:var(--ink-dim);font-size:14px;line-height:1.7;margin:10px 0 0">Deploy SHA + integrity: <a href="/trust" data-link>/trust</a> · Public API: <a href="/docs" data-link>/docs</a> · Agent manifest: <a href="/agents.json">/agents.json</a></p></div>
     <div class="card" style="padding:20px"><span class="tag">Brand</span><p style="color:var(--ink-dim);font-size:14px;line-height:1.7;margin:10px 0 0">Name: <b>ZeusAI</b> (one word, capital Z + AI) · Logo: <a href="/assets/icons/icon-512.png">icon-512.png</a> · Domain: ${OWNER.domain.replace(/^https?:\/\//,'')} · Palette: violet #8a5cff / gold #ffd36a on deep space.</p></div>
     <div class="card" style="padding:20px"><span class="tag">Media contact</span><p style="color:var(--ink-dim);font-size:14px;line-height:1.7;margin:10px 0 0">${OWNER.name} — <a href="mailto:${OWNER.email}">${OWNER.email}</a> (or the <a href="/contact" data-link>contact form</a>, topic "Press"). Interviews, technical deep-dives and architecture walkthroughs welcome.</p></div>
@@ -10151,7 +10166,7 @@ function pageOrderPassport(id) {
     <aside class="co-box" style="padding:22px">
       <span class="kicker">Payment</span>
       <h3 style="margin:6px 0 10px;font-size:18px" id="opPayTitle">Multi-rail invoice</h3>
-      <p style="color:var(--ink-dim);font-size:13px;margin:0 0 10px" id="opPayCopy">Bitcoin is always available. PayPal / card-crypto appear when armed on the live invoice.</p>
+      <p style="color:var(--ink-dim);font-size:13px;margin:0 0 10px" id="opPayCopy">Bitcoin (-10%), PayPal, and NOWPayments (card/crypto) are live; status at /api/payment/methods.</p>
       <div id="opBtcAmount" style="font-family:var(--mono);font-size:18px;color:var(--gold);margin-bottom:8px">—</div>
       <div class="btc-addr" id="opBtcAddr" data-copy="${_esc(OWNER.btc)}" title="Click to copy">${_esc(OWNER.btc)}</div>
       <a class="btn btn-primary" id="opBtcWallet" href="#" style="margin-top:12px;width:100%;justify-content:center">Open invoice / wallet</a>
@@ -10413,7 +10428,7 @@ function routeTitle(route) {
   }
   if (route.startsWith('/order/')) return 'Order Passport';
   if (route.startsWith('/twin/')) return 'Buyer Twin';
-  const map = { '/buy':'Buy now', '/outcomes':'Outcomes', '/rails':'Payment rails', '/twin':'Buyer Twin', '/vom':'Vertical Outcome Machines', '/continuity':'Continuity Attestation', '/standard':'Merchant Trust Standard', '/seo':'SEO desk', '/commercial':'Commercial desk', '/agents':'Agent Commerce Protocol', '/services':'Enterprise AI Marketplace and Model Router', '/marketplace':'Enterprise AI Marketplace and Model Router', '/pricing':'AI Automation Pricing ($9–$199) · BTC -10% & Card', '/solutions/ai-pricing':'AI Pricing Engine', '/solutions/ai-checkout':'AI Checkout Optimizer', '/solutions/ai-self-healing':'AI Self-Healing Ops', '/checkout':'Checkout', '/dashboard':'Dashboard', '/how':'How it works', '/docs':'27 Live MCP Tools, Model Router & Self-Healing API', '/about':'About', '/legal':'Legal', '/trust':'Trust Center', '/security':'Security', '/responsible-ai':'Responsible AI', '/dpa':'Data Processing Agreement', '/payment-terms':'Payment Terms', '/operator':'Operator Console', '/observability':'Observability', '/enterprise':'Enterprise Licenses', '/store':'Instant Store', '/account':'Account', '/myaccount':'Account', '/my-account':'Account', '/innovations':'30Y Cryptographic Durability', '/wizard':'Find my plan', '/status':'Live status', '/social-network':'ZeusAI Social', '/admin/social-network':'Admin ZeusAI Social', '/changelog':'Changelog', '/terms':'Terms of Service', '/privacy':'Privacy Policy', '/refund':'Refund Guarantee', '/sla':'SLA', '/pledge':'Anti-Dark-Pattern Pledge', '/cancel':'Universal Cancel', '/gift':'Gift-as-Capability', '/aura':'Live Conversion Aura', '/api-explorer':'API Explorer', '/transparency':'Pricing Bandit Transparency', '/frontier':'Frontier Inventions', '/deepseek-cockpit':'DeepSeek Autonomy Cockpit', '/contact':'Contact', '/faq':'FAQ', '/blog':'Insights', '/affiliate':'Affiliate Program', '/partners':'Partners', '/roadmap':'Public Roadmap', '/careers':'Careers', '/press':'Press Kit' };
+  const map = { '/buy':'Buy now', '/outcomes':'Outcomes', '/rails':'Payment rails', '/twin':'Buyer Twin', '/vom':'Vertical Outcome Machines', '/continuity':'Continuity Attestation', '/standard':'Merchant Trust Standard', '/seo':'SEO desk', '/commercial':'Commercial desk', '/agents':'Agent Commerce Protocol', '/services':'AI Services Catalog — BTC -10% & Signed Delivery', '/marketplace':'AI Services Catalog — BTC -10% & Signed Delivery', '/pricing':'AI Pricing · BTC -10%, PayPal & NOWPayments', '/solutions/ai-pricing':'AI Pricing Engine', '/solutions/ai-checkout':'AI Checkout Optimizer', '/solutions/ai-self-healing':'AI Self-Healing Ops', '/checkout':'Checkout', '/dashboard':'Dashboard', '/how':'How it works', '/docs':'27 Live MCP Tools, Model Router & Self-Healing API', '/about':'About', '/legal':'Legal', '/trust':'Trust Center', '/security':'Security', '/responsible-ai':'Responsible AI', '/dpa':'Data Processing Agreement', '/payment-terms':'Payment Terms', '/operator':'Operator Console', '/observability':'Observability', '/enterprise':'Enterprise Licenses', '/store':'Instant Store', '/account':'Account', '/myaccount':'Account', '/my-account':'Account', '/innovations':'30Y Cryptographic Durability', '/wizard':'Find my plan', '/status':'Live status', '/social-network':'ZeusAI Social', '/admin/social-network':'Admin ZeusAI Social', '/changelog':'Changelog', '/terms':'Terms of Service', '/privacy':'Privacy Policy', '/refund':'Refund Guarantee', '/sla':'SLA', '/pledge':'Anti-Dark-Pattern Pledge', '/cancel':'Universal Cancel', '/gift':'Gift-as-Capability', '/aura':'Live Conversion Aura', '/api-explorer':'API Explorer', '/transparency':'Pricing Bandit Transparency', '/frontier':'Frontier Inventions', '/deepseek-cockpit':'DeepSeek Autonomy Cockpit', '/contact':'Contact', '/faq':'FAQ', '/blog':'Insights', '/affiliate':'Affiliate Program', '/partners':'Partners', '/roadmap':'Public Roadmap', '/careers':'Careers', '/press':'Press Kit' };
   return map[route] || 'ZeusAI';
 }
 
@@ -10430,6 +10445,9 @@ function routeDescription(route) {
     const roadMeta = require('../../commerce/roadmap-desk').meta(route);
     if (roadMeta && roadMeta.description) return roadMeta.description;
   } catch (_) { /* description map below */ }
+  let catalogCount = 0;
+  try { catalogCount = require('../../commerce/public-shelf').publicShelf().length; } catch (_) { catalogCount = 0; }
+  const countLabel = catalogCount > 0 ? catalogCount + ' ' : '';
   const map = {
     '/': HOME_DESCRIPTION,
     '/module-census': 'Public census of every Unicorn backend module: files, aliases, virtual workers, absent registry names, and refused names.',
@@ -10446,8 +10464,8 @@ function routeDescription(route) {
     '/commercial': 'Measured visits, checkouts, payments, and deliveries from the stored funnel. Null means that store did not load. The audit price is not copied on this page.',
     '/guides': 'One public article per ZeusAI shelf offer: deliverable, clock, live price, and the same checkout as the card.',
     '/samples': 'Dated, labelled sample deliverables for every ZeusAI offer at $349+ and the $49 Website Audit. Read the structure before you pay; fix-or-refund if materially not as sampled.',
-    '/services': 'Browse the ZeusAI marketplace: model router offers, self-healing packs, and LLM cost tools. Each card shows the live shelf price and the file you receive.',
-    '/pricing': 'Transparent ZeusAI pricing ($9–$199) across 87 AI services & 6-Campus Academy. Pay by Card, PayPal, NOWPayments or Bitcoin (-10%) with Ed25519 receipts.',
+    '/services': 'Browse the ZeusAI catalog: ' + countLabel + 'AI services with live shelf prices, Bitcoin (-10%), PayPal and NOWPayments checkout, and Ed25519-signed delivery receipts.',
+    '/pricing': 'Transparent ZeusAI pricing across all ' + countLabel + 'AI services: Bitcoin -10%, PayPal and NOWPayments (card/crypto) live, signed receipts, fix-or-refund in 14 days.',
     '/solutions/ai-pricing': 'AI pricing engine for real-time quote optimization, conversion-aware offer ranking and auditable checkout revalidation.',
     '/solutions/ai-checkout': 'AI checkout optimizer for higher completion rates, better payment reliability and faster delivery activation.',
     '/solutions/ai-self-healing': 'AI self-healing operations with SLO tracking, error pattern detection and guarded autonomous remediation.',

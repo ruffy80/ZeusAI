@@ -3825,7 +3825,7 @@ function payReceiptHtml(listUsd) {
     + '<div><dt>Bitcoin</dt><dd id="svcPayBitcoin">' + money(btc) + '</dd></div>'
     + '<div><dt>Delivery</dt><dd>$0</dd></div>'
     + '</dl>'
-    + '<p class="pay-receipt-note">Bitcoin is 10% under the list price. Card and PayPal pay the list price when they are configured. The file delivery is $0. You keep the file. The refund closes once it is issued.</p>';
+    + '<p class="pay-receipt-note">Bitcoin is 10% under the list price. PayPal and NOWPayments (card/crypto) pay the list price. The file delivery is $0. You keep the file. The refund closes once it is issued.</p>';
 }
 
 async function hydrateServiceDetail(id){
@@ -3912,7 +3912,7 @@ async function hydrateServiceDetail(id){
         </div>
         <div class="panels" style="margin-top:20px">
           <div class="panel"><div class="ic">✓</div><h4>The file</h4><p>The description on this page is the delivery. Headings in that file are the work.</p></div>
-          <div class="panel"><div class="ic">₿</div><h4>Bitcoin</h4><p>Bitcoin is the live rail. Card and PayPal appear on checkout when they are configured.</p></div>
+          <div class="panel"><div class="ic">₿</div><h4>Bitcoin</h4><p>Bitcoin (-10%), PayPal, and NOWPayments (multi-crypto + card) are live at checkout.</p></div>
           <div class="panel"><div class="ic">↩</div><h4>Refund</h4><p>The refund closes once this file is issued.</p></div>
         </div>
       </div>

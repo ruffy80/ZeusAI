@@ -144,7 +144,7 @@ function renderMcpInstallHtml(nonce = '') {
     <a href="/index/ai-readiness" style="color:#7dd3fc">🌍 World Index</a>
     <a href="/install/github-action" style="color:#ffd166">⚙️ GitHub Action</a>
     <a href="/vs/zeusai.pro-vs-openai.com">⚔️ Battles</a>
-    <a href="/marketplace/unicorn">Unicorn Store (77)</a>
+    <a href="/services#bundles">Services &amp; Bundles</a>
     <a href="/partners">🤝 Partners</a>
     <a href="/lang/es">🌍 8 Languages</a>
   </nav>

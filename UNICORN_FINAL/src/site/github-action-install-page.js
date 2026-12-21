@@ -150,7 +150,7 @@ function renderGithubActionInstallHtml(nonce = '') {
     <a href="/install/mcp">🤖 MCP (27 Tools)</a>
     <a href="/vs/zeusai.pro-vs-openai.com">⚔️ Battles</a>
     <a href="/flagship" style="color:#00ffa3">⭐ Top 3 Flagship</a>
-    <a href="/marketplace/unicorn">Unicorn Store (87)</a>
+    <a href="/services#bundles">Services &amp; Bundles</a>
   </nav>
 </header>
 

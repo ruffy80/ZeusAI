@@ -302,7 +302,7 @@ function renderWorldIndexHtml(nonce = '') {
     <a href="/vs/zeusai.pro-vs-openai.com">⚔️ Battles</a>
     <a href="/install/mcp">🤖 MCP (27 Tools)</a>
     <a href="/install/github-action">⚙️ GitHub Action</a>
-    <a href="/marketplace/unicorn">Unicorn Store (87)</a>
+    <a href="/services#bundles">Services &amp; Bundles</a>
     <a href="/lang/es">🌍 8 Languages</a>
   </nav>
 </header>

@@ -2888,10 +2888,19 @@ function getPaymentConfigStatus() {
     { id: 'paypal', configured: paypalConfigured, active: paypalSettleReady, settleReady: paypalSettleReady, primary: false, mode: paypalConfigured ? 'orders-api' : 'optional-later', action: paypalSettleReady ? 'none' : 'optional: configure PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, and PAYPAL_WEBHOOK_ID later' },
     { id: 'nowpayments', configured: nowConfigured, active: nowSettleReady, settleReady: nowSettleReady, primary: false, mode: nowConfigured ? 'global-crypto' : 'optional-later', action: nowSettleReady ? 'none' : 'optional: configure NOWPAYMENTS_API_KEY and NOWPAYMENTS_IPN_SECRET later' },
   ];
+  // Honest payment story, derived from the rails above: never claim a
+  // settle-ready rail is "optional later", never claim Stripe without
+  // its secrets. /trust renders mode/action verbatim.
+  const liveRails = ['Bitcoin (-10%) to the owner wallet'];
+  if (paypalSettleReady) liveRails.push('PayPal');
+  if (nowSettleReady) liveRails.push('NOWPayments (multi-crypto + card)');
+  if (stripeSettleReady) liveRails.push('Stripe card');
+  const mode = liveRails.join(', ') + ' live at checkout'
+    + (stripeSettleReady ? '.' : '; no direct Stripe rail (card via NOWPayments/PayPal).');
   return {
     ok: true,
     generatedAt: new Date().toISOString(),
-    mode: 'BTC direct owner-wallet primary; external providers optional later',
+    mode,
     primaryRail: 'btc-direct',
     primaryPayout: { currency: 'BTC', address: BTC_WALLET, owner: OWNER_NAME, automatic: true, custody: 'owner-controlled-wallet' },
     nowpayments: {
@@ -2918,7 +2927,7 @@ function getPaymentConfigStatus() {
       requiredForCurrentMode: false,
     },
     rails,
-    action: 'No action needed for current mode: revenue routes directly to the configured BTC owner wallet. Stripe/NOWPayments/PayPal can be enabled later as optional rails.',
+    action: 'No action needed: ' + mode + ' Live status: /api/payment/methods.',
   };
 }
 function isBankWireConfigured() {

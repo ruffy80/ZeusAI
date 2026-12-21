@@ -129,11 +129,12 @@ function transformHtml(html, opts) {
 
   // Catalog counts: old hardcodes become the derived shelf count.
   if (Number.isFinite(count) && count > 0) {
-    out = out.replace(/\b(?:76|79|84|86|87)(\+)?(\s+(?:(?:commercial|autonomous|live|buyable|instant|digital)\s+){0,2}(?:services|SKUs|products|modules|offers|deliverables)\b)/gi,
+    out = out.replace(/\b(?:76|79|84|86|87)(\+)?(\s+(?:(?:commercial|autonomous|live|buyable|instant|digital)\s+){0,2}(?:services|SKUs|products|modules|offers|deliverables|module store)\b)/gi,
       (m, plus, noun) => String(count) + noun);
     out = out.replace(/\b(?:76|79|84|86|87)-(service|SKU|product)\b/gi,
       (m, noun) => String(count) + '-' + noun);
     out = out.replace(/\ball\s+(?:76|79|84|86|87)\b/gi, 'all ' + count);
+    out = out.replace(/\bUnicorn Store \((?:76|79|84|86|87)\)/gi, 'Unicorn Store (' + count + ')');
   }
 
   // Payment rails + counts consistency (audit 2026-12-21): live truth is
@@ -145,6 +146,16 @@ function transformHtml(html, opts) {
     'PayPal and NOWPayments (multi-crypto + card) are live at the list price; Bitcoin pays 10% less.');
   out = out.replace(/Card and PayPal pay the list price when configured\./g,
     'PayPal and NOWPayments (card/crypto) pay the list price.');
+  out = out.replace(/Card and PayPal pay the list price when they are configured\./g,
+    'PayPal and NOWPayments (card/crypto) pay the list price.');
+  out = out.replace(/Bitcoin is the live (?:payment )?rail\. Card and PayPal (?:appear|show)(?: on checkout)? only when they are configured\./g,
+    'Bitcoin (-10%), PayPal, and NOWPayments (multi-crypto + card) are live at checkout.');
+  out = out.replace(/Bitcoin live · card and PayPal when configured/g,
+    'Bitcoin (-10%) · PayPal · NOWPayments (card/crypto) live');
+  out = out.replace(/BTC direct is primary\. PayPal and NOWPayments appear only when[^<.]+\./g,
+    'Bitcoin (-10%), PayPal, and NOWPayments (multi-crypto + card) are live at checkout. There is no direct Stripe rail; card goes through NOWPayments/PayPal.');
+  out = out.replace(/PayPal and NOWPayments are optional integrations that can be configured later[^<.]+\./g,
+    'PayPal and NOWPayments (multi-crypto + card) are live at checkout; there is no direct Stripe rail.');
   out = out.replace(/\b21 Live Tools\b/g, '27 Live Tools');
   // Services breakdown must sum to the catalog: drop partial tier sums.
   out = out.replace(/(\d+ live products) · \d+ instant · \d+ professional · \d+ enterprise/g,
@@ -191,8 +202,8 @@ function transformHtml(html, opts) {
   // and would corrupt prices ('Fix Pack $19' -> 'Fix Pack 9').
   out = out.replace(/(Fix Pack[^<$]{0,24}?)\$(?:29|49)\b/g, (m, pre) => pre + '$' + CANONICAL.fixPackUsd);
   out = out.replace(/\$49(\s+(?:Drop-In\s+)?Fix Pack)/g, (m, post) => '$' + CANONICAL.fixPackUsd + post);
-  out = out.replace(/\$129(\s*(?:\/mo\s*)?(?:drift[- ]shield|monitor))/gi, (m, post) => '$' + CANONICAL.monitorUsdMonthly + '/mo' + post);
-  out = out.replace(/(Monitor[^<$]{0,24}?)\$49(?!\s*\/mo|\.\d)/g, (m, pre) => pre + '$' + CANONICAL.monitorUsdMonthly + '/mo');
+  out = out.replace(/\$129(?!\d)(\s*(?:\/mo\s*)?(?:drift[- ]shield|monitor))/gi, (m, post) => '$' + CANONICAL.monitorUsdMonthly + '/mo' + post);
+  out = out.replace(/(Monitor[^<$]{0,24}?)\$49(?!\d|\s*\/mo|\.\d)/g, (m, pre) => pre + '$' + CANONICAL.monitorUsdMonthly + '/mo');
 
   // Leaderboard alias: internal links point at the canonical index.
   out = out.replace(/href="\/leaderboard"/g, 'href="/index/ai-readiness"');

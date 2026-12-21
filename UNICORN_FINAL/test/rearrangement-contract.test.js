@@ -236,5 +236,35 @@ check('homepage honesty: unmeasured savings/SLA/counts qualified', () => {
   assert.strictEqual(R.transformHtml(out, { route: '/', shelfCount: 77 }), out, 'idempotent');
 });
 
+check('consistency: $49/mo9 typo, payment variants, stale counts/titles at source', () => {
+  const html = '<!doctype html><html><head><title>x</title></head><body><main>'
+    + '<p>Agency Monitor $499/mo · Website Audit Monthly Monitor $49 · Unicorn Store (87) · 84+ Module Store</p>'
+    + '<p>Bitcoin is the live rail. Card and PayPal appear only when they are configured.</p>'
+    + '<p>Card and PayPal pay the list price when they are configured.</p>'
+    + '<p>Bitcoin live · card and PayPal when configured</p>'
+    + '</main></body></html>';
+  const out = R.transformHtml(html, { route: '/pricing', shelfCount: 77 });
+  assert.ok(out.includes('Monitor $499/mo'), 'monitor $499 untouched');
+  assert.ok(!out.includes('$49/mo9'), 'no $49/mo9 typo');
+  assert.ok(out.includes('Monthly Monitor $49/mo'), 'monitor period added');
+  assert.ok(out.includes('Unicorn Store (77)'), 'store count derived');
+  assert.ok(!/84\+/.test(out), 'no 84+ count');
+  assert.ok(!out.includes('when they are configured'), 'stale payment conditional gone');
+  assert.ok(!out.includes('when configured'), 'stale payment conditional gone (short)');
+  assert.ok(out.includes('NOWPayments (multi-crypto + card) are live at checkout'));
+  const shell = read('src/site/v2/shell.js');
+  for (const stale of ['84+ services', '86-SKU', 'Enterprise AI Marketplace and Model Router',
+    'AI Automation Pricing ($9', '87 AI services', 'when they are configured',
+    'Bitcoin is the live rail', 'can be configured later']) {
+    assert.ok(!shell.includes(stale), 'shell stale copy: ' + stale);
+  }
+  assert.ok(shell.includes('AI Services Catalog'), 'services title canonical');
+  assert.ok(shell.includes('_btcPayTitle'), 'BTC quantity carries rate provenance');
+  const idx = read('src/index.js');
+  assert.ok(!idx.includes('external providers optional later'), 'trust payment mode derived');
+  assert.ok(!idx.includes('can be enabled later as optional rails'), 'trust payment action derived');
+  assert.ok(idx.includes('no direct Stripe rail'), 'honest Stripe story');
+});
+
 console.log('✅ rearrangement-contract: ' + passed + ' tests passed'); // CI rerun after supersede cancel (2)
 
