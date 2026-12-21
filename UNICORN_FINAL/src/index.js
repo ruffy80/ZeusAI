@@ -3015,7 +3015,7 @@ function buildPublicSecurityPosture() {
   const configured = required.filter(isConfiguredSecret);
   return {
     posture: configured.length >= 3 ? 'hardened' : 'partially-configured',
-    summary: `${configured.length}/${required.length} core controls configured; BTC direct owner-wallet payouts active; NOWPayments/PayPal optional later`,
+    summary: `${configured.length}/${required.length} core controls configured; payments: ${payment.mode}`,
     controls: {
       csp: true,
       hstsProduction: process.env.NODE_ENV === 'production',
@@ -5939,7 +5939,7 @@ async function unicornHandler(req, res) {
       status: 'hybrid-ready',
       current: { signatures: 'Ed25519', receipts: 'Ed25519 + Merkle-compatible', webhooks: 'HMAC-SHA512 where provider supports it' },
       next: { mldsa: !!innov30, kyber: 'roadmap', receiptDualSign: !!innov30 },
-      paymentConfirmationSecurity: getPaymentConfigStatus().nowpayments.webhookSecurityReady ? 'HMAC verified for optional NOWPayments rail; BTC direct remains primary' : 'BTC direct primary with on-chain/self-service confirmation; external HMAC rails optional later',
+      paymentConfirmationSecurity: getPaymentConfigStatus().nowpayments.webhookSecurityReady ? 'HMAC verified for NOWPayments rail; Bitcoin (-10%) direct to owner wallet, PayPal live' : 'Bitcoin (-10%) direct with on-chain/self-service confirmation; ' + getPaymentConfigStatus().mode,
       endpoints: ['/.well-known/unicorn-integrity.json', '/.well-known/did.json', '/api/receipts/root', '/api/receipt/nft/{id}']
     };
     res.writeHead(200, { 'Content-Type':'application/json', 'Cache-Control':'no-cache' });
