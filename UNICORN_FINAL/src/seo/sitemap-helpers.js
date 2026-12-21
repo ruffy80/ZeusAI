@@ -14,7 +14,10 @@ const PROTOCOL = 'SEO/1.0';
  * Public marketing pages a crawler should keep.
  * Homepage, company pages, and the three enterprise module landings.
  * Shelf URLs, insight articles, /origin, /status, and /api stay out of
- * /sitemap.xml. The shelf remains linked from /services.
+ * the marketing urlset. /services, /social-network and the free audit
+ * tool are discoverable via /sitemap-tools.xml (TOOL_HUB_PAGES) and the
+ * services urlset, so the marketing set stays the seven core pages that
+ * IndexNow submits (traffic-engine urlsToSubmit).
  */
 const MARKETING_PAGES = Object.freeze([
   { path: '/', changefreq: 'weekly', priority: '1.0', source: 'shell' },
@@ -24,9 +27,6 @@ const MARKETING_PAGES = Object.freeze([
   { path: '/solutions/model-routing', changefreq: 'weekly', priority: '0.9', source: 'shell' },
   { path: '/solutions/self-healing', changefreq: 'weekly', priority: '0.9', source: 'shell' },
   { path: '/solutions/autonomous-agents', changefreq: 'weekly', priority: '0.9', source: 'shell' },
-  { path: '/services', changefreq: 'weekly', priority: '0.95', source: 'shell' },
-  { path: '/social-network', changefreq: 'daily', priority: '0.9', source: 'shell' },
-  { path: '/tools/ai-readiness-audit', changefreq: 'weekly', priority: '0.95', source: 'shell' },
 ]);
 
 const TOOL_HUB_PAGES = Object.freeze([
@@ -40,6 +40,7 @@ const TOOL_HUB_PAGES = Object.freeze([
   { path: '/academy/7-day-challenge', changefreq: 'weekly', priority: '0.9', source: 'shell' },
   { path: '/academy/agency-certification', changefreq: 'weekly', priority: '0.9', source: 'shell' },
   { path: '/services', changefreq: 'weekly', priority: '0.95', source: 'shell' },
+  { path: '/social-network', changefreq: 'daily', priority: '0.9', source: 'shell' },
   { path: '/samples', changefreq: 'weekly', priority: '0.85', source: 'shell' },
   { path: '/marketplace/unicorn', changefreq: 'weekly', priority: '0.9', source: 'shell' },
   { path: '/verticals', changefreq: 'weekly', priority: '0.9', source: 'shell' },
