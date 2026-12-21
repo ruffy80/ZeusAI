@@ -219,5 +219,22 @@ check('payment rails + counts consistency (audit 2026-12-21)', () => {
   assert.ok(!install.includes('87-SKU') && install.includes('77-SKU'));
 });
 
+check('homepage honesty: unmeasured savings/SLA/counts qualified', () => {
+  const html = '<!doctype html><html><head><title>x</title></head><body><main>'
+    + '<section id="arbitrageMatrix"><p>94.4% Net Savings &lt; 3.1 ms</p></section>'
+    + '<p>70.0% Net Capital Saved</p><p>24/7 autonomous monitoring &amp; 99.999% SLA</p>'
+    + '<p>zero-downtime hot-reload</p><h2>Autonomous Synaptic Hyper-Mesh (728 Neurons Online)</h2>'
+    + '<p>31 core manifest modules &amp; 900+ Unicorn modules</p><p>100% Untampered</p>'
+    + '</main></body></html>';
+  const out = R.transformHtml(html, { route: '/', shelfCount: 77 });
+  for (const bad of ['94.4% Net Savings', '70.0% Net Capital Saved', '99.999% SLA', 'zero-downtime', '728 Neurons', '900+ Unicorn', '100% Untampered']) {
+    assert.ok(!out.includes(bad), 'unqualified claim remains: ' + bad);
+  }
+  assert.ok(out.includes('savingsClaim: null'));
+  assert.ok(out.includes('926 rows (2 live, 15 prototype, 572 dormant, 337 shim/alias)'));
+  assert.ok(out.includes('data-honesty-note="savings"'));
+  assert.strictEqual(R.transformHtml(out, { route: '/', shelfCount: 77 }), out, 'idempotent');
+});
+
 console.log('✅ rearrangement-contract: ' + passed + ' tests passed'); // CI rerun after supersede cancel (2)
 
