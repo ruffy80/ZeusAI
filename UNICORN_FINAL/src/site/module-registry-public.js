@@ -41,6 +41,7 @@ const PROOF_LINKS = Object.freeze([
   { label: 'Module census (MCO/1.0)', href: '/.well-known/module-census.json' },
   { label: 'LLM swarm status (honest taxonomy)', href: '/.well-known/llm-swarm.json' },
   { label: 'MCP discovery (27 tools)', href: '/.well-known/mcp.json' },
+  { label: 'Quantum research (QRES/1.0, classical simulation, prototype)', href: '/quantum' },
 ]);
 
 function classify(row) {
