@@ -98,6 +98,7 @@ const ENTITY_SAME_AS = Object.freeze([
   'https://glama.ai/mcp/connectors/io.github.ruffy80/zeusai-unicorn-mcp',
   'https://pypi.org/project/zeusai/',
   'https://www.npmjs.com/package/zeusai-audit',
+  'https://www.trustpilot.com/review/zeusai.pro',
 ]);
 
 function _cleanText(v, maxLen = 500) {
@@ -429,3 +430,4 @@ module.exports = {
   buildGoogleMerchantXml,
   buildChatGptBusinessAgentBlueprint,
 };
+
