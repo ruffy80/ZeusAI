@@ -282,7 +282,7 @@ check('homepage power atlas: total platform visible, honest, idempotent', () => 
   for (const needle of ['77 buyable services', '27 MCP tools', '926 registry rows',
     '2 live, 15 prototype, 572 dormant, 337 shim/alias', 'Ed25519',
     'Agency White-Label', '$149–$499/mo', 'ZeusAI Social', 'Academy',
-    'savingsClaim: null', '$2,500 kickoff', 'fix-or-refund within 14 days',
+    'Proof first:', 'Dated sample', 'Verify a signature', 'Public benchmark', '$2,500 kickoff', 'fix-or-refund within 14 days',
     '@media(max-width:768px)']) {
     assert.ok(out.includes(needle), 'atlas needle: ' + needle);
   }
@@ -290,6 +290,10 @@ check('homepage power atlas: total platform visible, honest, idempotent', () => 
   assert.strictEqual(R.transformHtml(out, { route: '/', shelfCount: 77 }), out, 'idempotent');
   const other = R.transformHtml(html, { route: '/pricing', shelfCount: 77 });
   assert.ok(!other.includes('id="homePowerAtlas"'), 'atlas homepage-only');
+  assert.ok(other.includes('id="pricingLadder"') && other.includes('$49/mo Monitor'), 'pricing opens with same ladder');
+  assert.strictEqual(R.transformHtml(other, { route: '/pricing', shelfCount: 77 }), other, 'pricing idempotent');
+  const counts = R.transformHtml(html.replace('Start free.', '82 services and 926 registry rows'), { route: '/', shelfCount: 77 });
+  assert.ok(counts.includes('77 services') && counts.includes('926 registry rows'), '77/82/926 unified');
 });
 
 console.log('✅ rearrangement-contract: ' + passed + ' tests passed'); // CI rerun after supersede cancel (2)

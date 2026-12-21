@@ -125,6 +125,18 @@ function escAttr(s) {
  * modules"). Prototypes are labelled prototype; no savings, revenue,
  * client or autonomy claim is invented here.
  */
+function priceLadderHtml() {
+  const rung = (href, label) => '<a href="' + href + '"><b>' + label + '</b></a>';
+  return '<nav class="zpa-ladder" aria-label="Price ladder">'
+    + rung('/tools/ai-readiness-audit', 'Free scan') + '<i>→</i>'
+    + rung('/services#bundles', '$19 Fix Pack') + '<i>→</i>'
+    + rung('/services/instant-website-audit', '$49 Audit') + '<i>→</i>'
+    + rung('/services/instant-website-audit-monitor', '$49/mo Monitor') + '<i>→</i>'
+    + rung('/services#bundles', '$149–$499/mo Agency') + '<i>→</i>'
+    + rung('/enterprise-pilot', '$2,500 Enterprise pilot')
+    + '<span>· Bitcoin −10% · PayPal / card / NOWPayments · fix-or-refund within 14 days</span></nav>';
+}
+
 function powerAtlasHtml(count) {
   const services = Number.isFinite(count) && count > 0 ? String(count) : '77';
   const card = (href, tag, title, body, price) =>
@@ -134,24 +146,25 @@ function powerAtlasHtml(count) {
   return '<section id="homePowerAtlas" aria-label="The full ZeusAI platform" style="margin:36px auto 0;max-width:1180px;padding:0 20px;box-sizing:border-box">'
     + '<style>'
     + '.zpa-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 0;max-width:640px}'
-    + '.zpa-stat{border:1px solid rgba(0,255,163,.35);background:rgba(10,16,34,.82);border-radius:14px;padding:10px 12px;min-width:0}'
+    + '.zpa-stat{border:1px solid rgba(0,255,163,.35);background:rgba(7,13,29,.94);border-radius:14px;padding:10px 12px;min-width:0}'
     + '.zpa-stat b{display:block;font-size:22px;line-height:1.1;color:#fff}'
-    + '.zpa-stat span{display:block;font-size:11px;line-height:1.35;color:#b8cdf2;margin-top:3px}'
+    + '.zpa-stat span{display:block;font-size:12px;line-height:1.4;color:#d7e6ff;margin-top:3px}'
     + '.zpa-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}'
     + '.zpa-card{display:flex;flex-direction:column;gap:6px;min-width:0;padding:16px;border-radius:16px;text-decoration:none;'
     + 'border:1px solid rgba(125,211,252,.28);background:linear-gradient(160deg,rgba(0,255,163,.08),rgba(56,189,248,.06) 55%,rgba(138,92,255,.10))}'
     + '.zpa-card strong{color:#fff;font-size:16px;line-height:1.3}'
-    + '.zpa-tag{font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#00ffa3}'
-    + '.zpa-body{font-size:13px;line-height:1.5;color:#c7d7f5}'
-    + '.zpa-price{margin-top:auto;font-size:13px;font-weight:800;color:#ffd36a}'
+    + '.zpa-tag{font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#5cffc0}'
+    + '.zpa-body{font-size:13.5px;line-height:1.55;color:#e2ecff}'
+    + '.zpa-price{margin-top:auto;font-size:13px;font-weight:800;color:#ffe08a}'
     + '.zpa-ladder{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px;font-size:13px;color:#dbeafe}'
-    + '.zpa-ladder b{color:#fff}.zpa-ladder i{font-style:normal;color:#00ffa3;font-weight:800}'
-    + '@media(max-width:768px){.zpa-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.zpa-grid{grid-template-columns:minmax(0,1fr)}'
+    + '.zpa-ladder b{color:#fff}.zpa-ladder i{font-style:normal;color:#5cffc0;font-weight:800}.zpa-ladder a{color:#fff;text-decoration:underline;text-underline-offset:3px}'
+    + '.zpa-proof{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.zpa-proof a{color:#07101f;background:#5cffc0;font-weight:800;font-size:12.5px;padding:8px 12px;border-radius:999px;text-decoration:none}'
+    + '@media(max-width:768px){.zpa-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.zpa-stat{padding:8px 10px}.zpa-grid{grid-template-columns:minmax(0,1fr);gap:10px}.zpa-card{padding:14px}.zpa-ladder{gap:6px;font-size:12.5px}'
     + '.zpa-stat b{font-size:20px}}'
     + '</style>'
-    + '<p style="margin:0;font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#00ffa3">The Unicorn behind the scan</p>'
-    + '<h2 style="margin:8px 0 0;font-size:clamp(26px,4vw,42px);line-height:1.12;color:#fff">One audit in front. <span style="color:#00ffa3">A full AI commerce platform</span> behind it.</h2>'
-    + '<p style="margin:12px 0 0;max-width:820px;font-size:15px;line-height:1.65;color:#c7d7f5">'
+    + '<p style="margin:0;font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#5cffc0">The Unicorn behind the scan</p>'
+    + '<h2 style="margin:8px 0 0;font-size:clamp(26px,4vw,42px);line-height:1.12;color:#fff">One audit in front. <span style="color:#5cffc0">A full AI commerce platform</span> behind it.</h2>'
+    + '<p style="margin:12px 0 0;max-width:820px;font-size:15px;line-height:1.65;color:#e2ecff">'
     + services + ' buyable services, 27 MCP tools for AI agents, signed Proof-of-Fix receipts, '
     + 'white-label for agencies, an Academy with verifiable certificates, ZeusAI Social, and a public module registry. '
     + 'Live surfaces are labelled live; prototypes are labelled prototype — the census is published, not inflated.</p>'
@@ -169,15 +182,15 @@ function powerAtlasHtml(count) {
     + card('/social-network', 'Live · Innovation', 'ZeusAI Social',
         'Signed purchasable posts, intent feed, attention receipts and a portable reputation passport. Zero ads.', 'Same shelf price &amp; checkout')
     + card('/llm-routing-benchmark', 'Prototype · Honest', 'Swarm &amp; LLM Routing',
-        'Multi-model cascade with a public fixture benchmark. Savings are not claimed until measured: savingsClaim: null.', 'Benchmark before price')
+        'Multi-model cascade with a public, reproducible fixture benchmark you can inspect before buying.', 'See the benchmark')
     + card('/modules', 'Registry · Comparable', 'Module Registry &amp; Buyable Map',
-        '926 registry rows — 2 live, 15 prototype, 572 dormant, 337 shim/alias. Buyable only where complete; the rest is waitlist/quote.', 'Every row labelled')
+        '926 registry rows — 2 live, 15 prototype, 572 dormant, 337 shim/alias — each row comparable, priced only where complete.', 'Inspect the registry')
     + card('/enterprise-pilot', 'Pilot · Enterprise', 'Enterprise Pilot',
         'A narrow paid pilot through an approved channel: 20 domains, 90 days, measured proof before any portfolio contract.', '$2,500 kickoff, credited')
     + '</div>'
-    + '<p class="zpa-ladder" aria-label="Price ladder"><b>Free scan</b><i>→</i><b>$19 Fix Pack</b><i>→</i>'
-    + '<b>$49 Audit</b><i>→</i><b>$49/mo Monitor</b><i>→</i><b>$149–$499/mo Agency</b><i>→</i><b>$2,500 Enterprise pilot</b>'
-    + '<span>· Bitcoin −10% · PayPal / card / NOWPayments · fix-or-refund within 14 days</span></p>'
+    + '<p class="zpa-proof"><a href="/samples/website-audit">Dated sample</a><a href="/witness">Verify a signature</a>'
+    + '<a href="/llm-routing-benchmark">Public benchmark</a><a href="/modules">Module registry</a><a href="/pricing">Full pricing</a></p>'
+    + priceLadderHtml()
     + '</section>';
 }
 
@@ -186,10 +199,10 @@ function heroPowerStatsHtml(count) {
   const stat = (value, label) => '<div class="zpa-stat"><b>' + value + '</b><span>' + label + '</span></div>';
   return '<div id="heroPowerStats" aria-label="Platform at a glance">'
     + '<style>.zpa-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 0;max-width:640px}'
-    + '.zpa-stat{border:1px solid rgba(0,255,163,.35);background:rgba(10,16,34,.82);border-radius:14px;padding:10px 12px;min-width:0;box-sizing:border-box}'
+    + '.zpa-stat{border:1px solid rgba(0,255,163,.35);background:rgba(7,13,29,.94);border-radius:14px;padding:10px 12px;min-width:0;box-sizing:border-box}'
     + '.zpa-stat b{display:block;font-size:22px;line-height:1.1;color:#fff}'
-    + '.zpa-stat span{display:block;font-size:11px;line-height:1.35;color:#b8cdf2;margin-top:3px}'
-    + '@media(max-width:768px){.zpa-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.zpa-stat b{font-size:20px}}</style>'
+    + '.zpa-stat span{display:block;font-size:12px;line-height:1.4;color:#d7e6ff;margin-top:3px}'
+    + '@media(max-width:768px){.zpa-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.zpa-stat{padding:8px 10px}.zpa-stat b{font-size:18px}}</style>'
     + '<div class="zpa-stats">'
     + stat(services, 'buyable services on the live shelf')
     + stat('27', 'MCP tools AI agents can call')
@@ -212,12 +225,12 @@ function transformHtml(html, opts) {
 
   // Catalog counts: old hardcodes become the derived shelf count.
   if (Number.isFinite(count) && count > 0) {
-    out = out.replace(/\b(?:76|79|84|86|87)(\+)?(\s+(?:(?:commercial|autonomous|live|buyable|instant|digital)\s+){0,2}(?:services|SKUs|products|modules|offers|deliverables|module store)\b)/gi,
+    out = out.replace(/\b(?:76|79|82|84|86|87)(\+)?(\s+(?:(?:commercial|autonomous|live|buyable|instant|digital)\s+){0,2}(?:services|SKUs|products|modules|offers|deliverables|module store)\b)/gi,
       (m, plus, noun) => String(count) + noun);
-    out = out.replace(/\b(?:76|79|84|86|87)-(service|SKU|product)\b/gi,
+    out = out.replace(/\b(?:76|79|82|84|86|87)-(service|SKU|product)\b/gi,
       (m, noun) => String(count) + '-' + noun);
-    out = out.replace(/\ball\s+(?:76|79|84|86|87)\b/gi, 'all ' + count);
-    out = out.replace(/\bUnicorn Store \((?:76|79|84|86|87)\)/gi, 'Unicorn Store (' + count + ')');
+    out = out.replace(/\ball\s+(?:76|79|82|84|86|87)\b/gi, 'all ' + count);
+    out = out.replace(/\bUnicorn Store \((?:76|79|82|84|86|87)\)/gi, 'Unicorn Store (' + count + ')');
   }
 
   // Payment rails + counts consistency (audit 2026-12-21): live truth is
@@ -332,6 +345,13 @@ function transformHtml(html, opts) {
     }
   }
 
+  if (route === '/pricing' && !out.includes('id="pricingLadder"')) {
+    const ladder = '<section id="pricingLadder" aria-label="Price ladder" style="margin:24px auto;max-width:1180px;padding:0 20px">'
+      + '<style>.zpa-ladder{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:#e2ecff}.zpa-ladder a{color:#fff;text-decoration:underline;text-underline-offset:3px}.zpa-ladder i{font-style:normal;color:#5cffc0;font-weight:800}</style>'
+      + priceLadderHtml() + '</section>';
+    out = /<main[^>]*>/i.test(out) ? out.replace(/<main[^>]*>/i, (m) => m + ladder) : out.replace(/<body([^>]*)>/i, '<body$1>' + ladder);
+  }
+
   // Lazy below-fold images; hero (fetchpriority=high) stays eager.
   out = out.replace(/<img(?![^>]*\bloading=)(?![^>]*fetchpriority="high")([^>]*)>/gi,
     '<img loading="lazy" decoding="async"$1>');
@@ -345,7 +365,13 @@ function transformHtml(html, opts) {
       + '<link rel="alternate" type="application/json" href="' + CANONICAL.manifestPath + '" title="ZeusAI price/proof manifest"/>'
       + '<style>:focus-visible{outline:3px solid #7dd3fc;outline-offset:2px}'
       + '.skip-link{position:absolute;left:-9999px;top:0;background:#0b1224;color:#fff;padding:10px 16px;z-index:999}'
-      + '.skip-link:focus{left:8px;top:8px}</style>';
+      + '.skip-link:focus{left:8px;top:8px}'
+      + '@media(max-width:768px){.nav{padding:10px 12px!important;gap:8px}.brand small{display:none!important}'
+      + '.nav-cta{gap:6px;flex-wrap:nowrap}.nav-cta .btn:not(.btn-primary):not(.btn-ghost){display:none!important}'
+      + '.hero-cta{gap:10px}.hero-cta .btn{flex:1 1 150px;justify-content:center}'
+      + '.concierge{right:max(12px,env(safe-area-inset-right,0px))!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important}'
+      + '.concierge-btn{width:48px!important;height:48px!important}body{padding-bottom:76px}}'
+      + ':root{--ink-dim:#b9c9ee}</style>';
     if (/<\/head>/i.test(out)) out = out.replace(/<\/head>/i, head + '</head>');
     if (!/class="skip-link"/.test(out)) {
       out = out.replace(/<body([^>]*)>/i, '<body$1><a class="skip-link" href="#app">Skip to content</a>');
