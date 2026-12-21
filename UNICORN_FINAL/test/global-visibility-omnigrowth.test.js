@@ -256,8 +256,8 @@ test('HTML Pages (/index/ai-readiness, /install/mcp, 8x /lang/:code, /marketplac
   assert.equal(b2bEmbed.getSdkAndEmbedManifest('zeus_test').mcpServer.toolsCount, 27);
 });
 
-test('Discovery & Sitemap Invariants: MARKETING_PAGES marketing set (10), TOOL_HUB_PAGES & AODE expanded', () => {
-  assert.equal(sitemapHelpers.MARKETING_PAGES.length, 10);
+test('Discovery & Sitemap Invariants: MARKETING_PAGES marketing set (7), TOOL_HUB_PAGES & AODE expanded', () => {
+  assert.equal(sitemapHelpers.MARKETING_PAGES.length, 7);
   const hubPaths = new Set(sitemapHelpers.TOOL_HUB_PAGES.map((p) => p.path));
   assert.ok(hubPaths.has('/flagship'));
   assert.ok(hubPaths.has('/index/ai-readiness'));
