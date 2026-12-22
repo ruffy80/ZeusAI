@@ -152,7 +152,7 @@ function _guideBack(id) {
   };
   const row = map[String(id || '')];
   if (!row) return '';
-  return '<p style="color:var(--ink-dim);font-size:15px;line-height:1.6">Readers who searched for a coding assistant start at <a href="' + row[0] + '" data-link>' + _esc(row[1]) + '</a>. This page is the file, not that product.</p>';
+  return '<p style="color:var(--ink-dim);font-size:15px;line-height:1.6">Readers who searched for a coding assistant start at <a href="' + row[0] + '" data-link>' + _esc(row[1]) + '</a>. This page delivers the specific ZeusAI service below, not a coding assistant.</p>';
 }
 // Process-local catalog memo — SSR hits _loadCatalog on nearly every page;
 // avoid re-walking unified-catalog + dynamic-pricing on every click/partial.

@@ -167,7 +167,7 @@ async function main() {
     assert.ok(home.includes('href="/learn"'));
     const auditPage = require('../src/site/v2/shell').getHtml('/services/instant-website-audit');
     assert.ok(auditPage.includes('href="/learn"'));
-    assert.ok(auditPage.includes('This page is the file, not that product.'));
+    assert.ok(auditPage.includes('This page delivers the specific ZeusAI service below, not a coding assistant.'));
     const resumePage = require('../src/site/v2/shell').getHtml('/services/instant-resume-makeover');
     assert.ok(resumePage.includes('href="/use-cases/freelancers"'));
   });
