@@ -4036,6 +4036,12 @@ async function hydrateMasterCatalog(){
   const render = (group) => {
     const list = group === 'all' ? cat.items : cat.items.filter(x => x.group === group);
     grid.innerHTML = list.length ? list.map(masterCardHtml).join('') : '<div class="card"><p>No items in this group.</p></div>';
+    const countEl = document.getElementById('serviceSearchCount');
+    if (countEl) {
+      countEl.textContent = group === 'all'
+        ? ('Showing ' + list.length + ' services')
+        : ('Showing ' + list.length + ' of ' + cat.items.length + ' services');
+    }
   };
   // Wire the hydrated renderer into the early-bound chip handler so future
   // chip clicks fully repaint from cat.items[] instead of toggling SSR cards.
@@ -6997,8 +7003,14 @@ async function hydrateStore(){
       <div class="card" style="padding:16px"><div style="color:var(--ink-dim);font-size:12px;text-transform:uppercase;letter-spacing:.1em">Enterprise</div><div style="font-size:26px;font-weight:700;color:#ffd36a">${summary.counts.enterprise}</div></div>`;
   }
 
-  // Tab behavior (bind once)
+  // Tab behavior (bind once) and keep tab button counts synced with storeStats
   const tabs = document.querySelectorAll('.store-tab');
+  tabs.forEach(t => {
+    const tr = t.dataset.tier;
+    if (tr === 'instant') t.textContent = `⚡ Instant digital (${summary.counts.instant})`;
+    else if (tr === 'professional') t.textContent = `💼 Professional builds (${summary.counts.professional})`;
+    else if (tr === 'enterprise') t.textContent = `👑 Enterprise SOW (${summary.counts.enterprise})`;
+  });
   const noteEl = document.getElementById('storeTabNote');
   const tierNotes = {
     instant: 'Instant end-to-end digital delivery + live ASPE/1.0 workspace + Ed25519 receipt via Bitcoin (-10%), Card, PayPal, or NOWPayments',
