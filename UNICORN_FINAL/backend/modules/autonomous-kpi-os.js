@@ -34,7 +34,7 @@ const DEFAULT_DIGEST_FILE = path.join(STATE_DIR, 'weekly-digest-state.json');
 const MAX_DAYS_RETAINED = 90;
 const MAX_DAILY_HASHES = 15000;
 
-const BOT_UA_RE = /bot\b|crawl|spider|slurp|curl\/|wget\/|python-requests|python-urllib|go-http-client|headless|playwright|puppeteer|selenium|uptimerobot|pingdom|lighthouse|gtmetrix|ahrefs|semrush|mj12|bytespider|gptbot|claudebot|anthropic-ai|perplexitybot|bingpreview|facebookexternalhit|meta-webindexer|yandex|petalbot|dataforseo|node-fetch|axios|undici|monitor|checker|healthcheck|smoke/i;
+const BOT_UA_RE = /bot\b|crawl|spider|slurp|curl\/|wget\/|python-requests|python-urllib|go-http-client|headless|playwright|puppeteer|selenium|uptimerobot|pingdom|lighthouse|gtmetrix|ahrefs|semrush|mj12|bytespider|gptbot|claudebot|anthropic-ai|perplexitybot|bingpreview|facebookexternalhit|meta-webindexer|feedfetcher|mirendilbot|unicornorchestrator|github-hookshot|zapier|yandex|petalbot|dataforseo|node-fetch|axios|undici|monitor|checker|healthcheck|smoke/i;
 
 // In-memory write-through buffer so page hits never stall the event loop
 const _memCache = new Map(); // filePath -> { data, dirty, lastFlushMs }
@@ -50,7 +50,10 @@ function _esc(s) {
 function isLikelyBot(ua) {
   const s = String(ua || '').trim();
   if (!s || s === '-' || s.length < 10) return true;
-  return BOT_UA_RE.test(s);
+  if (BOT_UA_RE.test(s)) return true;
+  // Filter bare truncated scanner UA strings (e.g. "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+  if (/^Mozilla\/5\.0 \([^)]+\) AppleWebKit\/537\.36$/i.test(s)) return true;
+  return false;
 }
 
 function dayKey(nowMs = Date.now()) {

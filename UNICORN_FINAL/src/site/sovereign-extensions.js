@@ -1094,6 +1094,7 @@ async function handle(req, res, ctx) {
   const publicCorsRoutes = new Set([
     '/api/magnet/instant-audit-teaser',
     '/api/magnet/badge',
+    '/widget/ai-readiness.js',
     '/api/magnet/fix-preview',
     '/api/og/audit-card.svg',
     '/api/og/duel-card.svg',
@@ -1474,6 +1475,38 @@ async function handle(req, res, ctx) {
     });
     res.end(svg);
     recordMetric(urlPath, 200, svg.length);
+    return true;
+  }
+
+  // ── /widget/ai-readiness.js — 1-line Shadow-DOM embeddable live trust widget ──
+  // Permanent zero-cost backlink + recurring visitor flywheel for any site/agency.
+  if (urlPath === '/widget/ai-readiness.js') {
+    const origin = String(OWNER.domain || 'https://zeusai.pro').replace(/\/+$/, '');
+    const js = `(function(){try{var s=document.currentScript;if(!s)return;`
+      + `var d=(s.getAttribute('data-domain')||location.hostname||'').trim().toLowerCase().replace(/^https?:\\/\\//,'').split('/')[0].replace(/[^a-z0-9.-]/g,'');`
+      + `if(!d)return;var host=document.createElement('span');`
+      + `host.setAttribute('data-zeusai-widget',d);`
+      + `host.style.cssText='display:inline-flex;align-items:center;vertical-align:middle;';`
+      + `var root=host.attachShadow?host.attachShadow({mode:'open'}):host;`
+      + `var a=document.createElement('a');`
+      + `a.href='${origin}/audit/'+encodeURIComponent(d);`
+      + `a.target='_blank';a.rel='noopener';`
+      + `a.title='Live AI-Search Readiness Score by ZeusAI — Click to scan your site free';`
+      + `a.style.cssText='display:inline-flex;align-items:center;text-decoration:none;border-radius:6px;overflow:hidden;';`
+      + `var img=document.createElement('img');`
+      + `img.src='${origin}/api/magnet/badge?domain='+encodeURIComponent(d);`
+      + `img.alt='ZeusAI Verified AI-Readiness for '+d;`
+      + `img.loading='lazy';img.decoding='async';img.style.cssText='height:20px;width:auto;display:block;';`
+      + `a.appendChild(img);root.appendChild(a);`
+      + `if(s.parentNode)s.parentNode.insertBefore(host,s.nextSibling);}catch(_){}})();\n`;
+    res.writeHead(200, {
+      'Content-Type': 'application/javascript; charset=utf-8',
+      'Cache-Control': 'public, max-age=3600',
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+    });
+    res.end(js);
+    recordMetric(urlPath, 200, js.length);
     return true;
   }
 

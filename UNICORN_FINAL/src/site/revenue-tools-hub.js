@@ -290,6 +290,10 @@ function renderToolPageHtml(slug, nonce = '') {
       </form>
       <div id="toolStatus" class="muted" style="margin-top:12px;font-size:14px"></div>
       <div id="toolResult" style="display:none;margin-top:18px"></div>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:13px">
+        <span class="muted">⚡ <strong>1-Click Retention Tool:</strong> Drag this button to your bookmarks bar to audit <em>any</em> website you visit:</span>
+        <a class="btn btn-ghost" style="padding:7px 12px;font-size:12.5px" href="javascript:(function(){window.open('https://zeusai.pro/tools/ai-readiness-audit?url='+encodeURIComponent(location.href)+'&amp;autorun=1','_blank','noopener');})();">⚡ Audit with ZeusAI</a>
+      </div>
     </div>
     <div class="card" style="border-color:rgba(16,185,129,.35)">
       <h2 style="margin:0 0 6px;font-size:20px">🤝 Instant Partner Kit — Earn 20% BTC Commission + Give 10% Off</h2>
@@ -386,6 +390,7 @@ function renderToolPageHtml(slug, nonce = '') {
           var bundleCo = '/checkout/?plan=unicorn%3Aagency-ai-pack&url=' + encodeURIComponent(d.url) + '&rail=btc';
           var badgeImgUrl = window.location.origin + '/api/magnet/badge?domain=' + encodeURIComponent(d.host);
           var badgeHtmlSnippet = '<a href="' + window.location.origin + '/cert/' + encodeURIComponent(d.host) + '" target="_blank" rel="noopener"><img src="' + badgeImgUrl + '" alt="ZeusAI Verified AI-Readiness ' + d.liveScore + '/100"/></a>';
+          var badgeWidgetSnippet = '<script src="' + window.location.origin + '/widget/ai-readiness.js" data-domain="' + escH(d.host) + '" async><\\/script>';
           var badgeMdSnippet = d.badgeMarkdown || ('[![ZeusAI AI-Readiness ' + d.liveScore + '/100](' + badgeImgUrl + ')](' + window.location.origin + '/audit/' + encodeURIComponent(d.host) + ')');
           out.innerHTML = duelHtml
             + '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:16px;border-radius:12px;background:rgba(138,92,255,.12);border:1px solid rgba(138,92,255,.35)">'
@@ -429,6 +434,7 @@ function renderToolPageHtml(slug, nonce = '') {
             + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">'
             + '<button type="button" class="btn btn-ghost" data-copy-val="' + escH(badgeMdSnippet) + '">📋 Copy GitHub Markdown Badge</button>'
             + '<button type="button" class="btn btn-ghost" data-copy-val="' + escH(badgeHtmlSnippet) + '">📋 Copy Website Footer HTML Badge</button>'
+            + '<button type="button" class="btn btn-ghost" data-copy-val="' + escH(badgeWidgetSnippet) + '">⚡ Copy 1-Line Live Widget (&lt;script&gt;)</button>'
             + '<a class="btn btn-ghost" href="' + escH(d.shareableReportUrl) + '">Open Permanent Report →</a>'
             + '</div><pre>' + escH(badgeMdSnippet) + '</pre></div>'
             + '<div style="margin-top:14px" id="toolDiffPreviewBox"></div>'
