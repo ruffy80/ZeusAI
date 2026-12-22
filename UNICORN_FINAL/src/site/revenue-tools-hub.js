@@ -439,7 +439,7 @@ function renderToolPageHtml(slug, nonce = '') {
             + '<button id="toolEmailBtn" type="submit" class="btn">Send Tailored Report →</button>'
             + '</div>'
             + '<label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:#a9b4d4;cursor:pointer">'
-            + '<input id="toolEmailConsent" type="checkbox" checked required /> Send my tailored AI-readiness report &amp; free score-drop alerts (unsubscribe anytime).'
+            + '<input id="toolEmailConsent" type="checkbox" required /> Send my tailored AI-readiness report &amp; free score-drop alerts (unsubscribe anytime).'
             + '</label>'
             + '<div id="toolEmailMsg" class="muted" style="margin-top:8px;font-size:13px"></div>'
             + '</form>'

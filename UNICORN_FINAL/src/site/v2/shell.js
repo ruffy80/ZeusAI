@@ -2556,7 +2556,7 @@ function _payReceiptHtml(listUsd, opts) {
     + extra
     + '<div><dt>Delivery</dt><dd>$0</dd></div>'
     + '</dl>'
-    + (o.note === false ? '' : '<p class="pay-receipt-note">Bitcoin is 10% under the list price. PayPal and NOWPayments (card/crypto) pay the list price. The file delivery is $0. You keep the file. ' + merchantOffer.REFUND_POLICY.shortLine + ' See /refund.</p>');
+    + (o.note === false ? '' : '<p class="pay-receipt-note">Bitcoin is 10% under the list price. PayPal and NOWPayments (card/crypto) pay the list price. Digital delivery is $0. Everything you purchase stays yours. ' + merchantOffer.REFUND_POLICY.shortLine + ' See /refund.</p>');
 }
 function _atlasMoney(n) {
   const price = Number(n) || 0;
@@ -4296,7 +4296,7 @@ function pageService(id) { const params = arguments[1];
       </div>
       <h1 style="font-size:clamp(34px,4vw,52px);margin:10px 0 20px;line-height:1.05">${_esc(title)}</h1>
       <p style="color:var(--ink-dim);font-size:17px;line-height:1.7">${_esc(desc)}</p>
-      ${safeId === 'instant-website-audit' ? '<p data-company-audit-door="1" style="color:var(--ink-dim);font-size:15px;line-height:1.65">Any company pays this list price for a scan of one public website. The scan runs after payment. The file scores six checks on that URL only. Open <a href="/checkout/?plan=instant-website-audit&amp;url=https://company.example">/checkout/?plan=instant-website-audit&amp;url=https://company.example</a>. A company is not listed as a customer until that company has paid.</p>' : ''}
+      ${safeId === 'instant-website-audit' ? '<p data-company-audit-door="1" style="color:var(--ink-dim);font-size:15px;line-height:1.65">Any company pays this list price for a scan of one public website. The scan runs after payment. The audit scores 12 live AI-search, SEO, and security checks on that URL. Open <a href="/checkout/?plan=instant-website-audit&amp;url=https://company.example">/checkout/?plan=instant-website-audit&amp;url=https://company.example</a>. A company is not listed as a customer until that company has paid.</p>' : ''}
       ${_guideBack(safeId)}
       ${_aspeDetailBox(safeId)}
       ${_atlasFile(s)}
@@ -4430,7 +4430,7 @@ function pagePricing() {
   return `<section style="padding-top:140px">
   <div class="section-title">
     <div><span class="kicker">Pricing · the public shelf</span><h1 style="font-size:clamp(34px,4.4vw,56px);margin:10px 0 18px">Same offers. <span class="grad">Three clocks.</span></h1></div>
-    <p>This page is the homepage shelf. Minute files, day kickoff files, and the enterprise kickoff file. A monthly quota is not a product. Bitcoin (-10%), PayPal, and NOWPayments (multi-crypto + card) are live at checkout. Last sync: <span id="pricingLastSync" style="font-family:var(--mono)">server</span></p>
+    <p>Instant deliverables, professional starter suites, and the live Enterprise Sandbox kickoff. A monthly quota is not a product. Bitcoin (-10%), PayPal, Card, and NOWPayments (multi-crypto) are live at checkout. Last sync: <span id="pricingLastSync" style="font-family:var(--mono)">server</span></p>
   </div>
   ${projectPages.cards()}
   ${_subscriptionPlansHtml()}
@@ -4556,7 +4556,7 @@ function pageCheckout(params) {
         <p style="margin:0;color:var(--ink-dim);font-size:13px">Amount <b id="checkoutBuyingAmount" style="color:var(--gold)">${ssrAmountSummary}</b> · ${contactOnly ? 'this figure is a proposal, not a cart.' : 'choose how you want to pay below.'}</p>
         ${virtualItem && virtualItem.description ? `<p style="margin:6px 0 0;color:var(--ink-dim);font-size:13px;line-height:1.5">${_esc(virtualItem.description)}${virtualItem.deliverable ? ' · <b>Includes:</b> ' + _esc(virtualItem.deliverable) : ''}</p>` : ''}
         ${ssrUsd > 0 && !contactOnly ? _payReceiptHtml(ssrUsd, { id: 'checkoutPayReceipt', listId: 'checkoutPayList', btcId: 'checkoutPayBitcoin', cardId: 'checkoutPayCard', note: false, card: true }) : ''}
-        ${ssrPlan === 'instant-website-audit' ? '<p data-company-audit-door="1" style="margin:8px 0 0;color:var(--ink-dim);font-size:13px;line-height:1.5">Any company pays this list price for a scan of one public website. The scan runs after payment. The file scores six checks on that URL only. A company is not listed as a customer until that company has paid.</p>' : ''}
+        ${ssrPlan === 'instant-website-audit' ? '<p data-company-audit-door="1" style="margin:8px 0 0;color:var(--ink-dim);font-size:13px;line-height:1.5">Any company pays this list price for a scan of one public website. The scan runs after payment. The audit scores 12 live AI-search, SEO, and security checks on that URL. A company is not listed as a customer until that company has paid.</p>' : ''}
         ${contactOnly ? '' : _orderInputsHtml(ssrPlan, { url: p.siteUrl })}
         ${ssrPlan === 'instant-website-audit' ? _measureCarryHtml() : ''}
         ${shelfItem ? `<p id="checkoutShelfTruth" style="margin:8px 0 0;color:var(--ink-dim);font-size:13.5px;line-height:1.5">${_esc(shelfItem.when)}. ${kickoffOnly ? 'Immediately activates your live Sovereign Enterprise Sandbox plus Discovery Brief, Commercial Proposal & Draft SOW — 100% credited toward a signed Enterprise Agreement (full license and private-cloud deployment follow SOW sign-off).' : (packOnly ? 'Issues the complete 6-document Enterprise Engagement Suite (MSA, SOW, Technical Appendix, Security Pack, Timeline, Payment Schedule); production licensing and cloud deployment execute on signed SOW milestones.' : (moneyNote ? _esc(moneyNote) : (contactOnly ? 'Download the proposal. This figure is not a cart.' : _esc(shelfItem.description))))}</p>` : ''}

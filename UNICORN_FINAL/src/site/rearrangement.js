@@ -355,7 +355,7 @@ function transformHtml(html, opts) {
   }
 
   if (route === '/pricing' && !out.includes('id="pricingLadder"')) {
-    const ladder = '<section id="pricingLadder" aria-label="Price ladder" style="margin:24px auto;max-width:1180px;padding:0 20px">'
+    const ladder = '<section id="pricingLadder" aria-label="Price ladder" style="margin:92px auto 12px;max-width:1180px;padding:12px 20px">'
       + '<style>.zpa-ladder{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:#e2ecff}.zpa-ladder a{color:#fff;text-decoration:underline;text-underline-offset:3px}.zpa-ladder i{font-style:normal;color:#5cffc0;font-weight:800}</style>'
       + priceLadderHtml() + '</section>';
     out = /<main[^>]*>/i.test(out) ? out.replace(/<main[^>]*>/i, (m) => m + ladder) : out.replace(/<body([^>]*)>/i, '<body$1>' + ladder);
