@@ -183,10 +183,28 @@ function canonicalHost(raw) {
   return h.startsWith('www.') ? h.slice(4) : h;
 }
 
+// Score integrity: a scan score is DEFINED as round(passed/total * 100)
+// over its own check counts — the only formula the live scanner produces
+// (12/12 = 100, 11/12 = 92, 10/12 = 83; a value like 97 cannot occur).
+// A persisted score that disagrees with its own passed/total counts came
+// from a stale or divergent store (older scanner generation or another
+// process's state file) and must never be displayed: derive it from the
+// counts instead, so every surface shows the score its checks prove.
+function deriveScore(score, passedCount, checksTotal) {
+  const passed = Number(passedCount);
+  const total = Number(checksTotal);
+  if (Number.isFinite(passed) && Number.isFinite(total) && total > 0 && passed >= 0) {
+    return Math.round((Math.min(passed, total) / total) * 100);
+  }
+  const s = Number(score);
+  return Number.isFinite(s) ? s : null;
+}
+
 function toHistoryPoint(entry) {
+  const derived = deriveScore(entry.score, entry.passedCount, entry.checksTotal);
   return {
     at: entry.scannedAt || new Date().toISOString(),
-    score: Number(entry.score || 0),
+    score: derived == null ? Number(entry.score || 0) : derived,
     passed: Number(entry.passedCount || 0),
     llms: Boolean(entry.hasLlmsTxt),
     jsonLd: Boolean(entry.hasJsonLd),
@@ -455,7 +473,7 @@ class AiReadinessWorldIndex {
       category: seed ? seed.category : 'community',
       isSeed: Boolean(seed),
       status: 'scanned',
-      score: Number(audit.score || 0),
+      score: deriveScore(audit.score, audit.passedCount, audit.checksTotal || 12),
       passedCount: Number(audit.passedCount || 0),
       checksTotal: Number(audit.checksTotal || 12),
       gapsCount: gaps.length,
@@ -685,7 +703,13 @@ class AiReadinessWorldIndex {
       }
     }
 
-    return Array.from(merged.values());
+    // Final integrity pass: no surface (page, API, badge, sitemap, VS)
+    // may show a score its own check counts do not prove.
+    return Array.from(merged.values()).map((e) => {
+      if (!e || e.status !== 'scanned') return e;
+      const derived = deriveScore(e.score, e.passedCount, e.checksTotal);
+      return derived == null || derived === e.score ? e : { ...e, score: derived };
+    });
   }
 
   getDomainRecord(rawHost) {
