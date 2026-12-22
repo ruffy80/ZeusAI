@@ -362,7 +362,7 @@ test('AMF/1.0: ChatGPT Product Feeds (JSONL/CSV), Google Merchant XML, Brand Age
   assert.equal(rows[0].is_eligible_search, true);
   assert.ok(Array.isArray(rows[0].target_countries) && rows[0].target_countries.includes('US'));
   assert.equal(rows[0].availability, 'in_stock');
-  assert.ok(rows[0].link.includes('https://zeusai.pro/checkout/?plan='));
+  assert.ok(!rows[0].link.includes('/checkout/'), 'feed link must be product page, not checkout'); assert.ok(rows[0].link.startsWith('https://zeusai.pro/'));
   const jsonl304 = await call('/feeds/chatgpt-products.jsonl', { 'if-none-match': jsonl.headers.etag });
   assert.equal(jsonl304.status, 304);
 
@@ -409,7 +409,7 @@ test('AMF/1.0: ChatGPT Product Feeds (JSONL/CSV), Google Merchant XML, Brand Age
     assert.ok(gxml.body.includes(`<g:country>${cc}</g:country>`), `missing <g:shipping> country ${cc}`);
   }
   // BG shipping in EUR (not BGN), single USD price matching landing page, product-page link, per-product image
-  assert.ok(!gxml.body.includes('BGN'), 'BGN shipping must not appear');
+  assert.ok(!gxml.body.includes('BGN'), 'BGN shipping must not appear'); assert.ok(!/0\.00 (?!USD)/.test(gxml.body), 'all shipping must be single USD'); assert.ok(!gxml.body.includes('/marketplace/unicorn'), 'no generic marketplace links'); assert.ok(gxml.body.includes('/offer/unicorn-llms-express')); const offer = await call('/offer/unicorn-llms-express'); assert.equal(offer.status, 200); assert.ok(offer.body.includes('9.00 USD')); assert.ok(offer.body.includes('application/ld+json'));
   assert.ok(gxml.body.includes('<g:country>BG</g:country>'));
   assert.ok(!gxml.body.includes('<g:sale_price>'), 'BTC-only discount must not be g:sale_price');
   assert.ok(gxml.body.includes('<g:link>https://zeusai.pro/services/gaming-os</g:link>'));
