@@ -4766,6 +4766,9 @@ async function unicornHandler(req, res) {
   const urlPath = resolveAssetPath(requestedPath);
   const isVersionedAssetPath = requestedPath !== urlPath;
   const earlyPath = urlPath;
+  if (urlPath.startsWith('/project-tools/')) {
+    return require('./commerce/b2b/gateway').handle(req, res, urlPath);
+  }
 
   // AVSE/1.0 + SGP/1.0 unified social-attribution redirect (/from/:channel?to=/academy&utm_campaign=...)
   if (req.method === 'GET' && urlPath.startsWith('/from/') && requestUrl.searchParams.get('to')) {
