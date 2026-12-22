@@ -339,7 +339,7 @@ function renderToolPageHtml(slug, nonce = '') {
           var d = pair[0];
           var c = pair[1];
           if (!d || !d.ok) {
-            var hostGuess = u.replace(/^https?:\/\//i, '').split('/')[0];
+            var hostGuess = u.replace(/^https?:\\/\\//i, '').split('/')[0];
             st.innerHTML = 'Live scan could not complete (' + escH(d && d.error || 'unreachable') + '). '
               + '<a href="/audit/' + encodeURIComponent(hostGuess) + '">Open the last dated report</a> or retry in a moment.';
             return;
@@ -432,8 +432,51 @@ function renderToolPageHtml(slug, nonce = '') {
             + '<a class="btn btn-ghost" href="' + escH(d.shareableReportUrl) + '">Open Permanent Report →</a>'
             + '</div><pre>' + escH(badgeMdSnippet) + '</pre></div>'
             + '<div style="margin-top:14px" id="toolDiffPreviewBox"></div>'
+            + '<form id="toolEmailForm" style="margin:16px 0;padding:16px;border-radius:14px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.32)">'
+            + '<div style="font-weight:800;margin-bottom:8px;color:#7dd3fc">📩 Email Me This Full Report + Weekly Score-Drop Alerts for ' + escH(d.host) + ' (Opt-In · 1-Click Unsubscribe)</div>'
+            + '<div style="display:flex;gap:10px;flex-wrap:wrap">'
+            + '<input id="toolEmailInp" type="email" required placeholder="founder@company.com" style="flex:1;min-width:220px;padding:10px 12px;border-radius:10px;border:1px solid rgba(148,163,184,.35);background:#090f20;color:#fff;font-size:14px" />'
+            + '<button id="toolEmailBtn" type="submit" class="btn">Send Tailored Report →</button>'
+            + '</div>'
+            + '<label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:#a9b4d4;cursor:pointer">'
+            + '<input id="toolEmailConsent" type="checkbox" checked required /> Send my tailored AI-readiness report &amp; free score-drop alerts (unsubscribe anytime).'
+            + '</label>'
+            + '<div id="toolEmailMsg" class="muted" style="margin-top:8px;font-size:13px"></div>'
+            + '</form>'
             + (isPerfect ? '' : '<div style="margin-top:14px"><h3>📦 Full Deployable Fix Pack Included at Checkout</h3><ul class="muted">' + packList + '</ul></div>');
           out.style.display = 'block';
+          var emailForm = document.getElementById('toolEmailForm');
+          if (emailForm) {
+            emailForm.addEventListener('submit', function(ev){
+              ev.preventDefault();
+              var em = String((document.getElementById('toolEmailInp') || {}).value || '').trim();
+              var consentBox = document.getElementById('toolEmailConsent');
+              var msg = document.getElementById('toolEmailMsg');
+              var btn = document.getElementById('toolEmailBtn');
+              if (!em || !msg) return;
+              if (consentBox && !consentBox.checked) {
+                msg.style.color = '#fda4af';
+                msg.textContent = 'Please check the opt-in box to receive your report.';
+                return;
+              }
+              if (btn) btn.disabled = true;
+              msg.style.color = '#a9b4d4';
+              msg.textContent = 'Sending personalized report from no-reply@zeusai.pro…';
+              fetch('/tools/email-report', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: em, host: d.host, consent: true })
+              }).then(function(r){ return r.json(); }).then(function(resp){
+                if (btn) btn.disabled = false;
+                msg.style.color = (resp && resp.ok) ? '#6ee7b7' : '#fda4af';
+                msg.textContent = (resp && resp.ok) ? ('✓ Sent to ' + em + ' from no-reply@zeusai.pro! Check your inbox.') : ('Could not send (' + ((resp && resp.error) || 'retry') + ').');
+              }).catch(function(){
+                if (btn) btn.disabled = false;
+                msg.style.color = '#fda4af';
+                msg.textContent = 'Network error — please retry.';
+              });
+            });
+          }
           fetch('/api/magnet/fix-preview?domain=' + encodeURIComponent(d.host)).then(function(r){ return r.json(); }).then(function(fp){
             var box = document.getElementById('toolDiffPreviewBox');
             if (!box || !fp || !fp.ok || !fp.scanned || !fp.files || !fp.files.length) return;
@@ -443,7 +486,7 @@ function renderToolPageHtml(slug, nonce = '') {
               }).join('');
           }).catch(function(){});
         }).catch(function(){
-          var hostGuess = u.replace(/^https?:\/\//i, '').split('/')[0];
+          var hostGuess = u.replace(/^https?:\\/\\//i, '').split('/')[0];
           st.innerHTML = 'Scanner connection interrupted. <a href="/audit/' + encodeURIComponent(hostGuess)
             + '">Open the last dated report</a> or retry in a moment.';
         });
