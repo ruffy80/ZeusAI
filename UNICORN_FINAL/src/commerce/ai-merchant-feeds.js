@@ -48,7 +48,7 @@ const GOOGLE_SHIPPING_REGIONS = Object.freeze([
   { country: 'HU', price: '0.00 HUF' },
   { country: 'GR', price: '0.00 EUR' },
   { country: 'SK', price: '0.00 EUR' },
-  { country: 'BG', price: '0.00 BGN' },
+  { country: 'BG', price: '0.00 EUR' }, // Bulgaria adopted EUR 2026-01-01; BGN shipping is rejected,
   { country: 'HR', price: '0.00 EUR' },
   { country: 'UA', price: '0.00 UAH' },
   // Asia-Pacific (11)
@@ -107,6 +107,17 @@ function _cleanText(v, maxLen = 500) {
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, maxLen);
+}
+
+function _cleanDescription(v, title) {
+  let d = _cleanText(String(v || '').replace(/[#>*_`]+/g, ' '), 1000);
+  if (d.length >= 1000) {
+    const cut = d.lastIndexOf('. ', 1000);
+    d = (cut > 200 ? d.slice(0, cut + 1) : d.slice(0, d.lastIndexOf(' ', 1000))).trim();
+  }
+  if (d.length < 80) d = `${title}. Digital service delivered online by ZeusAI Unicorn with a signed delivery receipt. Fix-or-refund within 14 days if not delivered or materially not as described.`;
+  if (!/[.!?]$/.test(d)) d += '.';
+  return d;
 }
 
 function _xmlEsc(s) {
@@ -192,7 +203,7 @@ function collectMerchantProducts(ctx = null) {
 
     const title = _cleanText(item.name || item.title || id, 140);
     const rawDesc = item.description || item.summary || item.deliverable || `${title} — Complete end-to-end digital deliverable with live ASPE workspace and Ed25519 receipt by ZeusAI Unicorn.`;
-    const description = _cleanText(rawDesc, 480);
+    const description = _cleanDescription(rawDesc, title);
     const btcPriceUsd = Number((priceUsd * 0.9).toFixed(2));
     const category = _cleanText(item.category || item.vertical || item.group || item.tier || 'AI Software & Digital Services', 90);
 
@@ -202,7 +213,7 @@ function collectMerchantProducts(ctx = null) {
       description,
       link: `${DOMAIN}/checkout/?plan=${encodeURIComponent(id)}&utm_source=ai_merchant&utm_medium=product_feed`,
       serviceUrl: id.includes(':') ? `${DOMAIN}/marketplace/unicorn` : `${DOMAIN}/services/${encodeURIComponent(id)}`,
-      imageLink: IMAGE_URL,
+      imageLink: `${DOMAIN}/og/service/${encodeURIComponent(id)}.png`,
       availability: 'in_stock',
       condition: 'new',
       brand: BRAND,
@@ -347,12 +358,12 @@ function buildGoogleMerchantXml(ctx = null) {
     `      <g:id>${_xmlEsc(p.id)}</g:id>`,
     `      <g:title>${_xmlEsc(p.title)}</g:title>`,
     `      <g:description>${_xmlEsc(p.description)}</g:description>`,
-    `      <g:link>${_xmlEsc(p.link)}</g:link>`,
+    `      <g:link>${_xmlEsc(p.serviceUrl)}</g:link>`,
     `      <g:image_link>${_xmlEsc(p.imageLink)}</g:image_link>`,
     `      <g:availability>${_xmlEsc(p.availability)}</g:availability>`,
     `      <g:condition>${_xmlEsc(p.condition)}</g:condition>`,
     `      <g:price>${_xmlEsc(p.priceFormatted)}</g:price>`,
-    `      <g:sale_price>${_xmlEsc(p.salePriceFormatted)}</g:sale_price>`,
+    // No g:sale_price: the -10% is Bitcoin-only, landing page shows the single USD price.
     `      <g:brand>${_xmlEsc(p.brand)}</g:brand>`,
     `      <g:product_type>${_xmlEsc(p.category)}</g:product_type>`,
     `      <g:google_product_category>${_xmlEsc(p.googleProductCategory)}</g:google_product_category>`,

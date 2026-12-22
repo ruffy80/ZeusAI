@@ -325,10 +325,35 @@ function renderDuelOgPng(opts) {
   return cacheSet(key, encodeRgbPng(WIDTH, HEIGHT, buf));
 }
 
+function renderServiceOgPng(opts) {
+  const o = opts || {};
+  const title = String(o.title || 'ZeusAI Service').replace(/[^a-zA-Z0-9 &+\/-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90);
+  const category = String(o.category || 'Digital Service').replace(/[^a-zA-Z0-9 &+\/-]/g, ' ').trim().slice(0, 40);
+  const price = Number(o.priceUsd);
+  const priceStr = Number.isFinite(price) && price > 0 ? `$${price.toFixed(2)} USD` : '';
+  const key = `service:${title}:${category}:${priceStr}`;
+  const hit = cacheGet(key);
+  if (hit) return hit;
+  const buf = createCanvas();
+  fillRect(buf, 48, 44, WIDTH - 96, HEIGHT - 88, [13, 12, 32]);
+  strokeRect(buf, 48, 44, WIDTH - 96, HEIGHT - 88, 3, [138, 92, 255]);
+  fillRect(buf, 48, 44, WIDTH - 96, 8, [0, 255, 163]);
+  drawText(buf, 'ZEUSAI UNICORN | DIGITAL SERVICE', 92, 92, 3, [0, 255, 163]);
+  const words = title.toUpperCase().split(' ');
+  const lines = []; let line = '';
+  for (const w of words) { if ((line + ' ' + w).trim().length > 24 && line) { lines.push(line); line = w; } else line = (line + ' ' + w).trim(); }
+  if (line) lines.push(line);
+  lines.slice(0, 4).forEach((l, i) => drawText(buf, l, 92, 170 + i * 78, 6, i === 0 ? [255,255,255] : [125,211,252]));
+  drawText(buf, category.toUpperCase(), 92, 500, 3, [203, 213, 225]);
+  if (priceStr) drawText(buf, priceStr, 820, 500, 4, [255, 209, 102]);
+  return cacheSet(key, encodeRgbPng(WIDTH, HEIGHT, buf));
+}
+
 module.exports = {
   WIDTH,
   HEIGHT,
   renderDefaultOgPng,
   renderAuditOgPng,
   renderDuelOgPng,
+  renderServiceOgPng,
 };

@@ -2190,6 +2190,16 @@ async function handle(req, res, ctx) {
     return true;
   }
 
+  if (urlPath.startsWith('/og/service/') && urlPath.endsWith('.png')) {
+    const id = decodeURIComponent(urlPath.slice('/og/service/'.length, -4));
+    let product = null;
+    try { product = require('../commerce/ai-merchant-feeds').collectMerchantProducts(ctx).find((p) => p.id === id) || null; } catch (_) {}
+    if (!product) { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('not found'); return true; }
+    const png = require('./og-png-renderer').renderServiceOgPng({ title: product.title, category: product.category, priceUsd: product.priceUsd });
+    res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' });
+    res.end(png); recordMetric(urlPath, 200, png.length); return true;
+  }
+
   if (urlPath.startsWith('/og/audit/') && urlPath.endsWith('.png')) {
     const host = decodeURIComponent(urlPath.slice('/og/audit/'.length, -4)).replace(/[^a-zA-Z0-9.-]/g, '').toLowerCase();
     let rec = null;

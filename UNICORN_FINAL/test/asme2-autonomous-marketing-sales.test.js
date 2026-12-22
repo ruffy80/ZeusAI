@@ -408,6 +408,16 @@ test('AMF/1.0: ChatGPT Product Feeds (JSONL/CSV), Google Merchant XML, Brand Age
   for (const cc of ['US', 'CA', 'BR', 'GB', 'RO', 'DE', 'FR', 'JP', 'AU', 'IN', 'AE', 'ZA']) {
     assert.ok(gxml.body.includes(`<g:country>${cc}</g:country>`), `missing <g:shipping> country ${cc}`);
   }
+  // BG shipping in EUR (not BGN), single USD price matching landing page, product-page link, per-product image
+  assert.ok(!gxml.body.includes('BGN'), 'BGN shipping must not appear');
+  assert.ok(gxml.body.includes('<g:country>BG</g:country>'));
+  assert.ok(!gxml.body.includes('<g:sale_price>'), 'BTC-only discount must not be g:sale_price');
+  assert.ok(gxml.body.includes('<g:link>https://zeusai.pro/services/gaming-os</g:link>'));
+  assert.ok(gxml.body.includes('<g:price>2999.00 USD</g:price>'));
+  assert.ok(gxml.body.includes('/og/service/gaming-os.png'));
+  const og = await call('/og/service/gaming-os.png');
+  assert.equal(og.status, 200);
+  assert.ok(String(og.headers['content-type']).includes('image/png'));
 });
 
 test('GSC & Merchant Center Autonomy Guard: honest digital returnPolicy, /witness canonical, global noindex/canonical hooks & RVS/1.1 seoGuard', async () => {
