@@ -18,56 +18,56 @@ const PROTOCOL = 'AMF/1.2';
 const GOOGLE_SHIPPING_REGIONS = Object.freeze([
   // Americas (9)
   { country: 'US', price: '0.00 USD' },
-  { country: 'CA', price: '0.00 CAD' },
-  { country: 'MX', price: '0.00 MXN' },
-  { country: 'BR', price: '0.00 BRL' },
-  { country: 'AR', price: '0.00 ARS' },
-  { country: 'CL', price: '0.00 CLP' },
-  { country: 'CO', price: '0.00 COP' },
-  { country: 'PE', price: '0.00 PEN' },
-  { country: 'UY', price: '0.00 UYU' },
+  { country: 'CA', price: '0.00 USD' },
+  { country: 'MX', price: '0.00 USD' },
+  { country: 'BR', price: '0.00 USD' },
+  { country: 'AR', price: '0.00 USD' },
+  { country: 'CL', price: '0.00 USD' },
+  { country: 'CO', price: '0.00 USD' },
+  { country: 'PE', price: '0.00 USD' },
+  { country: 'UY', price: '0.00 USD' },
   // Europe (24)
-  { country: 'GB', price: '0.00 GBP' },
-  { country: 'IE', price: '0.00 EUR' },
-  { country: 'FR', price: '0.00 EUR' },
-  { country: 'DE', price: '0.00 EUR' },
-  { country: 'NL', price: '0.00 EUR' },
-  { country: 'BE', price: '0.00 EUR' },
-  { country: 'AT', price: '0.00 EUR' },
-  { country: 'CH', price: '0.00 CHF' },
-  { country: 'IT', price: '0.00 EUR' },
-  { country: 'ES', price: '0.00 EUR' },
-  { country: 'PT', price: '0.00 EUR' },
-  { country: 'SE', price: '0.00 SEK' },
-  { country: 'NO', price: '0.00 NOK' },
-  { country: 'DK', price: '0.00 DKK' },
-  { country: 'FI', price: '0.00 EUR' },
-  { country: 'PL', price: '0.00 PLN' },
-  { country: 'CZ', price: '0.00 CZK' },
-  { country: 'RO', price: '0.00 RON' },
-  { country: 'HU', price: '0.00 HUF' },
-  { country: 'GR', price: '0.00 EUR' },
-  { country: 'SK', price: '0.00 EUR' },
-  { country: 'BG', price: '0.00 EUR' }, // Bulgaria adopted EUR 2026-01-01; BGN shipping is rejected,
-  { country: 'HR', price: '0.00 EUR' },
-  { country: 'UA', price: '0.00 UAH' },
+  { country: 'GB', price: '0.00 USD' },
+  { country: 'IE', price: '0.00 USD' },
+  { country: 'FR', price: '0.00 USD' },
+  { country: 'DE', price: '0.00 USD' },
+  { country: 'NL', price: '0.00 USD' },
+  { country: 'BE', price: '0.00 USD' },
+  { country: 'AT', price: '0.00 USD' },
+  { country: 'CH', price: '0.00 USD' },
+  { country: 'IT', price: '0.00 USD' },
+  { country: 'ES', price: '0.00 USD' },
+  { country: 'PT', price: '0.00 USD' },
+  { country: 'SE', price: '0.00 USD' },
+  { country: 'NO', price: '0.00 USD' },
+  { country: 'DK', price: '0.00 USD' },
+  { country: 'FI', price: '0.00 USD' },
+  { country: 'PL', price: '0.00 USD' },
+  { country: 'CZ', price: '0.00 USD' },
+  { country: 'RO', price: '0.00 USD' },
+  { country: 'HU', price: '0.00 USD' },
+  { country: 'GR', price: '0.00 USD' },
+  { country: 'SK', price: '0.00 USD' },
+  { country: 'BG', price: '0.00 USD' }, // Single USD shipping everywhere: local-currency shipping (incl. BGN) is rejected/mismatched,
+  { country: 'HR', price: '0.00 USD' },
+  { country: 'UA', price: '0.00 USD' },
   // Asia-Pacific (11)
-  { country: 'AU', price: '0.00 AUD' },
-  { country: 'NZ', price: '0.00 NZD' },
-  { country: 'JP', price: '0.00 JPY' },
-  { country: 'KR', price: '0.00 KRW' },
-  { country: 'SG', price: '0.00 SGD' },
-  { country: 'IN', price: '0.00 INR' },
-  { country: 'HK', price: '0.00 HKD' },
-  { country: 'TW', price: '0.00 TWD' },
-  { country: 'MY', price: '0.00 MYR' },
-  { country: 'PH', price: '0.00 PHP' },
-  { country: 'TH', price: '0.00 THB' },
+  { country: 'AU', price: '0.00 USD' },
+  { country: 'NZ', price: '0.00 USD' },
+  { country: 'JP', price: '0.00 USD' },
+  { country: 'KR', price: '0.00 USD' },
+  { country: 'SG', price: '0.00 USD' },
+  { country: 'IN', price: '0.00 USD' },
+  { country: 'HK', price: '0.00 USD' },
+  { country: 'TW', price: '0.00 USD' },
+  { country: 'MY', price: '0.00 USD' },
+  { country: 'PH', price: '0.00 USD' },
+  { country: 'TH', price: '0.00 USD' },
   // Middle East & Africa (4) — Total: 48 worldwide markets across all 6 continents
-  { country: 'AE', price: '0.00 AED' },
-  { country: 'SA', price: '0.00 SAR' },
-  { country: 'IL', price: '0.00 ILS' },
-  { country: 'ZA', price: '0.00 ZAR' },
+  { country: 'AE', price: '0.00 USD' },
+  { country: 'SA', price: '0.00 USD' },
+  { country: 'IL', price: '0.00 USD' },
+  { country: 'ZA', price: '0.00 USD' },
 ]);
 const TARGET_COUNTRIES = Object.freeze(GOOGLE_SHIPPING_REGIONS.map((r) => r.country));
 const STORE_COUNTRY = 'US';
@@ -120,6 +120,7 @@ function _cleanDescription(v, title) {
   return d;
 }
 
+function merchantSlug(id) { return String(id).replace(/:/g, '-'); }
 function _xmlEsc(s) {
   return String(s == null ? '' : s)
     .replace(/&/g, '&amp;')
@@ -211,8 +212,8 @@ function collectMerchantProducts(ctx = null) {
       id,
       title,
       description,
-      link: `${DOMAIN}/checkout/?plan=${encodeURIComponent(id)}&utm_source=ai_merchant&utm_medium=product_feed`,
-      serviceUrl: id.includes(':') ? `${DOMAIN}/marketplace/unicorn` : `${DOMAIN}/services/${encodeURIComponent(id)}`,
+      serviceUrl: id.includes(':') ? `${DOMAIN}/offer/${merchantSlug(id)}` : `${DOMAIN}/services/${encodeURIComponent(id)}`,
+      checkoutUrl: `${DOMAIN}/checkout/?plan=${encodeURIComponent(id)}`,
       imageLink: `${DOMAIN}/og/service/${encodeURIComponent(id)}.png`,
       availability: 'in_stock',
       condition: 'new',
@@ -227,6 +228,7 @@ function collectMerchantProducts(ctx = null) {
     });
   }
 
+  for (const p of out) p.link = p.serviceUrl;
   return out;
 }
 
@@ -249,13 +251,12 @@ function buildChatGptProductsJsonl(ctx = null) {
     availability: p.availability,
     condition: p.condition,
     price: p.priceFormatted,
-    sale_price: p.salePriceFormatted,
     brand: p.brand,
     product_category: p.category,
     item_group_id: p.category.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'zeusai-services',
     target_countries: TARGET_COUNTRIES,
     store_country: STORE_COUNTRY,
-    shipping: 'US:::0.00 USD',
+    shipping: GOOGLE_SHIPPING_REGIONS.map((s) => `${s.country}:::0.00 USD`).join(','),
     seller_name: BRAND,
     seller_url: DOMAIN,
     seller_privacy_policy: `${DOMAIN}/privacy`,
@@ -289,7 +290,6 @@ function buildChatGptProductsCsv(ctx = null) {
     'availability',
     'condition',
     'price',
-    'sale_price',
     'brand',
     'product_category',
     'target_countries',
@@ -318,12 +318,11 @@ function buildChatGptProductsCsv(ctx = null) {
       p.availability,
       p.condition,
       p.priceFormatted,
-      p.salePriceFormatted,
       p.brand,
       p.category,
       TARGET_COUNTRIES.join(','),
       STORE_COUNTRY,
-      'US:::0.00 USD',
+      GOOGLE_SHIPPING_REGIONS.map((s) => `${s.country}:::0.00 USD`).join(','),
       'true',
       'false',
       'true',
@@ -430,6 +429,19 @@ function buildChatGptBusinessAgentBlueprint(ctx = null) {
   };
 }
 
+function renderMerchantProductHtml(slug, ctx = null) {
+  const p = collectMerchantProducts(ctx).find((x) => merchantSlug(x.id) === slug);
+  if (!p) return null;
+  const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Product', name: p.title, description: p.description, image: p.imageLink, brand: { '@type': 'Brand', name: p.brand }, offers: { '@type': 'Offer', url: p.serviceUrl, priceCurrency: 'USD', price: p.priceUsd.toFixed(2), availability: 'https://schema.org/InStock' } }).replace(/</g, '\\u003c');
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>' + _xmlEsc(p.title) + ' — ZEUSAI</title>'
+    + '<meta name="description" content="' + _xmlEsc(p.description) + '"><link rel="canonical" href="' + _xmlEsc(p.serviceUrl) + '">'
+    + '<script type="application/ld+json">' + ld + '</script></head><body><main>'
+    + '<h1>' + _xmlEsc(p.title) + '</h1><p>' + _xmlEsc(p.description) + '</p>'
+    + '<p><strong>Price: ' + p.priceUsd.toFixed(2) + ' USD</strong> · In stock · Instant digital delivery, free shipping (0.00 USD).</p>'
+    + '<p><a href="' + _xmlEsc(p.checkoutUrl) + '">Buy now</a> · <a href="/refund">Fix-or-refund within 14 days</a></p>'
+    + '</main></body></html>';
+}
+
 module.exports = {
   PROTOCOL,
   TARGET_COUNTRIES,
@@ -440,5 +452,8 @@ module.exports = {
   buildChatGptProductsCsv,
   buildGoogleMerchantXml,
   buildChatGptBusinessAgentBlueprint,
+  merchantSlug,
+  renderMerchantProductHtml,
+  GOOGLE_SHIPPING_REGIONS,
 };
 

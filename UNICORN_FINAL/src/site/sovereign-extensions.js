@@ -3063,6 +3063,13 @@ async function handle(req, res, ctx) {
   }
 
   // ── AMF/1.0 — ChatGPT Product Feeds (JSONL/CSV), Google Merchant XML & Brand Agent Blueprint ──
+
+  if (urlPath.startsWith('/offer/')) {
+    const amf = require('../commerce/ai-merchant-feeds');
+    const html = amf.renderMerchantProductHtml(decodeURIComponent(urlPath.slice(7).replace(/\/+$/, '')), ctx);
+    if (html) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' }); res.end(req.method === 'HEAD' ? undefined : html); recordMetric(urlPath, 200, html.length); return true; }
+  }
+
   if (urlPath === '/feeds/chatgpt-products.jsonl.gz') {
     const amf = require('../commerce/ai-merchant-feeds');
     const buf = amf.buildChatGptProductsJsonlGz(ctx);
