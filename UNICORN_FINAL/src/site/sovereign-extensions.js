@@ -282,6 +282,9 @@ async function handle(req, res, ctx) {
       // Bare tool slug linked from older footers/bookmarks: canonical
       // scanner is /tools/ai-readiness-audit (bare slug 404'd live).
       '/tools/ai-readiness': '/tools/ai-readiness-audit',
+      // Legacy index slug linked from older pages: canonical index is
+      // /index/ai-readiness (bare tool slug 404'd live).
+      '/tools/ai-readiness-index': '/index/ai-readiness',
       // Sample-slug / short monitor slugs: canonical shelf SKU page.
       '/services/website-audit-monitor': '/services/instant-website-audit-monitor',
       '/services/monthly-monitor': '/services/instant-website-audit-monitor',

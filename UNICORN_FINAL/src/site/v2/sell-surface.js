@@ -168,7 +168,7 @@ function pageBuy() {
 <section id="buy-instant" style="margin:8px 0 32px">
   <div class="section-title">
     <div><span class="kicker">Instant · self-serve BTC</span><h2>Pay now. <span class="grad">Get a real pack.</span></h2></div>
-    <p>${instant.length} buyable instant products with fulfillment recipes. Deterministic pack if AI keys idle; AI pack when fulfillment AI is armed.</p>
+    <p>${instant.length} buyable instant products of ${all.length} shelf offers in total${contact.length ? ` — the remaining ${contact.length} is an enterprise engagement sold by contact/SOW below, not instant checkout` : ''} — with fulfillment recipes. Deterministic pack if AI keys idle; AI pack when fulfillment AI is armed.</p>
   </div>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px">${instantHtml}</div>
 </section>

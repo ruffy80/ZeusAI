@@ -566,7 +566,7 @@ ${liveInspect.scriptTag(safeNonce)}
         scanSt.innerHTML = '<b style="color:#00ffa3">✅ Ranked Live: ' + escH(d.host) + ' scored ' + d.liveScore + '/100 (' + d.checksPassed + '/' + d.checksTotal + ')</b> · '
           + '<button type="button" class="a-btn" data-fix-preview="' + escH(d.host) + '">🔍 View Diff Preview</button> '
           + '<a href="/audit/' + encodeURIComponent(d.host) + '">Open Permanent OG Scorecard →</a> · '
-          + '<a data-cego-checkout="1" href="/checkout/?plan=instant-website-audit&amp;url=' + encodeURIComponent(d.url) + '&amp;rail=btc' + cgQueryRaw + '" style="color:#00ffa3">Get Fix Pack BTC ($44.10) →</a>';
+          + '<a data-cego-checkout="1" href="/checkout/?plan=instant-website-audit&amp;url=' + encodeURIComponent(d.url) + '&amp;rail=btc' + cgQueryRaw + '" style="color:#00ffa3">Get Full Audit BTC ($44.10 · -10%) →</a>';
       }
       refreshLeaderboard();
     }).catch(function(){
