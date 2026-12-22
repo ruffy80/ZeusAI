@@ -93,4 +93,4 @@ if (require.main === module) {
   fulfill(process.argv.slice(2)).then(()=>process.stdout.write('Reports written. Verify manifest.json and review before delivery.\n'))
     .catch(error=>{ process.stderr.write(error.message+'\n'); process.exitCode = 1; });
 }
-module.exports = { fulfill };
+module.exports = { fulfill, render };

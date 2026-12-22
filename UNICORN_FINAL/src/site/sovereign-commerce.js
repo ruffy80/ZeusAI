@@ -110,7 +110,9 @@ function _fireDelivery(order) {
     const ppcos = require('../commerce/post-pay-closure-os');
     if (ppcos && typeof ppcos.onDeliveryFired === 'function') ppcos.onDeliveryFired(order);
   } catch (_) { /* optional */ }
-  if (!_deliveryHook) return;
+  // The encrypted private report is delivered by the recovery-code endpoint.
+  // Never send a generic fulfillment pack for this dedicated SKU.
+  if (!_deliveryHook || String(order.serviceId).startsWith('project-report:')) return;
   try {
     let railPatch = { method: 'BTC', paid_via: 'btc', providerRef: null };
     try {
@@ -227,6 +229,14 @@ const SEEN_TXIDS = new Set(); // crediting txs already applied (from state file)
 const CATALOG_SEEN = new Map(); // serviceId -> firstSeenAtMs (for /api/catalog/diff)
 const PAYMENT_EXCEPTIONS = new Map(); // txid -> latest payment exception
 
+// A report payment observed before the deadline can still be awaiting
+// confirmations after a restart. This exception is pinned to the original tx.
+function pendingReportTx(order) {
+  return order.status === 'pending' && String(order.serviceId).startsWith('project-report:') &&
+    order.tx_seen === true && order.paid_sats_observed === order.amount_sats &&
+    Array.isArray(order.txids) && order.txids.some(isBitcoinTxid);
+}
+
 function loadState() {
   try {
     if (fs.existsSync(STATE_FILE)) {
@@ -244,7 +254,7 @@ function loadState() {
       }
       for (const o of latest.values()) {
         ORDERS.set(o.orderId, o);
-        if (o.status === 'pending' && Date.now() < o.expires_at_ms) {
+        if ((o.status === 'pending' && Date.now() < o.expires_at_ms) || pendingReportTx(o)) {
           AMT_INDEX.set(o.amount_sats, o.orderId);
         }
       }
@@ -587,6 +597,14 @@ async function getBtcPrice(opts) {
   }
   return __btcPriceRefreshInflight;
 }
+function reportQuoteReady(price, listUsd) {
+  const usd = Number((listUsd * ((100 - BTC_DISCOUNT_PCT) / 100)).toFixed(2));
+  const truth = require('../../backend/modules/btc-wallet-truth');
+  return Boolean(truth.isInvoiceAllowed() && truth.invoiceOwnerBtc() === OWNER_BTC &&
+    price?.usd > 0 && price.source !== 'fallback-static' && price.liveUpdatedAt > 0 &&
+    Date.now() - price.liveUpdatedAt <= 30 * 60 * 1000 && requiredConfsForUsd(usd) >= 1);
+}
+
 function priceUnavailableForNewInvoices(price) {
   if (!price || typeof price !== 'object') return true;
   if (price.source !== 'fallback-static') return false;
@@ -1253,6 +1271,9 @@ async function createOrder(ctx, input) {
   } catch (_) { /* keep OWNER_BTC */ }
 
   const price = await getBtcPrice({ fast: true });
+  if (serviceId.startsWith('project-report:') && (wallet !== OWNER_BTC || !reportQuoteReady(price, unitFull))) {
+    return { error: 'report_payment_unavailable', status: 503 };
+  }
   if (priceUnavailableForNewInvoices(price)) { _metricInc('price_oracle_fail'); return { error: 'price_oracle_unavailable', status: 503 }; }
   // Currency truth: catalog prices are USD. A EUR order must be converted
   // through the oracle cross-rate (EUR per USD = price.eur / price.usd) so the
@@ -1715,7 +1736,7 @@ async function scanIncoming() {
   }
   const hasScannableOrder = Array.from(ORDERS.values()).some((o) => {
     if (!o) return false;
-    if (o.status === 'pending' && scanNow < o.expires_at_ms) return true;
+    if ((o.status === 'pending' && scanNow < o.expires_at_ms) || pendingReportTx(o)) return true;
     return (o.status === 'expired' || scanNow >= Number(o.expires_at_ms || 0))
       && (scanNow - Number(o.expires_at_ms || 0) <= ORDER_TTL_MS);
   });
@@ -1782,7 +1803,9 @@ async function scanIncoming() {
       else txConfs = 1;
     }
     const expiredPayment = orderForTier.status === 'expired' || scanNow >= Number(orderForTier.expires_at_ms || 0);
-    if (expiredPayment && !lateSettleAllowed(orderForTier, scanNow)) {
+    const confirmingReport = expiredPayment && pendingReportTx(orderForTier);
+    if (confirmingReport && !orderForTier.txids.includes(tx.txid)) continue;
+    if (expiredPayment && !confirmingReport && !lateSettleAllowed(orderForTier, scanNow)) {
       if (orderForTier.status === 'pending') {
         orderForTier.status = 'expired';
         AMT_INDEX.delete(orderForTier.amount_sats);
@@ -4268,4 +4291,4 @@ if (process.env.NODE_ENV !== 'test') {
 
 console.log('[commerce] ready · addr=' + OWNER_BTC + ' · data=' + DATA_DIR + ' · watch=' + WATCH_MS + 'ms · min_confs=' + MIN_CONFS + ' · recovery=' + SOV_RECOVERY_INTERVAL_MS + 'ms');
 
-module.exports = { handle, scanIncoming, getBtcPrice, createOrder, getOrder: (id) => ORDERS.get(String(id || '')) || null, ORDERS, AMT_INDEX, PAYMENT_EXCEPTIONS, WATCH_STATE, recordCatalogItems, setDeliveryHook, _fireDelivery, checkoutHtml, renderCheckoutPage: checkoutHtml, sign, verify, verifyEntitlement, recoverStuckPending, markOrderPaidFromProvider, revokeOrderFromProvider };
+module.exports = { handle, scanIncoming, getBtcPrice, createOrder, reportQuoteReady, getOrder: (id) => ORDERS.get(String(id || '')) || null, ORDERS, AMT_INDEX, PAYMENT_EXCEPTIONS, WATCH_STATE, recordCatalogItems, setDeliveryHook, _fireDelivery, checkoutHtml, renderCheckoutPage: checkoutHtml, sign, verify, verifyEntitlement, recoverStuckPending, markOrderPaidFromProvider, revokeOrderFromProvider };

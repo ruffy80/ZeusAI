@@ -2047,6 +2047,165 @@ function applyZeusBackdrop(route){
   } catch (e) { /* never break navigation */ }
 }
 
+function bindReportPayment(root, send) {
+  const panel = root.querySelector('[data-purchase]');
+  if (!panel || panel.dataset.bound) return;
+  panel.dataset.bound = '1';
+  const get = selector => panel.querySelector(selector);
+  const service = root.dataset.project;
+  const note = get('[data-payment-note]');
+  const start = get('[data-create-order]');
+  const resume = get('[data-recover]');
+  const code = get('[data-private-code]');
+  const consent = get('[data-scope]');
+  const box = get('[data-invoice]');
+  const links = get('[data-downloads]');
+  const storage = 'zeus-report-v1-' + service;
+  let timer, deadline, busy = false, active = '', backed = '', invoice = null;
+  function showInvoice() {
+    clearTimeout(deadline);
+    const remaining = invoice ? Date.parse(invoice.expiresAt) - Date.now() : 0;
+    box.hidden = !invoice || !(remaining > 0) || backed !== active || !active;
+    if (!box.hidden) deadline = setTimeout(() => {
+      box.hidden = true;
+      note.textContent = 'Invoice deadline reached. Do not send funds. Checking settlement…';
+      if (panel.isConnected) check(false);
+    }, remaining);
+  }
+  window.addEventListener('pageshow', () => { if (panel.isConnected) showInvoice(); }, { once:true });
+  function download(name, text, type) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([text], {type}));
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  }
+  function remember(key) {
+    code.value = key;
+    active = key;
+    try {
+      if (key) sessionStorage.setItem(storage, key);
+      else sessionStorage.removeItem(storage);
+    } catch { /* The downloadable recovery code works without storage. */ }
+  }
+  async function checkDelivery(data) {
+    const {receipt, signature} = data;
+    if (!receipt || receipt.kind !== 'zeusai.project.delivery.v1' || receipt.orderId !== data.orderId ||
+        receipt.service !== service || !(await send('verify', {receipt,signature})).valid)
+      throw new Error('Receipt verification failed. Keep your code and retry recovery.');
+    for (const name of ['report.json', 'report.html', 'report.csv']) {
+      const bytes = new TextEncoder().encode(data.files[name]);
+      const hash = await crypto.subtle.digest('SHA-256', bytes);
+      if (Array.from(new Uint8Array(hash), x => x.toString(16).padStart(2, '0')).join('') !== receipt.sha256[name])
+        throw new Error('Report integrity check failed. Keep your code and retry recovery.');
+    }
+  }
+  function files(data) {
+    links.replaceChildren();
+    const add = (name, value, type) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'chip';
+      button.textContent = 'Download ' + name;
+      button.onclick = () => download(data.orderId + '-' + name, value, type);
+      links.append(button);
+    };
+    add('report.html', data.files['report.html'], 'text/html;charset=utf-8');
+    add('report.csv', data.files['report.csv'], 'text/csv;charset=utf-8');
+    add('report.json', data.files['report.json'], 'application/json');
+    add('receipt.json', JSON.stringify({receipt:data.receipt, signature:data.signature}, null, 2), 'application/json');
+  }
+  function display(data) {
+    clearTimeout(timer);
+    invoice = null;
+    clearTimeout(deadline);
+    box.hidden = true;
+    links.replaceChildren();
+    const label = 'Order ' + data.orderId + ' · ';
+    if (data.status === 'paid') {
+      files(data);
+      note.textContent = label + 'Payment verified. Your files are ready. Keep a private copy.';
+    } else if (data.status === 'pending') {
+      if (data.seen) {
+        note.textContent = label + 'Transaction detected. Waiting for confirmation. Do not pay again.';
+      } else {
+        const btc = (data.amountSats / 1e8).toFixed(8);
+        get('[data-pay-total]').textContent = data.tier + ' · $' + data.totalUsd.toFixed(2) + ' after BTC discount · ' + btc + ' BTC including ' + data.nonceSats + ' identification sats';
+        get('[data-pay-address]').textContent = data.address;
+        get('[data-pay-deadline]').textContent = 'Expires ' + new Date(data.expiresAt).toLocaleString();
+        get('[data-wallet]').href = 'bitcoin:' + encodeURIComponent(data.address) + '?amount=' + btc;
+        get('[data-qr]').src = '/checkout/' + encodeURIComponent(data.orderId) + '/qr.svg';
+        invoice = data;
+        showInvoice();
+        note.textContent = label + (backed === active ? 'Waiting for payment. Send the exact amount once. Network fees are separate.' :
+          'Save your private recovery code to show the payment address. Keep the file secure.');
+      }
+      timer = setTimeout(() => { if (panel.isConnected) check(false); }, 15000);
+    } else {
+      note.textContent = label + data.status + '. Do not pay this invoice. If already sent, keep the code and check again.';
+    }
+  }
+  async function check(create) {
+    if (busy) return;
+    clearTimeout(timer);
+    invoice = null;
+    clearTimeout(deadline);
+    busy = start.disabled = resume.disabled = code.disabled = true;
+    note.textContent = create ? 'Validating and preparing your report…' : 'Checking order…';
+    box.hidden = true;
+    links.replaceChildren();
+    try {
+      let payload = {service, key: code.value.trim()};
+      if (create) {
+        if (active || payload.key) throw new Error('Recover the existing order or clear the saved code first.');
+        if (!consent.checked) throw new Error('Please confirm the report scope first.');
+        const input = JSON.parse(root.querySelector('textarea').value);
+        const key = Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2, '0')).join('');
+        remember(key);
+        payload = {service, key, tier:get('select').value, input, accepted:true};
+      }
+      if (!/^[a-f0-9]{64}$/.test(payload.key)) throw new Error('Enter your 64-character private code.');
+      const data = await send(create ? 'purchase' : 'retrieve', payload);
+      remember(payload.key);
+      if (data.status === 'paid') await checkDelivery(data);
+      display(data);
+    } catch (e) {
+      if (create && ([400, 413, 422, 429].includes(e.status) || e.message.includes('No payment requested') || e.message.includes('No invoice created'))) remember('');
+      note.textContent = e instanceof SyntaxError ? 'Check your JSON syntax.' : e.message;
+      if (!create && active && (!e.status || e.status >= 500 || e.status === 429)) {
+        timer = setTimeout(() => { if (panel.isConnected) check(false); }, 60000);
+      }
+    } finally {
+      busy = resume.disabled = code.disabled = false;
+      start.disabled = Boolean(active);
+    }
+  }
+  start.onclick = () => check(true);
+  resume.onclick = () => check(false);
+  get('[data-backup]').onclick = () => {
+    if (!active) { note.textContent = 'Create or recover an invoice first.'; return; }
+    download(service + '-private-code.txt', active, 'text/plain');
+    backed = active;
+    if (invoice) display(invoice);
+  };
+  get('[data-clear-order]').onclick = () => {
+    if (busy || (active && !window.confirm('Save your private code first. Without it this order cannot be recovered. Clear it from this tab?'))) return;
+    clearTimeout(timer);
+    remember('');
+    invoice = null;
+    backed = '';
+    clearTimeout(deadline);
+    start.disabled = consent.checked = false;
+    links.replaceChildren();
+    box.hidden = true;
+    note.textContent = 'Local code cleared. This does not cancel an invoice.';
+  };
+  code.oninput = () => { invoice = null; clearTimeout(deadline); clearTimeout(timer); box.hidden = true; links.replaceChildren(); };
+  try { active = sessionStorage.getItem(storage) || ''; } catch { /* optional */ }
+  if (active) { code.value = active; check(false); }
+}
+
+
 function bindProject(root) {
   if (root.dataset.bound) return;
   root.dataset.bound = '1';
@@ -2087,9 +2246,10 @@ function bindProject(root) {
     });
     let result;
     try { result = await response.json(); } catch { throw new Error('Service unavailable. Please retry.'); }
-    if (!response.ok) throw new Error(result.error || 'Please retry later.');
+    if (!response.ok) throw Object.assign(new Error(result.error || 'Please retry later.'), {status:response.status});
     return result;
   }
+  bindReportPayment(root, send);
   function clear() {
     revision++;
     artifact = null;
