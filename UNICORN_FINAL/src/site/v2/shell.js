@@ -3413,6 +3413,7 @@ ${_zaccBanner}
   </div>
 </section>
 
+${projectPages.cards(true)}
 ${_viralLoopStrip}
 ${authorityDesk.homeDoorsHtml()}
 ${_homeFeaturedServices()}
@@ -4001,6 +4002,7 @@ function pageEnterpriseLanding(route) {
 </section>`;
 }
 
+const projectPages = require('../../commerce/b2b/pages');
 function pageServices() {
   let catalog = [];
   try {
@@ -4013,6 +4015,7 @@ function pageServices() {
     <div><span class="kicker">Marketplace · Master Catalog · ${_esc(summary)}</span><h1 style="font-size:clamp(34px,4.4vw,56px);margin:10px 0 18px">Every ZeusAI deliverable, <span class="grad">one sovereign storefront.</span></h1></div>
     <p>Every service below delivers real, verifiable end-to-end value: tailored code, HTML/SVG/CSV/SQL assets, live API/SDK integrations, an isolated ASPE/1.0 autonomous workspace, and an Ed25519 receipt immediately after payment. Pay globally via Bitcoin (-10%), Card, PayPal, or NOWPayments.</p>
   </div>
+  ${projectPages.cards()}
   <div id="servicesStickySummary" class="card" style="position:sticky;top:88px;z-index:4;margin:12px 0 18px;padding:12px 14px;background:rgba(11,15,23,.88);backdrop-filter:blur(8px);border:1px solid var(--stroke);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
     <div style="font-size:13px;color:var(--ink-dim)">Live catalog synced from server pricing. Final amount is revalidated before payment.</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -4200,6 +4203,8 @@ function pageSample(id) {
 }
 
 function pageService(id) { const params = arguments[1];
+  const project = projectPages.find(id);
+  if (project) return projectPages.detail(project);
   const siteUrl = _auditDoorUrl(params && params.siteUrl);
   // First paint is the shelf card. A real module file stays on the server.
   // An id that is neither a shelf offer nor a module file is not found.
@@ -4427,6 +4432,7 @@ function pagePricing() {
     <div><span class="kicker">Pricing · the public shelf</span><h1 style="font-size:clamp(34px,4.4vw,56px);margin:10px 0 18px">Same offers. <span class="grad">Three clocks.</span></h1></div>
     <p>This page is the homepage shelf. Minute files, day kickoff files, and the enterprise kickoff file. A monthly quota is not a product. Bitcoin (-10%), PayPal, and NOWPayments (multi-crypto + card) are live at checkout. Last sync: <span id="pricingLastSync" style="font-family:var(--mono)">server</span></p>
   </div>
+  ${projectPages.cards()}
   ${_subscriptionPlansHtml()}
   ${require('./four-products').pageConsolidatedPricing()}
   <p style="margin:0 0 12px"><a class="btn btn-gold" data-plan-cta="enterprise" href="/enterprise#enterprise-contact" data-link>Request a proposal →</a></p>
@@ -10438,6 +10444,8 @@ function routeTitle(route) {
   if (route.startsWith('/samples/')) return 'Sample Deliverable';
   if (route.startsWith('/services/')) {
     const id = route.slice('/services/'.length);
+    const project = projectPages.find(id);
+    if (project) return project.name;
     try {
       const item = require('../../commerce/public-shelf').byId(id);
       if (item && item.title) return item.title;
@@ -10560,6 +10568,8 @@ function routeDescription(route) {
   }
   if (route.startsWith('/services/')) {
     const id = route.slice('/services/'.length);
+    const project = projectPages.find(id);
+    if (project) return project.description;
     try {
       const item = require('../../commerce/public-shelf').byId(id);
       if (item && item.description) return item.description;

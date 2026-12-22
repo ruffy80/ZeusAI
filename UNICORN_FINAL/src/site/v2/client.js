@@ -2047,6 +2047,108 @@ function applyZeusBackdrop(route){
   } catch (e) { /* never break navigation */ }
 }
 
+function bindProject(root) {
+  if (root.dataset.bound) return;
+  root.dataset.bound = '1';
+  const get = selector => root.querySelector(selector);
+  const service = root.dataset.project;
+  const input = get('textarea');
+  const status = get('[data-status]');
+  const report = get('[data-report]');
+  const run = get('[data-run]');
+  const file = get('input[type=file]');
+  let artifact, revision = 0;
+  async function send(action, payload) {
+    const response = await fetch('/project-tools/' + action, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload), cache: 'no-store', credentials: 'omit'
+    });
+    let result;
+    try { result = await response.json(); } catch { throw new Error('Service unavailable. Please retry.'); }
+    if (!response.ok) throw new Error(result.error || 'Please retry later.');
+    return result;
+  }
+  function clear() {
+    revision++;
+    artifact = null;
+    report.hidden = true;
+    get('pre').textContent = '';
+    status.textContent = 'Run a new preview to inspect this input.';
+  }
+  input.oninput = clear;
+  get('[data-reset]').onclick = () => {
+    input.value = input.defaultValue;
+    file.value = '';
+    clear();
+  };
+  file.onchange = async () => {
+    const selected = file.files[0];
+    if (!selected) return;
+    clear();
+    input.value = '';
+    const tick = revision;
+    if (selected.size > 524288) {
+      status.textContent = 'File exceeds 512 KiB.';
+      return;
+    }
+    try {
+      const value = await selected.text();
+      if (tick === revision) input.value = value;
+    } catch { status.textContent = 'Could not load this file.'; }
+  };
+  run.onclick = async () => {
+    clear();
+    const tick = revision;
+    run.disabled = true;
+    status.textContent = 'Running preview…';
+    try {
+      const data = await send('preview', { service, input: JSON.parse(input.value) });
+      if (tick !== revision) return;
+      if (!data.signature || !data.result) throw new Error('No signed result returned.');
+      artifact = data;
+      get('pre').textContent = JSON.stringify(data.result, null, 2);
+      report.hidden = false;
+      status.textContent = 'Signed preview ready.';
+    } catch (e) {
+      if (tick === revision) status.textContent = e instanceof SyntaxError ? 'Check your JSON syntax.' : e.message;
+    } finally { run.disabled = false; }
+  };
+  get('[data-check]').onclick = async () => {
+    const tick = revision;
+    try {
+      const response = await send('verify', artifact);
+      if (tick === revision) status.textContent = response.valid ? 'Signature and report verified.' : 'Verification failed.';
+    } catch (e) { if (tick === revision) status.textContent = e.message; }
+  };
+  get('[data-save]').onclick = () => {
+    if (!artifact) return;
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(artifact, null, 2)], { type: 'application/json' }));
+    link.download = service + '-preview.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  };
+  const form = get('form');
+  form.onsubmit = async ev => {
+    ev.preventDefault();
+    const submit = get('button[type=submit]');
+    if (submit.disabled) return;
+    submit.disabled = true;
+    const note = get('[data-request]');
+    note.textContent = 'Sending…';
+    try {
+      const result = await send('request', { service, ...Object.fromEntries(new FormData(form)) });
+      if (!result.id) throw new Error('No reference returned.');
+      note.textContent = 'Request received. Reference ' + result.id;
+      form.reset();
+    } catch (e) {
+      note.textContent = e.message;
+      submit.disabled = false;
+    }
+  };
+}
+
+
 async function hydratePage(route){
   route = routePath(route);
   if (route === '/services' || route === '/marketplace') {
@@ -2072,7 +2174,7 @@ async function hydratePage(route){
   try { if (route === '/outreach-desk') bindDiscoverDesk(); } catch (e) { console.warn('hydratePage:desk', e && e.message); }
   try { if (route === '/services' || route === '/marketplace') await hydrateMasterCatalog(); } catch (e) { console.warn('hydratePage:services', e && e.message); }
   try { if (route === '/pricing') await hydratePricingPage(); } catch (e) { console.warn('hydratePage:pricing', e && e.message); }
-  try { if (route.startsWith('/services/')) await hydrateServiceDetail(route.slice(10)); } catch (e) { console.warn('hydratePage:serviceDetail', e && e.message); }
+  try { if (document.querySelector('[data-project]')) bindProject(document.querySelector('[data-project]')); else if (route.startsWith('/services/')) await hydrateServiceDetail(route.slice(10)); } catch (e) { console.warn('hydratePage:serviceDetail', e && e.message); }
   try { if (route === '/checkout') hydrateCheckout(); } catch (e) { console.warn('hydratePage:checkout', e && e.message); }
   try { if (route === '/status') hydrateStatusPage(); } catch (e) { console.warn('hydratePage:status', e && e.message); }
   try { if (route === '/dashboard') await hydrateDashboard(); } catch (e) { console.warn('hydratePage:dashboard', e && e.message); }

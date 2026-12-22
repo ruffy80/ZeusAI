@@ -1,0 +1,112 @@
+[
+  {
+    "id": "agent-readiness-audit",
+    "name": "Agent Readiness Audit",
+    "slug": "/services/agent-readiness-audit",
+    "h1": "Can your agent justify its answers?",
+    "description": "Check one agent trace for unsupported answers, tool errors and cost per resolved task.",
+    "priceUSD": [
+      199,
+      349,
+      499
+    ],
+    "billing": "one_time",
+    "optionalMonthlyUSD": [
+      99,
+      199,
+      299
+    ]
+  },
+  {
+    "id": "vertical-data-mcp",
+    "name": "Vertical Data MCP",
+    "slug": "/services/vertical-data-mcp",
+    "h1": "Find brownfield sites in England from your agent",
+    "description": "Search public brownfield records from England and trace returned rows to the published source.",
+    "priceUSD": [
+      49,
+      99,
+      199
+    ],
+    "billing": "month",
+    "optionalMonthlyUSD": [],
+    "optionalPerCallUSD": 0.03
+  },
+  {
+    "id": "cross-workflow-agent",
+    "name": "Cross-Workflow Agent",
+    "slug": "/services/cross-workflow-agent",
+    "h1": "See the order behind each billing ticket",
+    "description": "Replay redacted support and order exports. Inspect exceptions before connecting live systems.",
+    "priceUSD": [
+      2000,
+      5500,
+      10000
+    ],
+    "billing": "one_time",
+    "optionalMonthlyUSD": [
+      500,
+      1100,
+      2000
+    ]
+  },
+  {
+    "id": "unstructured-data-rescue",
+    "name": "Unstructured Data Rescue",
+    "slug": "/services/unstructured-data-rescue",
+    "h1": "Find the clause and open its source",
+    "description": "Search redacted text and email extracts within a project and access group. Inspect matching passages.",
+    "priceUSD": [
+      1500,
+      3000,
+      5000
+    ],
+    "billing": "one_time",
+    "optionalMonthlyUSD": [
+      199,
+      349,
+      499
+    ]
+  },
+  {
+    "id": "ai-compliance-audit",
+    "name": "AI Compliance Audit",
+    "slug": "/services/ai-compliance-audit",
+    "h1": "Which AI claims can your team document?",
+    "description": "Map an AI inventory to evidence gaps and review questions. This is a self-assessment, not legal advice or certification.",
+    "priceUSD": [
+      2000,
+      4500,
+      8000
+    ],
+    "billing": "one_time",
+    "optionalMonthlyUSD": [
+      500,
+      950,
+      1500
+    ]
+  },
+  {
+    "id": "ai-readiness-index",
+    "name": "AI Readiness Index",
+    "slug": "/services/ai-readiness-index",
+    "h1": "Where does your site trail its peers?",
+    "description": "Compare ten public domains using existing ZeusAI index observations. Check coverage and missing evidence.",
+    "priceUSD": [
+      299,
+      599,
+      999
+    ],
+    "billing": "one_time",
+    "optionalMonthlyUSD": [
+      99,
+      249,
+      499
+    ],
+    "optionalApiMonthlyUSD": [
+      199,
+      499,
+      999
+    ]
+  }
+]
