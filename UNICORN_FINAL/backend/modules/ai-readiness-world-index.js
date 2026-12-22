@@ -174,6 +174,15 @@ function sleepMs(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+// Canonical host for index keying: one site = one entry. Strips scheme,
+// path and a leading "www." so zeusai.pro and www.zeusai.pro (same site,
+// separate raw-host scans) can no longer appear as two leaderboard rows
+// with diverging scores.
+function canonicalHost(raw) {
+  const h = String(raw || '').trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0];
+  return h.startsWith('www.') ? h.slice(4) : h;
+}
+
 function toHistoryPoint(entry) {
   return {
     at: entry.scannedAt || new Date().toISOString(),
@@ -428,7 +437,7 @@ class AiReadinessWorldIndex {
 
   _toSummaryFromAudit(audit) {
     if (!audit || !audit.host) return null;
-    const host = String(audit.host).toLowerCase();
+    const host = canonicalHost(audit.host);
     const seed = SEED_MAP.get(host);
     const gaps = Array.isArray(audit.detectedGaps) ? audit.detectedGaps : [];
     const gapIds = Array.from(new Set(gaps.map((g) => String(g.id || '').toLowerCase()).filter(Boolean))).sort();
@@ -595,7 +604,7 @@ class AiReadinessWorldIndex {
 
     // 1. Initialize all 64 curated seeds as queued (never fabricate scores)
     for (const s of SEED_DOMAINS) {
-      merged.set(s.host, {
+      merged.set(canonicalHost(s.host), {
         host: s.host,
         label: s.label,
         category: s.category,
@@ -631,13 +640,21 @@ class AiReadinessWorldIndex {
       });
     }
 
-    // 2. Overlay persisted world-index entries
+    // 2. Overlay persisted world-index entries (canonical host key:
+    // www/non-www duplicates collapse, the newer scan wins a collision)
     for (const [host, entry] of this.entries.entries()) {
       if (!entry) continue;
-      if (entry.status === 'scanned' || SEED_MAP.has(host)) {
-        const seed = SEED_MAP.get(host);
-        merged.set(host, {
+      const ch = canonicalHost(host);
+      if (entry.status === 'scanned' || SEED_MAP.has(ch)) {
+        const seed = SEED_MAP.get(ch);
+        const existing = merged.get(ch);
+        if (existing && existing.status === 'scanned' && entry.status === 'scanned'
+          && String(existing.scannedAt || '') > String(entry.scannedAt || '')) {
+          continue;
+        }
+        merged.set(ch, {
           ...entry,
+          host: ch,
           isSeed: Boolean(seed),
           category: seed ? seed.category : (entry.category || 'community'),
           label: seed ? seed.label : (entry.label || host),
@@ -672,7 +689,7 @@ class AiReadinessWorldIndex {
   }
 
   getDomainRecord(rawHost) {
-    const h = String(rawHost || '').trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0];
+    const h = canonicalHost(rawHost);
     if (!h) return null;
     const lb = this.getLeaderboard({ limit: 250 });
     return (lb.entries || []).find((e) => e.host === h) || null;
