@@ -47,6 +47,7 @@ const TOOL_HUB_PAGES = Object.freeze([
   { path: '/agency-tenants', changefreq: 'weekly', priority: '0.8', source: 'shell' },
   { path: '/llm-routing-benchmark', changefreq: 'weekly', priority: '0.8', source: 'shell' },
   { path: '/sdk', changefreq: 'weekly', priority: '0.85', source: 'shell' },
+  { path: '/wizard', changefreq: 'weekly', priority: '0.85', source: 'shell' },
   // /marketplace and /marketplace/unicorn 301 to /services#bundles
   // (marketplace merge); redirect aliases stay out of the sitemap.
   { path: '/verticals', changefreq: 'weekly', priority: '0.9', source: 'shell' },
@@ -518,6 +519,13 @@ function toolsUrlset(base) {
       ? aiwi.getLeaderboard({ category: 'all', limit: 1000, scannedOnly: true })
       : null;
     scanned = (lb && Array.isArray(lb.entries)) ? lb.entries : [];
+    // Only hosts with a real, dated, scored scan may emit /audit + /cert
+    // URLs: a 'scanned' status without a score or a scannedAt is not a
+    // scan, and its audit page is a noindex doorway that must stay out.
+    scanned = scanned.filter((item) => item && item.host
+      && item.status === 'scanned'
+      && typeof item.score === 'number' && Number.isFinite(item.score)
+      && Boolean(item.scannedAt));
     for (const item of scanned) {
       if (item && item.host) scannedHosts.add(String(item.host).toLowerCase());
     }
