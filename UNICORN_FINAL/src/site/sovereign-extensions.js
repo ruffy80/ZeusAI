@@ -286,6 +286,11 @@ async function handle(req, res, ctx) {
       '/services/website-audit-monitor': '/services/instant-website-audit-monitor',
       '/services/monthly-monitor': '/services/instant-website-audit-monitor',
       '/services/website-monitor': '/services/instant-website-audit-monitor',
+      // Bare short slugs confirmed 404 live in the 2026-12-22 end-to-end
+      // audit: canonical Monitor SKU page, Google Merchant feed, sitemap.
+      '/monitor': '/services/instant-website-audit-monitor',
+      '/merchant': '/feeds/google-merchant.xml',
+      '/sitemap': '/sitemap.xml',
     };
     const viralBase = viralAliasMap[urlPath.replace(/\/+$/, '') || '/'];
     const viralSearch = (req.url || '').includes('?') ? '?' + (req.url || '').split('?').slice(1).join('?') : '';

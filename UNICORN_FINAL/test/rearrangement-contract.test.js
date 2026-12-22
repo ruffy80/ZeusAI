@@ -83,6 +83,9 @@ check('sovereign wires manifest, /social alias, sitemap index, transform', () =>
   for (const needle of ['zeusai-proof-manifest.json', "'/social': '/social-network'",
     "'/tools/ai-readiness': '/tools/ai-readiness-audit'",
     "'/services/website-audit-monitor': '/services/instant-website-audit-monitor'",
+    "'/monitor': '/services/instant-website-audit-monitor'",
+    "'/merchant': '/feeds/google-merchant.xml'",
+    "'/sitemap': '/sitemap.xml'",
     'sitemap-marketing.xml', 'installHtmlTransform', 'buildProofManifest']) {
     assert.ok(sov.includes(needle), needle);
   }
