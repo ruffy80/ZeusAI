@@ -2661,7 +2661,7 @@ async function handle(req, res, ctx) {
   }
 
   if (urlPath.startsWith('/tools/')) {
-    const slug = urlPath.slice(15).replace(/\/+$/, '');
+    const slug = urlPath.slice(7).replace(/\/+$/, '');
     const hub = require('./revenue-tools-hub');
     const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
     const html = hub.renderToolPageHtml(slug, nonce);
@@ -2690,7 +2690,7 @@ async function handle(req, res, ctx) {
   }
 
   if (urlPath.startsWith('/audit/')) {
-    const domain = decodeURIComponent(urlPath.slice(15).replace(/\/+$/, ''));
+    const domain = decodeURIComponent(urlPath.slice(7).replace(/\/+$/, ''));
     const hub = require('./revenue-tools-hub');
     const acme = require('../../backend/modules/autonomous-client-magnet');
     const rec = acme && typeof acme.getPersistedAudit === 'function' ? acme.getPersistedAudit(domain) : null;
