@@ -2308,6 +2308,9 @@ const globalPublicRateLimit = rateLimit({
     if (p === '/health' || p === '/api/health'
       || p === '/health/live' || p === '/health/ready'
       || p === '/api/health/live' || p === '/api/health/ready'
+      || p === '/api/pricing/live/stream'
+      || p === '/api/events'
+      || p === '/api/modules/stream'
       || p.startsWith('/api/dropship/cover/')
       || p.startsWith('/api/dropship/cover')) return true;
     // Direct loopback calls (this process polling itself, and a local curl)
@@ -2447,7 +2450,7 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'", 'https://js.stripe.com'],
+      scriptSrc: ["'self'", "'unsafe-inline'"],
       styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
       fontSrc: ["'self'", 'https://fonts.gstatic.com'],
       imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
@@ -2460,9 +2463,8 @@ app.use(helmet({
         'https://api.mistral.ai',
         'https://api.cohere.com',
         'https://api.x.ai',
-        'https://js.stripe.com',
       ],
-      frameSrc: ['https://js.stripe.com'],
+      frameSrc: ["'self'"],
       objectSrc: ["'none'"],
       baseUri: ["'self'"],
     },
@@ -13508,7 +13510,7 @@ app.get(['/api/payment/methods', '/api/payments/methods'], (req, res) => {
       integration: require('../src/commerce/integration-status').snapshot(),
       honesty: 'config-backed',
       primaryRail: 'btc-direct',
-      cardArmed: methods.some((m) => m && (m.id === 'card' || m.id === 'stripe')),
+      cardArmed: methods.some((m) => m && m.id === 'card' && m.active),
     };
     _paymentMethodsCache = payload;
     _paymentMethodsCacheAt = now;

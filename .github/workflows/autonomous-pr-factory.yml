@@ -47,8 +47,13 @@ jobs:
       - name: 💓 Probe Live Production Sovereign Organism & Universal Atlas
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error https://zeusai.pro/.well-known/living-organism.json | grep -q '"AOSO/1.0"'
-          curl --fail --silent --show-error https://zeusai.pro/.well-known/universal-module-atlas.json | grep -q '"UMAS/1.0"'
-          curl --fail --silent --show-error https://zeusai.pro/.well-known/x402.json | grep -q '"SMCE/1.0"'
-          curl --fail --silent --show-error https://zeusai.pro/api/organism/redteam | grep -q '"score": 100'
+          # Capture bodies before grep to avoid curl exit 23 (SIGPIPE) under pipefail
+          BODY1="$(curl --fail --silent --show-error https://zeusai.pro/.well-known/living-organism.json)"
+          printf '%s' "$BODY1" | grep -q '"AOSO/1.0"'
+          BODY2="$(curl --fail --silent --show-error https://zeusai.pro/.well-known/universal-module-atlas.json)"
+          printf '%s' "$BODY2" | grep -q '"UMAS/1.0"'
+          BODY3="$(curl --fail --silent --show-error https://zeusai.pro/.well-known/x402.json)"
+          printf '%s' "$BODY3" | grep -q '"SMCE/1.0"'
+          BODY4="$(curl --fail --silent --show-error https://zeusai.pro/api/organism/redteam)"
+          printf '%s' "$BODY4" | grep -q '"score": 100'
           echo "✅ Perpetual Audit PASSED: Living Organism, Universal 900+ Module Atlas, HTTP 402 M2M & Red-Team 100/100 verified live"
