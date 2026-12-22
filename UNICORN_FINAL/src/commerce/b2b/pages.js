@@ -28,6 +28,40 @@ function cards(home = false) {
   </section>`;
 }
 
+function paymentPanel(o) {
+  const sales = require('./sales');
+  const plans = sales.available(o.id);
+  if (!plans.length) return '';
+  const scope = o.id === 'agent-readiness-audit'
+    ? 'Upload 2–20 traces for Entry or 2–60 for Core, with reference cases. The report checks supplied evidence offline. No human review or live agent access is included.'
+    : 'Supply exactly 10, 25 or 50 domains for Entry, Core or Enterprise. The report compares existing index scans and includes the median, individual scores and gaps.';
+  return `<div class="card" data-purchase style="margin-top:24px;padding:24px">
+    <span class="kicker">One-time automated report · Bitcoin</span>
+    <h2>Buy a report for the JSON above</h2>
+    <p>${scope}</p>
+    <p>Report files include printable HTML, CSV, JSON and a signed receipt. Your result is encrypted for recovery for 90 days from invoice creation. Save the private code before paying. Anyone with the code can access your paid report.</p>
+    <label>Report plan <select style="${field}" aria-label="Report plan">
+      ${plans.map((plan, n) => `<option value="${plan}">${plan.toUpperCase()} · ${price(o,n)} before BTC discount</option>`).join('')}
+    </select></label>
+    <p><label><input type="checkbox" data-scope> I checked the input and plan. I want only the automatic report on these data, with no subscription or consulting.</label></p>
+    <button type="button" class="btn primary" data-create-order ${sales.paused() ? 'disabled' : ''}>Create BTC invoice</button>
+    <p role="status" data-payment-note>${sales.paused() ? 'New sales paused.' : 'Review the exact amount before sending any funds.'}</p>
+    <label>Private recovery code <input type="password" maxlength="64" autocomplete="off" spellcheck="false" style="${field}" data-private-code></label>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">
+      <button class="chip" type="button" data-backup>Save code</button>
+      <button class="chip" type="button" data-recover>Recover or check order</button>
+      <button class="chip" type="button" data-clear-order>Clear local code</button>
+    </div>
+    <div hidden data-invoice>
+      <strong data-pay-total></strong><p data-pay-deadline></p>
+      <img alt="Bitcoin payment QR" width="180" height="180" data-qr>
+      <p><code data-pay-address></code></p><a class="btn" data-wallet>Open Bitcoin wallet</a>
+    </div>
+    <div data-downloads style="display:flex;flex-wrap:wrap;gap:8px"></div>
+  </div>`;
+}
+
+
 function detail(o) {
   const { sample, guide } = require('./' + o.id);
   return `<section data-project="${o.id}" style="padding-top:130px;max-width:1080px;margin:auto;overflow-wrap:anywhere">
@@ -59,8 +93,9 @@ function detail(o) {
         <details><summary>Use an MCP client</summary><p>Connect via Streamable HTTP at <code>https://zeusai.pro/project-tools/mcp</code>. Call <code>${o.id.replace(/-/g, '_')}</code> with the example JSON. Public access is limited to previews.</p></details>
       </div>
     </div>
-    <h2>3. Request a project estimate</h2>
-    <p>Indicative USD pricing. Scope, access and availability must be confirmed before work begins. No payment or subscription starts here.</p>
+    ${paymentPanel(o)}
+    <h2>Request an assisted project estimate</h2>
+    <p>Indicative USD pricing. Scope, access and availability must be confirmed before work begins. The inquiry form below starts no payment or subscription.</p>
     <form method="post" action="/project-tools/request">
       <div style="${grid}">${tiers.map((t, i) => `<label class="card" style="padding:20px;cursor:pointer">
         <input type="radio" name="tier" value="${t}" ${i === 0 ? 'checked' : ''}> <strong>${t.toUpperCase()} · ${price(o, i)}</strong>

@@ -17,7 +17,7 @@ function admit(ip, action) {
     buckets.clear();
     buckets.set('minute', minute);
   }
-  for (const [key, cap] of [['global', 180], [action + ':' + ip, action === 'request' ? 4 : 30]]) {
+  for (const [key, cap] of [['global', 180], [action + ':' + ip, ['request', 'purchase'].includes(action) ? 4 : 30]]) {
     const count = buckets.get(key) || 0;
     if (count >= cap) return false;
     buckets.set(key, count + 1);
@@ -128,7 +128,7 @@ async function handle(req, res, urlPath, directory = path.resolve(__dirname, '..
     res.end(data ? JSON.stringify(data) : '');
   };
   const action = urlPath.slice('/project-tools/'.length);
-  if (!['preview', 'request', 'verify', 'mcp'].includes(action)) return send(404, { error: 'Unknown action.' });
+  if (!['preview', 'request', 'verify', 'mcp', 'purchase', 'retrieve', 'availability'].includes(action)) return send(404, { error: 'Unknown action.' });
   if (req.method !== 'POST') return send(405, { error: 'POST only.' });
   if (req.headers.origin && !['https://zeusai.pro', 'https://www.zeusai.pro'].includes(req.headers.origin) &&
       !(process.env.NODE_ENV === 'test' && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(req.headers.origin)))
@@ -145,12 +145,22 @@ async function handle(req, res, urlPath, directory = path.resolve(__dirname, '..
     const offer = find(body.service);
     if (action === 'request') return send(201, await request(offer, body, directory));
     const commerce = require('../../site/sovereign-commerce');
+    if (action === 'availability') return send(200, await require('./sales').availability(commerce));
+    if (action === 'purchase' || action === 'retrieve') {
+      if (action === 'purchase') validate(body.input);
+      const sales = require('./sales');
+      return send(200, await sales[action](body, commerce));
+    }
     if (action === 'mcp') {
       const reply = await rpc(body, commerce);
       return send(reply ? 200 : 202, reply);
     }
     if (action === 'verify') {
       const { receipt, signature } = body;
+      if (receipt?.kind === 'zeusai.project.delivery.v1') {
+        return send(200, { valid: Boolean(find(receipt.service) && typeof signature === 'string' &&
+          commerce.verify(receipt, signature)) });
+      }
       return send(200, { valid: Boolean(receipt?.kind === 'zeusai.project.preview.v1' &&
         find(receipt.service) && typeof signature === 'string' && commerce.verify(receipt, signature) &&
         object(body.result) && receipt.resultHash === digest(body.result)) });
