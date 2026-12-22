@@ -82,6 +82,7 @@ check('sovereign wires manifest, /social alias, sitemap index, transform', () =>
   const sov = read('src/site/sovereign-extensions.js');
   for (const needle of ['zeusai-proof-manifest.json', "'/social': '/social-network'",
     "'/tools/ai-readiness': '/tools/ai-readiness-audit'",
+    "'/tools/ai-readiness-index': '/index/ai-readiness'",
     "'/services/website-audit-monitor': '/services/instant-website-audit-monitor'",
     "'/monitor': '/services/instant-website-audit-monitor'",
     "'/merchant': '/feeds/google-merchant.xml'",
@@ -171,6 +172,8 @@ check('marketplace merged into /services#bundles (301, sitemap, llms, links)', (
   const tools = seo.toolsUrlset('https://zeusai.pro');
   assert.ok(!tools.includes('/marketplace'), 'sitemap has no marketplace URL');
   assert.ok(tools.includes('https://zeusai.pro/services<'), 'sitemap keeps canonical catalog');
+  assert.ok(tools.includes('https://zeusai.pro/wizard<'), 'sitemap includes /wizard');
+  assert.ok(!tools.includes('/tools/ai-readiness-index'), 'sitemap has no 404 tool slug');
   assert.strictEqual(seo.isBlockedPath('/marketplace/unicorn'), true);
 });
 
