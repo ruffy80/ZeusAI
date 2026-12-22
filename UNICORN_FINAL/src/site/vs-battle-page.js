@@ -251,7 +251,7 @@ function renderVsBattleHtml(rawPair, nonce = '') {
             <h2 style="margin:0 0 4px">🔍 Live Before/After Fix-Pack Diff Preview for <code>${esc(fixPreview.host)}</code></h2>
             <p class="mut-sm" style="margin:0">Measured score: <b>${fixPreview.currentScore}/100</b> → Projected after deploying missing files: <b style="color:#00ffa3">${fixPreview.projectedScore}/100 (+${fixPreview.scoreDelta} pts)</b></p>
           </div>
-          <a class="btn btn-acc" href="${esc(fixPreview.checkoutRails.bitcoinDirect.url)}">⚡ Unlock Full Fix Pack BTC ($44.10 · -10%)</a>
+          <a class="btn btn-acc" href="${esc(fixPreview.checkoutRails.bitcoinDirect.url)}">⚡ Unlock Full Audit BTC ($44.10 · -10%)</a>
         </div>
         <div class="diff-grid" style="margin-top:14px">
           ${fixPreview.files.slice(0, 4).map((f) => `<div class="diff-card">
