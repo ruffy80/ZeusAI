@@ -212,7 +212,7 @@ function collectMerchantProducts(ctx = null) {
       id,
       title,
       description,
-      serviceUrl: id.includes(':') ? `${DOMAIN}/offer/${merchantSlug(id)}` : `${DOMAIN}/services/${encodeURIComponent(id)}`,
+      serviceUrl: id.includes(':') ? `${DOMAIN}/product-offer/${merchantSlug(id)}` : `${DOMAIN}/services/${encodeURIComponent(id)}`,
       checkoutUrl: `${DOMAIN}/checkout/?plan=${encodeURIComponent(id)}`,
       imageLink: `${DOMAIN}/og/service/${encodeURIComponent(id)}.png`,
       availability: 'in_stock',
