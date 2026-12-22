@@ -55,5 +55,5 @@ jobs:
           BODY3="$(curl --fail --silent --show-error https://zeusai.pro/.well-known/x402.json)"
           printf '%s' "$BODY3" | grep -q '"SMCE/1.0"'
           BODY4="$(curl --fail --silent --show-error https://zeusai.pro/api/organism/redteam)"
-          printf '%s' "$BODY4" | grep -q '"score": 100'
+          printf '%s' "$BODY4" | grep -Eq '"score":[[:space:]]*100'
           echo "✅ Perpetual Audit PASSED: Living Organism, Universal 900+ Module Atlas, HTTP 402 M2M & Red-Team 100/100 verified live"
