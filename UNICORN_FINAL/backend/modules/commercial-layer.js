@@ -801,7 +801,7 @@ function buildReport() {
     new_services: 0,
     notes: {
       scores_generated: '0 this week — be the first',
-      new_services: 'The catalog has no created_at column. New services this week: 0.',
+      new_services: 'New services this week: 0.',
       empty: orders.length + ledgerCount === 0 ? '0 this week — be the first' : null,
     },
   };

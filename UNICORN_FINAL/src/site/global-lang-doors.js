@@ -422,7 +422,7 @@ ${hreflangLinks}
         out.innerHTML = '<div style="padding:12px;border-radius:12px;background:#090e1c;border:1px solid rgba(0,255,163,.35)">'
           + '<b style="color:#00ffa3;font-size:16px">' + escH(d.host) + ' · ' + d.liveScore + '/100 (' + d.checksPassed + '/' + d.checksTotal + ')</b><br/>'
           + '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">'
-          + '<a class="btn btn-acc" href="' + coBtc + '">⚡ Fix Pack BTC ($44.10 · -10%)</a>'
+          + '<a class="btn btn-acc" href="' + coBtc + '">⚡ Full Audit BTC ($44.10 · -10%)</a>'
           + '<a class="btn btn-ghost" href="/audit/' + encodeURIComponent(d.host) + '">Report &amp; OG Card →</a>'
           + '</div></div>';
       }).catch(function(){ out.textContent = 'Network error — retry.'; });
