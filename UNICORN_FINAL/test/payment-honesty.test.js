@@ -63,7 +63,7 @@ check('ETH becomes active when wallet configured', () => {
 function paymentLabels(methods) {
   const ids = (methods || []).filter((m) => m && m.active !== false).map((m) => m.id || m.provider || '');
   const labels = ['BTC direct'];
-  if (ids.includes('card') || ids.includes('stripe')) labels.push('Card/Stripe');
+  if (ids.includes('card')) labels.push('Card');
   if (ids.includes('paypal')) labels.push('PayPal');
   if (ids.includes('nowpayments')) labels.push('global crypto');
   return labels;
@@ -74,12 +74,12 @@ check('paymentLabels: BTC-only when no optional methods configured', () => {
   assert.deepStrictEqual(labels, ['BTC direct']);
 });
 
-check('paymentLabels: adds Card/Stripe only when stripe is active', () => {
+check('paymentLabels: adds Card only when card is active (Stripe excluded)', () => {
   const labels = paymentLabels([
     { id: 'crypto_btc', active: true },
-    { id: 'stripe', active: true },
+    { id: 'card', active: true },
   ]);
-  assert.ok(labels.includes('Card/Stripe'));
+  assert.ok(labels.includes('Card'));
   assert.ok(!labels.includes('PayPal'));
 });
 
@@ -94,12 +94,12 @@ check('paymentLabels: PayPal excluded when inactive', () => {
 check('paymentLabels: all rails present when all active', () => {
   const labels = paymentLabels([
     { id: 'crypto_btc', active: true },
-    { id: 'stripe', active: true },
+    { id: 'card', active: true },
     { id: 'paypal', active: true },
     { id: 'nowpayments', active: true },
   ]);
   assert.ok(labels.includes('BTC direct'));
-  assert.ok(labels.includes('Card/Stripe'));
+  assert.ok(labels.includes('Card'));
   assert.ok(labels.includes('PayPal'));
   assert.ok(labels.includes('global crypto'));
 });

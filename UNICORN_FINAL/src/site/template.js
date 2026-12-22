@@ -1832,7 +1832,7 @@ function syncBtcAddress(address){
 function activePaymentLabels(){
   var ids=STATE.paymentMethodIds||['crypto_btc'];
   var labels=['BTC direct'];
-  if(ids.indexOf('stripe')>=0||ids.indexOf('card')>=0) labels.push('Card/Stripe');
+  if(ids.indexOf('card')>=0) labels.push('Card');
   if(ids.indexOf('paypal')>=0) labels.push('PayPal');
   if(STATE.nowPaymentsReady||ids.indexOf('nowpayments')>=0) labels.push('global crypto');
   return labels;

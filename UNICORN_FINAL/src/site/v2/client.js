@@ -356,7 +356,7 @@ function typedAuditUrl(serviceId) {
 function paymentLabels(){
   const ids = (STATE.paymentMethods || []).filter(m => m && m.active !== false).map(m => m.id || m.provider || '');
   const labels = ['BTC direct'];
-  if (ids.includes('card') || ids.includes('stripe')) labels.push('Card/Stripe');
+  if (ids.includes('card')) labels.push('Card');
   if (ids.includes('paypal')) labels.push('PayPal');
   if (ids.includes('nowpayments')) labels.push('global crypto');
   return labels;
@@ -4111,7 +4111,7 @@ function payReceiptHtml(listUsd) {
     + '<div><dt>Bitcoin</dt><dd id="svcPayBitcoin">' + money(btc) + '</dd></div>'
     + '<div><dt>Delivery</dt><dd>$0</dd></div>'
     + '</dl>'
-    + '<p class="pay-receipt-note">Bitcoin is 10% under the list price. PayPal and NOWPayments (card/crypto) pay the list price. The file delivery is $0. You keep the file. The refund closes once it is issued.</p>';
+    + '<p class="pay-receipt-note">Bitcoin is 10% under the list price. PayPal and NOWPayments (card/crypto) pay the list price. Digital delivery is $0. Everything you purchase stays yours. The refund closes once it is issued.</p>';
 }
 
 async function hydrateServiceDetail(id){
