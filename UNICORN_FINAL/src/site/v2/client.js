@@ -2055,6 +2055,28 @@ function bindProject(root) {
   const input = get('textarea');
   const status = get('[data-status]');
   const report = get('[data-report]');
+  function findings(r) {
+    switch (service) {
+      case 'agent-readiness-audit':
+        return 'Contradictions flagged: ' + r.contradictions + '. Runs with tool issues: ' + r.runsWithToolIssues +
+          '. Reported cost: $' + r.totalCostUsd + '. Review flagged cases against their references.';
+      case 'vertical-data-mcp':
+        return 'Matching sites: ' + r.count + '. Showing ' + r.rows.length + '. ' + r.attribution;
+      case 'cross-workflow-agent':
+        return 'Ready for review: ' + r.summary.ready + '. Exceptions: ' + r.summary.review +
+          '. Duplicate events: ' + r.summary.duplicates + '. No external records changed.';
+      case 'unstructured-data-rescue':
+        return 'Matches returned: ' + r.hits.length + '. ' + (r.hits.length ?
+          r.hits[0].doc + ' · ' + r.hits[0].excerpt : 'Check the search phrase and access group.');
+      case 'ai-compliance-audit':
+        return 'Controls checked: ' + r.summary.controls + '. Missing evidence: ' + r.summary.missing +
+          '. Open actions: ' + r.summary.openActions + '. Specialist review required.';
+      case 'ai-readiness-index':
+        return 'Domains covered: ' + r.count + '. Sample scores: ' +
+          r.rows.map(row => row.host + ' (' + row.score + '/100)').join(', ') + '.';
+      default: return '';
+    }
+  }
   const run = get('[data-run]');
   const file = get('input[type=file]');
   let artifact, revision = 0;
@@ -2073,6 +2095,7 @@ function bindProject(root) {
     artifact = null;
     report.hidden = true;
     get('pre').textContent = '';
+    get('[data-findings]').textContent = '';
     status.textContent = 'Run a new preview to inspect this input.';
   }
   input.oninput = clear;
@@ -2106,6 +2129,7 @@ function bindProject(root) {
       if (tick !== revision) return;
       if (!data.signature || !data.result) throw new Error('No signed result returned.');
       artifact = data;
+      get('[data-findings]').textContent = findings(data.result);
       get('pre').textContent = JSON.stringify(data.result, null, 2);
       report.hidden = false;
       status.textContent = 'Signed preview ready.';

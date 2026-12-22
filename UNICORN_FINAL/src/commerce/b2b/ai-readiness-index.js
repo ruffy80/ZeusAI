@@ -36,9 +36,24 @@ function selection(input, tier) {
   return { hosts, size, segments };
 }
 
+// Use the backend's public projection when site and API share scan state.
+// Never let a user select a file path, fetch target or alternative scoring method.
+function localFeed(hosts) {
+  if (!process.env.AIWI_DATA_DIR && !process.env.ACME_DATA_DIR && !process.env.ZEUS_STATE_DIR) return null;
+  try {
+    const data = require('../../../backend/modules/ai-readiness-world-index')
+      .getLeaderboard({ scannedOnly: true, limit: 1000 });
+    const entries = new Map(data.entries.map(row => [row.host, row]));
+    const now = Date.now();
+    if (data.protocol === 'AIWI/1.0' && hosts.every(h => entries.has(h) && eligible(entries.get(h), now)))
+      return { entries, at: data.generatedAt, origin: 'shared-index' };
+  } catch { /* Fall back to the fixed public URL if shared state is unavailable. */ }
+  return null;
+}
+
 async function run(input, { tier = 'entry', preview = true } = {}) {
   const { hosts, size, segments } = selection(input, tier);
-  const feed = await cached(source, 300000, async signal => {
+  const feed = localFeed(hosts) || await cached(source, 300000, async signal => {
     const data = await readJson(source, signal);
     if (!data.ok || data.protocol !== 'AIWI/1.0' || !Array.isArray(data.entries) ||
         !Number.isFinite(Date.parse(data.generatedAt))) throw new Error('Index format unavailable.');
@@ -59,7 +74,7 @@ async function run(input, { tier = 'entry', preview = true } = {}) {
   });
   const reportId = digest(rows);
   const coverage = rows.map(({ host, category, scannedAt }) => ({ host, category, scannedAt }));
-  const common = { source, method: 'AIWI/1.0', generatedAt: feed.at, exportedAt: new Date(now).toISOString(),
+  const common = { source, origin: feed.origin || 'public-api', method: 'AIWI/1.0', generatedAt: feed.at, exportedAt: new Date(now).toISOString(),
     reportId, preview, coverage, count: size, note: 'Technical checks for the selected cohort only. No ranking or traffic predictions.' };
   if (preview) return { ...common, rows: rows.slice(0, 3).map(({ host, category, score, scannedAt }) =>
     ({ host, category, score, scannedAt })) };

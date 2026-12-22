@@ -110,3 +110,12 @@ test('HTTP gateway rejects unsupported transport, invalid input and sensitive fi
   assert.doesNotMatch(JSON.stringify(error), /sensitive-example/);
   await post('preview', { service, input: { tickets: [] } }, 422);
 });
+
+test('loopback proxy limits clients independently and enforces the request cap', async t => {
+  const now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  const headers = { 'X-Real-IP': '192.0.2.81' };
+  for (let i = 0; i < 4; i++) await post('request', {}, 422, headers);
+  await post('request', {}, 429, headers);
+  await post('request', {}, 422, { 'X-Real-IP': '192.0.2.82' });
+});

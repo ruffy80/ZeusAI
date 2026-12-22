@@ -9,10 +9,10 @@ const field = 'width:100%;padding:12px;border:1px solid #57728c;background:#0b15
 const scopes = [
   ['20 traces', '60 traces', '100 traces'],
   ['Single authority', 'CSV exports', 'Extended coverage'],
-  ['Ticket and order replay', 'Four-source replay', 'Expanded workflow review'],
-  ['Text search', 'Expanded document set', 'Extended evidence review'],
-  ['Single system review', 'Portfolio review', 'Extended review'],
-  ['10 domains', 'Larger cohort', 'Multi-category comparison']
+  ['20 ticket events · two sources', '50 events · up to four sources', '100 events · up to four sources'],
+  ['2,000 text extracts', '8,000 text extracts', '20,000 text extracts'],
+  ['1 system', '3 systems', '6 systems'],
+  ['10 domains · 1 category', '25 domains · 2 categories', '50 domains · 5 categories']
 ];
 
 function cards(home = false) {
@@ -32,7 +32,7 @@ function detail(o) {
   const { sample, guide } = require('./' + o.id);
   return `<section data-project="${o.id}" style="padding-top:130px;max-width:1080px;margin:auto;overflow-wrap:anywhere">
     <a href="/services#project-tools">← Business tools</a>
-    <p class="kicker">${escape(o.name)} · Free preview</p>
+    <p class="kicker" style="display:block;margin:16px 0">${escape(o.name)} · Free preview</p>
     <h1 style="font-size:clamp(34px,5vw,64px);line-height:1.12">${escape(o.h1)}</h1>
     <p>${escape(o.description)}</p>
     <div style="${grid};align-items:start">
@@ -49,7 +49,9 @@ function detail(o) {
         <h2>2. Inspect the evidence</h2>
         <p role="status" data-status>Run the sample to see results here.</p>
         <div data-report hidden>
-          <pre style="max-height:460px;overflow:auto;white-space:pre-wrap;font-size:14px"></pre>
+          <p data-findings style="border-left:3px solid #61e2be;padding:10px 14px;line-height:1.55"></p>
+          <details open><summary>Report details</summary>
+          <pre style="max-height:460px;overflow:auto;white-space:pre-wrap;font-size:14px"></pre></details>
           <button type="button" class="chip" data-save>Download signed JSON</button>
           <button type="button" class="chip" data-check>Verify report</button>
           <p>Verification checks origin and integrity. Review findings before acting.</p>
@@ -59,7 +61,7 @@ function detail(o) {
     </div>
     <h2>3. Request a project estimate</h2>
     <p>Indicative USD pricing. Scope, access and availability must be confirmed before work begins. No payment or subscription starts here.</p>
-    <form>
+    <form method="post" action="/project-tools/request">
       <div style="${grid}">${tiers.map((t, i) => `<label class="card" style="padding:20px;cursor:pointer">
         <input type="radio" name="tier" value="${t}" ${i === 0 ? 'checked' : ''}> <strong>${t.toUpperCase()} · ${price(o, i)}</strong>
         <p>${scopes[offers.indexOf(o)][i]}</p>

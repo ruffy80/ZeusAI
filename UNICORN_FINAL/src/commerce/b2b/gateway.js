@@ -2,6 +2,7 @@
 
 const { randomUUID } = require('node:crypto');
 const fs = require('node:fs/promises');
+const { isIP } = require('node:net');
 const path = require('node:path');
 const offers = require('./offers.json');
 const { digest } = require('./public-source');
@@ -133,7 +134,10 @@ async function handle(req, res, urlPath, directory = path.resolve(__dirname, '..
       !(process.env.NODE_ENV === 'test' && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(req.headers.origin)))
     return send(403, { error: 'Origin rejected.' });
   if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) return send(415, { error: 'Use JSON.' });
-  const ip = req.socket.remoteAddress;
+  const peer = req.socket.remoteAddress;
+  // The local nginx proxy overwrites X-Real-IP. Never trust a direct remote peer.
+  const real = req.headers['x-real-ip'];
+  const ip = ['::1', '127.0.0.1', '::ffff:127.0.0.1'].includes(peer) && isIP(real) ? real : peer;
   if (!admit(ip, action)) return send(429, { error: 'Busy. Retry in a minute.' });
   busy++;
   try {
