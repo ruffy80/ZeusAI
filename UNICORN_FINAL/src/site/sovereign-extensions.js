@@ -424,6 +424,18 @@ async function handle(req, res, ctx) {
     return true;
   }
 
+  // ── /ads.txt (Google AdSense authorized digital seller record) ─────────
+  if (urlPath === '/ads.txt') {
+    const pubId = String(process.env.ADS_TXT_PUBLISHER_ID || 'pub-9719840025618931')
+      .replace(/[^A-Za-z0-9-]/g, '')
+      .slice(0, 64);
+    const adsTxt = `google.com, ${pubId}, DIRECT, f08c47fec0942fa0\n`;
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+    res.end(adsTxt);
+    recordMetric(urlPath, 200, adsTxt.length);
+    return true;
+  }
+
   // ── /sitemap-index.xml & /api/seo/sitemap-health (GSIG/1.0) ───────────
   if (urlPath === '/sitemap-index.xml') {
     const seo = require('../seo/sitemap-helpers');

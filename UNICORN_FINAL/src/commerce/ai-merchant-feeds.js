@@ -55,7 +55,7 @@ const GOOGLE_SHIPPING_REGIONS = Object.freeze([
   { country: 'AU', price: '0.00 USD' },
   { country: 'NZ', price: '0.00 USD' },
   { country: 'JP', price: '0.00 USD' },
-  { country: 'KR', price: '0.00 USD' },
+  { country: 'LU', price: '0.00 USD' }, // Replaces KR: Google Merchant Center rejects USD prices in South Korea (Monedă neacceptată).
   { country: 'SG', price: '0.00 USD' },
   { country: 'IN', price: '0.00 USD' },
   { country: 'HK', price: '0.00 USD' },
