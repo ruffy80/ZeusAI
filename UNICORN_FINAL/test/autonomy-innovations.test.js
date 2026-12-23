@@ -212,6 +212,52 @@ function ok(name, fn) { return Promise.resolve().then(fn).then(() => { passed++;
     assert.strictEqual(mod.ownerAuthorized(req('test-owner-token'), env).ok, true);
   });
 
+  // --- Finch unified dashboard: real sources, honest insufficient_data
+  await ok('finch dashboard: revenue sums paid+delivered ledger amounts only', () => {
+    const d = mod.finchDashboard(env, { now: NOW, collect: () => ({
+      source: 'customer-portal-ledger',
+      orders: [
+        { id: 'a', status: 'paid', priceUSD: 49 },
+        { id: 'b', status: 'delivered', priceUSD: 99 },
+        { id: 'c', status: 'pending', priceUSD: 1000 },
+        { id: 'd', status: 'refunded', priceUSD: 10 },
+      ],
+    }) });
+    assert.strictEqual(d.protocol, 'FINCH-OVERSIGHT/1.0');
+    assert.strictEqual(d.revenue.status, 'ok');
+    assert.strictEqual(d.revenue.ordersPaid, 2);
+    assert.strictEqual(d.revenue.ordersDelivered, 1);
+    assert.strictEqual(d.revenue.refunds, 1);
+    assert.strictEqual(d.revenue.collectedUsd, 148);
+    assert.ok(!JSON.stringify(d.revenue).includes('"a"'), 'order ids must not leak');
+    assert.strictEqual(d.health.registry.total, 6);
+    assert.strictEqual(d.evolution.mode, 'PROTECT');
+    assert.strictEqual(d.evolution.reviews.status, 'insufficient_data');
+  });
+
+  await ok('finch dashboard: missing amount or ledger -> insufficient_data, never invented', () => {
+    const missing = mod.finchRevenueSection(() => ({
+      source: 'customer-portal-ledger',
+      orders: [{ id: 'x', status: 'paid', priceUSD: null }],
+    }));
+    assert.strictEqual(missing.status, 'insufficient_data');
+    assert.strictEqual(missing.collectedUsd, null);
+    const noLedger = mod.finchRevenueSection(() => null);
+    assert.strictEqual(noLedger.status, 'insufficient_data');
+    assert.strictEqual(noLedger.ordersPaid, null);
+  });
+
+  await ok('finch dashboard: self-heal log parsed, unreadable -> insufficient_data', () => {
+    const logFile = path.join(stateDir, 'selfheal.log');
+    fs.writeFileSync(logFile, '[zeus-selfheal-audit] 2026-12-20T11:45:01.000Z audit OK mode=read-only-audit modules=782 empty=0\n');
+    const s = mod.selfHealStatus({ ZEUS_SELFHEAL_AUDIT_LOG: logFile }, NOW);
+    assert.strictEqual(s.status, 'ok');
+    assert.strictEqual(s.modulesAudited, 782);
+    const gone = mod.selfHealStatus({ ZEUS_SELFHEAL_AUDIT_LOG: path.join(stateDir, 'nope.log') }, NOW);
+    assert.strictEqual(gone.status, 'insufficient_data');
+    assert.strictEqual(gone.lastRunAt, null);
+  });
+
   // --- hard limits: no forbidden capability in source
   await ok('source contains no spend/contact/merge/payout/price mutation', () => {
     const src = fs.readFileSync(path.join(__dirname, '../backend/modules/autonomy-innovations.js'), 'utf8');
