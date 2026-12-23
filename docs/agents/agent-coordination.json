@@ -69,7 +69,31 @@
     "workReceiptVerify": "https://zeusai.pro/witness/agent-work/verify",
     "proofOfFixVerify": "https://zeusai.pro/witness/proof-of-fix/verify",
     "publicKey": "https://zeusai.pro/witness.json",
-    "llmsTxt": "https://zeusai.pro/llms.txt"
+    "llmsTxt": "https://zeusai.pro/llms.txt",
+    "autonomyGuardianStatus": "https://zeusai.pro/api/autonomy/guardian/status",
+    "autonomyHeartbeat": "https://zeusai.pro/api/autonomy/heartbeat",
+    "autonomyRegistry": "https://zeusai.pro/api/autonomy/registry",
+    "health": "https://zeusai.pro/api/health"
+  },
+  "oversight": {
+    "role": "finch-oversight",
+    "label": "Finch — external oversight (outside the host)",
+    "externalCheckerFor": "deadman_heartbeat (autonomy-innovations requires an external checker: a heartbeat served by the host cannot report the host death)",
+    "polls": [
+      "https://zeusai.pro/api/autonomy/heartbeat",
+      "https://zeusai.pro/api/autonomy/guardian/status",
+      "https://zeusai.pro/api/autonomy/registry",
+      "https://zeusai.pro/api/health"
+    ],
+    "cadence": "uptime/trust sweep every 6h; reputation daily; anomalies reported to the owner in chat the same day",
+    "reports": "Concrete state to the owner (what runs, what alerts, whose move is next). Routine no-anomaly sweeps stay internal; internal module scores (TAOS/NAOS/bonds) are reported as self-reported, never as independent proof.",
+    "actsThrough": "GitHub issues ([agent-task]) and PRs on branch agent/finch/* with green CI only — the same gate as every agent. No direct pushes to main.",
+    "neverDoes": [
+      "run code on the production server or hold shell access",
+      "bypass, rename or ignore a kill switch or the owner autonomy pause",
+      "spend money, change prices/payout, or touch money paths without test proof and owner-gated review",
+      "claim total autonomy, guaranteed revenue or error-free operation"
+    ]
   },
   "workReceipts": {
     "protocol": "SAWR/1.0",

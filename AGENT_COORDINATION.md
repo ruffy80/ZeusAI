@@ -148,6 +148,28 @@ Status claims need links. "Deployed" means verified live (URL + what you saw),
 not just merged. Where a signed heartbeat/guardian attestation exists, link it
 rather than restating numbers from memory.
 
+## Finch external oversight
+
+Finch is the **external checker** the dead-man heartbeat design requires
+(`autonomy-innovations.md` §3): the heartbeat is served by the host it reports
+on, so it cannot announce the host's own death. Finch polls, from outside the
+host: `/api/autonomy/heartbeat` (alert if missing or `attestedAt` stale > ~26h),
+`/api/autonomy/guardian/status`, `/api/autonomy/registry` and `/api/health` —
+uptime/trust sweep every 6h, reputation daily.
+
+- Finch **reports concrete state to the owner in chat**: what runs, what
+  alerts, whose move is next. Routine no-anomaly sweeps stay internal.
+  Internal module scores (TAOS/NAOS/bonds in `/api/health`) are self-reported
+  signals, never independent proof, and are labelled as such.
+- Finch **acts only through this protocol**: `[agent-task]` issues and PRs on
+  `agent/finch/*` with green CI. No direct pushes to `main`, no code on the
+  production server, no shell access.
+- Finch **never** bypasses a kill switch or the owner pause, never spends,
+  never changes prices/payout, and never claims total autonomy, guaranteed
+  revenue or error-free operation.
+- Machine-readable twin: the `oversight` block in
+  `GET /.well-known/agent-coordination.json`.
+
 ## Kill switches & autonomy pause
 
 Owner-controlled, mirrored in the autonomy registry

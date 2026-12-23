@@ -126,6 +126,10 @@ function coordination(env) {
       proofOfFixVerify: ORIGIN + '/witness/proof-of-fix/verify',
       publicKey: ORIGIN + '/witness.json',
       llmsTxt: ORIGIN + '/llms.txt',
+      autonomyGuardianStatus: ORIGIN + '/api/autonomy/guardian/status',
+      autonomyHeartbeat: ORIGIN + '/api/autonomy/heartbeat',
+      autonomyRegistry: ORIGIN + '/api/autonomy/registry',
+      health: ORIGIN + '/api/health',
     },
     workReceipts: {
       protocol: RECEIPT_PROTOCOL,
@@ -134,6 +138,26 @@ function coordination(env) {
       attests: '{ agent, issue, pr, commit, tests, timestamp, prevHash } hash-chained, Ed25519-signed with the pinned witness key',
       issuedOnlyWithEvidence: true,
       unsignedTemplateWhenNotIssued: true,
+    },
+    oversight: {
+      role: 'finch-oversight',
+      label: 'Finch — external oversight (outside the host)',
+      externalCheckerFor: 'deadman_heartbeat (autonomy-innovations requires an external checker: a heartbeat served by the host cannot report the host death)',
+      polls: [
+        ORIGIN + '/api/autonomy/heartbeat',
+        ORIGIN + '/api/autonomy/guardian/status',
+        ORIGIN + '/api/autonomy/registry',
+        ORIGIN + '/api/health',
+      ],
+      cadence: 'uptime/trust sweep every 6h; reputation daily; anomalies reported to the owner in chat the same day',
+      reports: 'Concrete state to the owner (what runs, what alerts, whose move is next). Routine no-anomaly sweeps stay internal; internal module scores (TAOS/NAOS/bonds) are reported as self-reported, never as independent proof.',
+      actsThrough: 'GitHub issues ([agent-task]) and PRs on branch agent/finch/* with green CI only — the same gate as every agent. No direct pushes to main.',
+      neverDoes: [
+        'run code on the production server or hold shell access',
+        'bypass, rename or ignore a kill switch or the owner autonomy pause',
+        'spend money, change prices/payout, or touch money paths without test proof and owner-gated review',
+        'claim total autonomy, guaranteed revenue or error-free operation',
+      ],
     },
     killSwitches: {
       ownerPauseEnv: 'ZEUS_AUTONOMY_PAUSED',
