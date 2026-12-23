@@ -31,6 +31,12 @@ test('OBME/1.0: /research/state-of-ai-search, /hall-of-fame, /badges & 8 /index/
   assert.equal(rStudy.status, 200);
   assert.ok(rStudy.body.includes('"@type":"ScholarlyArticle"'));
   assert.ok(rStudy.body.includes('"@type":"Dataset"'));
+  // GSC Dataset fix: creator must be a typed Organization object (a bare
+  // { "@id": ... } reference is an invalid object type) and license is required.
+  assert.ok(rStudy.body.includes('"creator":{"@type":"Organization"'), 'Dataset creator must be a typed Organization object');
+  assert.ok(!rStudy.body.includes('"creator":{"@id"'), 'Dataset creator must not be a bare @id reference');
+  assert.ok(rStudy.body.includes('"license":"https://creativecommons.org/licenses/by/4.0/"'), 'Dataset must carry its CC-BY-4.0 license URL');
+  assert.ok(rStudy.body.includes('"publisher":{"@type":"Organization"'), 'ScholarlyArticle publisher must be a typed Organization object');
   assert.ok(rStudy.body.includes('"@type":"SpeakableSpecification"'));
   assert.ok(rStudy.body.includes('Copy BibTeX'));
 

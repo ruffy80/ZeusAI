@@ -151,7 +151,18 @@ function renderWorldIndexHtml(nonce = '') {
     name: 'ZeusAI Global AI-Readiness World Index & Seismograph (AIWI/1.0)',
     description: 'Live 12-point benchmark ranking global websites on AI-Search readiness (/llms.txt, AI crawler robots.txt, Schema.org JSON-LD, OpenGraph, HSTS & CSP Security) with real-time score regression tracking.',
     url: `${DOMAIN}/index/ai-readiness`,
-    creator: { '@id': `${DOMAIN}/#organization` },
+    creator: {
+      '@type': 'Organization',
+      '@id': `${DOMAIN}/#organization`,
+      name: 'ZeusAI',
+      url: `${DOMAIN}/`,
+    },
+    license: 'https://creativecommons.org/licenses/by/4.0/',
+    isAccessibleForFree: true,
+    distribution: [
+      { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${DOMAIN}/research/open-dataset.json` },
+      { '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: `${DOMAIN}/research/open-dataset.csv` },
+    ],
     variableMeasured: ['AI-Readiness Score (0-100)', '/llms.txt presence', 'AI crawler access', 'Schema.org JSON-LD', 'HSTS & CSP Security Headers'],
   };
   const definedTermsLd = {
@@ -177,7 +188,12 @@ function renderWorldIndexHtml(nonce = '') {
     '@type': 'WebPage',
     name: 'Global AI-Readiness World Index & Seismograph',
     url: `${DOMAIN}/index/ai-readiness`,
-    publisher: { '@id': `${DOMAIN}/#organization` },
+    publisher: {
+      '@type': 'Organization',
+      '@id': `${DOMAIN}/#organization`,
+      name: 'ZeusAI',
+      url: `${DOMAIN}/`,
+    },
     speakable: { '@type': 'SpeakableSpecification', cssSelector: ['h1', '.hero p', 'meta[name="description"]'] },
   };
 
