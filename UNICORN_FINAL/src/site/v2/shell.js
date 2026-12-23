@@ -739,7 +739,7 @@ function _robotsMeta(route) {
   if (path === '/origin' || path.indexOf('/origin/') === 0 || path === '/status' || path === '/health' || path === '/metrics') return 'noindex, nofollow';
   if (path === '/operator' || path === '/seo' || path === '/commercial' || path === '/observability' || path === '/how' || path === '/live-actions' || path === '/snapshot') return 'noindex, nofollow';
   if (path === '/dropship' || path.indexOf('/dropship/') === 0 || path === '/zacc') return 'noindex, nofollow';
-  if (path === '/innovations' || path === '/frontier' || path === '/aura' || path === '/gift' || path === '/transparency' || path === '/crypto-fiat-bridge' || path === '/store') return 'noindex, nofollow';
+  if (path === '/innovations' || path === '/frontier' || path === '/aura' || path === '/gift' || path === '/transparency' || path === '/crypto-fiat-bridge') return 'noindex, nofollow';
   if (path === '/login' || path === '/signup' || path === '/auth') return 'noindex, nofollow';
   if (path === '/outreach-desk') return 'noindex, nofollow';
   if (authorityDesk.has(path) || geoDesk.has(path)) {
