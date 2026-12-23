@@ -260,10 +260,22 @@ test('Discovery & Sitemap Invariants: MARKETING_PAGES marketing set (7), TOOL_HU
   assert.equal(sitemapHelpers.MARKETING_PAGES.length, 7);
   const hubPaths = new Set(sitemapHelpers.TOOL_HUB_PAGES.map((p) => p.path));
   assert.ok(hubPaths.has('/flagship'));
+  assert.ok(hubPaths.has('/store'), 'TOOL_HUB_PAGES missing /store');
   assert.ok(hubPaths.has('/index/ai-readiness'));
   assert.ok(hubPaths.has('/install/mcp'));
   for (const c of ['es', 'de', 'fr', 'pt', 'ro', 'it', 'ja', 'ar']) {
     assert.ok(hubPaths.has(`/lang/${c}`), `TOOL_HUB_PAGES missing /lang/${c}`);
+  }
+  const flagshipHtml = require('../src/site/flagship-funnel-page').renderFlagshipHtml();
+  const esHtml = require('../src/site/global-lang-doors').renderLangDoorHtml('es');
+  for (const c of ['en', 'es', 'de', 'fr', 'pt', 'ro', 'it', 'ja', 'ar', 'x-default']) {
+    assert.ok(flagshipHtml.includes(`hreflang="${c}"`), `/flagship missing reciprocal hreflang="${c}"`);
+    assert.ok(esHtml.includes(`hreflang="${c}"`), `/lang/es missing hreflang="${c}"`);
+  }
+  const homeHtml = require('../src/site/v2/shell').getHtml('/');
+  assert.ok(homeHtml.includes('href="/store"'), 'global footer must link /store');
+  for (const c of ['es', 'de', 'fr', 'pt', 'ro', 'it', 'ja', 'ar']) {
+    assert.ok(homeHtml.includes(`href="/lang/${c}"`), `global footer must link /lang/${c}`);
   }
 
   const distUrls = aode.collectDistributionUrls();

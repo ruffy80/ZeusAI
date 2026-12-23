@@ -243,6 +243,16 @@ function esc(s) {
     .replace(/'/g, '&#39;');
 }
 
+function renderHreflangCluster() {
+  return Object.values(LANG_DOORS)
+    .map((l) => `<link rel="alternate" hreflang="${esc(l.code)}" href="${esc(DOMAIN)}/lang/${esc(l.code)}">`)
+    .concat([
+      `<link rel="alternate" hreflang="en" href="${esc(DOMAIN)}/flagship">`,
+      `<link rel="alternate" hreflang="x-default" href="${esc(DOMAIN)}/flagship">`,
+    ])
+    .join('\n');
+}
+
 function renderLangDoorHtml(rawCode, nonce = '') {
   const code = String(rawCode || '').trim().toLowerCase();
   const lang = LANG_DOORS[code];
@@ -254,10 +264,7 @@ function renderLangDoorHtml(rawCode, nonce = '') {
   const nonceAttr = safeNonce ? ` nonce="${safeNonce}"` : '';
   const canonicalUrl = `${DOMAIN}/lang/${lang.code}`;
   const ogImg = `${DOMAIN}/og/default.png`;
-  const hreflangLinks = Object.values(LANG_DOORS)
-    .map((l) => `<link rel="alternate" hreflang="${esc(l.code)}" href="${esc(DOMAIN)}/lang/${esc(l.code)}">`)
-    .concat([`<link rel="alternate" hreflang="x-default" href="${esc(DOMAIN)}/flagship">`])
-    .join('\n');
+  const hreflangLinks = renderHreflangCluster();
 
   const langSwitcher = Object.values(LANG_DOORS)
     .map((l) => `<a class="lchip ${l.code === lang.code ? 'active' : ''}" href="/lang/${l.code}">${l.flag} ${esc(l.nativeName)}</a>`)
@@ -438,5 +445,6 @@ module.exports = {
   LANG_DOORS,
   serviceCount,
   getSupportedLangDoorCodes,
+  renderHreflangCluster,
   renderLangDoorHtml,
 };

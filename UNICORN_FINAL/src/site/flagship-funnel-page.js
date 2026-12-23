@@ -17,6 +17,7 @@
 
 const liveInspect = require('./live-inspect-bootstrap');
 const cego = require('../../backend/modules/cognitive-growth-optimizer');
+const { renderHreflangCluster } = require('./global-lang-doors');
 
 function esc(s) {
   return String(s == null ? '' : s)
@@ -51,6 +52,7 @@ function renderFlagshipHtml(nonce = '') {
 <meta name="description" content="Start with ZeusAI's 3 highest-ROI autonomous solutions: live 12-point Proof-Before-Pay SEO/AEO/GEO audit ($49), AI CFO + AI SDR revenue bundle (-15% + -10% BTC), and Ed25519 MCP Delivery API.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://zeusai.pro/flagship">
+${renderHreflangCluster()}
 <meta property="og:title" content="Start Here — ZeusAI Top 3 Flagship AI Solutions">
 <meta property="og:description" content="Test live before you pay: 12-point website AI audit, AI CFO + AI SDR bundle calculator, and live MCP API playground. Pay with Bitcoin (-10%), PayPal, or NOWPayments (Card &amp; 300+ Crypto).">
 <meta property="og:url" content="https://zeusai.pro/flagship">
