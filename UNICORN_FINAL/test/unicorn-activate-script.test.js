@@ -94,6 +94,13 @@ check('activate installs the safe health-watch cron + read-only self-heal audit 
   assert.match(activate, /SELF_CONSTRUCTION_APPLY=0/, 'audit cron must force apply-off');
 });
 
+check('activate repairs a stale self-heal cron path instead of trusting any mention', () => {
+  // Production incident 2026-12-23: cron pointed at current/scripts/... (missing
+  // UNICORN_FINAL segment) and the old grep-any-mention check called it installed.
+  assert.ok(activate.includes('repaired stale self-heal audit cron'), 'stale-line repair branch missing');
+  assert.ok(activate.includes('grep -Fq "$AUDIT_CRON"'), 'exact-line check missing');
+});
+
 check('unicorn-health-watch.sh exists and only restarts on repeated failure', () => {
   assert.ok(fs.existsSync(HEALTH_WATCH), 'health-watch script missing');
   const watch = fs.readFileSync(HEALTH_WATCH, 'utf8');

@@ -164,7 +164,12 @@ module.exports = {
         ADI_CORE_DISABLED: process.env.ADI_CORE_DISABLED || '1',
         DEEPSEEK_LOOP_ENABLED: process.env.DEEPSEEK_LOOP_ENABLED || '0',
         UNICORN_REVENUE_AUTOPILOT_DISABLED: process.env.UNICORN_REVENUE_AUTOPILOT_DISABLED || '1',
-        WATCHDOG_DISABLED: process.env.WATCHDOG_DISABLED || '1',
+        // Phase-2 alignment (2026-12-23): production shared .env runs the ops
+        // watchdog ENABLED (WATCHDOG_DISABLED=0). PM2-injected env wins over
+        // .env, so a '1' default here silently re-parked the watchdog at every
+        // restart. Default now matches production; kill-switch stays
+        // WATCHDOG_DISABLED=1 per-host.
+        WATCHDOG_DISABLED: process.env.WATCHDOG_DISABLED || '0',
         // ZACC dropship continuum is heavy at boot; keep commerce catalog via
         // existing DB/shelf. Re-arm with ZACC_ENABLED=1 after money path is green.
         ZACC_ENABLED: process.env.ZACC_ENABLED || '0',
