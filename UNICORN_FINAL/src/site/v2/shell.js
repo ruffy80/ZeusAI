@@ -1086,12 +1086,24 @@ function footer(route, opts) {
       <a href="/tools/robots-txt-checker">AI Crawler robots.txt Checker</a>
       <a href="/tools/llm-cost-calculator">Multi-LLM API Cost Calculator</a>
       <a href="/flagship">Top 3 Flagship AI Solutions</a>
+      <a href="/store">AI Store</a>
       <a href="/vs/openai.com-vs-anthropic.com">Head-to-Head AI Battles</a>
+      <a href="/vs/zeusai.pro-vs-openai.com">ZeusAI vs OpenAI</a>
       <a href="/press/ai-readiness-study">Live Research Study</a>
       <a href="/research/state-of-ai-search">2026 Open Benchmark (CC-BY-4.0)</a>
       <a href="/hall-of-fame">Platinum Hall of Fame</a>
       <a href="/badges">Free SVG Badge Studio</a>
       <a href="/sitemap-index.xml" data-allow-raw="1">Sitemap Index</a>
+      <span style="flex-basis:100%;height:0"></span>
+      <strong style="color:var(--gold)">Languages:</strong>
+      <a href="/lang/es">Español</a>
+      <a href="/lang/de">Deutsch</a>
+      <a href="/lang/fr">Français</a>
+      <a href="/lang/pt">Português</a>
+      <a href="/lang/ro">Română</a>
+      <a href="/lang/it">Italiano</a>
+      <a href="/lang/ja">日本語</a>
+      <a href="/lang/ar">العربية</a>
     </nav>
   </div>
   <div class="foot-grid">
@@ -1101,6 +1113,7 @@ function footer(route, opts) {
     </div>
     <div><h3 class="footer-col-title">Product</h3><ul>
       <li><a href="/services" data-link>Services</a></li>
+      <li><a href="/store" data-link>Store</a></li>
       <li><a href="/social-network" data-link>ZeusAI Social</a></li>
       <li><a href="/services#bundles" data-link>Bundles</a></li>
       <li><a href="/samples" data-link>Sample deliverables</a></li>
