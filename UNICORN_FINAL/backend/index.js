@@ -18844,7 +18844,21 @@ function _publicAutonomySnapshot(full) {
   };
 }
 
+// Short-TTL cache for _collectAutonomyStatus(): the aggregation runs ~10
+// module getStatus() calls synchronously on every request and measured
+// p50 ~1s (Phase 3 latency audit, 2026-12-23, issue #1189). A 5s TTL
+// collapses repeated collections while keeping the payload effectively
+// live for dashboards and monitors. Shallow copies are returned so callers
+// may annotate the payload (e.g. the /api/brain/autonomy alias) without
+// mutating the cached object.
+const AUTONOMY_STATUS_CACHE_TTL_MS = 5_000;
+let _autonomyStatusCache = null; // { at: number, status: object }
+
 function _collectAutonomyStatus() {
+  const cached = _autonomyStatusCache;
+  if (cached && (Date.now() - cached.at) < AUTONOMY_STATUS_CACHE_TTL_MS) {
+    return { ...cached.status };
+  }
   const status = {
     ts: new Date().toISOString(),
     modules: {}
@@ -18877,7 +18891,8 @@ function _collectAutonomyStatus() {
   status.activeModules = activeCount;
   status.totalModules  = Object.keys(status.modules).length;
   status.autonomyReady = activeCount >= 4;
-  return status;
+  _autonomyStatusCache = { at: Date.now(), status };
+  return { ...status };
 }
 
 app.get('/api/autonomy/status', (req, res) => {
