@@ -11,6 +11,7 @@ const zaic = require('../src/site/ai-certification-and-xray');
 const hub = require('../src/site/revenue-tools-hub');
 const academyPage = require('../src/site/academy-page');
 const sov = require('../src/site/sovereign-extensions');
+const worldIndexPage = require('../src/site/world-index-page');
 
 test('GSIG/1.0: Zero noindex doorway leaks across ALL 5 XML sitemaps + /sitemap-index.xml + Disallow /*?lang=', async () => {
   const health = seo.getSitemapHealthReport('https://zeusai.pro');
@@ -96,4 +97,13 @@ test('600-Page Rich JSON-LD: /cert/:host, /audit/:host & /academy emit valid Bre
   assert.ok(acadHtml.includes('"@type":"BreadcrumbList"'));
   assert.ok(acadHtml.includes('"@type":"FAQPage"'));
   assert.ok(acadHtml.includes('https://www.facebook.com/zeusaiunicorn'));
+});
+
+test('GSC Dataset structured data: World Index Dataset has typed Organization creator + license', () => {
+  const html = worldIndexPage.renderWorldIndexHtml('nGscDataset');
+  assert.ok(html.includes('"@type":"Dataset"'), 'World Index page must carry a Dataset block');
+  assert.ok(html.includes('"creator":{"@type":"Organization"'), 'Dataset creator must be a typed Organization object, not a bare @id reference');
+  assert.ok(!html.includes('"creator":{"@id"'), 'Dataset creator must not be a bare @id reference');
+  assert.ok(html.includes('"license":"https://creativecommons.org/licenses/by/4.0/"'), 'Dataset must carry the CC-BY-4.0 license URL');
+  assert.ok(html.includes('"publisher":{"@type":"Organization"'), 'WebPage publisher must be a typed Organization object');
 });

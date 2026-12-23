@@ -445,7 +445,13 @@ function renderStateOfAiSearchHtml(nonce = '') {
       url: studyUrl,
       dateModified: new Date().toISOString(),
       author: { '@type': 'Person', name: 'Vladoi Ionut' },
-      publisher: { '@id': `${DOMAIN}/#organization` },
+      publisher: {
+        '@type': 'Organization',
+        '@id': `${DOMAIN}/#organization`,
+        name: 'ZeusAI',
+        url: `${DOMAIN}/`,
+        logo: { '@type': 'ImageObject', url: `${DOMAIN}/assets/og-image.png` },
+      },
       license: 'https://creativecommons.org/licenses/by/4.0/',
     },
     {
@@ -455,7 +461,12 @@ function renderStateOfAiSearchHtml(nonce = '') {
       description: `Open CC-BY-4.0 CSV and JSON dataset measuring 12 AI-Search & Security signals across ${snap.total} public domains.`,
       url: studyUrl,
       license: 'https://creativecommons.org/licenses/by/4.0/',
-      creator: { '@id': `${DOMAIN}/#organization` },
+      creator: {
+        '@type': 'Organization',
+        '@id': `${DOMAIN}/#organization`,
+        name: 'ZeusAI',
+        url: `${DOMAIN}/`,
+      },
       distribution: [
         { '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: `${DOMAIN}/research/open-dataset.csv` },
         { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${DOMAIN}/research/open-dataset.json` },
