@@ -176,7 +176,12 @@ function renderAcademyPageHtml(nonce = '') {
     '@type': 'WebPage',
     name: 'ZeusAI Verifiable Academy — 6-Campus Ed25519 Certified Education',
     url: `${DOMAIN}/academy`,
-    publisher: { '@id': `${DOMAIN}/#organization` },
+    publisher: {
+      '@type': 'Organization',
+      '@id': `${DOMAIN}/#organization`,
+      name: 'ZeusAI',
+      url: `${DOMAIN}/`,
+    },
     speakable: { '@type': 'SpeakableSpecification', cssSelector: ['h1', '.sub', 'meta[name="description"]'] },
   };
 

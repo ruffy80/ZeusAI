@@ -177,7 +177,12 @@ function renderCertificateHtml(rawHost, auditRecord, nonce = '') {
       description: `Cryptographically signed AI-Search Readiness Certificate for ${host}: ${cert.score}/100 (${cert.passedCount}/${cert.checksTotal} checks) across ChatGPT Search, Perplexity, Claude & Gemini.`,
       url: cert.certificateUrl,
       isPartOf: { '@type': 'WebSite', name: 'ZeusAI', url: `${DOMAIN}/` },
-      publisher: { '@id': `${DOMAIN}/#organization` },
+      publisher: {
+        '@type': 'Organization',
+        '@id': `${DOMAIN}/#organization`,
+        name: 'ZeusAI',
+        url: `${DOMAIN}/`,
+      },
       dateModified: cert.issuedAt,
     },
     {
