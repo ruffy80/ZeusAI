@@ -535,6 +535,7 @@ function guardianPublicStatus(env) {
       status: '/api/autonomy/guardian/status',
       heartbeat: '/api/autonomy/heartbeat',
       registry: '/api/autonomy/registry',
+      dashboard: '/api/autonomy/dashboard',
     },
     note: 'Redacted public view. Detail requires the owner token.',
   };
@@ -564,6 +565,7 @@ function collectRealOrders() {
       refunds: orders.filter((o) => o.status === 'refunded').length,
       orders: orders.map((o) => ({
         id: o.id || null, status: o.status || null,
+        priceUSD: Number.isFinite(Number(o.priceUSD)) ? Number(o.priceUSD) : null,
         paidAt: o.paidAt || null, deliveredAt: o.deliveredAt || null,
         createdAt: o.createdAt || null,
       })),
@@ -750,6 +752,153 @@ function publicHeartbeat(opts) {
 }
 
 // ---------------------------------------------------------------------------
+// 7. Finch unified oversight dashboard (FINCH-OVERSIGHT/1.0)
+// ---------------------------------------------------------------------------
+// One read-only surface combining the REAL sources above: the customer-portal
+// order ledger (revenue), the guardian attestation chain + registry + backup
+// marker + dead-man heartbeat (technical health), the self-heal audit log and
+// the signed chain (evolution progress). Nothing is invented: any source that
+// cannot be read reports status 'insufficient_data' with the reason, exactly
+// like the guardian itself. No order ids, no amounts per order, no paths.
+
+const INSUFFICIENT = 'insufficient_data';
+
+function finchRevenueSection(collect) {
+  let data = null;
+  try { data = typeof collect === 'function' ? collect() : collectRealOrders(); } catch (_) { data = null; }
+  if (!data || !Array.isArray(data.orders)) {
+    return {
+      status: INSUFFICIENT, source: null,
+      reason: 'order_ledger_unavailable',
+      ordersPaid: null, ordersDelivered: null, refunds: null, collectedUsd: null,
+    };
+  }
+  const paid = data.orders.filter((o) => o.status === 'paid' || o.status === 'delivered');
+  let collected = 0;
+  let amountsComplete = true;
+  for (const o of paid) {
+    const v = (o.priceUSD === null || o.priceUSD === undefined || o.priceUSD === '')
+      ? NaN : Number(o.priceUSD);
+    if (!Number.isFinite(v) || v < 0) { amountsComplete = false; break; }
+    collected += v;
+  }
+  return {
+    status: amountsComplete ? 'ok' : INSUFFICIENT,
+    source: data.source || 'customer-portal-ledger',
+    reason: amountsComplete ? null : 'paid_order_amount_missing',
+    ordersPaid: paid.length,
+    ordersDelivered: data.orders.filter((o) => o.status === 'delivered').length,
+    refunds: data.orders.filter((o) => o.status === 'refunded').length,
+    collectedUsd: amountsComplete ? +collected.toFixed(2) : null,
+    currency: 'USD',
+    note: 'Collected = sum of ledger priceUSD over paid+delivered orders only. '
+      + 'Funnel sessions/checkouts are not measured here and are never invented.',
+  };
+}
+
+function selfHealStatus(env, now) {
+  const e = env || process.env;
+  const file = e.ZEUS_SELFHEAL_AUDIT_LOG || '/var/log/zeus-selfheal-audit.log';
+  const t = now ? new Date(now).getTime() : Date.now();
+  let tail = null;
+  try {
+    const st = fs.statSync(file);
+    const fd = fs.openSync(file, 'r');
+    try {
+      const len = Math.min(st.size, 65536);
+      const buf = Buffer.alloc(len);
+      fs.readSync(fd, buf, 0, len, st.size - len);
+      tail = buf.toString('utf8');
+    } finally { fs.closeSync(fd); }
+  } catch (_) { tail = null; }
+  if (!tail) {
+    return { status: INSUFFICIENT, reason: 'selfheal_log_unreadable', lastRunAt: null, ageHours: null, modulesAudited: null };
+  }
+  const lines = tail.split('\n').filter((l) => l.includes('[zeus-selfheal-audit]'));
+  const last = lines[lines.length - 1] || '';
+  const m = last.match(/\[zeus-selfheal-audit\]\s+(\S+)\s+audit\s+(\w+)(?:.*?\bmodules=(\d+))?/);
+  if (!m || !Number.isFinite(Date.parse(m[1]))) {
+    return { status: INSUFFICIENT, reason: 'selfheal_log_unparseable', lastRunAt: null, ageHours: null, modulesAudited: null };
+  }
+  const ageHours = +(((t - Date.parse(m[1])) / 3600e3)).toFixed(2);
+  const okRun = m[2] === 'OK';
+  return {
+    status: !okRun ? 'alert' : (ageHours > 1 ? 'stale' : 'ok'),
+    reason: !okRun ? 'last_audit_not_ok' : (ageHours > 1 ? 'selfheal_audit_older_than_1h' : null),
+    lastRunAt: new Date(m[1]).toISOString(),
+    ageHours,
+    modulesAudited: m[3] ? Number(m[3]) : null,
+    cadence: 'every 15 minutes (cron, read-only audit)',
+  };
+}
+
+function finchDashboard(env, opts) {
+  const e = env || process.env;
+  const o = opts || {};
+  const now = o.now || new Date().toISOString();
+  const guardian = guardianPublicStatus(e);
+  const registry = autonomyRegistry(e);
+  const entries = readChain(e);
+  const byKind = {};
+  for (const en of entries) byKind[en.kind] = (byKind[en.kind] || 0) + 1;
+  const lastEntry = entries[entries.length - 1] || null;
+  let heartbeat = null;
+  try {
+    const hb = publicHeartbeat({ env: e, now });
+    heartbeat = {
+      status: hb.status, attestedAt: hb.attestedAt, ageSeconds: hb.ageSeconds,
+      signed: hb.signed, externalCheckerRole: 'finch-oversight',
+    };
+  } catch (_) { heartbeat = { status: INSUFFICIENT, reason: 'heartbeat_unavailable' }; }
+  const armed = registry.subsystems.filter((s) => s.state === 'armed').length;
+  return {
+    service: 'zeus.finch_oversight',
+    protocol: 'FINCH-OVERSIGHT/1.0',
+    generatedAt: new Date(now).toISOString(),
+    cadence: 'daily oversight review by Finch; this endpoint is computed live on every read',
+    revenue: finchRevenueSection(o.collect),
+    health: {
+      guardian: {
+        status: guardian.status, attestedAt: guardian.attestedAt,
+        attestationStale: guardian.attestationStale, signed: guardian.signed,
+        chainEntries: guardian.chainEntries, rulesFired: guardian.rulesFired,
+      },
+      registry: {
+        ownerPaused: registry.ownerPaused,
+        armed, total: registry.subsystems.length,
+        subsystems: registry.subsystems.map((s) => ({ id: s.id, state: s.state })),
+      },
+      backupMarker: guardian.backupMarker,
+      heartbeat,
+      selfHeal: selfHealStatus(e, now),
+    },
+    evolution: {
+      mode: 'PROTECT',
+      proposals: 'propose-only: auto-evolve/* branches with mandatory [needs-review] trailer; nothing auto-merges',
+      chain: {
+        entries: entries.length, byKind,
+        lastKind: lastEntry ? lastEntry.kind : null,
+        lastAt: lastEntry ? lastEntry.at : null,
+        verified: verifyChain(entries).ok,
+      },
+      reviews: {
+        status: INSUFFICIENT,
+        reason: 'proposal_review_counts_live_on_github',
+        source: 'GitHub PRs on auto-evolve/* branches and [agent-task] issues; not mirrored into this endpoint',
+      },
+    },
+    oversight: {
+      role: 'finch-oversight',
+      externalChecker: 'Finch polls guardian status, heartbeat and this dashboard and reports to the owner in chat',
+      neverDoes: ['spend', 'contact_customers', 'merge_code_unreviewed', 'change_payout', 'change_prices', 'issue_refunds', 'bypass_kill_switch'],
+    },
+    note: 'Read-only combined view of existing attested sources. A section with '
+      + 'status insufficient_data means the source is genuinely unmeasured or '
+      + 'unreadable from this host — it is reported, never filled in.',
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Routes (handleSite-compatible with witness/routes + express mount)
 // ---------------------------------------------------------------------------
 
@@ -799,6 +948,10 @@ function handleSite(req, res, urlPath) {
   }
   if (urlPath === '/api/autonomy/heartbeat' && method === 'GET') {
     sendJson(res, 200, publicHeartbeat({ env }));
+    return true;
+  }
+  if (urlPath === '/api/autonomy/dashboard' && method === 'GET') {
+    sendJson(res, 200, finchDashboard(env));
     return true;
   }
   if (urlPath === '/api/autonomy/registry' && method === 'GET') {
@@ -879,6 +1032,7 @@ function mount(app) {
     '/api/autonomy/guardian', '/api/autonomy/guardian/status', '/api/autonomy/guardian/detail',
     '/api/autonomy/guardian/evaluate', '/api/autonomy/heartbeat',
     '/api/autonomy/heartbeat/detail', '/api/autonomy/registry',
+    '/api/autonomy/dashboard',
     '/api/autonomy/pause', '/api/autonomy/resume',
     '/witness/self-healing/verify',
   ];
@@ -897,6 +1051,7 @@ module.exports = {
   startGuardianLoop, defaultCollect, collectRealOrders, GUARDIAN_DEFAULTS,
   buildHealingReceipt, verifyHealingReceipt,
   buildHeartbeat, publicHeartbeat, backupMarkerAgeHours, backupMarkerStatus,
+  finchDashboard, finchRevenueSection, selfHealStatus,
   ownerAuthorized, handleSite, mount,
   _setDeps,
 };
