@@ -568,7 +568,12 @@ function renderToolPageHtml(slug, nonce = '') {
     name: tool.title,
     description: tool.description,
     url: `${DOMAIN}/tools/${tool.slug}`,
-    publisher: { '@id': `${DOMAIN}/#organization` },
+    publisher: {
+      '@type': 'Organization',
+      '@id': `${DOMAIN}/#organization`,
+      name: 'ZeusAI',
+      url: `${DOMAIN}/`,
+    },
     speakable: {
       '@type': 'SpeakableSpecification',
       cssSelector: ['h1', '.sub', 'meta[name="description"]'],
@@ -850,7 +855,12 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
       url: auditUrl,
       dateModified: auditRecord.scannedAt || new Date().toISOString(),
       isPartOf: { '@type': 'WebSite', name: 'ZeusAI', url: `${DOMAIN}/` },
-      publisher: { '@id': `${DOMAIN}/#organization` },
+      publisher: {
+      '@type': 'Organization',
+      '@id': `${DOMAIN}/#organization`,
+      name: 'ZeusAI',
+      url: `${DOMAIN}/`,
+    },
     },
     {
       '@context': 'https://schema.org',
