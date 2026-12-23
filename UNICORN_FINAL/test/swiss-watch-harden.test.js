@@ -219,6 +219,12 @@ check('TAAC emailReady checks Brevo/MailerSend/SMTP triplet', () => {
   assert.ok(/SMTP_HOST/.test(src) && /SMTP_USER/.test(src));
 });
 
+check('ecosystem.config WATCHDOG_DISABLED default aligns with production (0 = enabled)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../ecosystem.config.js'), 'utf8');
+  assert.ok(/WATCHDOG_DISABLED:\s*process\.env\.WATCHDOG_DISABLED\s*\|\|\s*'0'/.test(src),
+    'PM2 env wins over .env; default must match production WATCHDOG_DISABLED=0');
+});
+
 check('ecosystem.config sets QIS_PM2_CHECK_DISABLED default 1', () => {
   const src = fs.readFileSync(path.join(__dirname, '../ecosystem.config.js'), 'utf8');
   assert.ok(/QIS_PM2_CHECK_DISABLED:\s*process\.env\.QIS_PM2_CHECK_DISABLED\s*\|\|\s*'1'/.test(src));

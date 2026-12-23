@@ -237,8 +237,15 @@ if [ -f "$SELFHEAL_AUDIT" ] && command -v crontab >/dev/null 2>&1; then
   AUDIT_LOG="${AUDIT_LOG:-/var/log/zeus-selfheal-audit.log}"
   AUDIT_CRON="*/15 * * * * cd $DEPLOY_LINK && DISABLE_SELF_MUTATION=1 SELF_CONSTRUCTION_APPLY=0 $NODE_BIN $SELFHEAL_AUDIT >> $AUDIT_LOG 2>&1"
   EXISTING_AUDIT="$(crontab -l 2>/dev/null || true)"
-  if printf '%s\n' "$EXISTING_AUDIT" | grep -Fq "zeus-selfheal-audit.js"; then
+  if printf '%s\n' "$EXISTING_AUDIT" | grep -Fq "$AUDIT_CRON"; then
     log "self-heal audit cron already installed"
+  elif printf '%s\n' "$EXISTING_AUDIT" | grep -Fq "zeus-selfheal-audit.js"; then
+    # Stale self-heal line pointing at a wrong path (production incident
+    # 2026-12-23: cron ran current/scripts/zeus-selfheal-audit.js, which does
+    # not exist — the script lives under UNICORN_FINAL/scripts/). Replace the
+    # stale line instead of treating any mention as "already installed".
+    { printf '%s\n' "$EXISTING_AUDIT" | grep -v "zeus-selfheal-audit.js"; printf '%s\n' "$AUDIT_CRON"; } | grep -v '^$' | crontab -
+    log "repaired stale self-heal audit cron -> $SELFHEAL_AUDIT"
   else
     { printf '%s\n' "$EXISTING_AUDIT"; printf '%s\n' "$AUDIT_CRON"; } | grep -v '^$' | crontab -
     log "installed read-only self-heal audit cron (every 15 min)"
