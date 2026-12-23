@@ -137,24 +137,55 @@ class SLOTracker {
   }
 
   /**
+   * Single-pass summary of a route's windowed samples.
+   *
+   * Evolution proposal (auto-evolve, [needs-review]): before this change,
+   * getRouteStats() recomputed the windowed sample set four or more times
+   * per call (getP99 sorted, isHealthy re-sorted and re-filtered,
+   * getErrorBudgetRemaining re-filtered), and the Control Plane Agent calls
+   * isHealthy() + getRouteStats() for every route on every heal tick, so
+   * the monitoring path multiplied its own CPU cost on the same event loop
+   * it is supposed to protect. _summarize() filters the window once, sorts
+   * the durations once and counts errors in the same pass. All public
+   * outputs (values, rounding, empty-route shape) are unchanged.
+   */
+  _summarize(route) {
+    const samples = this._windowedSamples(route);
+    if (!samples.length) {
+      return { sampleCount: 0, p99: 0, errorRate: 0, budgetRemaining: ERROR_BUDGET, healthy: true };
+    }
+    const durations = new Array(samples.length);
+    let errors = 0;
+    for (let i = 0; i < samples.length; i++) {
+      durations[i] = samples[i].durationMs;
+      if (samples[i].isError) errors++;
+    }
+    durations.sort((a, b) => a - b);
+    const idx = Math.floor(durations.length * 0.99);
+    const p99 = durations[Math.min(idx, durations.length - 1)];
+    const errorRate = errors / samples.length;
+    const budgetRemaining = Math.max(0, ERROR_BUDGET - errorRate);
+    return {
+      sampleCount: samples.length,
+      p99,
+      errorRate,
+      budgetRemaining,
+      healthy: p99 < P99_THRESHOLD_MS && budgetRemaining > 0,
+    };
+  }
+
+  /**
    * Returns p99 latency for a route within the current window.
    */
   getP99(route) {
-    const samples = this._windowedSamples(route);
-    if (!samples.length) return 0;
-    const sorted = samples.map(s => s.durationMs).sort((a, b) => a - b);
-    const idx = Math.floor(sorted.length * 0.99);
-    return sorted[Math.min(idx, sorted.length - 1)];
+    return this._summarize(route).p99;
   }
 
   /**
    * Returns fraction of error budget remaining (0 = exhausted, >0 = remaining).
    */
   getErrorBudgetRemaining(route) {
-    const samples = this._windowedSamples(route);
-    if (!samples.length) return ERROR_BUDGET;
-    const errorRate = samples.filter(s => s.isError).length / samples.length;
-    return Math.max(0, ERROR_BUDGET - errorRate);
+    return this._summarize(route).budgetRemaining;
   }
 
   /**
@@ -164,7 +195,7 @@ class SLOTracker {
     if (route === 'all') {
       return [...this.routes.keys()].every(r => this.isHealthy(r));
     }
-    return this.getP99(route) < P99_THRESHOLD_MS && this.getErrorBudgetRemaining(route) > 0;
+    return this._summarize(route).healthy;
   }
 
   getAllRoutes() {
@@ -172,19 +203,17 @@ class SLOTracker {
   }
 
   getRouteStats(route) {
-    const samples = this._windowedSamples(route);
-    if (!samples.length) {
+    const s = this._summarize(route);
+    if (!s.sampleCount) {
       return { route, p99: 0, errorRate: 0, budgetRemaining: ERROR_BUDGET, healthy: true, sampleCount: 0 };
     }
-    const p99 = this.getP99(route);
-    const errorRate = samples.filter(s => s.isError).length / samples.length;
     return {
       route,
-      p99,
-      errorRate: parseFloat(errorRate.toFixed(6)),
-      budgetRemaining: parseFloat(this.getErrorBudgetRemaining(route).toFixed(6)),
-      healthy: this.isHealthy(route),
-      sampleCount: samples.length,
+      p99: s.p99,
+      errorRate: parseFloat(s.errorRate.toFixed(6)),
+      budgetRemaining: parseFloat(s.budgetRemaining.toFixed(6)),
+      healthy: s.healthy,
+      sampleCount: s.sampleCount,
       thresholds: { p99Ms: P99_THRESHOLD_MS, errorBudget: ERROR_BUDGET, windowMs: WINDOW_MS },
     };
   }
