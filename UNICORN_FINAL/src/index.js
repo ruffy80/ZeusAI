@@ -14532,52 +14532,90 @@ if (require.main === module) {
       if (t && typeof t.unref === 'function') t.unref();
       setTimeout(created.ping, 5000).unref?.();
     })();
-    // Prewarm public SSR shells so the first visitor after boot does not pay
-    // the cold unified-catalog + shell render cost on click #1.
+    // Prewarm & continuously self-refresh public SSR shells (SRHC/1.0) so
+    // neither the first visitor after boot nor any visitor after a 60s TTL
+    // boundary ever pays the 200-490ms cold shell render cost.
     (function prewarmPublicSsr() {
       if (process.env.SITE_SSR_PREWARM_DISABLED === '1') return;
-      const routes = ['/', '/services', '/pricing', '/store', '/account'];
+      const routes = ['/', '/services', '/pricing', '/store', '/academy', '/tools', '/about', '/contact', '/samples', '/account'];
       // Buy-click instant: also prewarm a few top checkout chooser shells
       // using sync resolveCanonicalUsd only (no quotePublicPricing await).
       const checkoutPlans = ['starter', 'pro', 'ent-engagement-kickoff'];
+      const refreshMs = Math.max(15000, Number(process.env.SITE_SSR_PREWARM_REFRESH_MS || 45000));
+
+      function warmOne(route) {
+        if (!v2 || typeof v2.getHtml !== 'function') return false;
+        if (!global.__UNICORN_SSR_HTML_MEMO) global.__UNICORN_SSR_HTML_MEMO = new Map();
+        const html = v2.getHtml(route, { lang: 'en', nonce: 'prewarm' });
+        if (html && html.indexOf('id="app"') !== -1) {
+          global.__UNICORN_SSR_HTML_MEMO.set('en\0' + route, { html, ts: Date.now() });
+          return true;
+        }
+        return false;
+      }
+
+      function warmCheckoutBoot() {
+        let ok = 0;
+        if (!global.__UNICORN_SSR_HTML_MEMO) global.__UNICORN_SSR_HTML_MEMO = new Map();
+        const memo = global.__UNICORN_SSR_HTML_MEMO;
+        for (let j = 0; j < checkoutPlans.length; j++) {
+          const plan = checkoutPlans[j];
+          try {
+            let planUsd = null;
+            try {
+              const u = resolveCanonicalUsd(plan);
+              if (Number.isFinite(Number(u)) && Number(u) > 0) planUsd = Number(u);
+            } catch (_) { /* ignore */ }
+            if (!(planUsd > 0)) continue;
+            const html = v2.getHtml('/checkout', { lang: 'en', nonce: 'prewarm', plan: plan, planUsd: planUsd });
+            if (html && html.indexOf('id="app"') !== -1) {
+              const key = 'co\0en\0' + plan + '\0' + String(Math.round(Number(planUsd) || 0));
+              memo.set(key, { html, ts: Date.now() });
+              ok++;
+            }
+          } catch (err) {
+            console.warn('[ssr-prewarm] checkout fail', plan, err && err.message);
+          }
+        }
+        return ok;
+      }
+
+      function runStaggeredRefresh(initial) {
+        if (!v2 || typeof v2.getHtml !== 'function') return;
+        let idx = 0;
+        let ok = 0;
+        function step() {
+          if (idx >= routes.length) {
+            if (initial) {
+              ok += warmCheckoutBoot();
+              console.log('[ssr-prewarm] memoized ' + ok + '/' + (routes.length + checkoutPlans.length) + ' shells (size=' + (global.__UNICORN_SSR_HTML_MEMO ? global.__UNICORN_SSR_HTML_MEMO.size : 0) + ')');
+            }
+            if (!global.__UNICORN_SSR_STATS) global.__UNICORN_SSR_STATS = { hits: 0, misses: 0 };
+            global.__UNICORN_SSR_STATS.refreshes = (global.__UNICORN_SSR_STATS.refreshes || 0) + 1;
+            global.__UNICORN_SSR_STATS.lastRefreshAt = new Date().toISOString();
+            return;
+          }
+          const route = routes[idx++];
+          try {
+            if (warmOne(route)) ok++;
+          } catch (err) {
+            console.warn('[ssr-prewarm] fail', route, err && err.message);
+          }
+          // Spread CPU across ticks so live traffic never stalls during refresh.
+          setTimeout(step, initial ? 10 : 250).unref?.();
+        }
+        step();
+      }
+
       setTimeout(function () {
         try {
-          if (!v2 || typeof v2.getHtml !== 'function') return;
-          if (!global.__UNICORN_SSR_HTML_MEMO) global.__UNICORN_SSR_HTML_MEMO = new Map();
-          const memo = global.__UNICORN_SSR_HTML_MEMO;
-          let ok = 0;
-          for (let i = 0; i < routes.length; i++) {
-            const route = routes[i];
-            try {
-              const html = v2.getHtml(route, { lang: 'en', nonce: 'prewarm' });
-              if (html && html.indexOf('id="app"') !== -1) {
-                memo.set('en\0' + route, { html, ts: Date.now() });
-                ok++;
-              }
-            } catch (err) {
-              console.warn('[ssr-prewarm] fail', route, err && err.message);
-            }
+          runStaggeredRefresh(true);
+          if (process.env.SITE_SSR_AUTO_REFRESH_DISABLED !== '1') {
+            const t = setInterval(function () {
+              try { runStaggeredRefresh(false); } catch (e) { console.warn('[ssr-prewarm] refresh failed:', e && e.message); }
+            }, refreshMs);
+            if (t && typeof t.unref === 'function') t.unref();
           }
-          for (let j = 0; j < checkoutPlans.length; j++) {
-            const plan = checkoutPlans[j];
-            try {
-              let planUsd = null;
-              try {
-                const u = resolveCanonicalUsd(plan);
-                if (Number.isFinite(Number(u)) && Number(u) > 0) planUsd = Number(u);
-              } catch (_) { /* ignore */ }
-              if (!(planUsd > 0)) continue;
-              const html = v2.getHtml('/checkout', { lang: 'en', nonce: 'prewarm', plan: plan, planUsd: planUsd });
-              if (html && html.indexOf('id="app"') !== -1) {
-                const key = 'co\0en\0' + plan + '\0' + String(Math.round(Number(planUsd) || 0));
-                memo.set(key, { html, ts: Date.now() });
-                ok++;
-              }
-            } catch (err) {
-              console.warn('[ssr-prewarm] checkout fail', plan, err && err.message);
-            }
-          }
-          console.log('[ssr-prewarm] memoized ' + ok + '/' + (routes.length + checkoutPlans.length) + ' shells (size=' + memo.size + ')');
         } catch (e) {
           console.warn('[ssr-prewarm] failed:', e && e.message);
         }
