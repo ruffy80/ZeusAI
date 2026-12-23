@@ -1096,14 +1096,14 @@ function footer(route, opts) {
       <a href="/sitemap-index.xml" data-allow-raw="1">Sitemap Index</a>
       <span style="flex-basis:100%;height:0"></span>
       <strong style="color:var(--gold)">Languages:</strong>
-      <a href="/lang/es" hreflang="es">Español</a>
-      <a href="/lang/de" hreflang="de">Deutsch</a>
-      <a href="/lang/fr" hreflang="fr">Français</a>
-      <a href="/lang/pt" hreflang="pt">Português</a>
-      <a href="/lang/ro" hreflang="ro">Română</a>
-      <a href="/lang/it" hreflang="it">Italiano</a>
-      <a href="/lang/ja" hreflang="ja">日本語</a>
-      <a href="/lang/ar" hreflang="ar">العربية</a>
+      <a href="/lang/es">Español</a>
+      <a href="/lang/de">Deutsch</a>
+      <a href="/lang/fr">Français</a>
+      <a href="/lang/pt">Português</a>
+      <a href="/lang/ro">Română</a>
+      <a href="/lang/it">Italiano</a>
+      <a href="/lang/ja">日本語</a>
+      <a href="/lang/ar">العربية</a>
     </nav>
   </div>
   <div class="foot-grid">
