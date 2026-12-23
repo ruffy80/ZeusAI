@@ -107,3 +107,17 @@ test('GSC Dataset structured data: World Index Dataset has typed Organization cr
   assert.ok(html.includes('"license":"https://creativecommons.org/licenses/by/4.0/"'), 'Dataset must carry the CC-BY-4.0 license URL');
   assert.ok(html.includes('"publisher":{"@type":"Organization"'), 'WebPage publisher must be a typed Organization object');
 });
+
+test('GSC structured data: no bare @id publisher objects on cert, audit, academy or tool pages', () => {
+  const sample = { host: 'openai.com', score: 83, passedCount: 10, checksTotal: 12, checks: [], scannedAt: '2026-12-16T00:00:00Z' };
+  const pages = {
+    cert: zaic.renderCertificateHtml('openai.com', sample, 'nCertPub'),
+    audit: hub.renderPublicAuditReportHtml('openai.com', sample, 'nAudPub').html,
+    academy: academyPage.renderAcademyPageHtml('nAcadPub'),
+    tool: hub.renderToolPageHtml('ai-readiness-audit', 'nToolPub'),
+  };
+  for (const [label, html] of Object.entries(pages)) {
+    assert.ok(html.includes('"publisher":{"@type":"Organization"'), `${label} page publisher must be a typed Organization object`);
+    assert.ok(!html.includes('"publisher":{"@id"'), `${label} page publisher must not be a bare @id reference`);
+  }
+});
