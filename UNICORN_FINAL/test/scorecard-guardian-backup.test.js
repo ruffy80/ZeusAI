@@ -122,6 +122,18 @@ check('guardian attestation flips public status with reasons persisted', async (
   assert.ok(pub.attestedAt);
 });
 
+check('zeus-db-backup.sh writes the guardian marker only on full success (rc=0)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'zeus-db-backup.sh'), 'utf8');
+  // Same block as the production patch (2026-12-23): marker is the dead-man /
+  // Revenue Guardian evidence of the last good DB backup.
+  assert.ok(src.includes('ZEUS_BACKUP_MARKER_FILE'), 'marker env override present');
+  assert.ok(src.includes('/opt/zeusai/state/autonomy/backup-marker'), 'default marker path = guardian state dir');
+  assert.ok(src.includes('if [ "$rc" -eq 0 ]'), 'marker written only when every snapshot succeeded');
+  assert.ok(src.indexOf('for prefix in unicorn tenants') < src.indexOf('Backup marker'),
+    'marker block after backup + rotation, before exit');
+  assert.ok(src.indexOf('Backup marker') < src.indexOf('exit "$rc"'), 'marker before exit');
+});
+
 check('create-backup.sh writes marker only after archive', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'create-backup.sh'), 'utf8');
   assert.ok(src.includes('.last-backup-marker'));

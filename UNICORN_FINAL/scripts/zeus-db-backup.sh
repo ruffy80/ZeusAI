@@ -73,4 +73,17 @@ for prefix in unicorn tenants; do
   done
 done
 
+# ── Backup marker (Revenue Guardian / dead-man heartbeat) ─────────────────
+# Written ONLY when every DB snapshot above succeeded + passed integrity,
+# so the marker mtime is honest evidence of the last good backup.
+if [ "$rc" -eq 0 ]; then
+  MARKER_FILE="${ZEUS_BACKUP_MARKER_FILE:-/opt/zeusai/state/autonomy/backup-marker}"
+  mkdir -p "$(dirname "$MARKER_FILE")" 2>/dev/null || true
+  if printf "%s zeus-db-backup ok dest=%s\n" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$DEST" > "$MARKER_FILE"; then
+    log "backup marker updated: $MARKER_FILE"
+  else
+    log "WARN: could not write backup marker $MARKER_FILE"
+  fi
+fi
+
 exit "$rc"
