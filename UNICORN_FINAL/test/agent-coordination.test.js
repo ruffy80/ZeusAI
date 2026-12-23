@@ -54,6 +54,19 @@ test('coordination discovery: roles, endpoints, rules, kill switches', () => {
   assert.equal(doc.workReceipts.protocol, 'SAWR/1.0');
 });
 
+test('oversight: Finch external checker registered, autonomy endpoints listed', () => {
+  const doc = ac.coordination({});
+  assert.equal(doc.endpoints.autonomyGuardianStatus, 'https://zeusai.pro/api/autonomy/guardian/status');
+  assert.equal(doc.endpoints.autonomyHeartbeat, 'https://zeusai.pro/api/autonomy/heartbeat');
+  assert.equal(doc.endpoints.autonomyRegistry, 'https://zeusai.pro/api/autonomy/registry');
+  assert.equal(doc.endpoints.health, 'https://zeusai.pro/api/health');
+  assert.equal(doc.oversight.role, 'finch-oversight');
+  assert.match(doc.oversight.externalCheckerFor, /deadman_heartbeat/);
+  assert.ok(doc.oversight.polls.includes('https://zeusai.pro/api/autonomy/heartbeat'));
+  assert.ok(doc.oversight.neverDoes.some((n) => /kill switch/.test(n)));
+  assert.ok(doc.oversight.neverDoes.some((n) => /total autonomy/.test(n)));
+});
+
 test('SAWR: sign + verify ok; wrapped form ok; fields attested', () => {
   const receipt = ac.issueWorkReceipt(evidence);
   assert.ok(receipt);
@@ -187,4 +200,7 @@ test('protocol files: AGENT_COORDINATION.md, SHARED_MEMORY, JSON mirror', () => 
   assert.equal(mirror.protocol, 'agent-coordination/1.0');
   assert.equal(mirror.endpoints.mcp, 'https://zeusai.pro/api/mcp');
   assert.equal(mirror.workReceipts.verifyUrl, 'https://zeusai.pro/witness/agent-work/verify');
+  assert.equal(mirror.oversight.role, 'finch-oversight');
+  assert.equal(mirror.endpoints.autonomyHeartbeat, 'https://zeusai.pro/api/autonomy/heartbeat');
+  assert.ok(proto.includes('Finch external oversight'), 'AGENT_COORDINATION.md missing oversight section');
 });
