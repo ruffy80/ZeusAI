@@ -1447,6 +1447,7 @@ async function fulfillService(receipt, serviceId) {
       // Proof-of-Fix receipts and delivery emails run with zero human
       // steps. Best-effort: enrollment never blocks or breaks delivery.
       try { require('../../commerce/monitor-scheduler').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
+      try { require('../../commerce/dfy-automation').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
       return artifact;
     }
   } catch (_) { /* generic recipes below */ }
@@ -1459,6 +1460,7 @@ async function fulfillService(receipt, serviceId) {
   const tier = enterprise ? 'enterprise' : (professional ? 'professional' : 'standard');
   // Same MONSCHED/1.0 enrollment for monitor SKUs served by generic recipes.
   try { require('../../commerce/monitor-scheduler').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
+  try { require('../../commerce/dfy-automation').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
   if (recipe && recipe.id === 'website-audit') {
     try {
       const scanner = require('../../commerce/audit-scan');
