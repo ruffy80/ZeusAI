@@ -51,7 +51,8 @@ const CLAUSE = 'Requests beyond this scope are quoted separately before any work
   const kits = require('../src/commerce/vertical-and-pro-kits');
   const build = kits.renderProfessionalKit('professional-saas-mvp', ['email: founder@example.com', 'company: Fixture'], { id: 'ord_fixture' });
   assert.ok(build.includes('**Scope guardrail:** ' + CLAUSE), 'clause in professional build kit');
-  const vertical = kits.renderVerticalKit({ id: 'hospitality-os', title: 'Hospitality OS', kpi: 'RevPAR + guest NPS uplift' });
+  const verticalRaw = kits.renderVerticalKit({ id: 'hospitality-os', title: 'Hospitality OS', kpi: 'RevPAR + guest NPS uplift' });
+  const vertical = Array.isArray(verticalRaw) ? verticalRaw.join('\n') : String(verticalRaw);
   assert.ok(vertical.includes('## Scope guardrail') && vertical.includes(CLAUSE), 'clause in vertical kit');
 
   // 5. Industry OS deliverable (the SKU's delivered terms copy) carries it.
