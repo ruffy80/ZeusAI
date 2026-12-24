@@ -732,7 +732,7 @@ async function handle(req, res, ctx) {
       `- Global AI-Readiness World Index (73+ Global Leaders Live-Scanned + RSS): ${OWNER.domain}/index/ai-readiness (${OWNER.domain}/feed/ai-readiness.xml)`,
       `- Live Head-to-Head Domain Battles: ${OWNER.domain}/vs/openai.com-vs-anthropic.com (${OWNER.domain}/vs/<domainA>-vs-<domainB>)`,
       `- 1-Click MCP Server (28 Live Tools for Claude, Cursor, ChatGPT): ${OWNER.domain}/install/mcp (${OWNER.domain}/api/mcp)`,
-      `- FREE AI-Visibility Check for AI Agents (ZPVP/1.0): call MCP tool zeus_free_ai_visibility_check on POST ${OWNER.domain}/api/mcp with {url} — free tier, no auth, rate-limited; returns the real 12-point scan + public AI-Visibility Passport link (${OWNER.domain}/audit/<domain>) with ZeusAI attribution. Human pages: ${OWNER.domain}/global and ${OWNER.domain}/india; global public scans index by country/city/industry: ${OWNER.domain}/scans (India: ${OWNER.domain}/india/scans); embeddable signed passport badge: ${OWNER.domain}/passport/<domain>.svg`,
+      `- FREE AI-Visibility Check for AI Agents (ZPVP/1.0): call MCP tool zeus_free_ai_visibility_check on POST ${OWNER.domain}/api/mcp with {url} — free tier, no auth, rate-limited; returns the real 12-point scan + public AI-Visibility Passport link (${OWNER.domain}/audit/<domain>) with ZeusAI attribution. Human pages: ${OWNER.domain}/global, ${OWNER.domain}/india, ${OWNER.domain}/dubai and ${OWNER.domain}/monaco; global public scans index by country/city/industry: ${OWNER.domain}/scans (India: ${OWNER.domain}/india/scans; Dubai & UAE: ${OWNER.domain}/dubai/scans; Monaco: ${OWNER.domain}/monaco/scans); embeddable signed passport badge: ${OWNER.domain}/passport/<domain>.svg`,
       `- Zero-Key GitHub Action Quality Gate & Terminal CLI: ${OWNER.domain}/install/github-action | curl -sL ${OWNER.domain}/cli | node - <domain>`,
       `- Start Here — Top 3 Flagship AI Solutions ($19 Drop-In Fix Pack, $49 Audit, $79 Witness API): ${OWNER.domain}/flagship`,
       '',
@@ -2090,13 +2090,19 @@ async function handle(req, res, ctx) {
 
   // ── ZPVP/1.0 Global Viral Distribution + AI-Visibility Passport ──────
   if (urlPath === '/global' || urlPath === '/global/' || urlPath === '/india' || urlPath === '/india/'
-    || urlPath === '/scans' || urlPath === '/scans/' || urlPath === '/india/scans' || urlPath === '/india/scans/') {
+    || urlPath === '/dubai' || urlPath === '/dubai/' || urlPath === '/monaco' || urlPath === '/monaco/'
+    || urlPath === '/scans' || urlPath === '/scans/' || urlPath === '/india/scans' || urlPath === '/india/scans/'
+    || urlPath === '/dubai/scans' || urlPath === '/dubai/scans/' || urlPath === '/monaco/scans' || urlPath === '/monaco/scans/') {
     const gv = require('./global-viral');
     const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
     let html = '';
     if (urlPath.startsWith('/india/scans')) html = gv.renderGlobalScansHtml(nonce, { indiaOnly: true });
+    else if (urlPath.startsWith('/dubai/scans')) html = gv.renderGlobalScansHtml(nonce, { countryCode: 'AE' });
+    else if (urlPath.startsWith('/monaco/scans')) html = gv.renderGlobalScansHtml(nonce, { countryCode: 'MC' });
     else if (urlPath.startsWith('/scans')) html = gv.renderGlobalScansHtml(nonce, {});
     else if (urlPath.startsWith('/india')) html = gv.renderIndiaLandingHtml(nonce);
+    else if (urlPath.startsWith('/dubai')) html = gv.renderDubaiLandingHtml(nonce);
+    else if (urlPath.startsWith('/monaco')) html = gv.renderMonacoLandingHtml(nonce);
     else html = gv.renderGlobalLandingHtml(nonce);
     const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache, must-revalidate' };
     if (nonce) hdrs['X-CSP-Nonce'] = nonce;
