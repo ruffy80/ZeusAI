@@ -184,7 +184,7 @@ const MCP_TOOLS = [
   },
   {
     name: 'zeus_unicorn_module_atlas',
-    description: 'Inspect or search the full-fleet Universal Module Atlas (UMAS/1.0) covering the module census across backend/modules, src/commerce and src/site. Honest registry counts (module-registry.json): 926 rows — 2 live, 15 prototype, 572 dormant, 337 shim/alias; most rows are not products and have no checkout.',
+    description: 'Inspect or search the full-fleet Universal Module Atlas (UMAS/1.0) covering the module census across backend/modules, src/commerce and src/site. Honest registry counts (module-registry.json): 926 rows — 2 live, 60 prototype, 527 dormant, 337 shim/alias; most rows are not products and have no checkout.',
     inputSchema: {
       type: 'object',
       properties: {

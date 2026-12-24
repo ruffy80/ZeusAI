@@ -12,8 +12,10 @@
  * Taxonomy (same meaning everywhere on this surface):
  *   live      — buyable now through a canonical shelf checkout, or a
  *               completed module that delivers that shelf (bundle path).
- *   prototype — unfinished placeholder or quantum-named; waitlist/quote
- *               only, NO checkout, no hardware capability claimed.
+ *   prototype — Tier-1 functional-verified in isolation (measured probe
+ *               evidence, no live route yet), unfinished placeholder or
+ *               quantum-named; waitlist/quote only, NO checkout, no
+ *               hardware capability claimed.
  *   dormant   — absent/unregistered name, or an internal organ with no
  *               measured public proof and no customer offer; quote only.
  *   shim      — alias/virtual delegate (incl. AdaptiveModule/Engine
@@ -28,7 +30,7 @@ const QUOTE_HREF = '/enterprise#enterprise-contact';
 
 const TAXONOMY = Object.freeze({
   live: 'Buyable now via the canonical shelf checkout (founding-assisted where labelled), or a completed module delivering that shelf.',
-  prototype: 'Unfinished placeholder or quantum-named. Waitlist/quote only; no checkout and no quantum-hardware claim.',
+  prototype: 'Tier-1 functional-verified in isolation (measured probe evidence; no live route or public proof yet), unfinished placeholder, or quantum-named (classical simulation only). Waitlist/quote only; no checkout and no quantum-hardware claim.',
   dormant: 'Absent/unregistered registry name, or internal organ with no measured public proof and no customer offer. Quote only.',
   shim: 'Alias/virtual delegate (including AdaptiveModule01-82 + Engine1-62 pool workers). Not a separate product; no checkout.',
 });
@@ -47,6 +49,68 @@ const PROOF_LINKS = Object.freeze([
   { label: 'SDK docs (SDKD/1.0, zeusai-sdk 1.1.0, 27 MCP tools)', href: '/sdk' },
 ]);
 
+// Tier-1 functional evidence (activation logic, zeusai-activare-module-logica-2026-12-24.md §1):
+// a module's main function was proven by an isolated probe with a harmless
+// fixture (example.com) on the production server — PASS-F grade. Keyed by
+// census path (relative to backend/modules); value = probe cluster.
+// Only real file rows can hold a tier: alias/virtual delegates never promote
+// (one file = one module), and Tier-1 is NOT live — Tier-2 additionally
+// requires a live route, CI tests and public proof (logic §1, criteria 6-8).
+const TIER1_PROBE = Object.freeze({
+  date: '2026-12-24',
+  grade: 'PASS-F',
+  file: 'wave1-cluster-a-g-probe-2026-12-24.json',
+  program: 'zeusai-activare-module-logica-2026-12-24.md §4 (Wave 1, clusters A+G)',
+});
+
+const TIER1_EVIDENCE = Object.freeze({
+  'FeatureFlagManager.js': 'G',
+  'TemporalDataProcessor.js': 'G',
+  'ab-test-engine.js': 'G',
+  'ab-testing.js': 'G',
+  'adi-core/world-scanner.js': 'A',
+  'ai-readiness-world-index.js': 'A',
+  'analytics.js': 'G',
+  'aposAuditEngine.js': 'A',
+  'blockchain-audit.js': 'A',
+  'improvements-pack/csp-report.js': 'G',
+  'innovations-50y/tamper-evident-audit.js': 'A',
+  'integrations/ab-test-engine.js': 'G',
+  'kpi-analytics.js': 'G',
+  'log-monitor.js': 'G',
+  'market-scanner-engine.js': 'A',
+  'marketing-innovations/programmatic-seo.js': 'A',
+  'marketing-innovations/seo-engine.js': 'A',
+  'performance-monitor.js': 'G',
+  'programmatic-seo-engine.js': 'A',
+  'reality-metrics.js': 'G',
+  'resource-monitor.js': 'G',
+  'score/analyzer.js': 'A',
+  'score/badge.js': 'A',
+  'score/index.js': 'A',
+  'score/ogImage.js': 'A',
+  'score/priceBridge.js': 'A',
+  'score/rateLimit.js': 'A',
+  'score/render.js': 'A',
+  'score/witnessBridge.js': 'A',
+  'security-scanner.js': 'A',
+  'seo-aeo-geo-singularity/index.js': 'A',
+  'seo-optimizer.js': 'A',
+  'seo-viral-desk.js': 'A',
+  'sovereign_innovations/temporalDataSovereignty.js': 'G',
+  'surgical-audit-outreach.js': 'A',
+  'tenant-analytics.js': 'G',
+  'zacc/scanner.js': 'A',
+  'zeusAutonomousCore/ecosystemScanner.js': 'A',
+  'zeusAutonomousCore/index.js': 'A',
+  'zeusAutonomousCore/profitMaximizer.js': 'A',
+  'zeusAutonomousCore/selfDeveloper.js': 'A',
+  'zeusAutonomousCore/selfHealer.js': 'A',
+  'zeusAutonomousCore/selfInnovator.js': 'A',
+  'zeusAutonomousCore/siteCompleter.js': 'A',
+  'zeusAutonomousCore/siteSyncBridge.js': 'A',
+});
+
 function classify(row) {
   const r = row || {};
   const id = String(r.id || '');
@@ -59,6 +123,18 @@ function classify(row) {
   }
   if (r.placeholder === true) {
     return { status: 'prototype', reason: 'unfinished_placeholder' };
+  }
+  const tier1Cluster = TIER1_EVIDENCE[path];
+  if (tier1Cluster && r.kind !== 'alias' && r.kind !== 'virtual'
+      && r.duty !== 'customer' && r.customerRole !== 'support') {
+    return {
+      status: 'prototype',
+      reason: 'tier1_functional_probe_pass_2026-12-24',
+      evidence: {
+        tier: 1, grade: TIER1_PROBE.grade, cluster: tier1Cluster,
+        date: TIER1_PROBE.date, probe: TIER1_PROBE.file, program: TIER1_PROBE.program,
+      },
+    };
   }
   if (r.kind === 'absent' || r.kind === 'refused' || r.registered === false) {
     return { status: 'dormant', reason: 'absent_or_unregistered_no_public_proof' };
@@ -102,6 +178,7 @@ function registry() {
       registered: row.registered !== false,
       status: judged.status,
       reason: judged.reason,
+      ...(judged.evidence ? { evidence: judged.evidence } : {}),
       checkoutHref: null, // modules never mint their own checkout
       buyableVia: live
         ? { type: 'shelf-bundle', href: '/services', entrySku: 'instant-website-audit', checkoutHref: '/checkout/?plan=instant-website-audit', sampleHref: '/samples' }
@@ -189,4 +266,4 @@ function llmsLines(domain) {
   ];
 }
 
-module.exports = { PROTOCOL, TAXONOMY, PROOF_LINKS, classify, registry, pageHtml, llmsLines };
+module.exports = { PROTOCOL, TAXONOMY, PROOF_LINKS, TIER1_PROBE, TIER1_EVIDENCE, classify, registry, pageHtml, llmsLines };

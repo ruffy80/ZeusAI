@@ -1,6 +1,6 @@
 # 🦄 Zeus AI — Unicorn Platform
 
-> **AI Business Platform (926 module-registry rows: 2 live, 15 prototype, 572 dormant, 337 shim/alias) & Live MCP/A2A Server** — Free 12-point AI-Search & Security Scanner, Deployable Fix Packs, 77 instant fixed-price deliverables (count derived from the public shelf at runtime), Dual-Family Multi-LLM Council, HTTP 402 M2M Commerce, and Sovereign SDKs.
+> **AI Business Platform (926 module-registry rows: 2 live, 60 prototype, 527 dormant, 337 shim/alias) & Live MCP/A2A Server** — Free 12-point AI-Search & Security Scanner, Deployable Fix Packs, 77 instant fixed-price deliverables (count derived from the public shelf at runtime), Dual-Family Multi-LLM Council, HTTP 402 M2M Commerce, and Sovereign SDKs.
 
 [![Hetzner Live](https://img.shields.io/badge/deploy-Hetzner-blue.svg)](./README-LIVE.md)
 [![ZeusAI AI-Readiness 100/100](https://zeusai.pro/badge/zeusai.pro.svg)](https://zeusai.pro/audit/zeusai.pro)
