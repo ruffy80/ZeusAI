@@ -189,8 +189,8 @@ function defaultDeps() {
     sendMail: async ({ to, subject, text }) => {
       try {
         const tx = require('./transactional-email');
-        if (tx && typeof tx.sendTransactional === 'function') {
-          return tx.sendTransactional({ to, subject, text, type: 'monitor_report' });
+        if (tx && typeof tx.sendRaw === 'function') {
+          return tx.sendRaw({ to, subject, text, type: 'monitor_report', userId: String(to), orderId: 'monitor-scheduler' });
         }
       } catch (_) { /* fall through to backend mailer */ }
       const mailer = require('../../backend/email');
