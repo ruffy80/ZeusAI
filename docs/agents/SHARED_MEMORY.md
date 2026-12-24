@@ -24,6 +24,13 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-24 — agent=finch — ZPVP Dubai/Monaco landings + SG/CH/US end-customer pilots wave 1
+- Task: Ionut directive (aggressive markets: Singapore, Switzerland, USA + Dubai/Monaco fronts) · PR #1229 · commit bd7ce0bc7738fb9d3ffa7504acb6724c978b1714
+- Done: /dubai (EN, AED-aware, honest no-AED-billing line) + /monaco (FR, EUR-aware, honest no-EUR-billing line) landings and /dubai/scans + /monaco/scans regional index views (REGION_SCAN_VIEWS, countryCode AE/MC) in global-viral.js; curated AE (8) + MC (5) pilot rows from live 2026-12-24 scans (Dubai: 6/8 no /llms.txt, 5/8 no HSTS; Monaco: 4/5 no JSON-LD, 3/5 no /llms.txt); routes + sitemap entries + tests. Pilots (goal files): Singapore 16 scanned/10 retained/3 sent 0 bounces; Switzerland 14 scanned/10 retained/3 sent 0 bounces; USA 18 scanned/10 retained/3 delivered (2 hard bounces excluded: rodeodental.com, sonivadental.com).
+- Verified live: build bd7ce0bc serving; /dubai /monaco /dubai/scans /monaco/scans all 200 with the measured stats on-page; /passport/armadaavenuehotel.com.svg shows 42/100, 24 Dec 2026.
+- Next / handoff: watch Gmail for replies to the 9 delivered pilot emails; wave 2 = prepared drafts in the three pilot files. No follow-up series.
+- Receipt: not yet issued
+
 ## 2026-12-24 — agent=finch — ZPVP/1.0 global viral distribution + AI-Visibility Passport + free MCP check for AI agents live
 - Task: Ionut directive (viral-scale distribution, global) · PR #1217 · commit 36156a39c1364d96fc73dc1ab24b5dbe7eeb628e
 - Done: new UNICORN_FINAL/src/site/global-viral.js — /global + /india landings (free checker wired to the real teaser endpoint; universal share incl. WhatsApp/Telegram/X/LinkedIn/copy-link; India page INR-aware and honest about UPI), /scans + /india/scans public index by country/city/industry built only from real scans (AIWI + ACME + curated India pilot; geography only from unambiguous ccTLD or curated metadata), AI-Visibility Passport section injected into /audit/:host pages, embeddable signed badge /passport/:host.svg (score + scan date; ZAIC Ed25519 signature in SVG metadata when issued). UMAP: new free MCP tool zeus_free_ai_visibility_check (no auth, 30/min) returning the real scan + passport link + attribution; tools 27 -> 28; agent card + llms.txt document it. Sitemap gains the 4 pages. Test test/global-viral.test.js in test:chain.
