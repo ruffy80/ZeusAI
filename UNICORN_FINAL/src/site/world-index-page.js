@@ -226,7 +226,7 @@ function renderWorldIndexHtml(nonce = '') {
 <meta name="business-profile-verification" content="493GEy6S9jOZHkTSGs_BdiVZD4I2mRoJYKfe7lHH97o">
 <link rel="me" href="https://mastodon.social/@zeusai">
 <title>Global AI-Readiness World Index &amp; Seismograph — Live Website Rankings | ZeusAI</title>
-<meta name="description" content="See how 529+ top global websites rank live on ChatGPT, Perplexity &amp; Claude AI-Search readiness (/llms.txt, AI crawlers, Schema JSON-LD, HSTS/CSP), live score regressions &amp; head-to-head battles.">
+<meta name="description" content="See how ${Number(stats.totalTracked || 64)}+ top global websites rank live on ChatGPT, Perplexity &amp; Claude AI-Search readiness (/llms.txt, AI crawlers, Schema JSON-LD, HSTS/CSP), live score regressions &amp; head-to-head battles.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="${esc(DOMAIN)}/index/ai-readiness">
 <link rel="alternate" type="application/rss+xml" title="ZeusAI AI-Readiness Seismograph RSS" href="${esc(DOMAIN)}/feed/ai-readiness.xml">
