@@ -24,6 +24,13 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-24 — agent=finch — Total-automation program closed: PR #1212 merged, 4 new ticks on cron, all 5 modules fixture-proven live
+- Task: total-automation follow-up · PR #1212 (squash d413901b) · PRs #1208–#1211 already merged
+- Done: PR #1212 one-line test path fix (../backend/modules/ai-cost-ledger), CI fully green, squash-merged, auto-deployed. Server crons installed (MONSCHED pattern, every 6h, staggered :25/:35/:45/:55): dfy-watcher-tick, citation-runner-tick, enterprise-pipeline-tick, hosted-agent-supervisor-tick, state dirs under /var/www/unicorn/shared/data/*. Cron commands resolve the app dir dynamically (current/scripts or current/UNICORN_FINAL/scripts) because the `current` symlink alternates between release root and UNICORN_FINAL across deploys — the same defect had failed the MONSCHED 18:15 run (MODULE_NOT_FOUND); MONSCHED line converted to the same robust form. Crontab backups in /root/finch-backups-20261224/.
+- Verified live: release d413901b serving, /api/health 200, PM2 backend/site/phoenix online. All 5 ticks exit 0, failed 0. Fixture probes on the live release (fixture orders only, no charges, no buyer email): DFY enrollment dfy_d7861619c4864757 + deploy bundle written (7 files) + watcher run ok (cancelled after proof); CITRUN run ok with presence=measured (cancelled after proof); KITGEN kit_ba91c0490d630636 (.tar 12,288 bytes, 6 files, sha256 manifest); ENTPIPE pack_c401204001a7 parked at awaiting_owner_signature; HAGENT workspace run recorded at measured $0.15/run (1M gpt-4o-mini tokens), month stats 1 run / $0.15, 0 alerts.
+- Next / handoff: still manual by nature — DFY deploy on customer infra (their credentials), AI-answer citations until a partner API (owner cost decision), build exceptions, enterprise negotiation/signature (owner legal act).
+- Receipt: not yet issued
+
 ## 2026-12-24 — agent=finch — Autonomous monitor scheduler MONSCHED/1.0 live: weekly monitor runs need zero human steps
 - Task: #1204 · PR #1205 (squash 976d4d29) + PR #1206 (squash a383fc7a)
 - Done: src/commerce/monitor-scheduler.js — persisted idempotent enrollments (shared state dir), weekly due runs = fresh dated 12-check scan (autonomous-client-magnet) -> drift report (money-services) -> signed Proof-of-Fix on measured FAIL->PASS flips -> report email (transactional sendRaw, Resend quota-guarded). Enrollment hook in fulfillment-engine; cron tick scripts/monitor-scheduler-tick.js every 6h. money-services copy now names the autonomous scheduler.
