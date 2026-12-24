@@ -669,7 +669,14 @@ function resumeFile(lines) {
 }
 
 function professionalBody(serviceId, lines, receipt) {
-  return kits.renderProfessionalKit(serviceId, lines, receipt);
+  const kit = kits.renderProfessionalKit(serviceId, lines, receipt);
+  try {
+    const kitgen = require('./build-kit-generator');
+    const bundle = kitgen.generateKit({ serviceId, lines, receipt });
+    const section = kitgen.deliverySection(bundle);
+    if (section) return kit + '\n' + section;
+  } catch (_) { /* bundle generation is best-effort; the kit document remains the fallback deliverable */ }
+  return kit;
 }
 
 function kickoffBody(lines, receipt) {
