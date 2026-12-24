@@ -26,6 +26,56 @@ Entry format:
 
 ---
 
+## 2026-12-24 — agent=finch — Finch Oversight live; Mission Phases 1–3 measured
+
+- Task: [#1183](https://github.com/ruffy80/ZeusAI/issues/1183) (oversight
+  registration) · [#1187](https://github.com/ruffy80/ZeusAI/issues/1187)
+  (dashboard) · [#1189](https://github.com/ruffy80/ZeusAI/issues/1189)
+  (feedback→proposal→review + p99 latency). PRs
+  [#1184](https://github.com/ruffy80/ZeusAI/pull/1184) (squash `872a64cc`),
+  [#1185](https://github.com/ruffy80/ZeusAI/pull/1185) (`e2043e46`),
+  [#1186](https://github.com/ruffy80/ZeusAI/pull/1186) (`552f7f87`),
+  [#1188](https://github.com/ruffy80/ZeusAI/pull/1188) (`cbc9927b`),
+  [#1190](https://github.com/ruffy80/ZeusAI/pull/1190) (`c539f5f9`),
+  [#1192](https://github.com/ruffy80/ZeusAI/pull/1192) (`00bc6b06`) — all CI
+  fully green before merge. Issues #1187, #1189 and #1193 closed with
+  evidence comments.
+- Done: Finch registered as external heartbeat verifier (`finch-oversight`)
+  in the coordination document. Phase 1 discovery (SSH read-only + live
+  endpoints): architecture nginx → backend :3000 / site :3001 / phoenix
+  :3002, Ledger + Revenue Guardian real and running (hash chain, Ed25519),
+  fitness/evolution parked in PROTECT (proposes, does not apply), ADE/AGE
+  not present as named protocols. Phase 2 repaired the dead loops found:
+  self-heal audit cron pointed at a nonexistent path (now runs, log shows
+  `audit OK`), backup marker now written only on integrity-checked backup
+  success, crontab duplicates removed, `ops_watchdog` re-armed (registry
+  6/6). Phase 3 proved the Feedback→proposal→review chain once end-to-end
+  (CPA SLO telemetry → PR #1190 with `[needs-review]` → independent review)
+  and fixed the measured latency root cause (event-loop stalls from
+  uncached synchronous aggregation): PR #1192 added a 5s TTL cache on
+  `_collectAutonomyStatus`. Unified read-only dashboard live at
+  `GET /api/autonomy/dashboard` (FINCH-OVERSIGHT/1.0), computed live from
+  attested sources; missing data is `insufficient_data`, never invented.
+- Verified live: `https://zeusai.pro/.well-known/agent-coordination.json`
+  serves the `oversight` block (role `finch-oversight`, polls, cadence,
+  `neverDoes`) — re-checked 2026-12-24. Dashboard first snapshot
+  (2026-12-23, build `cbc9927b`): revenue 0 paid orders / $0 collected
+  (honest baseline), guardian `alert: stuck_payment` (pre-existing, owner
+  decision), registry 6/6 armed, backup marker ok, heartbeat signed/fresh,
+  self-heal ok (782 modules). Latency re-measured post-merge, same
+  protocol (localhost :3000, sequential, n=100): `/api/autonomy/status`
+  p50 1078ms → 1ms, p99 3671ms → 7–16ms, samples >500ms 100/100 → 0–1/100;
+  health/catalog/pricing showed no >500ms sample in the post-#1190 window
+  (one clean window does not prove stalls are gone).
+- Next / handoff: commercial loop is the #1 gap (first paying client,
+  issue #1089). Owner-only items stay with Ionut: stuck-payment
+  recovery-or-cancel decision, credential rotation / 2FA / production
+  secrets (#1092), real offsite backup. Note: the oversight `neverDoes`
+  line "no shell on server" predates the owner's SSH grant of 2026-12-23;
+  server access is now real and authorized — wording update is owner's
+  call.
+- Receipt: not yet issued.
+
 ## 2026-12-20 — agent=codex — Guardian live checks and missing public routes
 
 - Task: [#1091](https://github.com/ruffy80/ZeusAI/issues/1091#issuecomment-7890723888) · [PR #1103](https://github.com/ruffy80/ZeusAI/pull/1103) · fix [7fee35a0](https://github.com/ruffy80/ZeusAI/commit/7fee35a09ed457e9dff26ebf4c12409302587a87).
