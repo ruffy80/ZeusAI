@@ -216,7 +216,7 @@ check('payment rails + counts consistency (audit 2026-12-21)', () => {
   const out = R.transformHtml(html, { route: '/services', shelfCount: 77 });
   assert.ok(out.includes('Bitcoin (-10%), PayPal, and NOWPayments (multi-crypto + card) are live at checkout.'));
   assert.ok(out.includes('PayPal and NOWPayments (card/crypto) pay the list price.'));
-  assert.ok(out.includes('27 Live Tools') && !out.includes('21 Live Tools'));
+  assert.ok(out.includes('28 Live Tools') && !out.includes('21 Live Tools'));
   assert.ok(!out.includes('39 instant · 8 professional · 1 enterprise'), 'partial breakdown removed');
   assert.ok(out.includes('77 live products across instant, professional, frontier, industry, dropship and enterprise tiers'));
   const umap = read('backend/modules/universal-mcp-a2a-mesh/index.js');
@@ -287,7 +287,7 @@ check('homepage power atlas: total platform visible, honest, idempotent', () => 
   assert.ok(out.includes('id="homePowerAtlas"'), 'atlas present');
   assert.ok(out.indexOf('id="heroPowerStats"') < out.indexOf('id="heroXrayBox"'), 'stats in first screen');
   assert.ok(out.indexOf('id="homePowerAtlas"') < out.indexOf('id="freeToolsHubHome"'), 'atlas is second screen');
-  for (const needle of ['77 buyable services', '27 MCP tools', '926 registry rows',
+  for (const needle of ['77 buyable services', '28 MCP tools', '926 registry rows',
     '2 live, 60 prototype, 527 dormant, 337 shim/alias', 'Ed25519',
     'Agency White-Label', '$149–$499/mo', 'ZeusAI Social', 'Academy',
     'Proof first:', 'Dated sample', 'Signed proof example', 'zeusai-proof-manifest.json', 'Verify a signature', 'Public benchmark',
