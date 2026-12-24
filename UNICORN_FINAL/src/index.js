@@ -8888,6 +8888,11 @@ seedSsrMap();if(document.getElementById("ds-sort")&&!document.getElementById("ds
       } catch (priceErr) {
         logTransactionEvent('commercial_price_failed', { error: priceErr && priceErr.message });
       }
+      // priceServices appends alias rows (website-audit, aliasOf
+      // instant-website-audit) when the alias id is absent from the list.
+      // The public storefront counts that product once, under its
+      // canonical shelf id, so alias rows never reach this API.
+      built.services = built.services.filter((s) => !(s && s.aliasOf));
       const snapshot = buildSnapshot();
       const sync = snapshot && snapshot.source ? Object.assign({}, snapshot.source) : { mode: 'local-fallback', backendConfigured: false, syncedAt: null, lastError: null };
       if (sync.lastError) sync.lastError = String(sync.lastError).replace(/[<>]/g, '').slice(0, 180);
@@ -9215,26 +9220,14 @@ seedSsrMap();if(document.getElementById("ds-sort")&&!document.getElementById("ds
           synthetic: !!item.synthetic
         };
       });
-      // Ensure priced self-serve core plans exist — APPEND, never unshift.
-      // Unshifting Object.keys(CANONICAL_CORE_PLANS) put global-giants first
-      // on the live storefront and killed first-dollar conversion.
-      for (const id of storefrontGravity.PUBLIC_SELF_SERVE_CORE_IDS) {
-        if (items.some((it) => it.id === id)) continue;
-        const meta = canonicalPlanMeta(id);
-        const priceUsd = resolveCanonicalUsd(id);
-        if (priceUsd == null || priceUsd < storefrontGravity.FIRST_DOLLAR_FLOOR_USD) continue;
-        items.push({
-          id,
-          name: meta.title || id,
-          title: meta.title || id,
-          description: meta.description || '',
-          price: priceUsd,
-          priceUsd,
-          category: 'Plan',
-          group: 'service',
-          buyUrl: '/checkout?serviceId=' + encodeURIComponent(id) + '&plan=' + encodeURIComponent(id)
-        });
-      }
+      // /api/catalog is the shelf, nothing else: it returns exactly the
+      // public master catalog items so its count agrees with /api/services,
+      // buyable.json and llms.txt. Core plans (starter, pro, …) are NOT
+      // shelf products — /api/plans says so explicitly ("Not a file") —
+      // so they are no longer appended here. They remain listed at
+      // /api/plans and resolvable by checkout price resolution
+      // (canonicalPlanMeta / canonicalBaseForService), which this route
+      // never fed.
       if (!includeSynthetic) {
         items = storefrontGravity.rankPublicCatalogItems(storefrontGravity.filterStorefrontGhosts(items));
       }
