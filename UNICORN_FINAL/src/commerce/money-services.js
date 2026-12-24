@@ -495,7 +495,7 @@ function dfyPack(serviceId, lines, receipt, opts) {
     '- We never ask for passwords, hosting logins, or API keys, and this pack does not access your site.',
     '- You (or your host) publish the exact files/snippets below via your normal route: file upload to the web root, CMS template edit, DNS/hosting panel, or a pull request in your repo.',
     '- Handoff method noted on your order: ' + (handoff || '(none noted — reply to the delivery email with your preferred route: file upload, CMS, repo PR, or hosting panel)'),
-    '- Founding/manual-assisted step, labelled honestly: a human reviews your verification rescan with you and fixes anything in this pack that does not verify. Autonomous deployment to your site does not exist and is not claimed.',
+    '- Automated delivery and verification (DFYWATCH/1.0): a one-command deploy bundle (deploy.sh + the exact files below + a sha256 manifest) is generated for your order, and after you publish, the autonomous DFY watcher re-scans your domain on schedule, verifies each fix from dated scans, issues signed Proof-of-Fix receipts and emails the confirmation — no operator step. Deployment runs on your infrastructure with your deploy command; we never hold your credentials.',
     '',
     '## Fix checklist',
     '',
@@ -521,7 +521,7 @@ function dfyPack(serviceId, lines, receipt, opts) {
     '1. Publish the files above.',
     '2. Re-run the scan: https://zeusai.pro/audit/' + domain + ' (permanent report; use its rescan option so the result is fresh, not cached).',
     '3. Expected result: each applied fix flips its check to PASS and the engine statuses update from the new scan. A score is only claimed from that dated rescan — not promised in advance.',
-    '4. Send the rescan link back on the delivery email thread; the founding-assisted review confirms each checklist item or issues a corrected file.',
+    '4. No reply is needed: DFYWATCH/1.0 re-scans automatically (first check within a day, then every 3 days for 45 days) and emails each verified item with its signed Proof-of-Fix receipt; anything that does not verify is reported with the exact failing check and a corrected file is re-issued under the fix-or-refund promise.',
     '',
     ...proofOfFixLines(serviceId, receipt, domain, opts),
     REFUND_LINE,
@@ -962,6 +962,7 @@ const FILE_SECTIONS = Object.freeze(Object.assign(
 ));
 
 module.exports = {
+  FIX_FILES,
   AUDIT_MONITOR_TIERS,
   AGENCY_TIERS,
   DFY_TIERS,
