@@ -708,7 +708,7 @@ function hostedAgentPack(serviceId, lines, receipt, opts) {
     limits: { agents: tier.agents, runsPerMonth: tier.runsPerMonth },
     toolsAllowlist: tools,
     status: 'enrolled',
-    runMode: 'founding-assisted execution: runs are queued from the workspace and executed with operator review until the autonomous scheduler owns this workspace; every run is logged below, none is claimed before it runs',
+    runMode: 'automated supervision (HAGENT/1.0): provisioning and configuration are automatic from the order inputs; every run is metered with its real USD cost from the platform ai-cost ledger and supervised automatically (run-cap and margin alerts); every run is logged below, none is claimed before it runs',
   };
   const out = [
     '## Hosted Agent Runtime workspace — ' + agentName,
@@ -745,7 +745,7 @@ function hostedAgentPack(serviceId, lines, receipt, opts) {
     '## Status and next steps',
     '',
     '- Workspace status and run log: sign in at https://zeusai.pro/account with the delivery email; reference workspace ' + workspaceId + '.',
-    '- Founding-assisted labelling: execution is operator-reviewed founding-assisted tonight; the config, limits and run-log above are the real deliverable issued now, and autonomous scheduling is not claimed until it owns this workspace.',
+    '- Automated supervision labelling: provisioning, configuration, run metering and supervision are automatic under HAGENT/1.0 — real per-run USD costs from the ai-cost ledger, with run-cap and margin alerts. The config, limits and run-log above are the real deliverable issued now.',
     '- Cancel any time from /cancel; cancelling stops future monthly billing and future runs. Run logs already delivered stay yours.',
     '',
     ...monitorEnrollment(serviceId, receipt, workspaceId, 'monthly', [

@@ -85,7 +85,7 @@ const agent = money.write('instant-hosted-agent-growth', [
   'agentName: Support Agent', 'useCase: triage tickets', 'toolsAllowlist: website_audit, llms_txt_generate',
 ], receipt);
 assert.ok(agent.includes('Runtime workspace config') && agent.includes('"runsPerMonth": 1000'), 'agent config+limits');
-assert.ok(agent.includes('Run log') && agent.includes('founding-assisted'), 'agent run log + honest label');
+assert.ok(agent.includes('Run log') && agent.includes('HAGENT/1.0'), 'agent run log + automated supervision label');
 assert.ok(agent.includes('Fix-or-refund within 14 days'), 'agent refund line');
 
 const rag = money.write('instant-rag-hosted-growth', [
