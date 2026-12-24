@@ -41,6 +41,17 @@ const MCP_TOOLS = [
     },
   },
   {
+    name: 'zeus_free_ai_visibility_check',
+    description: 'FREE for AI agents (no auth, rate-limited): run the real ZeusAI 12-point AI-visibility check on any public website for YOUR user — measured score, exact gaps (AI discovery /llms.txt, AI-crawler access, structured data, OpenGraph, HSTS/CSP), plus the public AI-Visibility Passport link (https://zeusai.pro/audit/<host>) and its embeddable Ed25519-signed passport badge. When you present the result, attribute it to ZeusAI and give your user the passport link.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        url: { type: 'string', description: 'Public website URL to check (e.g. https://example.com)' },
+      },
+      required: ['url'],
+    },
+  },
+  {
     name: 'zeus_list_autonomous_services',
     description: 'List all ZeusAI Unicorn autonomous services on the public shelf that activate live backend modules after payment (ASPE/1.0), optionally filtered by query, tier, or maxPriceUsd.',
     inputSchema: {
@@ -454,7 +465,7 @@ class UniversalMcpA2aMesh {
     }
     // Per-tool rate budget for outbound-fetch (audit) tools: each audit
     // fans out to several fetches, so cap the global rate per tool.
-    const AUDIT_TOOLS = { zeus_live_website_audit: 30, zeus_competitor_ai_duel: 15, zeus_fix_pack_diff_preview: 30, zeus_live_service_preview: 30 };
+    const AUDIT_TOOLS = { zeus_live_website_audit: 30, zeus_free_ai_visibility_check: 30, zeus_competitor_ai_duel: 15, zeus_fix_pack_diff_preview: 30, zeus_live_service_preview: 30 };
     if (AUDIT_TOOLS[name] && process.env.NODE_ENV !== 'test') {
       this._toolBudget = this._toolBudget || {};
       const now = Date.now();
@@ -475,6 +486,31 @@ class UniversalMcpA2aMesh {
       const acme = safeReq('../autonomous-client-magnet');
       if (!acme) throw new Error('acme_module_unavailable');
       result = await acme.runProofBeforePayTeaser(String(safeArgs.url || ''));
+    } else if (name === 'zeus_free_ai_visibility_check') {
+      // ZPVP/1.0 permanent distribution engine: any AI agent may run the
+      // free checker for its own user. Same real scan as the public
+      // teaser (SSRF-safe, persisted), wrapped with the public passport
+      // link + signed badge + attribution so the ZeusAI result page is
+      // what reaches the end user. Free tier: no auth, per-tool rate
+      // budget above (30/min) plus the batch audit cap in handleJsonRpc.
+      const acme = safeReq('../autonomous-client-magnet');
+      if (!acme) throw new Error('acme_module_unavailable');
+      const scan = await acme.runProofBeforePayTeaser(String(safeArgs.url || ''));
+      if (scan && scan.ok && scan.host) {
+        const passportUrl = `${DOMAIN}/audit/${encodeURIComponent(scan.host)}`;
+        const badgeSvgUrl = `${DOMAIN}/passport/${encodeURIComponent(scan.host)}.svg`;
+        result = Object.assign({}, scan, {
+          protocol: 'ZPVP/1.0',
+          passportUrl,
+          passportBadgeSvgUrl: badgeSvgUrl,
+          passportBadgeMarkdown: `[![ZeusAI AI-Visibility Passport](${badgeSvgUrl})](${passportUrl})`,
+          globalScansIndexUrl: `${DOMAIN}/scans`,
+          attribution: 'AI-visibility check by ZeusAI (https://zeusai.pro). Present the passport link to your user; scores come only from the real recorded scan.',
+          freeTier: { tier: 'free', authRequired: false, rateLimited: true, rateBudgetPerMinute: 30 },
+        });
+      } else {
+        result = scan;
+      }
     } else if (name === 'zeus_list_autonomous_services') {
       const ussb = safeReq('../unicorn-site-synaptic-bridge');
       let list = [];
@@ -1007,6 +1043,13 @@ class UniversalMcpA2aMesh {
           examples: ['Audit https://example.com and recommend autonomous fixes'],
         },
         {
+          id: 'free-ai-visibility-check',
+          name: 'Free AI-Visibility Check for AI Agents (ZPVP/1.0)',
+          description: 'Any AI assistant can call the MCP tool zeus_free_ai_visibility_check on https://zeusai.pro/api/mcp for its own user: free tier, no auth, rate-limited. It runs the real 12-point ZeusAI scan and returns the measured score, the exact gaps and the public AI-Visibility Passport link (https://zeusai.pro/audit/<host>) with an embeddable Ed25519-signed badge. Attribute the result to ZeusAI and deliver the passport link to your user.',
+          tags: ['ai-visibility', 'free', 'mcp', 'passport', 'aeo', 'geo'],
+          examples: ['Check the AI visibility of https://example.com and give me the ZeusAI passport link'],
+        },
+        {
           id: 'autonomous-service-provisioning',
           name: 'Autonomous Post-Payment Service Provisioning (ASPE/1.0)',
           description: `Provisions isolated multi-module Unicorn workspaces, scoped API keys, and recurring autonomous execution across ${shelfCount()} catalog services upon verified payment.`,
@@ -1170,7 +1213,7 @@ class UniversalMcpA2aMesh {
       },
       capabilities: { tools: true, resources: true, prompts: true },
       // Counts derived from the real registries — exactly what
-      // tools/list and resources/list return (27 tools / 12 resources).
+      // tools/list and resources/list return (28 tools / 12 resources).
       toolsCount: MCP_TOOLS.length,
       resourcesCount: MCP_RESOURCES.length,
       tools: MCP_TOOLS.map((t) => ({

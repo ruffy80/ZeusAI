@@ -731,7 +731,8 @@ async function handle(req, res, ctx) {
       `- Free Schema.org JSON-LD & OpenGraph Validator: ${OWNER.domain}/tools/schema-jsonld-checker`,
       `- Global AI-Readiness World Index (73+ Global Leaders Live-Scanned + RSS): ${OWNER.domain}/index/ai-readiness (${OWNER.domain}/feed/ai-readiness.xml)`,
       `- Live Head-to-Head Domain Battles: ${OWNER.domain}/vs/openai.com-vs-anthropic.com (${OWNER.domain}/vs/<domainA>-vs-<domainB>)`,
-      `- 1-Click MCP Server (27 Live Tools for Claude, Cursor, ChatGPT): ${OWNER.domain}/install/mcp (${OWNER.domain}/api/mcp)`,
+      `- 1-Click MCP Server (28 Live Tools for Claude, Cursor, ChatGPT): ${OWNER.domain}/install/mcp (${OWNER.domain}/api/mcp)`,
+      `- FREE AI-Visibility Check for AI Agents (ZPVP/1.0): call MCP tool zeus_free_ai_visibility_check on POST ${OWNER.domain}/api/mcp with {url} — free tier, no auth, rate-limited; returns the real 12-point scan + public AI-Visibility Passport link (${OWNER.domain}/audit/<domain>) with ZeusAI attribution. Human pages: ${OWNER.domain}/global and ${OWNER.domain}/india; global public scans index by country/city/industry: ${OWNER.domain}/scans (India: ${OWNER.domain}/india/scans); embeddable signed passport badge: ${OWNER.domain}/passport/<domain>.svg`,
       `- Zero-Key GitHub Action Quality Gate & Terminal CLI: ${OWNER.domain}/install/github-action | curl -sL ${OWNER.domain}/cli | node - <domain>`,
       `- Start Here — Top 3 Flagship AI Solutions ($19 Drop-In Fix Pack, $49 Audit, $79 Witness API): ${OWNER.domain}/flagship`,
       '',
@@ -847,7 +848,8 @@ async function handle(req, res, ctx) {
       `- Top 3 Flagship AI Solutions Funnel: ${OWNER.domain}/flagship`,
       `- Global Live AI-Readiness World Index & Seismograph (AIWI/1.0): ${OWNER.domain}/index/ai-readiness (RSS: ${OWNER.domain}/feed/ai-readiness.xml, API: ${OWNER.domain}/api/aiwi/movers)`,
       `- Programmatic Head-to-Head AI-Readiness Battles: ${OWNER.domain}/vs/zeusai.pro-vs-openai.com (${OWNER.domain}/vs/<domainA>-vs-<domainB>, OG Duel Card: ${OWNER.domain}/api/og/duel-card.svg?a=...&b=...)`,
-      `- 1-Click MCP Server Installer (27 Live Tools) & Viral Embed Widgets: ${OWNER.domain}/install/mcp (${OWNER.domain}/embed/zeus-seal.js, ${OWNER.domain}/embed/zeus-ticker.js)`,
+      `- 1-Click MCP Server Installer (28 Live Tools) & Viral Embed Widgets: ${OWNER.domain}/install/mcp (${OWNER.domain}/embed/zeus-seal.js, ${OWNER.domain}/embed/zeus-ticker.js)`,
+      `- AI-Visibility Passport (ZPVP/1.0): every public scan page ${OWNER.domain}/audit/<domain> carries a passport section with city/industry standing computed from real scans and an embeddable Ed25519-verifiable badge ${OWNER.domain}/passport/<domain>.svg (score + scan date, refreshed by weekly Monitor rescans). Global index: ${OWNER.domain}/scans`,
       `- Zero-Key GitHub Action AI-Readiness CI Gate: ${OWNER.domain}/install/github-action (${OWNER.domain}/install/github-action.yml)`,
       `- Live Before/After Fix-Pack Diff Preview: GET ${OWNER.domain}/api/magnet/fix-preview?domain=<domain>`,
       `- Self-Evolving Cognitive Growth Optimizer (CEGO/2.0): GET ${OWNER.domain}/api/growth/evolution`,
@@ -2086,6 +2088,40 @@ async function handle(req, res, ctx) {
     return true;
   }
 
+  // ── ZPVP/1.0 Global Viral Distribution + AI-Visibility Passport ──────
+  if (urlPath === '/global' || urlPath === '/global/' || urlPath === '/india' || urlPath === '/india/'
+    || urlPath === '/scans' || urlPath === '/scans/' || urlPath === '/india/scans' || urlPath === '/india/scans/') {
+    const gv = require('./global-viral');
+    const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
+    let html = '';
+    if (urlPath.startsWith('/india/scans')) html = gv.renderGlobalScansHtml(nonce, { indiaOnly: true });
+    else if (urlPath.startsWith('/scans')) html = gv.renderGlobalScansHtml(nonce, {});
+    else if (urlPath.startsWith('/india')) html = gv.renderIndiaLandingHtml(nonce);
+    else html = gv.renderGlobalLandingHtml(nonce);
+    const hdrs = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache, must-revalidate' };
+    if (nonce) hdrs['X-CSP-Nonce'] = nonce;
+    res.writeHead(200, hdrs);
+    res.end(html);
+    recordMetric(urlPath, 200, html.length);
+    return true;
+  }
+
+  if (urlPath.startsWith('/passport/') && urlPath.endsWith('.svg')) {
+    const gv = require('./global-viral');
+    const hostParam = decodeURIComponent(urlPath.slice('/passport/'.length).replace(/\.svg$/i, ''));
+    const svg = gv.renderPassportBadgeSvg(hostParam);
+    res.writeHead(200, {
+      'Content-Type': 'image/svg+xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=300, must-revalidate',
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    res.end(svg);
+    recordMetric('/passport/:host.svg', 200, Buffer.byteLength(svg));
+    return true;
+  }
+
   if (urlPath === '/index/ai-readiness' || urlPath === '/index/ai-readiness/') {
     const wp = require('./world-index-page');
     const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
@@ -2773,9 +2809,19 @@ async function handle(req, res, ctx) {
         recordMetric(urlPath, 304, 0);
         return true;
       }
+      // ZPVP/1.0: inject the AI-Visibility Passport section (signed badge
+      // embed + city/industry standing from real scan data) before </body>.
+      let finalHtml = out.html;
+      try {
+        const gv = require('./global-viral');
+        const section = gv.renderPassportSectionHtml(domain, { nonce });
+        if (section && finalHtml.includes('</body>')) {
+          finalHtml = finalHtml.replace('</body>', section + '</body>');
+        }
+      } catch (_) { /* passport is additive; never break the audit page */ }
       res.writeHead(200, headers);
-      res.end(out.html);
-      recordMetric(urlPath, 200, out.html.length);
+      res.end(finalHtml);
+      recordMetric(urlPath, 200, finalHtml.length);
       return true;
     }
   }
