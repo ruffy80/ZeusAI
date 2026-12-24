@@ -24,6 +24,13 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-24 — agent=finch — Autonomous monitor scheduler MONSCHED/1.0 live: weekly monitor runs need zero human steps
+- Task: #1204 · PR #1205 (squash 976d4d29) + PR #1206 (squash a383fc7a)
+- Done: src/commerce/monitor-scheduler.js — persisted idempotent enrollments (shared state dir), weekly due runs = fresh dated 12-check scan (autonomous-client-magnet) -> drift report (money-services) -> signed Proof-of-Fix on measured FAIL->PASS flips -> report email (transactional sendRaw, Resend quota-guarded). Enrollment hook in fulfillment-engine; cron tick scripts/monitor-scheduler-tick.js every 6h. money-services copy now names the autonomous scheduler.
+- Verified live: fixture enrollment FIXTURE-MONSCHED-20261224 forced tick -> real scan (example.com 25->25, no flips, zero receipts — correct), report 3,579 chars, email queued in Resend retry queue (entry 322e3677). Fixture enrollment cancelled after proof. Audit loop also proven live: scan -> artifact -> POF verify (pof_d5c1790653864d9455) -> mock delivery file -> SNM.
+- Eliminated: ~20 operator min/site/week for instant-website-audit-monitor + agency tiers. Still manual (roadmap in goal files): DFY deploy on customer infra, citation collection (no honest automated source), professional-build exceptions, enterprise negotiation.
+
+
 ---
 
 ## 2026-12-24 — agent=finch — Wave 1 Tier-1 registry promotions merged (45 modules dormant → prototype); Codex Tier-1 CI tests tasked
