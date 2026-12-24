@@ -1,5 +1,5 @@
 'use strict';
-/** SDKD/1.0 — verified PyPI 1.1.0, exactly 27 MCP tools, honest limits. */
+/** SDKD/1.0 — verified PyPI 1.1.0, exactly 28 MCP tools, honest limits. */
 process.env.NODE_ENV = 'test';
 process.env.DISABLE_SELF_MUTATION = '1';
 const assert = require('assert');
@@ -24,9 +24,9 @@ check('python sdk verified facts + audit example', () => {
   assert.ok(pyproject.includes('name = "zeusai-sdk"'));
   assert.ok(pyproject.includes('version = "1.1.0"'));
 });
-check('exactly 27 unique MCP tools, endpoint + discovery', () => {
-  assert.strictEqual(r.mcp.toolsCount, 27);
-  assert.strictEqual(new Set(r.mcp.tools).size, 27);
+check('exactly 28 unique MCP tools, endpoint + discovery', () => {
+  assert.strictEqual(r.mcp.toolsCount, 28);
+  assert.strictEqual(new Set(r.mcp.tools).size, 28);
   assert.ok(r.mcp.tools.includes('zeus_live_website_audit'));
   assert.strictEqual(r.mcp.endpoint, 'https://zeusai.pro/api/mcp');
   assert.strictEqual(r.mcp.discoveryHref, '/.well-known/mcp.json');
@@ -40,7 +40,7 @@ check('honest limits present, no outcome guarantee', () => {
 check('page + wiring: route, sitemap, registry, llms, test chain', () => {
   const html = s.pageHtml();
   assert.ok(html.includes('pip install zeusai-sdk'));
-  assert.ok(html.includes('27 tools'));
+  assert.ok(html.includes('28 tools'));
   assert.ok(html.includes('/.well-known/sdk.json'));
   const root = path.join(__dirname, '..');
   const index = fs.readFileSync(path.join(root, 'src/index.js'), 'utf8');

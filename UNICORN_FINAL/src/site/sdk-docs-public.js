@@ -6,7 +6,7 @@
  * Public docs page for the ZeusAI SDKs. Verified facts only:
  *   - Python: zeusai-sdk 1.1.0 on PyPI (pip install zeusai-sdk),
  *     source packages/zeusai-python (pyproject version 1.1.0).
- *   - MCP: 27 tools at https://zeusai.pro/api/mcp (Streamable HTTP,
+ *   - MCP: 28 tools at https://zeusai.pro/api/mcp (Streamable HTTP,
  *     JSON-RPC 2.0), discovery /.well-known/mcp.json, install page
  *     /install/mcp. Tool names below mirror that discovery document.
  *   - Audit example uses the documented Python quick-start
@@ -34,7 +34,7 @@ const MCP_TOOLS = Object.freeze([
   'zeus_embed_widget_generator', 'zeus_world_ai_readiness_leaderboard',
   'zeus_competitor_ai_duel', 'zeus_live_service_preview',
   'zeus_world_index_movers', 'zeus_fix_pack_diff_preview',
-  'zeus_growth_bandit_telemetry',
+  'zeus_growth_bandit_telemetry', 'zeus_free_ai_visibility_check',
 ]);
 
 const PYTHON_EXAMPLE = [
@@ -94,8 +94,8 @@ function pageHtml() {
   const tools = r.mcp.tools.map((t) => `<li><code>${esc(t)}</code></li>`).join('');
   const limits = r.limits.map((l) => `<li>${esc(l)}</li>`).join('');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ZeusAI SDK Docs — Python zeusai-sdk 1.1.0 + 27 MCP tools</title>
-<meta name="description" content="ZeusAI SDK documentation: pip install zeusai-sdk (1.1.0 on PyPI), audit example, and the 27 MCP tools at zeusai.pro/api/mcp, with honest limits.">
+<title>ZeusAI SDK Docs — Python zeusai-sdk 1.1.0 + 28 MCP tools</title>
+<meta name="description" content="ZeusAI SDK documentation: pip install zeusai-sdk (1.1.0 on PyPI), audit example, and the 28 MCP tools at zeusai.pro/api/mcp, with honest limits.">
 <link rel="canonical" href="https://zeusai.pro/sdk"></head>
 <body style="font-family:system-ui,sans-serif;max-width:900px;margin:0 auto;padding:24px;line-height:1.5">
 <nav><a href="/">ZeusAI</a> · <a href="/services">Services</a> · <a href="/modules">Module registry</a> · <a href="/sdk" aria-current="page">SDK docs</a></nav>
@@ -116,7 +116,7 @@ function pageHtml() {
 function llmsLines(domain) {
   const d = String(domain || 'https://zeusai.pro').replace(/\/+$/, '');
   return [
-    `- SDK docs/examples (SDKD/1.0, Python zeusai-sdk 1.1.0 on PyPI: pip install zeusai-sdk; 27 MCP tools at /api/mcp; audit example; honest limits): ${d}/sdk — JSON ${d}/.well-known/sdk.json`,
+    `- SDK docs/examples (SDKD/1.0, Python zeusai-sdk 1.1.0 on PyPI: pip install zeusai-sdk; 28 MCP tools at /api/mcp; audit example; honest limits): ${d}/sdk — JSON ${d}/.well-known/sdk.json`,
   ];
 }
 

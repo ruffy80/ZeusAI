@@ -42,11 +42,11 @@ const PROOF_LINKS = Object.freeze([
   { label: 'Dated samples', href: '/samples' },
   { label: 'Module census (MCO/1.0)', href: '/.well-known/module-census.json' },
   { label: 'LLM swarm status (honest taxonomy)', href: '/.well-known/llm-swarm.json' },
-  { label: 'MCP discovery (27 tools)', href: '/.well-known/mcp.json' },
+  { label: 'MCP discovery (28 tools)', href: '/.well-known/mcp.json' },
   { label: 'Quantum research (QRES/1.0, classical simulation, prototype)', href: '/quantum' },
   { label: 'Agency tenant isolation (ATEN/1.0, founding-assisted)', href: '/agency-tenants' },
   { label: 'LLM routing benchmark (LRB/1.0, fixtures, no savings claim)', href: '/llm-routing-benchmark' },
-  { label: 'SDK docs (SDKD/1.0, zeusai-sdk 1.1.0, 27 MCP tools)', href: '/sdk' },
+  { label: 'SDK docs (SDKD/1.0, zeusai-sdk 1.1.0, 28 MCP tools)', href: '/sdk' },
 ]);
 
 // Tier-1 functional evidence (activation logic, zeusai-activare-module-logica-2026-12-24.md §1):

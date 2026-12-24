@@ -77,7 +77,7 @@ function renderExtensionInstallHtml(nonce = '') {
     <a href="/tools/ai-readiness-audit">🔍 Free Audit</a>
     <a href="/tools/llms-txt-generator">⚡ /llms.txt Generator</a>
     <a href="/install/github-action">⚙️ GitHub Action</a>
-    <a href="/install/mcp">🤖 27 MCP Tools</a>
+    <a href="/install/mcp">🤖 28 MCP Tools</a>
     <a href="/index/ai-readiness">🌍 World Index</a>
   </nav>
 </header>

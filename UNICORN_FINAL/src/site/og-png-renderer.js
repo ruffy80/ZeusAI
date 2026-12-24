@@ -222,12 +222,12 @@ function renderDefaultOgPng() {
 
   // Sub-headline
   drawText(buf, 'FREE 12-POINT AI-SEARCH AUDIT  |  LLMS.TXT GENERATOR', 92, 354, 3, [203, 213, 225]);
-  drawText(buf, '27 LIVE MCP TOOLS  |  WORLD AI INDEX  |  ED25519 PROOFS', 92, 396, 3, [167, 139, 250]);
+  drawText(buf, '28 LIVE MCP TOOLS  |  WORLD AI INDEX  |  ED25519 PROOFS', 92, 396, 3, [167, 139, 250]);
 
   // Bottom stat pills
   const pills = [
     ['FREE TOOLS', [0, 255, 163]],
-    ['27 MCP TOOLS', [125, 211, 252]],
+    ['28 MCP TOOLS', [125, 211, 252]],
     ['BTC -10% / PAYPAL / CARD', [255, 209, 102]],
   ];
   let px = 92;

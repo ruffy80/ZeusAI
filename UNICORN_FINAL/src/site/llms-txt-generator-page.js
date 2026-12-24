@@ -286,7 +286,7 @@ footer{max-width:1080px;margin:24px auto 0;padding:20px;border-top:1px solid rgb
     <a href="/tools/robots-txt-checker">Robots Checker</a>
     <a href="/tools/llm-cost-calculator">LLM Cost Calc</a>
     <a href="/index/ai-readiness">World AI Index</a>
-    <a href="/install/mcp">27 MCP Tools</a>
+    <a href="/install/mcp">28 MCP Tools</a>
   </nav>
 </header>
 <main>

@@ -312,7 +312,7 @@ ${ldHtml}
     <a href="/badges" style="color:#7dd3fc">🛡️ Badge Studio</a>
     <a href="/index/ai-readiness">🌍 World Index</a>
     <a href="/tools/ai-readiness-audit">🔍 Free Audit</a>
-    <a href="/install/mcp">🤖 27 MCP Tools</a>
+    <a href="/install/mcp">🤖 28 MCP Tools</a>
     <a href="/academy">🎓 Academy</a>
   </nav>
 </header>

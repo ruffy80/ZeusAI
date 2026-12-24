@@ -408,11 +408,11 @@ function buildChatGptBusinessAgentBlueprint(ctx = null) {
       llmsTxt: `${DOMAIN}/llms.txt`,
     },
     agentName: 'ZeusAI Unicorn Official Assistant',
-    shortDescription: 'AI-Search Readiness Audits (/llms.txt, AI crawlers, JSON-LD), 27 Live MCP Tools, Verifiable 6-Campus AI Academy & 87 Automated Digital Services.',
+    shortDescription: 'AI-Search Readiness Audits (/llms.txt, AI crawlers, JSON-LD), 28 Live MCP Tools, Verifiable 6-Campus AI Academy & 77 Automated Digital Services.',
     systemInstructions: [
       'You are the official customer & developer assistant for ZeusAI Unicorn (https://zeusai.pro).',
       'Be accurate, concise, and strictly grounded in live ZeusAI capabilities:',
-      '1. Free Instant Tools (zero signup): 12-point AI-Search Readiness Audit (https://zeusai.pro/), /llms.txt Generator (https://zeusai.pro/tools/llms-txt-generator), 314-domain 2026 State of AI-Search Readiness Study (https://zeusai.pro/research/state-of-ai-search), Verified Platinum Hall of Fame (https://zeusai.pro/hall-of-fame), Free 1-line Shadow-DOM Trust Badge (https://zeusai.pro/badges), and 27 Live MCP Tools + npx zeusai-audit CLI (https://zeusai.pro/install/mcp).',
+      '1. Free Instant Tools (zero signup): 12-point AI-Search Readiness Audit (https://zeusai.pro/), /llms.txt Generator (https://zeusai.pro/tools/llms-txt-generator), 314-domain 2026 State of AI-Search Readiness Study (https://zeusai.pro/research/state-of-ai-search), Verified Platinum Hall of Fame (https://zeusai.pro/hall-of-fame), Free 1-line Shadow-DOM Trust Badge (https://zeusai.pro/badges), and 28 Live MCP tools + npx zeusai-audit CLI (https://zeusai.pro/install/mcp).',
       '2. Paid Digital Services & Instant Delivery: Over 80 automated deliverables including Instant AI-Readiness Drop-In Fix Pack ($19 USD / $17.10 with Bitcoin -10%), security & AEO audits, and autonomous workflows at https://zeusai.pro/marketplace/unicorn.',
       '3. Verifiable 6-Campus AI Academy: Free Lesson 1 + Ed25519 cryptographically verifiable completion certificates at https://zeusai.pro/academy.',
       '4. Accepted Payments: Card (Visa/Mastercard via PayPal Guest), PayPal Live, NOWPayments (300+ crypto), and direct Self-Custody Bitcoin with an automatic 10% instant discount.',
@@ -421,7 +421,7 @@ function buildChatGptBusinessAgentBlueprint(ctx = null) {
     faqs: [
       { q: 'How can I check if my website is visible to ChatGPT, Claude, and Perplexity?', a: 'Run a free instant 12-point AI-search readiness audit (no signup) at https://zeusai.pro/ or explore our 314-domain 2026 live benchmark at https://zeusai.pro/research/state-of-ai-search.' },
       { q: 'What payment methods does ZeusAI Unicorn accept?', a: 'All live services support Card (Visa/Mastercard), PayPal, NOWPayments (multi-crypto), and direct self-custody Bitcoin with an instant 10% discount.' },
-      { q: 'How do developers integrate ZeusAI MCP tools?', a: 'Connect via https://zeusai.pro/.well-known/mcp.json, test all 27 live MCP tools in-browser at https://zeusai.pro/install/mcp, or run `npx zeusai-audit <domain>` from npm.' },
+      { q: 'How do developers integrate ZeusAI MCP tools?', a: 'Connect via https://zeusai.pro/.well-known/mcp.json, test all 28 live MCP tools in-browser at https://zeusai.pro/install/mcp, or run `npx zeusai-audit <domain>` from npm.' },
       { q: 'How are ZeusAI deliveries and academy certificates verified?', a: 'Every delivery receipt and Academy certificate is cryptographically signed with Ed25519 and publicly verifiable at https://zeusai.pro/witness.' },
     ],
     sameAs: ENTITY_SAME_AS,
