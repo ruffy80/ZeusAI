@@ -32,6 +32,10 @@ const MARKETING_PAGES = Object.freeze([
 const TOOL_HUB_PAGES = Object.freeze([
   { path: '/flagship', changefreq: 'weekly', priority: '0.95', source: 'shell' },
   { path: '/index/ai-readiness', changefreq: 'daily', priority: '0.95', source: 'shell' },
+  { path: '/global', changefreq: 'weekly', priority: '0.9', source: 'shell' },
+  { path: '/india', changefreq: 'weekly', priority: '0.9', source: 'shell' },
+  { path: '/scans', changefreq: 'daily', priority: '0.9', source: 'shell' },
+  { path: '/india/scans', changefreq: 'daily', priority: '0.85', source: 'shell' },
   { path: '/install/mcp', changefreq: 'weekly', priority: '0.95', source: 'shell' },
   { path: '/install/github-action', changefreq: 'weekly', priority: '0.95', source: 'shell' },
   { path: '/install/extension', changefreq: 'weekly', priority: '0.95', source: 'shell' },
