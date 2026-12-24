@@ -74,4 +74,23 @@ check('page + wiring: /modules, well-known JSON, buyable routeHandler, sitemap, 
   assert.ok(String(pkg.scripts['test:chain']).includes('module-registry-public.test.js'));
   assert.ok(reg.llmsLines('https://zeusai.pro').join('\n').includes('/.well-known/module-registry.json'));
 });
+check('wave 1 tier-1 promotions: 45 PASS-F modules prototype with evidence, none live', () => {
+  assert.strictEqual(Object.keys(reg.TIER1_EVIDENCE).length, 45);
+  const t1 = r.modules.filter((m) => m.reason === 'tier1_functional_probe_pass_2026-12-24');
+  assert.strictEqual(t1.length, 45, 'tier1 rows ' + t1.length);
+  for (const m of t1) {
+    assert.strictEqual(m.status, 'prototype', m.path);
+    assert.strictEqual(m.checkoutHref, null, m.path);
+    assert.strictEqual(m.buyableVia, null, m.path);
+    assert.ok(m.evidence && m.evidence.tier === 1 && m.evidence.grade === 'PASS-F'
+      && m.evidence.date === '2026-12-24' && m.evidence.probe === 'wave1-cluster-a-g-probe-2026-12-24.json', m.path);
+  }
+  assert.strictEqual(r.moduleCounts.prototype, 60, 'prototype ' + r.moduleCounts.prototype);
+  assert.strictEqual(r.moduleCounts.dormant, 527, 'dormant ' + r.moduleCounts.dormant);
+  assert.strictEqual(r.moduleCounts.live, 2, 'live ' + r.moduleCounts.live);
+  // mechanism: file rows promote, alias rows never do, unproven files stay dormant
+  assert.strictEqual(reg.classify({ id: 'analyzer', path: 'score/analyzer.js', kind: 'file' }).status, 'prototype');
+  assert.strictEqual(reg.classify({ id: 'analyzer', path: 'score/analyzer.js', kind: 'alias' }).status, 'shim');
+  assert.strictEqual(reg.classify({ id: 'snmBridge', path: 'score/snmBridge.js', kind: 'file' }).status, 'dormant');
+});
 console.log(`✅ module-registry-public: ${passed} tests passed`);

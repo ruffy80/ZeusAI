@@ -190,7 +190,7 @@ function powerAtlasHtml(count) {
     + card('/llm-routing-benchmark', 'Prototype · Honest', 'Swarm &amp; LLM Routing',
         'Multi-model cascade with a public, reproducible fixture benchmark you can inspect before buying.', 'See the benchmark')
     + card('/modules', 'Registry · Comparable', 'Module Registry &amp; Buyable Map',
-        '926 registry rows — 2 live, 15 prototype, 572 dormant, 337 shim/alias — each row comparable, priced only where complete.', 'Inspect the registry')
+        '926 registry rows — 2 live, 60 prototype, 527 dormant, 337 shim/alias — each row comparable, priced only where complete.', 'Inspect the registry')
     + card('/enterprise-pilot', 'Pilot · Enterprise', 'Enterprise Pilot',
         'A narrow paid pilot through an approved channel: 20 domains, 90 days, measured proof before any portfolio contract.', '$2,500 kickoff, credited')
     + '</div>'
@@ -264,20 +264,20 @@ function transformHtml(html, opts) {
   // Homepage honesty (audit 2026-12-21): unmeasured savings/SLA/latency and
   // neuron/module counts are qualified to the measured truth. The routing
   // benchmark publishes savingsClaim: null (fixture only, no provider
-  // called); the module registry publishes 926 rows (2 live, 15 prototype,
-  // 572 dormant, 337 shim/alias). Copy-only.
+  // called); the module registry publishes 926 rows (2 live, 60 prototype,
+  // 527 dormant, 337 shim/alias). Copy-only.
   out = out.replace(/94\.4% Net Savings/g, 'Savings not measured (savingsClaim: null)');
   out = out.replace(/70\.0% Net Capital Saved/g, 'Illustrative simulator assumption — savings not measured');
   out = out.replace(/99\.999% SLA/g, 'SLA per SOW (uptime not measured to 99.999%)');
   out = out.replace(/zero-downtime hot-reload/g, 'hot-reload (downtime not measured)');
-  out = out.replace(/728 Neurons Online/g, 'Module registry: 926 rows (2 live, 15 prototype, 572 dormant, 337 shim/alias)');
+  out = out.replace(/728 Neurons Online/g, 'Module registry: 926 rows (2 live, 60 prototype, 527 dormant, 337 shim/alias)');
   out = out.replace(/728 Neurons Active · 8 Corridors Ready · Zero Defects/g,
-    '926 registry rows: 2 live, 15 prototype, 572 dormant, 337 shim/alias — see /modules');
+    '926 registry rows: 2 live, 60 prototype, 527 dormant, 337 shim/alias — see /modules');
   out = out.replace(/all 728 active neurons/g, 'the published module registry rows');
   out = out.replace(/31 core manifest modules &amp; 900\+ Unicorn modules/g,
-    '926 module-registry rows (2 live, 15 prototype, 572 dormant, 337 shim/alias)');
+    '926 module-registry rows (2 live, 60 prototype, 527 dormant, 337 shim/alias)');
   out = out.replace(/31 core manifest modules & 900\+ Unicorn modules/g,
-    '926 module-registry rows (2 live, 15 prototype, 572 dormant, 337 shim/alias)');
+    '926 module-registry rows (2 live, 60 prototype, 527 dormant, 337 shim/alias)');
   out = out.replace(/900\+ Unicorn modules/g, '926 module-registry rows (mostly dormant/shim)');
   out = out.replace(/sub-3ms pulse/g, 'pulse (latency not measured)');
   out = out.replace(/in under 3\.5ms/g, '(latency not measured)');
