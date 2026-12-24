@@ -1,0 +1,884 @@
+{
+  "protocol": "wave2-tier1-probe/1.0",
+  "issue": 1197,
+  "cluster": "B",
+  "agent": "antigravity",
+  "date": "2026-12-24",
+  "generatedAt": "2026-12-24T20:16:14.547Z",
+  "safetyFlags": {
+    "DISABLE_SELF_MUTATION": "1",
+    "SELF_CONSTRUCTION_APPLY": "0",
+    "ZEUS_CRONS_DISABLED": "1",
+    "extendedSafetyFilter": "restart|shutdown|reload|stop|delete|drop|send|pay|transfer",
+    "unsafeCallsExecuted": 0,
+    "productionWrites": 0
+  },
+  "summary": {
+    "total": 30,
+    "passF": 24,
+    "passP": 4,
+    "failF": 2
+  },
+  "results": [
+    {
+      "module": "adi-core/key-vault.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 1,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "maskKey",
+        "findKey",
+        "summarize"
+      ],
+      "output": {
+        "masked": "sk-t***def",
+        "foundAlias": "ZEUS_PROBE_TEST_KEY",
+        "sum": {
+          "withKeys": [
+            {
+              "id": "test-provider",
+              "alias": "ZEUS_PROBE_TEST_KEY",
+              "masked": "sk-t***def",
+              "tags": []
+            }
+          ],
+          "withoutKeys": [],
+          "keyless": []
+        }
+      },
+      "roundtrip": "env->findKey->maskKey->summarize"
+    },
+    {
+      "module": "autonomy-guard.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 1,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "shouldScheduleCron",
+        "defaultLockState",
+        "withLeaderLock"
+      ],
+      "output": {
+        "schedBlocked": {
+          "ok": false,
+          "reason": "test"
+        },
+        "schedOk": {
+          "ok": true,
+          "reason": "primary"
+        },
+        "lockBefore": "idle",
+        "res": {
+          "ran": true,
+          "result": {
+            "ok": true
+          }
+        },
+        "lockAfter": "idle"
+      },
+      "roundtrip": "acquire->run->release->idle"
+    },
+    {
+      "module": "complianceEngine.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 1,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "checkCompliance",
+        "generateReport",
+        "getStats"
+      ],
+      "output": {
+        "passPassed": true,
+        "failViolations": 1,
+        "stats": {
+          "activeRegulations": 4,
+          "totalViolations": 1,
+          "lastReport": {
+            "period": "month",
+            "startDate": "2026-11-24T20:15:32.584Z",
+            "endDate": "2026-12-24T20:15:32.584Z",
+            "totalViolations": 1,
+            "violationsByRegulation": {
+              "gdpr": 1
+            },
+            "regulationsStatus": {
+              "gdpr": {
+                "active": true,
+                "lastUpdate": "2025-01-01",
+                "requirements": [
+                  "consent",
+                  "data_portability",
+                  "right_to_erasure"
+                ]
+              },
+              "soc2": {
+                "active": true,
+                "lastUpdate": "2025-01-01",
+                "requirements": [
+                  "security",
+                  "availability",
+                  "confidentiality"
+                ]
+              },
+              "iso27001": {
+                "active": true,
+                "lastUpdate": "2025-01-01",
+                "requirements": [
+                  "risk_assessment",
+                  "access_control",
+                  "incident_response"
+                ]
+              },
+              "aml": {
+                "active": true,
+                "lastUpdate": "2025-01-01",
+                "requirements": [
+                  "kyc",
+                  "transaction_monitoring",
+                  "sanctions_screening"
+                ]
+              }
+            },
+            "recommendations": [
+              "Review user consent collection mechanisms"
+            ],
+            "generatedAt": "2026-12-24T20:15:32.584Z"
+          },
+          "complianceScore": 95
+        }
+      }
+    },
+    {
+      "module": "cryptoauth/index.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 10,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "PASS-P",
+      "reason": "Offline sandbox lacks jsonwebtoken; verified full Ed25519 register->challenge->login->me roundtrip using HS256 stub",
+      "calls": [
+        "handle(/manifest)",
+        "handle(/register)",
+        "handle(/login)",
+        "handle(/me)"
+      ],
+      "output": {
+        "manifestOk": true,
+        "userId": "zid_1bba7ef34624a83243ec46ba756e436d",
+        "loginOk": true,
+        "meUserId": "zid_1bba7ef34624a83243ec46ba756e436d"
+      },
+      "roundtrip": "register->challenge->Ed25519_sign->login->me",
+      "stubsUsed": [
+        "jsonwebtoken"
+      ]
+    },
+    {
+      "module": "defenseModule.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 7,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "generateQuantumKey",
+        "quantumEncrypt",
+        "analyzeThreats",
+        "secureInfrastructure",
+        "edgeRefusal"
+      ],
+      "output": {
+        "keyBytes": 32,
+        "encKeys": [
+          "recipientId",
+          "encrypted",
+          "iv",
+          "tag"
+        ],
+        "threatLevel": "medium",
+        "securityScore": 94,
+        "edgeOk": true
+      },
+      "note": "quantumEncrypt uses Node crypto AES-256-GCM with randomBytes(32) key (classical simulation, no decrypt method exported)"
+    },
+    {
+      "module": "iak/guardian-engines.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 2,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "start(stable)",
+        "getStatus"
+      ],
+      "output": {
+        "mode": "idle",
+        "status": "PARTIAL",
+        "engines": [
+          "selfHealing",
+          "autoInnovation",
+          "autoDeploy",
+          "autoRepair",
+          "autoUpdate",
+          "autoScaling",
+          "autoMonitoring",
+          "autoDecisionAI"
+        ]
+      }
+    },
+    {
+      "module": "marketing-innovations/abuse-shield.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 7,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "record",
+        "risk",
+        "status"
+      ],
+      "output": {
+        "r1": {
+          "ok": true,
+          "suspect": false
+        },
+        "r2": {
+          "ok": true,
+          "suspect": true,
+          "reason": "self_referral",
+          "fp": "5570422a9ec7898c"
+        },
+        "risk": {
+          "score": 0.5,
+          "reasons": [
+            "self_referral"
+          ],
+          "total": 2,
+          "concentration": 1,
+          "conversions": 1,
+          "selfRefs": 1
+        },
+        "status": {
+          "disabled": false,
+          "windowMs": 86400000,
+          "events": 2,
+          "suspects": 1,
+          "selfThreshold": 0.5
+        }
+      },
+      "roundtrip": "record(click+self_referral)->risk(elevated)"
+    },
+    {
+      "module": "memory-guardian.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 4,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "registerTrimmer",
+        "tick",
+        "getStatus"
+      ],
+      "output": {
+        "reg": {
+          "ok": true,
+          "registered": 1
+        },
+        "tick": {
+          "pressure": false
+        },
+        "rssMB": 26,
+        "samplesHeld": 1,
+        "trimmed": false
+      }
+    },
+    {
+      "module": "memory-pressure-guardian.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 1,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "registerCacheClearer",
+        "check",
+        "getStatus"
+      ],
+      "output": {
+        "overLimit": true,
+        "cleared": true,
+        "pressureEvents": 1
+      },
+      "roundtrip": "sampler(overLimit)->check->cacheClearerRun"
+    },
+    {
+      "module": "moduleIdentity.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 8,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "ensure",
+        "attest",
+        "verify"
+      ],
+      "output": {
+        "did": "did:zeus:45aec6049d9b75ef89f33846",
+        "valid": true,
+        "tamperedValid": false
+      },
+      "roundtrip": "ensure->attest->verify(true)->tamper(false)"
+    },
+    {
+      "module": "proof-of-delivery-ledger.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 8,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "recordDelivery",
+        "verifyChain",
+        "list",
+        "getStatus"
+      ],
+      "output": {
+        "count": 2,
+        "valid": true,
+        "headHash": "806e782e85dcb714f5355e59a59a7d297117f0427c4c96448344b5519a57730b"
+      },
+      "roundtrip": "recordDelivery(x2)->verifyChain(hash-linked)"
+    },
+    {
+      "module": "proof-of-margin-exchange.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 7,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "collectExchangeItems",
+        "attestSku",
+        "verifyAttestation",
+        "createQuote",
+        "getStatus"
+      ],
+      "output": {
+        "itemCount": 1,
+        "sku": "instant-website-audit",
+        "valid": true,
+        "quoteId": "pomx_q_58341ab2f7f5fb27",
+        "totalUsd": 29
+      },
+      "roundtrip": "collectExchangeItems->attestSku->verifyAttestation(true)->createQuote"
+    },
+    {
+      "module": "qrDigitalIdentity.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 6,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "FAIL-F",
+      "calls": [
+        "generateIdentity",
+        "sign",
+        "verify",
+        "getAllIdentities"
+      ],
+      "output": {
+        "userId": "probe-user",
+        "algorithm": "CRYSTALS-Dilithium (simulated)",
+        "verifyValid": false,
+        "count": 1
+      },
+      "defect": "sign() computes HMAC-SHA512 with identity.privateKey while verify() computes HMAC-SHA512 with publicKey (two unrelated randomBuffers), so verify() always returns valid:false on legitimate signatures",
+      "note": "Classical HMAC simulation labelled CRYSTALS-Dilithium (simulated)"
+    },
+    {
+      "module": "sale-search-witness.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 1,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "queryPages",
+        "indexablePaths",
+        "render",
+        "viewCount",
+        "status"
+      ],
+      "output": {
+        "pages": 1,
+        "paths": [
+          "/witness",
+          "/witness/q/example-audit-seo"
+        ],
+        "renderedStatus": 200,
+        "views": 0,
+        "protocol": "SSW/1.0"
+      },
+      "roundtrip": "fixtureQuery->render(200)->viewCount"
+    },
+    {
+      "module": "social-orchestrator/health-guardian.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 2,
+        "handles": 0,
+        "type": "function"
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "checkResources",
+        "checkDb",
+        "checkDocker",
+        "runOnce(dryRun)"
+      ],
+      "output": {
+        "res": {
+          "ok": true,
+          "memoryUsedPct": 3.95,
+          "cpuLoadPct": 5.75,
+          "thresholds": {
+            "memWarnPct": 80,
+            "cpuWarnPct": 80
+          }
+        },
+        "db": {
+          "ok": false,
+          "exists": false,
+          "path": "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/data/unicorn.db",
+          "reason": "db_missing"
+        },
+        "docker": {
+          "ok": true,
+          "available": false,
+          "reason": "dockerode_unavailable"
+        },
+        "runOk": false,
+        "failures": [
+          "endpoint",
+          "db"
+        ]
+      }
+    },
+    {
+      "module": "sovereignAccessGuardian.js",
+      "plainRequire": {
+        "ok": false,
+        "error": "node:internal/modules/cjs/loader:1433 |   throw err; |   ^ |  | Error: Cannot find module 'bcryptjs' | Require stack:"
+      },
+      "verdict": "PASS-P",
+      "reason": "Offline sandbox lacks bcryptjs (declared in package.json); verified full TOTP+biometric+session roundtrip using bcryptjs stub",
+      "calls": [
+        "setupTOTP",
+        "enableBiometric",
+        "authenticate",
+        "verifySession",
+        "getStatus"
+      ],
+      "output": {
+        "authOk": true,
+        "sessionUser": "probe-admin",
+        "status": {
+          "activeSessions": 1,
+          "lockedAccounts": 0,
+          "totpEnabledAccounts": 1,
+          "biometricEnabledAccounts": 1
+        }
+      },
+      "roundtrip": "setupTOTP+enableBiometric->authenticate->verifySession",
+      "stubsUsed": [
+        "bcryptjs"
+      ]
+    },
+    {
+      "module": "sovereign_innovations/aiSovereignIdentityMesh.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 6,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "createIdentity",
+        "verifyIdentity",
+        "federate",
+        "getStatus"
+      ],
+      "output": {
+        "id": "did:key:z8033a9675b600235a8e7246306df5097",
+        "valid": true,
+        "tampered": false,
+        "federations": [
+          "zeus-mesh"
+        ],
+        "identities": 1
+      },
+      "roundtrip": "createIdentity(Ed25519)->sign->verifyIdentity(true)->tamper(false)->federate"
+    },
+    {
+      "module": "unicorn-case-study-proof-engine.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 1,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "list",
+        "getStatus"
+      ],
+      "output": {
+        "list": {
+          "ok": true,
+          "inventsCases": false,
+          "cases": []
+        },
+        "status": {
+          "ok": true,
+          "name": "unicorn-case-study-proof-engine",
+          "inventsCases": false,
+          "cases": 0
+        }
+      }
+    },
+    {
+      "module": "unicornGuardian.js",
+      "plainRequire": {
+        "ok": false,
+        "error": "ETIMEDOUT_ON_REQUIRE"
+      },
+      "verdict": "FAIL-F",
+      "error": "ETIMEDOUT_ON_REQUIRE",
+      "calls": []
+    },
+    {
+      "module": "valueProofLedger.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 7,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "record",
+        "verify",
+        "totals",
+        "listForTenant",
+        "getStatus"
+      ],
+      "output": {
+        "eventId": "val_e858f2a5397e193c",
+        "verified": true,
+        "totals": {
+          "ok": true,
+          "generatedAt": "2026-12-24T20:15:39.844Z",
+          "count": 1,
+          "totalValueUsd": 49,
+          "byUnit": {
+            "usd": 49
+          }
+        },
+        "status": {
+          "ok": true,
+          "name": "valueProofLedger",
+          "count": 1,
+          "totalValueUsd": 49,
+          "tenants": 1
+        }
+      },
+      "roundtrip": "record->verify(true)->listForTenant"
+    },
+    {
+      "module": "web3Identity.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 7,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "verify(evm)",
+        "verify(btc)",
+        "verify(invalid)",
+        "process",
+        "getStatus"
+      ],
+      "output": {
+        "evmDid": "did:unicorn:evm:cdc8bad4adfd29fc",
+        "btcDid": "did:unicorn:btc:01a0276b3f0b02e8",
+        "badValid": false,
+        "validations": 4
+      }
+    },
+    {
+      "module": "witness/contracts.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 10,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "PASS-P",
+      "reason": "Non-DB contract functions (getOffer, offerForQuery, publicKeyBase64, findDeliveryForOffer) passed; openDb() requires better-sqlite3 which is absent in offline sandbox (Cannot find module 'better-sqlite3')",
+      "calls": [
+        "getOffer",
+        "offerForQuery",
+        "publicKeyBase64",
+        "findDeliveryForOffer",
+        "listWitnesses"
+      ],
+      "output": {
+        "offer": {
+          "id": "instant-website-audit",
+          "price_usd": 49,
+          "price_btc": 0.00046421
+        },
+        "qOffer": {
+          "id": "instant-website-audit",
+          "price_usd": 49,
+          "price_btc": 0.00046421
+        },
+        "pubLen": 60,
+        "deliv": null
+      }
+    },
+    {
+      "module": "witness/delivery.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 10,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "publishFromInvoice(mock)",
+        "publishFromInvoice(valid)"
+      ],
+      "output": {
+        "mockIgnored": null,
+        "pub": {
+          "hash": "d5cd3cce8edb5a9ff9473ef914f068dbe2e376b779b689bd303c5b994fd30301",
+          "url": "/deliveries/ord_probe_123/delivery.md"
+        }
+      }
+    },
+    {
+      "module": "witness/gsc.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 1,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "fetchQueries(fixture)",
+        "fetchQueries(unconfigured)"
+      ],
+      "output": {
+        "rowsFix": [
+          {
+            "query": "example.com audit",
+            "clicks": 3,
+            "impressions": 20
+          }
+        ],
+        "rowsEmpty": []
+      }
+    },
+    {
+      "module": "witness/index.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 11,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "PASS-P",
+      "reason": "Non-DB exports (publicKeyBase64, getOffer, proofOfFixDocs) passed; testEmptyState/testSignedFixture require better-sqlite3 absent in offline sandbox (Cannot find module 'better-sqlite3')",
+      "calls": [
+        "publicKeyBase64",
+        "getOffer",
+        "proofOfFixDocs",
+        "testEmptyState"
+      ],
+      "output": {
+        "pubLen": 60,
+        "offer": {
+          "id": "instant-website-audit",
+          "price_usd": 49,
+          "price_btc": 0.00046421
+        },
+        "docsOk": true
+      }
+    },
+    {
+      "module": "witness/render.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 8,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "renderHTML([])",
+        "renderHTML([signed])",
+        "renderOne(signed)"
+      ],
+      "output": {
+        "emptyLen": 5165,
+        "listLen": 6246,
+        "oneLen": 5329,
+        "verifiedBadge": true
+      }
+    },
+    {
+      "module": "witness/routes.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 12,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "proofOfFixDocs",
+        "citationBlock",
+        "getOffer",
+        "mount",
+        "syncNow"
+      ],
+      "output": {
+        "routeCount": 14,
+        "syncEmpty": {
+          "created": 0,
+          "skipped": 0,
+          "errors": 0,
+          "message": "no real data yet"
+        },
+        "offer": {
+          "id": "instant-website-audit",
+          "price_usd": 49,
+          "price_btc": 0.00046421
+        },
+        "citeLen": 221,
+        "docsOk": true
+      }
+    },
+    {
+      "module": "witness/signer.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 7,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "signContract",
+        "verifyContract",
+        "publicKeyBase64"
+      ],
+      "output": {
+        "kid": "7b4febf72ab670d7",
+        "valid": true,
+        "tamperedValid": false,
+        "pubLen": 60
+      },
+      "roundtrip": "signContract(Ed25519)->verifyContract(true)->tamper(false)"
+    },
+    {
+      "module": "world-standard/proof-of-outcome-protocol.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 8,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "openEscrow",
+        "attachDelivery",
+        "runProbes",
+        "release",
+        "getStatus"
+      ],
+      "output": {
+        "escrowId": "poop_dc6fa0f5646d5457",
+        "status": "released"
+      },
+      "roundtrip": "openEscrow->attachDelivery->runProbes->release"
+    },
+    {
+      "module": "zk-revenue-proof.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 7,
+        "handles": 0,
+        "type": "object"
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "configure",
+        "process(generate)",
+        "process(verify)",
+        "getStatus"
+      ],
+      "output": {
+        "proofId": "32a8692e61ab0c38a28ab5eb",
+        "verified": true,
+        "satisfiesMinimumRevenue": true,
+        "proofSemantics": "HMAC-signed aggregate attestation; not zero-knowledge"
+      },
+      "roundtrip": "generate->verify(true)"
+    }
+  ]
+}
