@@ -79,11 +79,34 @@ check('hero picks default to resume makeover then other instant SKUs', () => {
 
 check('site catalog handler no longer unshifts CANONICAL_CORE_PLANS', () => {
   const src = fs.readFileSync(path.join(ROOT, 'src', 'index.js'), 'utf8');
-  assert.ok(src.includes('storefrontGravity.PUBLIC_SELF_SERVE_CORE_IDS'));
   assert.ok(src.includes('storefrontGravity.rankPublicCatalogItems'));
   assert.ok(!/for \(const id of Object\.keys\(CANONICAL_CORE_PLANS\)\)/.test(src));
+  // /api/catalog is the shelf only: core plans are not shelf products
+  // (/api/plans calls them "Not a file"), so the handler must not append
+  // them; they stay listed at /api/plans and resolvable at checkout.
+  assert.ok(!/for \(const id of storefrontGravity\.PUBLIC_SELF_SERVE_CORE_IDS\)/.test(src));
   assert.ok(src.includes('/.well-known/first-dollar.json'));
   assert.ok(src.includes("urlPath === '/first-dollar'"));
+});
+
+check('public filter drops free tools and alias ids, keeps the listing desk', () => {
+  assert.strictEqual(filter.isFreeToolItem({ id: 'frontier-pledge-pack' }), true);
+  assert.strictEqual(filter.isFreeToolItem({ id: 'frontier-universal-cancel' }), true);
+  assert.strictEqual(filter.isPublicAliasItem({ id: 'website-audit' }), true);
+  const items = [
+    { id: 'frontier-pledge-pack', group: 'frontier', priceUsd: 0 },
+    { id: 'frontier-universal-cancel', group: 'frontier', priceUsd: 0 },
+    { id: 'website-audit', group: 'strategic', priceUsd: 49 },
+    { id: 'dropship-listing-desk', group: 'dropship', priceUsd: 149 },
+    { id: 'frontier-refund-shield', group: 'frontier', priceUsd: 79 },
+    { id: 'instant-website-audit', group: 'instant', priceUsd: 49 },
+  ];
+  const out = filter.filterPublicCatalogItems(items).map((x) => x.id).sort();
+  assert.deepStrictEqual(out, ['dropship-listing-desk', 'frontier-refund-shield', 'instant-website-audit']);
+  // The listing desk is a digital file, not a shippable physical product:
+  // it survives the dropship rule that still excludes real physical SKUs.
+  assert.strictEqual(filter.isSyntheticCatalogItem({ id: 'dropship-listing-desk', group: 'dropship' }), false);
+  assert.strictEqual(filter.isSyntheticCatalogItem({ id: 'some-physical-sku', group: 'dropship' }), true);
 });
 
 check('hero SSR defaults to instant-resume-makeover', () => {
@@ -206,6 +229,22 @@ async function runHttp() {
       const giantsIdx = ids.indexOf('global-giants');
       assert.ok(resumeIdx >= 0, 'instant-resume-makeover must be listed');
       if (giantsIdx >= 0) assert.ok(resumeIdx < giantsIdx);
+    });
+
+    await check('GET /api/catalog, /api/services and /api/catalog/master agree on the shelf', async () => {
+      const catItems = await (await fetch(base + '/api/catalog')).json();
+      const svcBody = await (await fetch(base + '/api/services')).json();
+      const masterBody = await (await fetch(base + '/api/catalog/master')).json();
+      const catIds = catItems.map((x) => x.id).sort();
+      const svcIds = (svcBody.services || []).map((x) => x.id).sort();
+      const masterIds = (masterBody.items || []).map((x) => x.id).sort();
+      assert.deepStrictEqual(svcIds, catIds, '/api/services ids must equal /api/catalog ids');
+      assert.deepStrictEqual(masterIds, catIds, '/api/catalog/master ids must equal /api/catalog ids');
+      assert.strictEqual(svcBody.count, svcIds.length);
+      for (const banned of ['frontier-pledge-pack', 'frontier-universal-cancel', 'website-audit', 'starter', 'pro']) {
+        assert.ok(!catIds.includes(banned), banned + ' must not be counted as a shelf service');
+      }
+      assert.ok(catIds.includes('dropship-listing-desk'), 'dropship-listing-desk shelf SKU must be listed');
     });
 
     await check('POST /api/checkout/create instant-resume-makeover returns BIP-21', async () => {

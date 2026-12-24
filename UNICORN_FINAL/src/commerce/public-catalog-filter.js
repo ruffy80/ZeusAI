@@ -91,6 +91,24 @@ const LEGACY_UNDELIVERABLE_IDS = new Set([
   'automation-blocks',
 ]);
 
+// Free public tools — real pages (/pledge, /cancel), never products. They
+// are deliberately absent from the money-catalog shelf (shelf.byId returns
+// null for them) and commerce-buyability marks them buyable:false with
+// reason 'free_tool', so they must not be counted as services by the
+// public catalog APIs. Opt-in ?includeSynthetic=1 can still see them.
+const FREE_TOOL_IDS = new Set([
+  'frontier-pledge-pack',
+  'frontier-universal-cancel',
+]);
+
+// Alias ids that duplicate a shelf SKU under a second id. Checkout may
+// still resolve them as aliases (commercial-layer marks website-audit as
+// aliasOf instant-website-audit), but the public storefront counts the
+// product once, under its canonical shelf id.
+const PUBLIC_ALIAS_IDS = new Set([
+  'website-audit',
+]);
+
 function isGhostMeteredItem(item) {
   if (!item) return false;
   const id = String(item.id || item.serviceId || '').trim();
@@ -101,6 +119,18 @@ function isLegacyUndeliverableItem(item) {
   if (!item) return false;
   const id = String(item.id || item.serviceId || '').trim();
   return LEGACY_UNDELIVERABLE_IDS.has(id);
+}
+
+function isFreeToolItem(item) {
+  if (!item) return false;
+  const id = String(item.id || item.serviceId || '').trim();
+  return FREE_TOOL_IDS.has(id);
+}
+
+function isPublicAliasItem(item) {
+  if (!item) return false;
+  const id = String(item.id || item.serviceId || '').trim();
+  return PUBLIC_ALIAS_IDS.has(id);
 }
 
 function hasExplicitFulfillmentRecipe(item) {
@@ -162,7 +192,10 @@ function isSyntheticCatalogItem(item) {
   // Physical / dropship SKUs must always carry an explicit fulfillment recipe.
   // If they don't, we have no honest way to deliver them and they are excluded
   // from the public storefront regardless of curated digital group membership.
-  if (isPhysicalOrDropshipItem(item) && !hasExplicitFulfillmentRecipe(item)) return true;
+  // Sole exemption, mirroring commerce-buyability: dropship-listing-desk is a
+  // digital listing file (curated sheets + CSV, buyer connects their own
+  // supplier key), not a shippable physical product.
+  if (id !== 'dropship-listing-desk' && isPhysicalOrDropshipItem(item) && !hasExplicitFulfillmentRecipe(item)) return true;
 
   // Auto-published marketplace clones without a curated fulfillment recipe.
   if (item.autoPublished === true && (group === 'marketplace' || group === 'strategic' || !group)) {
@@ -177,7 +210,7 @@ function filterPublicCatalogItems(items, options = {}) {
   if (options.includeSynthetic === true) {
     return list.slice();
   }
-  return list.filter((item) => !isSyntheticCatalogItem(item) && !isGhostMeteredItem(item) && !isLegacyUndeliverableItem(item) && !require('./real-price').isNotAProductPrice(item && item.id));
+  return list.filter((item) => !isSyntheticCatalogItem(item) && !isGhostMeteredItem(item) && !isLegacyUndeliverableItem(item) && !isFreeToolItem(item) && !isPublicAliasItem(item) && !require('./real-price').isNotAProductPrice(item && item.id));
 }
 
 function applyPublicCatalogFilter(catalog, options = {}) {
@@ -224,6 +257,8 @@ module.exports = {
   isAspirationalCatalogItem,
   isGhostMeteredItem,
   isLegacyUndeliverableItem,
+  isFreeToolItem,
+  isPublicAliasItem,
   hasFulfillmentRecipe,
   hasExplicitFulfillmentRecipe,
   isPhysicalOrDropshipItem,
@@ -236,4 +271,6 @@ module.exports = {
   CANONICAL_CORE_PLAN_IDS,
   GHOST_METERED_IDS,
   LEGACY_UNDELIVERABLE_IDS,
+  FREE_TOOL_IDS,
+  PUBLIC_ALIAS_IDS,
 };
