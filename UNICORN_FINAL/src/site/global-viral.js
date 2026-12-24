@@ -5,8 +5,12 @@
 // Module: ZPVP/1.0 — ZeusAI Global Viral Distribution + AI-Visibility Passport
 //   /global        Global free AI-visibility checker landing (English)
 //   /india         India regional landing (INR-aware copy, WhatsApp-first)
+//   /dubai         Dubai/UAE regional landing (AED-aware copy, EN)
+//   /monaco        Monaco regional landing (EUR-aware copy, FR)
 //   /scans         Global public-scans index by country / city / industry
 //   /india/scans   India-filtered view of the same index
+//   /dubai/scans   UAE-filtered view of the same index
+//   /monaco/scans  Monaco-filtered view of the same index
 //   /passport/:host.svg  Embeddable signed AI-Visibility Passport badge
 // Honesty contract: every score, date and rank rendered here comes from a
 // real persisted scan (ACME/1.0) or the live AI-Readiness World Index
@@ -47,6 +51,35 @@ const INDIA_SCANS = Object.freeze([
   { name: 'The Tamarind', host: 'thetamarind.com', city: 'Goa', industry: 'Hotel', score: 75, failedChecks: ['JSON-LD structured data', 'OpenGraph cards', '/llms.txt'] },
 ]);
 
+// Dubai/UAE pilot scans (2026-12-24, live zeus_free_ai_visibility_check).
+// Same honesty contract as INDIA_SCANS: measured scores + failed checks only.
+const AE_SCANS = Object.freeze([
+  { name: 'Armada Avenue Hotel', host: 'armadaavenuehotel.com', city: 'Dubai', industry: 'Hotel', score: 42, failedChecks: ['Meta description', 'Single H1', 'Canonical URL', 'JSON-LD structured data', 'OpenGraph cards', 'HSTS', 'XML sitemap'] },
+  { name: 'Bonnington Tower', host: 'bonningtontower.com', city: 'Dubai', industry: 'Hotel', score: 58, failedChecks: ['Meta description', 'Single H1', 'HSTS', 'Content-Security-Policy', '/llms.txt'] },
+  { name: 'Nuran Marina Serviced Residences', host: 'nuran.com', city: 'Dubai', industry: 'Hotel', score: 25, failedChecks: ['SEO Title Tag', 'Meta description', 'Single H1', 'Canonical URL', 'JSON-LD structured data', 'OpenGraph cards', 'HSTS', 'Content-Security-Policy', '/llms.txt'] },
+  { name: 'Rove Hotels', host: 'rovehotels.com', city: 'Dubai', industry: 'Hotel', score: 92, failedChecks: ['/llms.txt'] },
+  { name: 'CosmeSurge', host: 'cosmesurge.com', city: 'Dubai', industry: 'Aesthetic clinic', score: 67, failedChecks: ['Single H1', 'Content-Security-Policy', '/llms.txt', 'XML sitemap'] },
+  { name: 'DAMAC Properties', host: 'damacproperties.com', city: 'Dubai', industry: 'Real estate', score: 25, failedChecks: ['HTTP 200 Reachability', 'Meta description', 'Canonical URL', 'JSON-LD structured data', 'OpenGraph cards', 'HSTS', 'Content-Security-Policy', '/llms.txt', 'XML sitemap'] },
+  { name: 'Jumeirah', host: 'jumeirah.com', city: 'Dubai', industry: 'Hotel', score: 92, failedChecks: ['Single H1'] },
+  { name: 'Address Hotels', host: 'addresshotels.com', city: 'Dubai', industry: 'Hotel', score: 25, failedChecks: ['HTTP 200 Reachability', 'Meta description', 'Single H1', 'Canonical URL', 'JSON-LD structured data', 'OpenGraph cards', 'HSTS', '/llms.txt', 'XML sitemap'] },
+]);
+
+// Monaco pilot scans (2026-12-24, live zeus_free_ai_visibility_check).
+const MC_SCANS = Object.freeze([
+  { name: 'Hotel Miramar', host: 'hotelmiramar.mc', city: 'Monaco', industry: 'Hotel', score: 25, failedChecks: ['SEO Title Tag', 'Meta description', 'Single H1', 'Canonical URL', 'JSON-LD structured data', 'OpenGraph cards', 'HSTS', 'Content-Security-Policy', 'XML sitemap'] },
+  { name: 'Port Palace', host: 'portpalace.com', city: 'Monaco', industry: 'Hotel', score: 67, failedChecks: ['Meta description', 'Canonical URL', 'Content-Security-Policy', '/llms.txt'] },
+  { name: 'Rampoldi Monte-Carlo', host: 'rampoldi.mc', city: 'Monaco', industry: 'Restaurant', score: 42, failedChecks: ['Meta description', 'Single H1', 'Canonical URL', 'JSON-LD structured data', 'OpenGraph cards', 'HSTS', 'XML sitemap'] },
+  { name: 'Hotel Metropole Monte-Carlo', host: 'metropole.com', city: 'Monaco', industry: 'Hotel', score: 50, failedChecks: ['Meta description', 'Single H1', 'JSON-LD structured data', 'OpenGraph cards', 'Content-Security-Policy', '/llms.txt'] },
+  { name: 'Monte-Carlo SBM', host: 'montecarlosbm.com', city: 'Monaco', industry: 'Hotel', score: 67, failedChecks: ['SEO Title Tag', 'Single H1', 'JSON-LD structured data', '/llms.txt'] },
+]);
+
+// All curated regional pilots, one lookup surface for geography + index.
+const CURATED_REGIONS = Object.freeze([
+  { country: 'India', countryCode: 'IN', rows: INDIA_SCANS },
+  { country: 'United Arab Emirates', countryCode: 'AE', rows: AE_SCANS },
+  { country: 'Monaco', countryCode: 'MC', rows: MC_SCANS },
+]);
+
 // Unambiguous ccTLD -> country. Ambiguous TLDs (ai, io, co, me, tv, gg…)
 // are deliberately absent: no geography is inferred from them.
 const CCTLD_COUNTRY = Object.freeze({
@@ -59,7 +92,7 @@ const CCTLD_COUNTRY = Object.freeze({
   lk: ['Sri Lanka', 'LK'], np: ['Nepal', 'NP'], ph: ['Philippines', 'PH'], id: ['Indonesia', 'ID'],
   my: ['Malaysia', 'MY'], th: ['Thailand', 'TH'], vn: ['Vietnam', 'VN'], pl: ['Poland', 'PL'],
   se: ['Sweden', 'SE'], no: ['Norway', 'NO'], dk: ['Denmark', 'DK'], fi: ['Finland', 'FI'],
-  ch: ['Switzerland', 'CH'], at: ['Austria', 'AT'], be: ['Belgium', 'BE'], cz: ['Czechia', 'CZ'],
+  ch: ['Switzerland', 'CH'], mc: ['Monaco', 'MC'], at: ['Austria', 'AT'], be: ['Belgium', 'BE'], cz: ['Czechia', 'CZ'],
   gr: ['Greece', 'GR'], tr: ['Türkiye', 'TR'], il: ['Israel', 'IL'], eg: ['Egypt', 'EG'],
   ar: ['Argentina', 'AR'], cl: ['Chile', 'CL'], pe: ['Peru', 'PE'], ke: ['Kenya', 'KE'],
   ng: ['Nigeria', 'NG'], eu: ['European Union', 'EU'],
@@ -106,8 +139,10 @@ function sanitizeHost(raw) {
 function classifyHost(rawHost) {
   const host = sanitizeHost(rawHost);
   if (!host) return { country: null, countryCode: null };
-  const curated = INDIA_SCANS.find((r) => r.host === host);
-  if (curated) return { country: 'India', countryCode: 'IN', city: curated.city, industry: curated.industry, name: curated.name };
+  for (const region of CURATED_REGIONS) {
+    const curated = region.rows.find((r) => r.host === host);
+    if (curated) return { country: region.country, countryCode: region.countryCode, city: curated.city, industry: curated.industry, name: curated.name };
+  }
   const tld = host.split('.').pop();
   const hit = CCTLD_COUNTRY[tld];
   if (hit) return { country: hit[0], countryCode: hit[1] };
@@ -177,12 +212,12 @@ function normalizeAcmeAudit(a) {
   };
 }
 
-function curatedEntry(r) {
+function curatedEntry(r, country = 'India', countryCode = 'IN') {
   return {
     host: r.host,
     name: r.name,
-    country: 'India',
-    countryCode: 'IN',
+    country,
+    countryCode,
     city: r.city,
     industry: r.industry,
     score: r.score,
@@ -231,7 +266,9 @@ function buildGlobalScanIndex({ aiwiEntries = [], acmeAudits = [] } = {}) {
     const nextT = Date.parse(entry.scannedAt || '') || 0;
     if (nextT >= prevT) byHost.set(entry.host, entry);
   };
-  for (const r of INDIA_SCANS) consider(curatedEntry(r));
+  for (const region of CURATED_REGIONS) {
+    for (const r of region.rows) consider(curatedEntry(r, region.country, region.countryCode));
+  }
   for (const e of aiwiEntries || []) consider(normalizeAiwiEntry(e));
   for (const a of acmeAudits || []) consider(normalizeAcmeAudit(a));
   const entries = computeRanks(Array.from(byHost.values()));
@@ -252,7 +289,7 @@ function buildGlobalScanIndex({ aiwiEntries = [], acmeAudits = [] } = {}) {
     countries: Array.from(countries.entries()).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
     cities: Array.from(cities.entries()).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
     industries: Array.from(industries.entries()).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
-    honesty: 'Scores, dates and ranks are computed only from real persisted scans (ACME/1.0), the live AI-Readiness World Index (AIWI/1.0) and the curated 2026-12-24 India pilot records. Country is shown only when it comes from an unambiguous ccTLD or curated pilot metadata; city only when curated. Nothing here is estimated.',
+    honesty: 'Scores, dates and ranks are computed only from real persisted scans (ACME/1.0), the live AI-Readiness World Index (AIWI/1.0) and the curated 2026-12-24 regional pilot records (India, Dubai/UAE, Monaco). Country is shown only when it comes from an unambiguous ccTLD or curated pilot metadata; city only when curated. Nothing here is estimated.',
   };
 }
 
@@ -489,12 +526,12 @@ th{color:#93a8cf;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
 footer{color:#64748b;font-size:12.5px;margin-top:34px}
 `;
 
-function pageShell({ title, description, canonical, nonce, body, jsonLd }) {
+function pageShell({ title, description, canonical, nonce, body, jsonLd, lang }) {
   const safeNonce = String(nonce || '').replace(/[^a-zA-Z0-9+/=_-]/g, '');
   const N = safeNonce ? ` nonce="${safeNonce}"` : '';
   const ld = jsonLd ? `<script type="application/ld+json"${N}>${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>` : '';
   return `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="${esc(lang || 'en')}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
@@ -507,7 +544,7 @@ function pageShell({ title, description, canonical, nonce, body, jsonLd }) {
 ${ld}
 </head><body><main>
 ${body}
-<footer>ZeusAI · ${PROTOCOL} — scores, dates and ranks on these pages come only from real recorded scans. No scan, no score. Full index: <a href="/index/ai-readiness">AI-Readiness World Index</a> · <a href="/scans">Global scans index</a> · <a href="/india">India</a> · <a href="/global">Global checker</a></footer>
+<footer>ZeusAI · ${PROTOCOL} — scores, dates and ranks on these pages come only from real recorded scans. No scan, no score. Full index: <a href="/index/ai-readiness">AI-Readiness World Index</a> · <a href="/scans">Global scans index</a> · <a href="/india">India</a> · <a href="/dubai">Dubai</a> · <a href="/monaco">Monaco</a> · <a href="/global">Global checker</a></footer>
 </main></body></html>`;
 }
 
@@ -626,6 +663,89 @@ function renderIndiaLandingHtml(nonce = '') {
   });
 }
 
+function renderDubaiLandingHtml(nonce = '') {
+  const url = `${DOMAIN}/dubai`;
+  const share = buildShareLinks({
+    url,
+    text: 'Dubai & UAE businesses: check free whether ChatGPT, Perplexity & Google AI can find your website — 12 real checks, public score page, no signup:',
+  });
+  const body = `
+  <div class="kicker">ZeusAI · For Dubai &amp; UAE businesses — hotels, clinics, restaurants, real estate</div>
+  <h1>Is your business invisible to AI search?</h1>
+  <p class="lede">Guests, patients and buyers now ask ChatGPT, Perplexity and Google AI where to stay in Dubai, which clinic to trust, which broker to call. If your website misses the signals those engines read, you do not appear — no matter how strong your brand is offline. In ZeusAI's first measured Dubai sample (8 live scans, December 2026), <strong>6 of 8 sites had no /llms.txt</strong> — the file AI engines read first — and <strong>5 of 8 had no HSTS security header</strong>.</p>
+  <section class="card">
+    ${checkerFormHtml(nonce, 'built for sharing on WhatsApp')}
+    ${renderShareRowHtml(share, nonce)}
+    <p class="mut">Share your result page with your partners, your web agency, or your customers — the link is public and the score is from a real scan.</p>
+  </section>
+  <h2>What it costs (honest pricing)</h2>
+  <div class="grid">
+    <div class="card"><strong>Free</strong><p class="mut">The 12-point check, your public passport page, the signed badge for your site, and the /llms.txt generator.</p><a class="btn alt" href="/tools/llms-txt-generator">Generate /llms.txt free →</a></div>
+    <div class="card"><strong>Full audit — $49 one-time</strong><p class="mut">≈ AED 180 indicative (the dirham is pegged at 3.6725 per USD; checkout charges USD). Complete fixes + signed Proof-of-Fix.</p><a class="btn alt" href="/tools/ai-readiness-audit">See the full audit →</a></div>
+    <div class="card"><strong>Monitor — $49/month</strong><p class="mut">≈ AED 180/month indicative. Weekly rescans keep your badge and your Dubai ranking current automatically.</p><a class="btn alt" href="/dubai/scans">See Dubai rankings →</a></div>
+  </div>
+  <p class="mut">Payment today is by international card or PayPal at checkout, in USD. ZeusAI does not yet offer AED billing or local UAE payment rails — we say so plainly rather than pretend otherwise. For hotel groups, clinic chains and brokerages, Brand Monitor and the Enterprise pilot build on the same measured scans — start with the free check.</p>
+  <h2>Dubai businesses already scanned</h2>
+  <p class="mut">Hotels in JLT and Dubai Marina, an aesthetic clinic group, and real-estate names — with real scores and rankings:</p>
+  <p><a class="btn" href="/dubai/scans">Open the Dubai scans index →</a></p>`;
+  return pageShell({
+    title: 'Free AI-Visibility Check for Dubai & UAE Businesses — ZeusAI Dubai',
+    description: 'Free, no-signup AI-visibility check for Dubai hotels, clinics, restaurants and real-estate businesses: real 12-point scan, public passport page, AED-aware pricing.',
+    canonical: url,
+    nonce,
+    body,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: 'ZeusAI Dubai — Free AI-Visibility Check',
+      url,
+      description: 'Free AI-visibility check for Dubai & UAE businesses with public passport pages and rankings.',
+    },
+  });
+}
+
+function renderMonacoLandingHtml(nonce = '') {
+  const url = `${DOMAIN}/monaco`;
+  const share = buildShareLinks({
+    url,
+    text: 'Entreprises de Monaco : vérifiez gratuitement si ChatGPT, Perplexity et Google AI peuvent trouver votre site web — 12 contrôles réels, page de score publique, sans inscription :',
+  });
+  const body = `
+  <div class="kicker">ZeusAI · Pour les entreprises de Monaco — hôtels, restaurants, cliniques, services privés</div>
+  <h1>Votre entreprise est-elle invisible pour la recherche IA ?</h1>
+  <p class="lede">Les clients demandent désormais à ChatGPT, Perplexity et Google AI où séjourner à Monaco, quel restaurant réserver, quelle clinique choisir. Si votre site web ne présente pas les signaux que ces moteurs lisent, vous n'apparaissez pas — quelle que soit votre réputation. Dans le premier échantillon mesuré de ZeusAI à Monaco (5 scans en direct, décembre 2026), <strong>4 sites sur 5 n'avaient pas de données structurées JSON-LD</strong> et <strong>3 sur 5 n'avaient pas de fichier /llms.txt</strong> — le fichier que les moteurs IA lisent en premier.</p>
+  <section class="card">
+    ${checkerFormHtml(nonce, 'pensé pour le partage sur WhatsApp')}
+    ${renderShareRowHtml(share, nonce)}
+    <p class="mut">Partagez votre page de résultats avec vos partenaires, votre agence web ou vos clients — le lien est public et le score provient d'un scan réel.</p>
+  </section>
+  <h2>Les prix, en toute honnêteté</h2>
+  <div class="grid">
+    <div class="card"><strong>Gratuit</strong><p class="mut">Le contrôle en 12 points, votre page passeport publique, l'insigne signée pour votre site et le générateur /llms.txt.</p><a class="btn alt" href="/tools/llms-txt-generator">Générer /llms.txt gratuitement →</a></div>
+    <div class="card"><strong>Audit complet — 49 $ une fois</strong><p class="mut">≈ 47 € indicatif au taux de référence du 24 décembre 2026 ; le paiement se fait en USD. Corrections complètes + Proof-of-Fix signé.</p><a class="btn alt" href="/tools/ai-readiness-audit">Voir l'audit complet →</a></div>
+    <div class="card"><strong>Monitor — 49 $/mois</strong><p class="mut">≈ 47 €/mois indicatif. Des rescans hebdomadaires maintiennent automatiquement votre insigne et votre classement à Monaco.</p><a class="btn alt" href="/monaco/scans">Voir le classement de Monaco →</a></div>
+  </div>
+  <p class="mut">Le paiement s'effectue aujourd'hui par carte internationale ou PayPal, en USD. La facturation en euros n'est pas encore proposée par ZeusAI — nous le disons clairement plutôt que de le laisser croire. Pour les groupes hôteliers et les marques de luxe, Brand Monitor et le pilote Enterprise s'appuient sur les mêmes scans mesurés — commencez par le contrôle gratuit.</p>
+  <h2>Entreprises de Monaco déjà scannées</h2>
+  <p class="mut">Hôtels du Port Hercule et de Monte-Carlo, une table gastronomique — avec des scores et des classements réels :</p>
+  <p><a class="btn" href="/monaco/scans">Ouvrir l'index des scans de Monaco →</a></p>`;
+  return pageShell({
+    title: 'Contrôle gratuit de visibilité IA pour les entreprises de Monaco — ZeusAI Monaco',
+    description: 'Contrôle gratuit et sans inscription de la visibilité IA pour les hôtels, restaurants, cliniques et services privés de Monaco : scan réel en 12 points, page passeport publique, prix indicatifs en euros.',
+    canonical: url,
+    nonce,
+    body,
+    lang: 'fr',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: 'ZeusAI Monaco — Contrôle gratuit de visibilité IA',
+      url,
+      description: 'Contrôle gratuit de visibilité IA pour les entreprises de Monaco, avec pages passeport publiques et classements.',
+    },
+  });
+}
+
 function renderScanRowsHtml(entries) {
   if (!entries.length) return '<p class="mut">No scans recorded in this view yet. Run the free check and the first passport appears here from the real scan.</p>';
   const rows = entries.map((e) => {
@@ -644,16 +764,24 @@ function renderScanRowsHtml(entries) {
   return `<table><thead><tr><th>Business</th><th>City, Country</th><th>Industry</th><th>Score · Date</th><th>Standing</th><th>Passport badge</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
+const REGION_SCAN_VIEWS = Object.freeze({
+  IN: { place: 'India', path: '/india/scans', landing: '/india', title: 'India Public AI-Visibility Scans — ZeusAI', shareText: 'Live ZeusAI AI-visibility rankings for Indian businesses — real scan scores, dates and standings. Check your own site free:', description: 'Public ZeusAI AI-visibility scan index for India: real scores, scan dates and city/industry standings for Indian hotels, clinics and law firms.' },
+  AE: { place: 'Dubai & UAE', path: '/dubai/scans', landing: '/dubai', title: 'Dubai & UAE Public AI-Visibility Scans — ZeusAI', shareText: 'Live ZeusAI AI-visibility rankings for Dubai & UAE businesses — real scan scores, dates and standings. Check your own site free:', description: 'Public ZeusAI AI-visibility scan index for Dubai & the UAE: real scores, scan dates and city/industry standings for hotels, clinics, restaurants and real-estate businesses.' },
+  MC: { place: 'Monaco', path: '/monaco/scans', landing: '/monaco', title: 'Monaco Public AI-Visibility Scans — ZeusAI', shareText: 'Live ZeusAI AI-visibility rankings for Monaco businesses — real scan scores, dates and standings. Check your own site free:', description: 'Public ZeusAI AI-visibility scan index for Monaco: real scores, scan dates and city/industry standings for hotels, restaurants and private services.' },
+});
+
 function renderGlobalScansHtml(nonce = '', opts = {}) {
   const index = opts.index || collectGlobalScanIndex();
   const indiaOnly = Boolean(opts.indiaOnly);
-  const entries = indiaOnly ? index.entries.filter((e) => e.countryCode === 'IN') : index.entries;
-  const url = indiaOnly ? `${DOMAIN}/india/scans` : `${DOMAIN}/scans`;
-  const title = indiaOnly ? 'India Public AI-Visibility Scans — ZeusAI' : 'Global Public AI-Visibility Scans — ZeusAI';
+  const viewCode = indiaOnly ? 'IN' : (opts.countryCode || null);
+  const view = viewCode ? REGION_SCAN_VIEWS[viewCode] : null;
+  const entries = view ? index.entries.filter((e) => e.countryCode === viewCode) : index.entries;
+  const url = view ? `${DOMAIN}${view.path}` : `${DOMAIN}/scans`;
+  const title = view ? view.title : 'Global Public AI-Visibility Scans — ZeusAI';
   const share = buildShareLinks({
     url,
-    text: indiaOnly
-      ? 'Live ZeusAI AI-visibility rankings for Indian businesses — real scan scores, dates and standings. Check your own site free:'
+    text: view
+      ? view.shareText
       : 'Live ZeusAI AI-visibility passport index — real scan scores, dates and city/industry standings from around the world. Check your own site free:',
   });
   const groupPills = (list, label) => list.length
@@ -661,21 +789,21 @@ function renderGlobalScansHtml(nonce = '', opts = {}) {
     : '';
   const body = `
   <div class="kicker">${PROTOCOL} · Public scans index</div>
-  <h1>${indiaOnly ? 'India AI-visibility scans' : 'Global AI-visibility scans'}</h1>
-  <p class="lede">${entries.length} public passport${entries.length === 1 ? '' : 's'} from real recorded scans${indiaOnly ? ' in India' : ''}. Every score, date and standing below is computed from a measured scan — fix your gaps, rescan, and your standing updates. This index grows with every new scan, worldwide.</p>
+  <h1>${view ? `${view.place} AI-visibility scans` : 'Global AI-visibility scans'}</h1>
+  <p class="lede">${entries.length} public passport${entries.length === 1 ? '' : 's'} from real recorded scans${view ? ` in ${view.place}` : ''}. Every score, date and standing below is computed from a measured scan — fix your gaps, rescan, and your standing updates. This index grows with every new scan, worldwide.</p>
   ${renderShareRowHtml(share, nonce)}
   <section class="card">${renderScanRowsHtml(entries)}</section>
-  ${indiaOnly ? '' : groupPills(index.countries, 'Countries')}
-  ${groupPills(index.cities.filter((c) => !indiaOnly || true), 'Cities with curated records')}
+  ${view ? '' : groupPills(index.countries, 'Countries')}
+  ${groupPills(index.cities, 'Cities with curated records')}
   ${groupPills(index.industries, 'Industries')}
   <h2>Get your passport</h2>
   <p class="mut">Your business is not listed until it has a real scan. The check is free and takes under a minute:</p>
-  <p><a class="btn" href="${indiaOnly ? '/india' : '/global'}">Run the free check →</a></p>
+  <p><a class="btn" href="${view ? view.landing : '/global'}">Run the free check →</a></p>
   <p class="mut">${esc(index.honesty)}</p>`;
   return pageShell({
     title,
-    description: indiaOnly
-      ? 'Public ZeusAI AI-visibility scan index for India: real scores, scan dates and city/industry standings for Indian hotels, clinics and law firms.'
+    description: view
+      ? view.description
       : 'Global public ZeusAI AI-visibility scan index by country, city and industry: real scores, scan dates, passport badges and standings.',
     canonical: url,
     nonce,
@@ -700,6 +828,10 @@ module.exports = {
   PROTOCOL,
   DOMAIN,
   INDIA_SCANS,
+  AE_SCANS,
+  MC_SCANS,
+  CURATED_REGIONS,
+  REGION_SCAN_VIEWS,
   CCTLD_COUNTRY,
   AIWI_CATEGORY_INDUSTRY,
   esc,
@@ -719,5 +851,7 @@ module.exports = {
   renderPassportSectionHtml,
   renderGlobalLandingHtml,
   renderIndiaLandingHtml,
+  renderDubaiLandingHtml,
+  renderMonacoLandingHtml,
   renderGlobalScansHtml,
 };

@@ -82,6 +82,26 @@ const gv = require(path.join(__dirname, '..', 'src', 'site', 'global-viral'));
   assert.ok(!indiaScansHtml.includes('openai.com'), 'india index excludes non-India rows');
   assert.ok(indiaScansHtml.includes('hotelketan.com'), 'india index includes Pune hotel');
 
+  // 6b. Dubai + Monaco landings and regional scan views (curated pilots).
+  assert.strictEqual(gv.classifyHost('hotelmiramar.mc').country, 'Monaco', '.mc ccTLD + curated row yields Monaco');
+  assert.strictEqual(gv.classifyHost('damacproperties.com').country, 'United Arab Emirates', 'curated Dubai row yields UAE');
+  assert.strictEqual(gv.classifyHost('rovehotels.com').city, 'Dubai');
+  const dubaiHtml = gv.renderDubaiLandingHtml('');
+  assert.ok(dubaiHtml.includes('AED'), 'dubai landing is AED-aware');
+  assert.ok(dubaiHtml.includes('6 of 8'), 'dubai landing cites the measured pilot numbers');
+  assert.ok(dubaiHtml.includes('does not yet offer AED billing'), 'dubai landing is honest about AED billing');
+  const monacoHtml = gv.renderMonacoLandingHtml('');
+  assert.ok(monacoHtml.includes('lang="fr"'), 'monaco landing is in French');
+  assert.ok(monacoHtml.includes('€'), 'monaco landing is EUR-aware');
+  assert.ok(monacoHtml.includes('4 sites sur 5'), 'monaco landing cites the measured pilot numbers');
+  assert.ok(monacoHtml.includes("n'est pas encore proposée"), 'monaco landing is honest about EUR billing');
+  const dubaiScansHtml = gv.renderGlobalScansHtml('', { index: idx, countryCode: 'AE' });
+  assert.ok(dubaiScansHtml.includes('armadaavenuehotel.com'), 'dubai index includes the JLT hotel');
+  assert.ok(!dubaiScansHtml.includes('hotelketan.com'), 'dubai index excludes India rows');
+  const monacoScansHtml = gv.renderGlobalScansHtml('', { index: idx, countryCode: 'MC' });
+  assert.ok(monacoScansHtml.includes('hotelmiramar.mc'), 'monaco index includes the Miramar');
+  assert.ok(!monacoScansHtml.includes('openai.com'), 'monaco index excludes non-Monaco rows');
+
   // 7. Passport section: rank + embed + no fabricated signature language.
   const section = gv.renderPassportSectionHtml('jehovahdentalcentre.com', { index: idx });
   assert.ok(section.includes('AI-Visibility Passport'));
@@ -99,5 +119,5 @@ const gv = require(path.join(__dirname, '..', 'src', 'site', 'global-viral'));
   const card = umap.getAgentCard();
   assert.ok(JSON.stringify(card.skills).includes('zeus_free_ai_visibility_check'), 'agent card documents the free tool');
 
-  console.log('global-viral OK: ZPVP/1.0 index, ranks, passport badge/section, landings, MCP free tool');
+  console.log('global-viral OK: ZPVP/1.0 index, ranks, passport badge/section, landings (global/india/dubai/monaco), MCP free tool');
 })().catch((e) => { console.error(e); process.exit(1); });
