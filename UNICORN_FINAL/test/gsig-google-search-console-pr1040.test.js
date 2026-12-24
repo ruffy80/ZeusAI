@@ -108,6 +108,16 @@ test('GSC Dataset structured data: World Index Dataset has typed Organization cr
   assert.ok(html.includes('"publisher":{"@type":"Organization"'), 'WebPage publisher must be a typed Organization object');
 });
 
+test('World Index meta description count is derived from the live tracked-domain count', () => {
+  const html = worldIndexPage.renderWorldIndexHtml('nMetaCount');
+  const meta = html.match(/<meta name="description" content="See how (\d+)\+ top global websites/);
+  assert.ok(meta, 'meta description must carry a tracked-domain count');
+  assert.ok(!html.includes('529+ top global websites'), 'stale hardcoded 529+ count must not return');
+  const hero = html.match(/tracking <b>(\d+)\+ world websites<\/b>/);
+  assert.ok(hero, 'hero must carry the tracked-domain count');
+  assert.equal(meta[1], hero[1], 'meta description count must equal the hero tracked-domain count');
+});
+
 test('GSC structured data: no bare @id publisher objects on cert, audit, academy or tool pages', () => {
   const sample = { host: 'openai.com', score: 83, passedCount: 10, checksTotal: 12, checks: [], scannedAt: '2026-12-16T00:00:00Z' };
   const pages = {
