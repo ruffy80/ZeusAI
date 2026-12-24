@@ -168,7 +168,19 @@
       if (stripeOn && stripe) {
         stripe.style.display = '';
         stripe.addEventListener('click', function () {
-          status(node, 'Use Card / crypto (NOWPayments) or PayPal when armed — Stripe portal path is separate.', 'err');
+          // No direct Stripe rail is configured (STRIPE_SECRET_KEY empty).
+          // Card settles through a rail that actually works: the NOWPayments
+          // hosted invoice (card / crypto) or PayPal guest card. Route there
+          // instead of dead-ending the buyer on an error message.
+          if (nowOn) {
+            status(node, 'Card opens the NOWPayments hosted invoice (card / crypto).', 'ok');
+            startAlt('now');
+          } else if (paypalOn) {
+            status(node, 'Card opens PayPal guest checkout.', 'ok');
+            startAlt('paypal');
+          } else {
+            status(node, 'Card rail is not armed right now — Bitcoin is available below.', 'err');
+          }
         });
       }
     }).catch(function () { /* BTC-only is fine */ });
