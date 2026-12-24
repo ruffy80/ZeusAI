@@ -218,7 +218,7 @@ function monitorEnrollment(serviceId, receipt, subject, cadence, alertRules) {
       alertRules,
       status: 'enrolled',
       enrolledAt: new Date().toISOString(),
-      runMode: 'founding-assisted weekly re-scan (audit engine + permanent reports); each run is dated and labelled, cached results are never presented as fresh',
+      runMode: 'autonomous weekly re-scan (monitor-scheduler MONSCHED/1.0: audit engine + permanent reports); each run is dated and labelled, cached results are never presented as fresh',
     }, null, 2),
     '```',
     '',
@@ -590,7 +590,7 @@ function websiteAuditMonitorReport(serviceId, lines, receipt, opts) {
     '- **Signal lost:** /llms.txt, JSON-LD, sitemap, HSTS or CSP that was passing starts failing.',
     '- **New gap:** a check that passed on the previous dated scan starts failing.',
     '',
-    'Founding-assisted labelling: weekly re-audit runs are operator-reviewed founding-assisted until the autonomous scheduler owns this monitor; every report is dated and cached results are never presented as fresh.',
+    'Automation labelling: weekly re-audit runs are executed by the autonomous monitor scheduler (MONSCHED/1.0) — scan, drift report, Proof-of-Fix on measured flips and email delivery with zero human steps; every report is dated and cached results are never presented as fresh.',
     '',
     ...monitorEnrollment(serviceId, receipt, domain, 'weekly', [
       'score_drop >= ' + threshold,
