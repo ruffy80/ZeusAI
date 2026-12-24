@@ -59,10 +59,6 @@ function _verticalSpec(id) {
   try { return require('../../src/commerce/vertical-and-pro-kits').verticalSpec(id); } catch (_) { return null; }
 }
 
-function _scopeGuardrail() {
-  try { return require('../../src/commerce/scope-guardrail'); } catch (_) { return null; }
-}
-
 function _buildJsonLd(v, baseUrl) {
   const spec = _verticalSpec(v.id);
   const desc = (spec && spec.summary)
@@ -88,8 +84,7 @@ function _buildFaqLd(v) {
     mainEntity: [
       { '@type': 'Question', name: `What is ${v.title}?`, acceptedAnswer: { '@type': 'Answer', text: `${desc} Note: this is a deployable engineering kit and live ASPE workspace; external regulatory certification and host OS setup remain under your control.` } },
       { '@type': 'Question', name: 'How is it priced?', acceptedAnswer: { '@type': 'Answer', text: `One-time $${v.priceUsd} USD (or 10% less with direct Bitcoin). Includes complete architecture, schemas, OpenAPI spec, KPI queries, rollout plan, and live ASPE workspace.` } },
-      { '@type': 'Question', name: 'How fast can I launch?', acceptedAnswer: { '@type': 'Answer', text: 'Your complete architecture kit, SQL/OpenAPI assets, and live ASPE vertical workspace activate immediately upon payment settlement.' } },
-      { '@type': 'Question', name: 'What if I need something beyond this scope?', acceptedAnswer: { '@type': 'Answer', text: 'Requests beyond this scope are quoted separately before any work begins \u2013 the package price never silently absorbs custom work. Request a custom quote at https://zeusai.pro/enterprise#custom-quote.' } }
+      { '@type': 'Question', name: 'How fast can I launch?', acceptedAnswer: { '@type': 'Answer', text: 'Your complete architecture kit, SQL/OpenAPI assets, and live ASPE vertical workspace activate immediately upon payment settlement.' } }
     ]
   };
 }
@@ -115,14 +110,6 @@ function renderLandingHtml(slug, opts) {
   const systemsList = (spec && Array.isArray(spec.systems))
     ? spec.systems.map((sys) => `<li>${_esc(sys)}</li>`).join('')
     : `<li>Domain-specific workflow architecture, PostgreSQL schema, OpenAPI contract, and 4-week rollout plan for ${_esc(v.kpi)}.</li>`;
-  const guardrail = _scopeGuardrail();
-  const includedItems = ((spec && Array.isArray(spec.systems)) ? spec.systems.slice() : ['Domain-specific workflow architecture for ' + v.kpi])
-    .concat([
-      'Production PostgreSQL DDL schema, live KPI SQL queries, OpenAPI 3.1 endpoint blueprint, and 4-week implementation plan.',
-      'Active ASPE/1.0 vertical workspace with scoped API access and Ed25519 delivery receipt.',
-    ]);
-  const scopeHtml = guardrail ? guardrail.scopeBoxHtml(includedItems) : '';
-  const quoteHtml = guardrail ? guardrail.customQuoteFormHtml({ serviceId: v.id }) : '';
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -186,7 +173,6 @@ function renderLandingHtml(slug, opts) {
   </ul>
 </section>
 
-${scopeHtml}
 <section>
   <h2>FAQ</h2>
   <h3>What is ${_esc(v.title)}?</h3>
@@ -195,11 +181,7 @@ ${scopeHtml}
   <p>One-time $${v.priceUsd} USD via Card, PayPal, or NOWPayments — or 10% off with direct Bitcoin.</p>
   <h3>How fast can I start?</h3>
   <p>Immediately after payment settles, your complete architecture suite, SQL/OpenAPI blueprints, and live ASPE workspace unlock automatically.</p>
-  <h3>What if I need something beyond this scope?</h3>
-  <p>Requests beyond this scope are quoted separately before any work begins – the package price never silently absorbs custom work. Use the custom quote form below.</p>
 </section>
-
-${quoteHtml}
 
 <footer>
   ZeusAI / Unicorn — owner-controlled, global multi-rail checkout. <a href="/transparency/live">Live transparency feed</a> · <a href="/sitemap.xml">Sitemap</a>
