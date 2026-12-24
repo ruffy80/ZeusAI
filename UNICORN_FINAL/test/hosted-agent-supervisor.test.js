@@ -18,7 +18,7 @@ const path = require('path');
 process.env.HOSTED_AGENT_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'hagent-'));
 
 const sup = require('../src/commerce/hosted-agent-supervisor');
-const ledgerReal = require('../../backend/modules/ai-cost-ledger');
+const ledgerReal = require('../backend/modules/ai-cost-ledger');
 
 const ledgerEntries = [];
 const deps = {
