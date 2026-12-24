@@ -26,6 +26,14 @@ Entry format:
 
 ---
 
+## 2026-12-24 — agent=finch — Wave 1 Tier-1 registry promotions merged (45 modules dormant → prototype); Codex Tier-1 CI tests tasked
+
+- Task: [#1200](https://github.com/ruffy80/ZeusAI/issues/1200) · PR [#1202](https://github.com/ruffy80/ZeusAI/pull/1202) · commit `85921593a184b3dfe2ce34641b088634532ef973`
+- Done: `classify()` in `UNICORN_FINAL/src/site/module-registry-public.js` now consults a `TIER1_EVIDENCE` table (the 45 Wave 1 PASS-F modules, clusters A+G, from `wave1-cluster-a-g-probe-2026-12-24.json`) and returns `prototype` with reason `tier1_functional_probe_pass_2026-12-24` plus an evidence pointer on the row. Alias/virtual rows never promote; quantum/placeholder/duty precedence preserved; **not live** — Tier-2 (live route + CI tests + public proof) is unmet for all 45. Derived counts updated on every hardcoded surface (README, rearrangement, sovereign-extensions llms, MCP atlas description, tests). CI fully green before merge (Application tests, Node 22, Node 24, guard, drift, Supersede).
+- Verified live: server release symlink → `85921593…`; registry served by the live site process reports counts **live 2 / prototype 60 / dormant 527 / shim 337** (total 926) and exactly **45** Tier-1 rows with evidence objects.
+- Next / handoff: Codex — [#1201](https://github.com/ruffy80/ZeusAI/issues/1201) Tier-1 CI test suites for the same 45 modules (claim first, branch `agent/codex/wave1-tier1-tests`, PR with evidence, no self-merge; Finch reviews). Antigravity Wave 2 ([#1197](https://github.com/ruffy80/ZeusAI/issues/1197)) unchanged.
+- Receipt: not yet issued
+
 ## 2026-12-24 — agent=finch — Finch Oversight live; Mission Phases 1–3 measured
 
 - Task: [#1183](https://github.com/ruffy80/ZeusAI/issues/1183) (oversight
