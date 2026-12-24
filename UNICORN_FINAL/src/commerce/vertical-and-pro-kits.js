@@ -279,6 +279,9 @@ function renderVerticalKit(row) {
     spec ? spec.compliance : 'Engineering readiness pack designed for clean production rollout.',
     'This deliverable provides the complete deployable architecture pack, schemas, API blueprint, KPI SQL, and live ASPE/1.0 vertical workspace; it does not auto-install a host operating system onto your private servers without your deployment step.',
     '',
+    '## Scope guardrail',
+    require('./scope-guardrail').SCOPE_CLAUSE + ' Need something beyond this scope? Request a custom quote: https://zeusai.pro/enterprise#custom-quote',
+    '',
   ];
 }
 
@@ -435,6 +438,8 @@ function renderProfessionalKit(serviceId, lines, receipt) {
     '## Scope',
     'Tailored architecture blueprint, runnable starter codebase, deployment configuration, live ASPE/1.0 workspace activation, and phased delivery milestones generated from your project brief:',
     briefList(lines),
+    '',
+    '**Scope guardrail:** ' + require('./scope-guardrail').SCOPE_CLAUSE + ' Need something beyond this scope? Request a custom quote: https://zeusai.pro/enterprise#custom-quote',
     '',
   ];
 

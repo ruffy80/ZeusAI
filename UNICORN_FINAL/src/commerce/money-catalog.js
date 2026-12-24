@@ -199,6 +199,9 @@ function render(row, receipt) {
     '',
     row.note,
     REFUND_CLOSES,
+    ...(row.tier === 'industry'
+      ? ['', require('./scope-guardrail').scopeNoteText(['Domain-specific architecture blueprint, PostgreSQL schema, OpenAPI 3.1 contract, KPI SQL queries, 4-week rollout plan, and live ASPE/1.0 vertical workspace'])]
+      : []),
     '',
   ];
   const writer = require('./shelf-delivery');
