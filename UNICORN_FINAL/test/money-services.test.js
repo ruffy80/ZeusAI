@@ -138,7 +138,7 @@ assert.ok(!pack.includes('Schema.org JSON-LD — Organization'), 'dfy does not s
 assert.ok(pack.includes('never ask for passwords'), 'dfy no-credential handoff');
 assert.ok(pack.includes('repo pull request'), 'dfy handoff method echoed');
 assert.ok(pack.includes('Verification rescan') && pack.includes('/audit/client-one.com'), 'dfy verification rescan');
-assert.ok(/founding\/manual-assisted/i.test(pack), 'dfy human step labelled');
+assert.ok(pack.includes('DFYWATCH/1.0') && pack.includes('deploy.sh'), 'dfy automated bundle + watcher labelled');
 assert.ok(!/we (will|have) deploy/i.test(pack), 'dfy never claims deployment');
 // Without an audit: verify-first, no claimed gaps.
 const packNoAudit = money.write('instant-dfy-fix-starter', ['domain: unscanned.example.com'], receipt, { audits: {} });
