@@ -60,7 +60,8 @@ const report = money.write(ID, ['domain: example.com', 'alertThreshold: 10'], { 
 assert.ok(report.includes('Website Audit Monthly Monitor — example.com'));
 assert.ok(report.includes('75/100 → 58/100 (-17 points)'), 'real drift from dated scans');
 assert.ok(report.includes('Alert fired: score drop of 17 points'));
-assert.ok(report.includes('founding-assisted'));
+assert.ok(report.includes('autonomous monitor scheduler'));
+assert.ok(report.includes('MONSCHED/1.0'));
 assert.ok(report.includes('Monitor enrollment record'));
 assert.ok(report.includes('Fix-or-refund within 14 days'));
 const fresh = money.write(ID, ['domain: unscanned.example'], { id: 'order-monitor-2' }, {});
