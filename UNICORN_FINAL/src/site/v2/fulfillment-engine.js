@@ -1440,7 +1440,15 @@ async function fulfillService(receipt, serviceId) {
   try {
     const money = require('../../commerce/money-catalog');
     const row = money.byId(serviceId);
-    if (row) return money.artifact(receipt, row);
+    if (row) {
+      const artifact = money.artifact(receipt, row);
+      // Monitor SKUs: enroll the paid order into the autonomous monitor
+      // scheduler (MONSCHED/1.0) so weekly re-audits, drift reports,
+      // Proof-of-Fix receipts and delivery emails run with zero human
+      // steps. Best-effort: enrollment never blocks or breaks delivery.
+      try { require('../../commerce/monitor-scheduler').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
+      return artifact;
+    }
   } catch (_) { /* generic recipes below */ }
   const enterprise = isEnterprise(receipt, serviceId);
   const professional = !enterprise && needsHumanFulfillment(receipt, serviceId);
@@ -1449,6 +1457,8 @@ async function fulfillService(receipt, serviceId) {
     ? ENTERPRISE_RECIPE
     : (professional ? PROFESSIONAL_RECIPE : pickRecipe(serviceId));
   const tier = enterprise ? 'enterprise' : (professional ? 'professional' : 'standard');
+  // Same MONSCHED/1.0 enrollment for monitor SKUs served by generic recipes.
+  try { require('../../commerce/monitor-scheduler').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
   if (recipe && recipe.id === 'website-audit') {
     try {
       const scanner = require('../../commerce/audit-scan');
