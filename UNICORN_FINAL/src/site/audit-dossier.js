@@ -266,7 +266,7 @@ function renderDossierSectionHtml(auditRecord, opts = {}) {
   }
 
   const problemsHtml = model.problems
-    .map((p, i) => `<li style="margin-bottom:7px"><strong style="color:#fca5a5">${i + 1}. ${esc(p.label)}.</strong> <span style="color:#cbd5e1">${esc(p.problem)}</span></li>`)
+    .map((p) => `<li style="margin-bottom:7px"><strong style="color:#fca5a5">${esc(p.label)}.</strong> <span style="color:#cbd5e1">${esc(p.problem)}</span></li>`)
     .join('');
 
   const suppress = opts.suppressServices === true;
