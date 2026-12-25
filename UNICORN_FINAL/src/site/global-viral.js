@@ -604,6 +604,14 @@ function renderGlobalLandingHtml(nonce = '') {
     <div class="card"><strong>Full audit — $49 one-time</strong><p class="mut">The complete measured audit with fixes and a signed Proof-of-Fix when the gaps close.</p><a class="btn alt" href="/tools/ai-readiness-audit">See the full audit →</a></div>
     <div class="card"><strong>Monitor — $49/month</strong><p class="mut">Weekly rescans; your passport badge and rank update automatically from measured data.</p><a class="btn alt" href="/scans">See live passport rankings →</a></div>
   </div>
+  <h2>Premium services for businesses worldwide</h2>
+  <div class="grid">
+    <div class="card"><strong>AI Citation Monitor — from $99/month</strong><p class="mut">Weekly tracking of your AI-citation readiness and competitors across ChatGPT Search, Perplexity, Claude Search and Google Gemini, with alerts when a competitor overtakes you.</p><a class="btn alt" href="/checkout?serviceId=instant-citation-monitor-starter&plan=instant-citation-monitor-starter">Start Citation Monitor →</a></div>
+    <div class="card"><strong>AI Concierge (RAG Hosted) — from $149/month</strong><p class="mut">A hosted AI assistant trained on your own public content that answers customer questions on your site, day and night.</p><a class="btn alt" href="/checkout?serviceId=instant-rag-hosted-starter&plan=instant-rag-hosted-starter">Start AI Concierge →</a></div>
+    <div class="card"><strong>Brand Monitor — from $349/month</strong><p class="mut">Continuous watch for impersonation and phishing sites abusing your brand name, with dated evidence for your own registrar process.</p><a class="btn alt" href="/checkout?serviceId=instant-brand-monitor-starter&plan=instant-brand-monitor-starter">Start Brand Monitor →</a></div>
+    <div class="card"><strong>Hospitality OS — $2,799 one-time</strong><p class="mut">The full hospitality architecture suite — direct-booking, pricing and guest-experience systems for hotels that want to own their guest journey end to end.</p><a class="btn alt" href="/checkout?serviceId=hospitality-os&plan=hospitality-os">See Hospitality OS →</a></div>
+    <div class="card"><strong>Industry OS suites — from $2,499 one-time</strong><p class="mut">Complete vertical operating-system suites for 18 industries, from education and media to healthcare, finance and government.</p><a class="btn alt" href="/pricing">See Industry OS pricing →</a></div>
+  </div>
   <h2>For AI agents</h2>
   <p class="mut">Any AI assistant can run this check for its user through the free MCP tool <strong>zeus_free_ai_visibility_check</strong> on <a href="/install/mcp">https://zeusai.pro/api/mcp</a> — free tier, rate-limited, returns the real scan plus the public passport link with ZeusAI attribution.</p>`;
   return pageShell({
