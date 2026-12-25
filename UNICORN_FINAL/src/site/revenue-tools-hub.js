@@ -706,6 +706,25 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
       + '\n# ... Full 5-file Drop-In Fix Pack (llms.txt + robots.txt + Schema JSON-LD + HSTS/CSP + GitHub Action) unlocked immediately after $19 checkout'
     : '';
 
+  let dossierHtml = '';
+  try {
+    const dossier = require('./audit-dossier');
+    let rankLabel = null;
+    let hasPassport = false;
+    try {
+      const gv = require('./global-viral');
+      const entry = gv.getPassportEntry(cleanHost);
+      if (entry) { hasPassport = true; rankLabel = gv.rankLabel(entry); }
+    } catch (_) { /* dossier still renders without rank/passport context */ }
+    dossierHtml = dossier.renderDossierSectionHtml(auditRecord, {
+      host: cleanHost,
+      targetUrl,
+      rankLabel,
+      hasPassport,
+      suppressServices: isPerfect,
+    });
+  } catch (_) {}
+
   let xrayHtml = '';
   let viralShareHtml = '';
   try {
@@ -743,6 +762,7 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
     <h3>Detected Gaps &amp; Remediation Summary</h3>
     <ul>${gapsHtml}</ul>
     ${fixPreviewHtml}
+    ${dossierHtml}
     ${monitorHtml}
     ${agencyUpsellHtml}
     ${teaserSnippet ? `<h3>🎁 Free Code Preview for ${esc(cleanHost)}</h3><pre>${esc(teaserSnippet)}</pre>` : ''}

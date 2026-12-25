@@ -1,0 +1,2811 @@
+{
+  "protocol": "wave3-tier1-probe/1.0",
+  "issue": 1225,
+  "cluster": "D",
+  "batch": "1 (modules 1-40 of 130 in docs/wave3-cluster-d-e-prep.md §1 order)",
+  "canonicalDenominator": 130,
+  "agent": "antigravity",
+  "reviewer": "finch",
+  "date": "2026-12-24",
+  "generatedAt": "2026-12-24T21:36:15.339Z",
+  "nodeVersion": "v22.23.5",
+  "safetyFlags": {
+    "DISABLE_SELF_MUTATION": "1",
+    "SELF_CONSTRUCTION_APPLY": "0",
+    "ZEUS_AUTONOMY_PAUSED": "1",
+    "ZEUS_CRONS_DISABLED": "1",
+    "extendedSafetyFilter": "restart|shutdown|reload|stop|delete|drop|send|pay|transfer|pm2Restart|closeServer|exit",
+    "unsafeCallsExecuted": 0,
+    "productionWrites": 0,
+    "registryChanges": 0,
+    "moduleCodeChanges": 0
+  },
+  "summary": {
+    "total": 40,
+    "passF": 34,
+    "passP": 2,
+    "failF": 4
+  },
+  "results": [
+    {
+      "index": 1,
+      "module": "AutonomousSpaceComputing.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 2,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "process",
+        "getStatus",
+        "release",
+        "getStatus"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 4,
+      "roundtrip": "process(submit)->getStatus(used=1)->release(job.id)->getStatus(used=0)",
+      "output": {
+        "p1": {
+          "ok": true,
+          "job": "{Object keys=id,checksum,bytes,at}",
+          "used": 1,
+          "capacity": 8,
+          "claimsOrbital": false
+        },
+        "st1": {
+          "ok": true,
+          "name": "AutonomousSpaceComputing",
+          "capacity": 8,
+          "used": 1,
+          "freeMemPct": 96.2,
+          "loadAvg": 0.12,
+          "jobs": "[Array(1)]",
+          "claimsOrbital": false
+        },
+        "rel": {
+          "ok": true,
+          "removed": true,
+          "used": 0,
+          "capacity": 8,
+          "claimsOrbital": false
+        },
+        "st2": {
+          "ok": true,
+          "name": "AutonomousSpaceComputing",
+          "capacity": 8,
+          "used": 0,
+          "freeMemPct": 96.2,
+          "loadAvg": 0.12,
+          "jobs": "[Array(0)]",
+          "claimsOrbital": false
+        }
+      },
+      "notes": [],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 2,
+      "module": "FutureCompatibilityBridge.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 6,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-P",
+      "calls": [
+        "process",
+        "getStatus"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 2,
+      "roundtrip": null,
+      "output": {
+        "p1": {
+          "status": "operational",
+          "component": "FutureCompatibilityBridge",
+          "futureReady": true,
+          "input": "{Object keys=dryRun,domain}"
+        },
+        "st": {
+          "name": "FutureCompatibilityBridge",
+          "builtAt": "2026-12-24T21:35:19.339Z",
+          "futureReady": true
+        }
+      },
+      "notes": [
+        "Echo-only stub (18 executable lines after 207 lines of duplicated ownership comment headers); process() returns input echoed with status:operational and performs no real schema/ABI bridging."
+      ],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 3,
+      "module": "QuantumInternetProtocol.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 1,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "createNode",
+        "createNode",
+        "openLink",
+        "process",
+        "process",
+        "receive",
+        "verify",
+        "process",
+        "getStatus"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 6,
+      "roundtrip": "createNode(A,B)->openLink(A,B)->process(create/link)->receive(empty)->verify(bad_mac:false)->getStatus",
+      "output": {
+        "nA": {
+          "ok": true,
+          "id": "nodeA",
+          "publicKey": "MCowBQYDK2VuAyEAnuSBL0vpn0MeFP+I857mTXpkEbNp+Pz1cIFyGc51Hmk=",
+          "channel": "x25519-hmac-sha256",
+          "claimsQuantumChannel": false
+        },
+        "nB": {
+          "ok": true,
+          "id": "nodeB",
+          "publicKey": "MCowBQYDK2VuAyEA5FdW+W3qItQQlGFbhrShVtCTFFKLueBmKY04nYzoMTQ=",
+          "channel": "x25519-hmac-sha256",
+          "claimsQuantumChannel": false
+        },
+        "link": {
+          "ok": true,
+          "linkId": "nodeA|nodeB",
+          "channel": "x25519-hmac-sha256",
+          "claimsQuantumChannel": false
+        },
+        "nC": {
+          "ok": true,
+          "id": "nodeC",
+          "publicKey": "MCowBQYDK2VuAyEAjInJMr4r+NcoDBPdVbWnX78NlEPhg2Od3xyiL8zTeUo=",
+          "channel": "x25519-hmac-sha256",
+          "claimsQuantumChannel": false
+        },
+        "linkAC": {
+          "ok": true,
+          "linkId": "nodeA|nodeC",
+          "channel": "x25519-hmac-sha256",
+          "claimsQuantumChannel": false
+        },
+        "rcv": {
+          "ok": true,
+          "packets": "[Array(0)]",
+          "rejected": 0,
+          "claimsQuantumChannel": false
+        },
+        "badVer": {
+          "ok": false,
+          "reason": "bad_mac",
+          "claimsQuantumChannel": false
+        },
+        "badOp": {
+          "ok": false,
+          "reason": "unknown_op",
+          "claimsQuantumChannel": false
+        },
+        "st": {
+          "ok": true,
+          "name": "QuantumInternetProtocol",
+          "nodes": 3,
+          "links": 2,
+          "channel": "x25519-hmac-sha256",
+          "claimsQuantumChannel": false
+        }
+      },
+      "notes": [
+        "Classical X25519+HMAC-SHA256 simulation (claimsQuantumChannel:false); stays prototype per MREG/1.0. Method `send` intentionally skipped per extended safety filter; Finch #1214 full export list verified."
+      ],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 4,
+      "module": "academy/evolution.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 7,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-P",
+      "calls": [
+        "getBanditArms"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 7,
+      "roundtrip": null,
+      "output": {
+        "meta": {
+          "protocol": "AAEE/1.0",
+          "variantsCount": 3,
+          "quizCount": 3
+        },
+        "arms": null,
+        "dbErr": "Cannot find module 'better-sqlite3'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/academy/evolution.js\n- /home/antigravity/.ge…"
+      },
+      "notes": [
+        "Offline sandbox lacks better-sqlite3 (declared in UNICORN_FINAL/package.json); static exports PROTOCOL/BANDIT_VARIANTS/PROOF_QUIZ verified."
+      ],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 5,
+      "module": "adaptiveEnginePool.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 26,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "listSummary",
+        "listDescriptors",
+        "listWorkers",
+        "getWorker",
+        "invoke",
+        "getStatus"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 17,
+      "roundtrip": "listSummary->listDescriptors->getWorker(AdaptiveModule01)->invoke(dryRun)->getStatus",
+      "output": {
+        "summary": {
+          "ok": true,
+          "generatedAt": "2026-12-24T21:35:19.596Z",
+          "precision": "swiss-chronometer",
+          "clockwork": "{Object keys=ok,orchestrator,version,ticks,escapementCount,tourbillonAbsorptions,registeredWorkersCount,expectedWorkersCount}",
+          "adaptive": "{Object keys=count,running,idle}",
+          "engines": "{Object keys=count,running,idle}",
+          "total": 144
+        },
+        "descriptorCount": 144,
+        "adaptiveCount": 82,
+        "worker1Name": "AdaptiveModule01",
+        "inv": {
+          "module": "AdaptiveModule01",
+          "kind": "adaptive",
+          "domain": "stream-normalization",
+          "label": "JSON & Schema Sanitizer",
+          "receivedKeys": "[Array(3)]",
+          "checksum": "7c50ff76",
+          "bytes": 56,
+          "durationMicroseconds": 403,
+          "ok": true,
+          "sanitized": "{Object keys=action,dryRun,domain}",
+          "fieldsCount": 3,
+          "schemaValid": true
+        },
+        "st": {
+          "ok": true,
+          "module": "adaptiveEnginePool",
+          "name": "Adaptive Engine Pool",
+          "protocol": "AEP/2.0-SWISS",
+          "running": false,
+          "adaptive": 82,
+          "engines": 62,
+          "total": 144,
+          "clockwork": "{Object keys=ok,orchestrator,version,ticks,escapementCount,tourbillonAbsorptions,registeredWorkersCount,expectedWorkersCount}",
+          "summary": "{Object keys=ok,generatedAt,precision,clockwork,adaptive,engines,total}",
+          "honesty": "{Object keys=materializesWorkers,claimsIndependentAgi}",
+          "timestamp": "2026-12-24T21:35:19.598Z"
+        }
+      },
+      "notes": [],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 6,
+      "module": "adi-core/adapter-gen.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 1,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "generateAdapter",
+        "adapter_call",
+        "generateAdapter",
+        "adapter_local_call"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 2,
+      "roundtrip": "generateAdapter(openai-compat)->call(mocked-fetch)->ok",
+      "output": {
+        "remoteIsFn": true,
+        "callRes": {
+          "ok": true,
+          "model": "probe-openai",
+          "text": "mock-completion-ok",
+          "usage": null
+        },
+        "localIsFn": true,
+        "localRes": {
+          "ok": true,
+          "model": "probe-local",
+          "text": "[local-module:probe-local] received: probe hello",
+          "local": true
+        }
+      },
+      "notes": [],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [
+        "https://mock.local/v1/chat"
+      ],
+      "error": null
+    },
+    {
+      "index": 7,
+      "module": "adi-core/discovery.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 4,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "discover"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 14,
+      "roundtrip": null,
+      "output": {
+        "count": 81,
+        "providersCount": 20,
+        "sample": [
+          "{Object keys=id,type,flavor,url,chatUrl,defaultModel,envVar,keyless}",
+          "{Object keys=id,type,flavor,url,chatUrl,defaultModel,envVar,keyless}",
+          "{Object keys=id,type,flavor,url,chatUrl,defaultModel,envVar,keyless}"
+        ]
+      },
+      "notes": [],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 8,
+      "module": "adi-core/index.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 8,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "getStatus",
+        "getOnboarding",
+        "listProviders",
+        "getWorld"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 16,
+      "roundtrip": null,
+      "output": {
+        "st": {
+          "ok": true,
+          "startedAt": 1798148119838,
+          "lastRunAt": 0,
+          "lastRunMs": 0,
+          "runs": 0,
+          "errors": 0,
+          "discoveredCount": 0,
+          "integratedCount": 0,
+          "awaitingKeyCount": 0,
+          "tags": "[Array(0)]",
+          "routes": "{Object keys=}",
+          "awaitingKey": "[Array(0)]"
+        },
+        "onboardingKeys": [
+          "ok",
+          "ts",
+          "withKeys",
+          "withoutKeys",
+          "keyless"
+        ],
+        "providersCount": "object",
+        "world": {
+          "ok": true,
+          "ts": 1798148119846,
+          "lastReport": null,
+          "learned": "[Array(0)]",
+          "files": "{Object keys=learned,scan}"
+        }
+      },
+      "notes": [],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 9,
+      "module": "adi-core/provider-catalog.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 2,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "all",
+        "learned",
+        "paid",
+        "keyless",
+        "byId"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 2,
+      "roundtrip": "all()->byId(firstId)->paid()+keyless()",
+      "output": {
+        "allCount": 20,
+        "learnedCount": 0,
+        "paidCount": 16,
+        "keylessCount": 4,
+        "byIdSample": {
+          "id": "pollinations",
+          "flavor": "pollinations",
+          "keyless": true
+        }
+      },
+      "notes": [],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 10,
+      "module": "adi-core/registry.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 1,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "load",
+        "integrate",
+        "getAll"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 4,
+      "roundtrip": "load->integrate(1 healthy + 1 unhealthy)->getAll(contains healthy only)",
+      "output": {
+        "beforeCount": 0,
+        "integratedCount": 1,
+        "hasProbeModel": true,
+        "hasUnhealthy": false
+      },
+      "notes": [
+        "Hardcoded FILE_PATH (UNICORN_FINAL/.data/adi-core-registry.json) without env override; write was safely redirected to tmpdir by probe harness."
+      ],
+      "hardcodedRepoWrites": [
+        "UNICORN_FINAL/.data/adi-core-registry.json"
+      ],
+      "hardcodedRepoMkdirs": [
+        "UNICORN_FINAL/.data"
+      ],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 11,
+      "module": "adi-core/router.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 2,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "updateRoutes",
+        "getRoutes",
+        "call",
+        "call"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 3,
+      "roundtrip": "updateRoutes(rank score desc)->getRoutes->call(probe->probe-high)->call(missing->no-route)",
+      "output": {
+        "summary": {
+          "probe": "[Array(2)]"
+        },
+        "routes": {
+          "probe": "[Array(2)]"
+        },
+        "callOk": {
+          "ok": true,
+          "model": "probe-high",
+          "text": "mock-completion-ok",
+          "usage": null,
+          "via": "probe-high",
+          "tag": "probe"
+        },
+        "callMiss": {
+          "ok": false,
+          "reason": "no-route-for-tag",
+          "tag": "nonexistent-tag"
+        }
+      },
+      "notes": [],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [
+        "https://mock.local/v1"
+      ],
+      "error": null
+    },
+    {
+      "index": 12,
+      "module": "adi-core/self-improve.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 2,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "improve"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 3,
+      "roundtrip": null,
+      "output": {
+        "improvedAt": 1798148120167,
+        "pruned": 0,
+        "activeModels": 0,
+        "avgScore": 0,
+        "note": "No stale providers"
+      },
+      "notes": [
+        "Delegates to adi-core/registry.js (hardcoded .data path redirected to tmpdir by probe harness)."
+      ],
+      "hardcodedRepoWrites": [
+        "UNICORN_FINAL/.data/adi-core-registry.json"
+      ],
+      "hardcodedRepoMkdirs": [
+        "UNICORN_FINAL/.data"
+      ],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 13,
+      "module": "agent-prepaid-escrow.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 2,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "getStatus",
+        "mintOrCreditAccount",
+        "executeMeteredCall",
+        "getStatus"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 60,
+      "roundtrip": "getStatus(0)->mintOrCreditAccount($5)->executeMeteredCall(catalog_query)->getStatus(activeAccounts=1,settled=$0.01)",
+      "output": {
+        "st0": {
+          "ok": true,
+          "protocol": "APEL/1.0",
+          "executeEndpoint": "https://zeusai.pro/api/agent-escrow/execute",
+          "oauthResourceMetadata": "https://zeusai.pro/.well-known/oauth-protected-resource",
+          "mcpEndpoint": "https://zeusai.pro/api/mcp",
+          "toolPricingUsd": "{Object keys=catalog_query,bundle_quote,witness_notarize,audit_12pt}",
+          "activeAccounts": 0,
+          "totalReceiptsIssued": 0,
+          "totalSettledUsd": 0
+        },
+        "mintedOk": true,
+        "hasApiKey": true,
+        "meteredOk": true,
+        "st1": {
+          "ok": true,
+          "protocol": "APEL/1.0",
+          "executeEndpoint": "https://zeusai.pro/api/agent-escrow/execute",
+          "oauthResourceMetadata": "https://zeusai.pro/.well-known/oauth-protected-resource",
+          "mcpEndpoint": "https://zeusai.pro/api/mcp",
+          "toolPricingUsd": "{Object keys=catalog_query,bundle_quote,witness_notarize,audit_12pt}",
+          "activeAccounts": 1,
+          "totalReceiptsIssued": 1,
+          "totalSettledUsd": 0.01
+        }
+      },
+      "notes": [],
+      "hardcodedRepoWrites": [
+        "UNICORN_FINAL/data/commerce/enterprise-products.json"
+      ],
+      "hardcodedRepoMkdirs": [
+        "UNICORN_FINAL/data/commerce"
+      ],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 14,
+      "module": "ai-auto-dispatcher.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 1,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "getStatus",
+        "resolveTaskType",
+        "resolveTaskType",
+        "dispatch",
+        "getTask",
+        "getStatus"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 12,
+      "roundtrip": "resolveTaskType(coding/analysis)->dispatch->getTask(id)->getStatus(totalDispatched=1)",
+      "output": {
+        "st0": {
+          "module": "AIAutoDispatcher",
+          "version": "1.0.0",
+          "totalDispatched": 0,
+          "failures": 0,
+          "pendingTasks": 0,
+          "topTaskTypes": "[Array(0)]",
+          "activeTenants": 0,
+          "uptime": 0,
+          "startedAt": "2026-12-24T21:35:20.381Z"
+        },
+        "t1": "coding",
+        "t2": "analysis",
+        "disp": {
+          "id": "aidisp_c3287b750744",
+          "tenantId": "probe-tenant",
+          "message": "probe task summarize example.com",
+          "taskType": "chat",
+          "plan": "free",
+          "context": "probe",
+          "status": "failed",
+          "result": null,
+          "error": "All AI providers failed for dispatch",
+          "createdAt": "2026-12-24T21:35:20.387Z",
+          "completedAt": "2026-12-24T21:35:20.390Z",
+          "provider": null
+        },
+        "taskFound": true,
+        "st1": {
+          "module": "AIAutoDispatcher",
+          "version": "1.0.0",
+          "totalDispatched": 1,
+          "failures": 1,
+          "pendingTasks": 1,
+          "topTaskTypes": "[Array(1)]",
+          "activeTenants": 1,
+          "uptime": 0,
+          "startedAt": "2026-12-24T21:35:20.381Z"
+        }
+      },
+      "notes": [],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 15,
+      "module": "ai-cfo-agent.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 12,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 1,
+        "unrefdIntervals": 1,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "FAIL-F",
+      "calls": [
+        "getStatus",
+        "refreshFromReality",
+        "process",
+        "getStatus"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 10,
+      "roundtrip": "getStatus->refreshFromReality->process(override financials)->getStatus",
+      "output": {
+        "st0": {
+          "name": "ai-cfo-agent",
+          "label": "AI CFO Agent",
+          "startedAt": "2026-12-24T21:35:20.464Z",
+          "processCount": 0,
+          "lastRun": null,
+          "health": "idle",
+          "revenue": 0,
+          "expenses": null,
+          "cashReserve": 0,
+          "burnRate": null,
+          "runway": null,
+          "alerts": "[Array(0)]"
+        },
+        "ref": false,
+        "proc": {
+          "status": "ok",
+          "module": "ai-cfo-agent",
+          "label": "AI CFO Agent",
+          "dataMode": "override",
+          "windowDays": 30,
+          "economicsReason": "ai_cost_window_unavailable",
+          "simulated": false,
+          "financials": "{Object keys=revenue,expenses,profit,cashReserve,burnRate,runway}",
+          "latestDecision": "{Object keys=id,decision,reason,profitMargin,runway,timestamp,armed}",
+          "forecast": "[Array(0)]",
+          "timestamp": "2026-12-24T21:35:20.470Z"
+        },
+        "st1": {
+          "name": "ai-cfo-agent",
+          "label": "AI CFO Agent",
+          "startedAt": "2026-12-24T21:35:20.464Z",
+          "processCount": 1,
+          "lastRun": "2026-12-24T21:35:20.470Z",
+          "health": "idle",
+          "revenue": 0,
+          "expenses": null,
+          "cashReserve": 5000,
+          "burnRate": null,
+          "runway": null,
+          "alerts": "[Array(0)]"
+        }
+      },
+      "notes": [
+        "DEFECT (Rule 2 violation): Top-level init() at line 226 runs on plain require() and starts a 30-minute background setInterval (unref=true). Functional API itself executes cleanly."
+      ],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 16,
+      "module": "ai-orchestrator.js",
+      "plainRequire": {
+        "ok": false,
+        "ms": 3,
+        "timedOut": false,
+        "exportType": null,
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": "Cannot find module 'axios'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/ai-orchestrator.js\n- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/58f457d8-d277-48d2-b1b0-f131bf4605a2/scratch/plain-require-worker.js"
+      },
+      "verdict": "FAIL-F",
+      "calls": [
+        "autoDetectTaskType",
+        "getStatus",
+        "getHealthReport",
+        "getPerformanceReport",
+        "autoRepair",
+        "ask"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 13,
+      "roundtrip": null,
+      "output": {
+        "axiosStubbed": true,
+        "axiosTimerAudit": [
+          "{Object keys=ms,unrefd}"
+        ],
+        "taskType": "coding",
+        "st": {
+          "active": true,
+          "module": "ai-orchestrator",
+          "version": "2.0.0",
+          "providers": "[Array(17)]",
+          "configuredCount": 2,
+          "taskTypes": "[Array(14)]",
+          "cacheSize": 0,
+          "timestamp": "2026-12-24T21:35:20.564Z"
+        },
+        "health": [
+          "{Object keys=provider,envKey,configured,circuitOpen,available,totalRequests,totalErrors,errorRatePct}",
+          "{Object keys=provider,envKey,configured,circuitOpen,available,totalRequests,totalErrors,errorRatePct}",
+          "{Object keys=provider,envKey,configured,circuitOpen,available,totalRequests,totalErrors,errorRatePct}",
+          "{Object keys=provider,envKey,configured,circuitOpen,available,totalRequests,totalErrors,errorRatePct}",
+          "{Object keys=provider,envKey,configured,circuitOpen,available,totalRequests,totalErrors,errorRatePct}"
+        ],
+        "perf": {
+          "summary": "{Object keys=total,configured,available,cacheSize}",
+          "providers": "[Array(17)]",
+          "cheapestProviders": "[Array(1)]",
+          "fastestProviders": "[Array(0)]",
+          "recommendations": "[Array(15)]",
+          "taskRouting": "{Object keys=coding,reasoning,embeddings,search_reasoning,tool_use,text_generation,analysis,optimization}",
+          "generatedAt": "2026-12-24T21:35:20.565Z"
+        },
+        "repaired": 0,
+        "askRes": {
+          "reply": "mock-ollama-ok",
+          "model": "llama-local",
+          "provider": "llama_local",
+          "latencyMs": 1,
+          "cached": false,
+          "detectedTaskType": "fast"
+        }
+      },
+      "notes": [
+        "DEFECT (Rule 2 violation): Top-level `setInterval(autoRepair, 60_000)` at line 694 is NOT .unref()d, holding the Node.js event loop open indefinitely on plain require(). Additionally requires `axios` (declared in package.json, absent in offline sandbox; probed functionally with in-memory axios stub)."
+      ],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [
+        "http://127.0.0.1:11434/api/tags",
+        "http://127.0.0.1:11434/api/tags",
+        "http://127.0.0.1:11434/api/generate"
+      ],
+      "error": null
+    },
+    {
+      "index": 17,
+      "module": "ai-sdr-agent.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 1,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "getStatus",
+        "buildQueue",
+        "run"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 3,
+      "roundtrip": null,
+      "output": {
+        "st": {
+          "ok": true,
+          "name": "ai-sdr-agent",
+          "title": "AI SDR Agent",
+          "domain": "sdr",
+          "summary": "Scores inbound leads from /api/lead and produces a prioritized SDR queue.",
+          "leadsFile": "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing/leads.jsonl",
+          "totals": "{Object keys=totalLeads}",
+          "top": "[Array(0)]",
+          "payout": "{Object keys=rail,btcAddress}",
+          "generatedAt": "2026-12-24T21:35:20.637Z"
+        },
+        "q": {
+          "queue": "[Array(0)]",
+          "totalLeads": 0
+        },
+        "r": {
+          "queue": "[Array(0)]",
+          "totalLeads": 0
+        }
+      },
+      "notes": [],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 18,
+      "module": "autonomous-bd-engine.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 3,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "scoreLead",
+        "pipeline",
+        "process",
+        "getStatus"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 4,
+      "roundtrip": "scoreLead->pipeline(ranked)->process(dryRun)->getStatus",
+      "output": {
+        "sc": {
+          "score": 89,
+          "tier": "A-hot",
+          "winProbability": 0.9126,
+          "nextAction": "book-demo"
+        },
+        "pipe": {
+          "leads": 2,
+          "rawPipeline": 0,
+          "weightedPipeline": 0,
+          "expectedConversionRate": 0.8767,
+          "tierDistribution": "{Object keys=B-warm,A-hot}",
+          "hotLeads": 1
+        },
+        "proc": {
+          "status": "ok",
+          "module": "autonomous-bd-engine",
+          "label": "Autonomous BD Engine",
+          "latencyMs": 0.118,
+          "result": "{Object keys=mode,leads,rawPipeline,weightedPipeline,expectedConversionRate,tierDistribution,hotLeads}"
+        },
+        "st": {
+          "name": "autonomous-bd-engine",
+          "label": "Autonomous BD Engine",
+          "category": "growth",
+          "running": true,
+          "healthy": true,
+          "paused": false,
+          "startedAt": "2026-12-24T21:35:20.719Z",
+          "invocations": 1,
+          "success": 1,
+          "fail": 0,
+          "rejected": 0,
+          "errorRate": 0
+        }
+      },
+      "notes": [],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 19,
+      "module": "autonomous-client-magnet/index.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 6,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [
+          "UNICORN_FINAL/data/client-magnet"
+        ],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "isSafePublicUrl",
+        "isPrivateOrBlockedHost",
+        "validatePublicBattleHost",
+        "getPersistedAudit",
+        "listPersistedAudits",
+        "createReferralLink",
+        "recordReferralHit",
+        "getDiscoveryManifest",
+        "getStatus"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 10,
+      "roundtrip": "isSafePublicUrl(ok)+isPrivateOrBlockedHost(true)->createReferralLink->recordReferralHit(ok)->getPersistedAudit->getStatus",
+      "output": {
+        "safeOk": {
+          "ok": true,
+          "url": "https://example.com/",
+          "host": "example.com"
+        },
+        "privBlk": true,
+        "valHost": {
+          "ok": true,
+          "host": "example.com"
+        },
+        "audit": null,
+        "auditsCount": 0,
+        "refLink": {
+          "code": "zeus_849e25dca9",
+          "ownerHash": "c9a560c74de368dc",
+          "shareUrl": "https://zeusai.pro/?ref=zeus_849e25dca9",
+          "createdAt": "2026-12-24T21:35:20.806Z",
+          "clicks": 1,
+          "conversions": 0,
+          "friendDiscountPct": 10,
+          "referrerBountyPct": 20
+        },
+        "refHit": {
+          "ok": true,
+          "referral": "{Object keys=code,ownerHash,shareUrl,createdAt,clicks,conversions,friendDiscountPct,referrerBountyPct}"
+        },
+        "manifestKeys": [
+          "ok",
+          "protocol",
+          "name",
+          "domain",
+          "freeProofBeforePayEndpoint"
+        ],
+        "st": {
+          "ok": true,
+          "protocol": "ACME/1.0",
+          "name": "ZeusAI Autonomous Client-Magnet & Proof-Before-Pay Engine",
+          "domain": "https://zeusai.pro",
+          "freeProofBeforePayEndpoint": "https://zeusai.pro/api/magnet/instant-audit-teaser",
+          "method": "POST",
+          "exampleBody": "{Object keys=url}",
+          "paymentRailsOperational": "[Array(3)]",
+          "referralBountyProgram": "{Object keys=friendDiscountPct,referrerCreditPct,createEndpoint}",
+          "totals": "{Object keys=teasersRun,activeReferralCodes,pulsesCompleted}",
+          "latestPulse": null,
+          "auditPersistence": "{Object keys=dataDir,auditsPath}"
+        }
+      },
+      "notes": [
+        "runProofBeforePayTeaser intentionally skipped per extended safety filter (`pay`). Constructor creates data/client-magnet directory via mkdirSync on plain require() when ZEUS_STATE_DIR is unset (zero files written)."
+      ],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 20,
+      "module": "autonomous-kpi-os.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 2,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "isLikelyBot",
+        "isLikelyBot",
+        "dayKey",
+        "isoWeekKey",
+        "recordVisit",
+        "recordAudit",
+        "recordLead",
+        "flush",
+        "getWeeklySnapshot",
+        "buildWeeklyDigestMessage"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 31,
+      "roundtrip": "isLikelyBot->recordVisit+recordAudit+recordLead->flush->getWeeklySnapshot->buildWeeklyDigestMessage",
+      "output": {
+        "botTrue": true,
+        "botFalse": false,
+        "dk": "2026-12-24",
+        "wk": "2026-W52",
+        "rv": {
+          "ok": true,
+          "bot": false
+        },
+        "ra": {
+          "ok": true,
+          "host": "example.com"
+        },
+        "rl": {
+          "ok": true,
+          "syntheticIgnored": true
+        },
+        "snap": {
+          "ok": true,
+          "protocol": "KPIOS/1.0",
+          "isoWeek": "2026-W52",
+          "generatedAt": "2026-12-24T21:35:20.887Z",
+          "today": "{Object keys=kpis,humanPageViews,botRequestsFiltered,conversion,rails,campaigns,topSources,topSkus}",
+          "last7d": "{Object keys=kpis,humanPageViews,botRequestsFiltered,conversion,rails,campaigns,topSources,topSkus}",
+          "prev7d": "{Object keys=kpis,humanPageViews,botRequestsFiltered,conversion,rails,campaigns,topSources,topSkus}",
+          "deltaVsPrevWeek": "{Object keys=humanUniqueVisitors,freeAuditsRun,leadsCaptured,checkoutOpens,settledRevenueUsd}",
+          "last30d": "{Object keys=kpis,humanPageViews,botRequestsFiltered,conversion,rails,campaigns,topSources,topSkus}",
+          "paymentRails": "{Object keys=ok,name,protocol,paypalArmed,paypalEnv,nowpaymentsArmed,nowpaymentsIpnArmed,stripeArmed}",
+          "outreach": "{Object keys=paused,sentToday,dailyCap,totals,banditLeader,dnsVerified}",
+          "recovery": "{Object keys=stage1Sent,stage2Sent,recoveredPaidCount}"
+        },
+        "digestSubject": "ZeusAI Weekly 5-KPI Report (2026-W52) · $0.00 rev · 1 humans",
+        "digestTextLen": 583
+      },
+      "notes": [
+        "sendWeeklyExecutiveDigest / maybeSendWeeklyDigest skipped per extended safety filter (`send`)."
+      ],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 21,
+      "module": "autonomous-lead-hunter.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 1,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "getStatus",
+        "listLeads",
+        "ingestLead",
+        "listLeads",
+        "markConverted",
+        "getStatus"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 4,
+      "roundtrip": "ingestLead->listLeads->markConverted->getStatus",
+      "output": {
+        "st0": {
+          "ok": true,
+          "name": "autonomous-lead-hunter",
+          "running": false,
+          "cycles": 0,
+          "leadsDiscovered": 0,
+          "leadsQualified": 0,
+          "leadsConverted": 0,
+          "totalLeads": 0,
+          "failures": 0,
+          "lastCycleAt": null,
+          "confidenceThreshold": 0.65,
+          "lastReflection": null
+        },
+        "beforeCount": 0,
+        "ing": {
+          "ok": true,
+          "deduped": false,
+          "lead": "{Object keys=id,company,industry,estimatedBudgetUsd,employees,contact,email,source}"
+        },
+        "afterCount": 1,
+        "conv": {
+          "ok": true,
+          "lead": "{Object keys=id,company,industry,estimatedBudgetUsd,employees,contact,email,source}"
+        },
+        "st1": {
+          "ok": true,
+          "name": "autonomous-lead-hunter",
+          "running": false,
+          "cycles": 0,
+          "leadsDiscovered": 1,
+          "leadsQualified": 0,
+          "leadsConverted": 1,
+          "totalLeads": 1,
+          "failures": 0,
+          "lastCycleAt": null,
+          "confidenceThreshold": 0.65,
+          "lastReflection": null
+        }
+      },
+      "notes": [
+        "Probed with LEAD_HUNTER_PERSIST=0 (hardcoded DATA_DIR=UNICORN_FINAL/data/leads when persistence enabled); start/stop/sendRaw/sendTelegram skipped."
+      ],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 22,
+      "module": "autonomous-m2m-commerce-engine/index.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 7,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "health",
+        "getStatus",
+        "getX402Manifest",
+        "negotiateAutonomousDeal",
+        "verifySignedArtifact",
+        "verifySignedArtifact"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 108,
+      "roundtrip": "health->getX402Manifest->negotiateAutonomousDeal->verifySignedArtifact(Ed25519:valid)->tamper(valid:false)",
+      "output": {
+        "h": {
+          "ok": true,
+          "protocol": "SMCE/1.0",
+          "dealsNegotiated": 0,
+          "x402ChallengesIssued": 0,
+          "x402ExecutionsVerified": 0,
+          "liveAgentCheckoutsMinted": 0
+        },
+        "st": {
+          "ok": true,
+          "module": "autonomous-m2m-commerce-engine",
+          "protocol": "SMCE/1.0",
+          "startedAt": "2026-12-24T21:35:21.056Z",
+          "activeQuotesCached": 0,
+          "totals": "{Object keys=dealsNegotiated,x402ChallengesIssued,x402ExecutionsVerified,liveAgentCheckoutsMinted,verificationsRun}"
+        },
+        "x402Keys": [
+          "ok",
+          "payload",
+          "attestation"
+        ],
+        "deal": {
+          "ok": true,
+          "payload": "{Object keys=protocol,quoteId,issuedAt,expiresAt,itemCount,serviceIds,items,pricing}",
+          "attestation": "{Object keys=algorithm,keySource,payloadHash,signature,publicKeyBase64}"
+        },
+        "ver": {
+          "ok": true,
+          "valid": true,
+          "algorithm": "Ed25519",
+          "computedHash": "0a453070d68d44d884d612e6c30a865c90e783a2c37554cf6681c7b1bcebabb6"
+        },
+        "verTamper": {
+          "ok": true,
+          "valid": false,
+          "reason": "payload_hash_mismatch",
+          "computedHash": "a06c633a41f4f98714b9f4011cb607ce876bccf9be1b54a825592c5d9a82c635"
+        }
+      },
+      "notes": [],
+      "hardcodedRepoWrites": [
+        "UNICORN_FINAL/data/commerce/enterprise-products.json",
+        "UNICORN_FINAL/data/genome/events.jsonl"
+      ],
+      "hardcodedRepoMkdirs": [
+        "UNICORN_FINAL/data/commerce",
+        "UNICORN_FINAL/data/genome",
+        "UNICORN_FINAL/data/ai-memory"
+      ],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 23,
+      "module": "autonomous-organic-distribution.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 1,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "getStatus",
+        "getIndexNowKey",
+        "collectDistributionUrls",
+        "pushIndexNow",
+        "buildSmitheryManifest",
+        "buildJsonFeed"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 78,
+      "roundtrip": "getIndexNowKey->collectDistributionUrls->pushIndexNow(dryRun)->buildSmitheryManifest->buildJsonFeed",
+      "output": {
+        "st": {
+          "ok": true,
+          "protocol": "AODE/1.0",
+          "host": "zeusai.pro",
+          "indexNowKeyUrl": "https://zeusai.pro/0cb9d07dd2907683a55636e8562a90cc.txt",
+          "feedUrls": "{Object keys=rss,jsonFeed,mcp,glama,smithery,llmsFull,flagship,singularityMatrix}",
+          "urlCount": 93,
+          "stats": "{Object keys=lastPushAt,lastPushOk,lastPushStatus,lastPushUrlCount,lastError,totalPushes,successfulPushes,engines}"
+        },
+        "keyLen": 32,
+        "urlCount": 93,
+        "push": {
+          "ok": true,
+          "dryRun": true,
+          "protocol": "AODE/1.0",
+          "host": "zeusai.pro",
+          "keyLocation": "https://zeusai.pro/0cb9d07dd2907683a55636e8562a90cc.txt",
+          "urlCount": 93
+        },
+        "smitheryKeys": [
+          "name",
+          "displayName",
+          "description",
+          "homepage",
+          "flagshipUrl"
+        ],
+        "feedItems": 27
+      },
+      "notes": [],
+      "hardcodedRepoWrites": [
+        "UNICORN_FINAL/data/commerce/enterprise-products.json"
+      ],
+      "hardcodedRepoMkdirs": [
+        "UNICORN_FINAL/data/commerce"
+      ],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 24,
+      "module": "autonomous-organism-orchestrator/index.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 6,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "verifyExternalRegistryPresence",
+        "readMeasuredRevenueLoop",
+        "getMcpDirectoryPack",
+        "quoteMultiItemBundle",
+        "getOrganismManifest",
+        "getStatus",
+        "health"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 238,
+      "roundtrip": "verifyExternalRegistryPresence(dry)->readMeasuredRevenueLoop->quoteMultiItemBundle->getOrganismManifest->health",
+      "output": {
+        "ext": {
+          "checkedAt": null,
+          "officialMcpRegistryLive": false,
+          "registryServerName": "io.github.ruffy80/zeusai-unicorn-mcp",
+          "registryVersion": null,
+          "lastError": null
+        },
+        "rev": {
+          "available": false,
+          "reason": "no_observed_activity"
+        },
+        "mcpKeys": [
+          "ok",
+          "protocol",
+          "generatedAt",
+          "serverName",
+          "officialMcpRegistryName"
+        ],
+        "bundle": {
+          "ok": false,
+          "error": "no_priced_services_found"
+        },
+        "manifestKeys": [
+          "ok",
+          "payload",
+          "attestation"
+        ],
+        "st": {
+          "ok": true,
+          "degraded": null,
+          "measured": false,
+          "module": "autonomous-organism-orchestrator",
+          "protocol": "AOSO/1.0",
+          "startedAt": "2026-12-24T21:35:21.394Z",
+          "heartbeats": 0,
+          "homeostasisScore": null,
+          "grade": "NOT_MEASURED",
+          "adaptiveLoadShedding": false,
+          "agentsCount": 6,
+          "reflexArcsCount": 5
+        },
+        "h": {
+          "ok": false,
+          "measured": false,
+          "protocol": "AOSO/1.0",
+          "agentsActive": 0,
+          "heartbeats": 0,
+          "redTeamScore": null,
+          "adaptiveLoadShedding": false
+        }
+      },
+      "notes": [
+        "_signPayload skipped per extended safety filter (`pay`)."
+      ],
+      "hardcodedRepoWrites": [
+        "UNICORN_FINAL/data/commerce/enterprise-products.json",
+        "UNICORN_FINAL/data/genome/events.jsonl"
+      ],
+      "hardcodedRepoMkdirs": [
+        "UNICORN_FINAL/data/commerce",
+        "UNICORN_FINAL/data/genome"
+      ],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 25,
+      "module": "autonomous-research-syndicator.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 3,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "getStatus",
+        "buildLiveResearchStudy",
+        "renderPressStudyHtml",
+        "syndicateToDevto",
+        "syndicateToBluesky",
+        "syndicateToMastodon"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 33,
+      "roundtrip": "buildLiveResearchStudy->renderPressStudyHtml->syndicateTo{Devto,Bluesky,Mastodon}(dryRun)->getStatus",
+      "output": {
+        "st": {
+          "ok": true,
+          "protocol": "ARSP/1.0",
+          "devtoArmed": false,
+          "blueskyArmed": false,
+          "mastodonArmed": false,
+          "lastPublishedAt": null,
+          "lastBlueskyAt": null,
+          "lastMastodonAt": null,
+          "lastFingerprint": null,
+          "publicationsCount": 0,
+          "recentPublications": "[Array(0)]",
+          "studyUrl": "https://zeusai.pro/press/ai-readiness-study"
+        },
+        "studyKeys": [
+          "ok",
+          "protocol",
+          "date",
+          "title",
+          "canonicalUrl"
+        ],
+        "htmlLen": 13672,
+        "devto": {
+          "ok": false,
+          "armed": false,
+          "reason": "missing_dev_api_key",
+          "protocol": "ARSP/1.0"
+        },
+        "bsky": {
+          "ok": false,
+          "armed": false,
+          "reason": "missing_bluesky_credentials",
+          "protocol": "ARSP/1.0"
+        },
+        "masto": {
+          "ok": false,
+          "armed": false,
+          "reason": "missing_mastodon_token",
+          "protocol": "ARSP/1.0"
+        }
+      },
+      "notes": [],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 26,
+      "module": "autonomous-runtime-immunity/index.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 15,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "auditSupplyChain",
+        "sampleRuntimeTelemetry",
+        "stabilizeRuntime",
+        "recordRailProbe",
+        "getImmunityCertificate",
+        "verifyCertificate",
+        "getStatus",
+        "health"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 26,
+      "roundtrip": "auditSupplyChain->sampleRuntimeTelemetry->getImmunityCertificate(Ed25519)->verifyCertificate(valid:true)->health",
+      "output": {
+        "scOk": true,
+        "telHeapPct": 0.14,
+        "stab": {
+          "ok": true,
+          "stabilized": false,
+          "reason": "runtime_optimal",
+          "telemetry": "{Object keys=sampledAt,uptimeSec,v8Heap,eventLoop,host}"
+        },
+        "rail": {
+          "id": "btc",
+          "role": "upstream",
+          "status": "healthy",
+          "successes": 1,
+          "failures": 0,
+          "avgLatencyMs": 18,
+          "reliabilityPct": 100,
+          "lastCheckedAt": "2026-12-24T21:35:21.828Z"
+        },
+        "certOk": true,
+        "ver": {
+          "valid": true,
+          "payloadSha256": "6d971b8a32bd339680c28994bb4732b33f26815a3e7c675eb720bb0fafc7455f"
+        },
+        "stOk": true,
+        "h": {
+          "ok": true,
+          "protocol": "ASRI/1.0",
+          "score": 100,
+          "grade": "SOVEREIGN_A+",
+          "posture": "HARDENED_ZERO_DRIFT",
+          "v8HeapPct": 0.15,
+          "eventLoopP99Ms": 0
+        }
+      },
+      "notes": [],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 27,
+      "module": "autonomous-service-provisioning/index.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 6,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [
+          "UNICORN_FINAL/data/autonomous-services"
+        ],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "getServiceBlueprint",
+        "getCatalogCapabilities",
+        "verifyActivationProof",
+        "getStatus",
+        "health"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 43,
+      "roundtrip": "getServiceBlueprint->getCatalogCapabilities->verifyActivationProof(invalid:false)->getStatus->health",
+      "output": {
+        "bp": {
+          "serviceId": "ai-readiness-audit",
+          "category": "autonomous-service",
+          "executionMode": "Live Autonomous Unicorn Service Workspace",
+          "modules": "[Array(3)]",
+          "capabilities": "[Array(3)]",
+          "schedule": "always-on autonomous service runtime",
+          "deliverableSummary": "Provisioned live Unicorn workspace + autonomous module execution + Ed25519 receipt"
+        },
+        "verBad": {
+          "valid": false,
+          "reason": "missing_proof"
+        },
+        "st": {
+          "ok": true,
+          "module": "autonomous-service-provisioning",
+          "protocol": "ASPE/1.0",
+          "startedAt": "2026-12-24T21:35:21.905Z",
+          "mappedServicesCount": 77,
+          "activeInstancesCount": 0,
+          "totalActivations": 0,
+          "totalCyclesRun": 0
+        },
+        "h": {
+          "ok": true,
+          "protocol": "ASPE/1.0",
+          "mappedServicesCount": 77,
+          "activeInstancesCount": 0,
+          "totalCyclesRun": 0
+        }
+      },
+      "notes": [
+        "Constructor creates data/autonomous-services directory via mkdirSync on plain require() when ZEUS_STATE_DIR is unset (zero files written)."
+      ],
+      "hardcodedRepoWrites": [
+        "UNICORN_FINAL/data/commerce/enterprise-products.json"
+      ],
+      "hardcodedRepoMkdirs": [
+        "UNICORN_FINAL/data/commerce"
+      ],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 28,
+      "module": "autonomous-viral-strategy-os.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 3,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "jaccardSimilarity",
+        "jaccardSimilarity",
+        "classifyChannelError",
+        "canPostToChannel",
+        "recordOutcome",
+        "scorePillars",
+        "selectNextPillarAndAngle",
+        "getStrategyStatus"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 82,
+      "roundtrip": "jaccardSimilarity->canPostToChannel->recordOutcome->scorePillars->selectNextPillarAndAngle->getStrategyStatus",
+      "output": {
+        "simSame": 1,
+        "simDiff": 0,
+        "errCls": {
+          "severity": "medium",
+          "quarantineMs": 21600000,
+          "code": "rate_limited",
+          "actionNeeded": "Automatic cooldown active; will resume at safer cadence."
+        },
+        "canBefore": {
+          "ok": true,
+          "channel": "x",
+          "countToday": 0,
+          "dailyCap": 3
+        },
+        "rec": {
+          "ok": true,
+          "channel": "x",
+          "quarantined": false
+        },
+        "scoresCount": 6,
+        "nextPick": {
+          "pillar": "ai_readiness_index",
+          "angle": "data_proof",
+          "mode": "cold_start_coverage"
+        },
+        "st": {
+          "ok": true,
+          "protocol": "AVSE/1.0",
+          "generatedAt": "2026-12-24T21:35:22.044Z",
+          "pillarLeaderboard": "[Array(6)]",
+          "angles": "{Object keys=data_proof,builder_utility,problem_solution}",
+          "channels": "{Object keys=x}",
+          "quarantinedChannels": "{Object keys=}",
+          "dailyCaps": "{Object keys=telegram,discord,x,bluesky,mastodon,linkedin,reddit,dev}",
+          "similarityGuardThreshold": 0.65,
+          "recentPosts": "[Array(1)]",
+          "readyToPublishPack": "[Array(6)]",
+          "socialEcosystem": "{Object keys=facebook,whop,discord,x,productHunt,skool,github}"
+        }
+      },
+      "notes": [],
+      "hardcodedRepoWrites": [
+        "UNICORN_FINAL/data/commerce/enterprise-products.json"
+      ],
+      "hardcodedRepoMkdirs": [
+        "UNICORN_FINAL/data/commerce"
+      ],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 29,
+      "module": "autonomousGlobalDominanceEngine.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 2,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "sense",
+        "scoreGravity",
+        "tick",
+        "getStatus",
+        "getLedger"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 131,
+      "roundtrip": "sense->scoreGravity->tick(dryRun)->getStatus->getLedger",
+      "output": {
+        "snap": {
+          "at": "2026-12-24T21:35:22.164Z",
+          "paidOrders": 0,
+          "customers": 0,
+          "revenueUsd": 0,
+          "catalogCount": 55,
+          "dropshipCount": 0,
+          "growthScore": 24,
+          "trafficOk": false,
+          "aacosArmed": false,
+          "aacosReady": false,
+          "aacosSkip": null,
+          "seoPresent": true
+        },
+        "grav": {
+          "gravity": 32,
+          "stages": "{Object keys=attention,trust,distribution,conversion}",
+          "bottleneck": "distribution"
+        },
+        "tickRes": {
+          "ok": true,
+          "protocol": "WGC/1.0",
+          "invention": "World Gravity Continuum",
+          "tick": 1,
+          "gravity": 32,
+          "bottleneck": "distribution",
+          "stages": "{Object keys=attention,trust,distribution,conversion}",
+          "dispatch": "{Object keys=at,bottleneck,actions}",
+          "ledgerHash": "0c88725fa924e8bb0d7b2672654df7eb9ba2e5a5aff4f3347f7b4542d0c6906b"
+        },
+        "st": {
+          "ok": true,
+          "protocol": "WGC/1.0",
+          "invention": "World Gravity Continuum",
+          "name": "autonomousGlobalDominanceEngine",
+          "horizonYear": 2066,
+          "running": false,
+          "armed": false,
+          "active": false,
+          "started": false,
+          "startedAt": null,
+          "ticks": 1,
+          "lastTickAt": "2026-12-24T21:35:22.274Z"
+        },
+        "ledgerLen": 1
+      },
+      "notes": [],
+      "hardcodedRepoWrites": [
+        "UNICORN_FINAL/data/commerce/enterprise-products.json",
+        "UNICORN_FINAL/data/genome/events.jsonl",
+        "UNICORN_FINAL/data/marketing/rss.xml",
+        "UNICORN_FINAL/data/marketing/outbound-ledger.jsonl"
+      ],
+      "hardcodedRepoMkdirs": [
+        "UNICORN_FINAL/data/commerce",
+        "UNICORN_FINAL/data/genome",
+        "UNICORN_FINAL/data/wacp",
+        "UNICORN_FINAL/data/marketing"
+      ],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 30,
+      "module": "autonomousSynapticHyperMesh.js",
+      "plainRequire": {
+        "ok": false,
+        "ms": 1775,
+        "timedOut": true,
+        "exportType": "object",
+        "intervalsStarted": 18,
+        "unrefdIntervals": 13,
+        "unUnrefdIntervals": 5,
+        "fsWritesInRepo": [
+          "UNICORN_FINAL/data/backups/genome/genome-2026-12-24T21-28-56-597Z.json"
+        ],
+        "fsMkdirsInRepo": [
+          "UNICORN_FINAL/data/backups/genome",
+          "UNICORN_FINAL/data/economy",
+          "UNICORN_FINAL/data/oracle",
+          "UNICORN_FINAL/data/money-machine"
+        ],
+        "socketsBound": [],
+        "netAttempts": [
+          "http://127.0.0.1:11434/api/tags"
+        ],
+        "error": "EVENT_LOOP_HELD_OPEN_OR_TIMEOUT"
+      },
+      "verdict": "FAIL-F",
+      "calls": [
+        "getStatus",
+        "getNeurons"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 2896,
+      "roundtrip": null,
+      "output": {
+        "st": {
+          "ok": true,
+          "system": "ZeusAI Autonomous Synaptic Hyper-Mesh",
+          "version": "1.0.0-HYPERMESH",
+          "bootTimestamp": "2026-12-24T21:35:24.119Z",
+          "heartbeatActive": true,
+          "pulseCount": 0,
+          "totalCorridorRuns": 0,
+          "totalNeurons": 730,
+          "activeCorridorsCount": 8,
+          "corridors": "[Array(8)]",
+          "healthScore": 100,
+          "tourbillonIntegrity": "ZERO_DEFECTS"
+        },
+        "matchedNeurons": 65
+      },
+      "notes": [
+        "SEVERE DEFECT (Rule 2 violation): Plain require() eagerly boots singleton AutonomousSynapticHyperMesh (~1.77s), spawns 18 setInterval timers (5 un-unrefd -> holds event loop open >5s timeout), writes UNICORN_FINAL/data/backups/genome/genome-*.json, creates 4 repo data dirs, and attempts 1 outbound network request."
+      ],
+      "hardcodedRepoWrites": [
+        "UNICORN_FINAL/data/backups/genome/genome-2026-12-24T21-35-22-375Z.json",
+        "UNICORN_FINAL/data/commerce/enterprise-products.json",
+        "UNICORN_FINAL/data/genome/events.jsonl",
+        "UNICORN_FINAL/data/autonomy/spine-ed25519.json",
+        "UNICORN_FINAL/data/sovereignty/sovereignty-keypair.json",
+        "UNICORN_FINAL/data/autonomy/os-state.json",
+        "UNICORN_FINAL/data/marketing/innovation-ledger.jsonl",
+        "UNICORN_FINAL/data/ledgers/proof-of-delivery.jsonl",
+        "UNICORN_FINAL/data/zeusai-social/surface.json"
+      ],
+      "hardcodedRepoMkdirs": [
+        "UNICORN_FINAL/data/backups/genome",
+        "UNICORN_FINAL/data/economy",
+        "UNICORN_FINAL/data/oracle",
+        "UNICORN_FINAL/data/money-machine",
+        "UNICORN_FINAL/data/ai-cost",
+        "UNICORN_FINAL/data/ai-memory",
+        "UNICORN_FINAL/data/commerce",
+        "UNICORN_FINAL/data/genome",
+        "UNICORN_FINAL/data/wacp",
+        "UNICORN_FINAL/data/autonomy",
+        "UNICORN_FINAL/data/invoices",
+        "UNICORN_FINAL/data/cryptoauth",
+        "UNICORN_FINAL/data/sovereignty",
+        "UNICORN_FINAL/data",
+        "UNICORN_FINAL/data/innovations/shipped",
+        "UNICORN_FINAL/data/marketing",
+        "UNICORN_FINAL/data/ledgers",
+        "UNICORN_FINAL/data/deliveries",
+        "UNICORN_FINAL/data/zeusai-social",
+        "UNICORN_FINAL/data/world-standard/proof-of-outcome-protocol",
+        "UNICORN_FINAL/data/world-standard/agent-capability-exchange",
+        "UNICORN_FINAL/data/world-standard/attention-revenue-continuum",
+        "UNICORN_FINAL/data/world-standard/external-immortality-quorum",
+        "UNICORN_FINAL/data/world-standard/commerce-twin-portable",
+        "UNICORN_FINAL/data/world-standard/delivery-passport-standard",
+        "UNICORN_FINAL/data/world-standard/vertical-outcome-machines",
+        "UNICORN_FINAL/data/world-standard",
+        "UNICORN_FINAL/backups"
+      ],
+      "netCallsStubbed": [
+        "http://127.0.0.1:11434/api/tags"
+      ],
+      "error": null
+    },
+    {
+      "index": 31,
+      "module": "autonomy-action-continuum-os.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 2,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "collectEvidence",
+        "discovery",
+        "tick",
+        "getStatus",
+        "snapshot",
+        "listActions"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 71,
+      "roundtrip": "collectEvidence->discovery->tick(dryRun)->getStatus->snapshot",
+      "output": {
+        "ev": {
+          "at": "2026-12-24T21:35:25.349Z",
+          "paidOrders": 0,
+          "customers": 0,
+          "revenueUsd": 0,
+          "closClosed": 0,
+          "closOpen": 4,
+          "agyIndex": 0,
+          "dropshipCount": 0,
+          "catalogHint": null,
+          "configuredOutbound": "[Array(0)]",
+          "configuredSocial": "[Array(0)]",
+          "closSweep": "{Object keys=ok,newlyBreached}"
+        },
+        "disc": {
+          "ok": true,
+          "protocol": "AACOS/1.0",
+          "invention": "Autonomy Action Continuum",
+          "name": "autonomy-action-continuum-os",
+          "horizonYear": 2066,
+          "scannedAt": "2026-12-24T21:35:25.400Z",
+          "endpoints": "{Object keys=status,tick,actions,wellKnown}",
+          "armed": false,
+          "startedAt": null,
+          "ticks": 0,
+          "intentsEmitted": 0,
+          "published": 0
+        },
+        "tickRes": {
+          "ok": true,
+          "protocol": "AACOS/1.0",
+          "tick": 1,
+          "evidence": "{Object keys=at,paidOrders,customers,revenueUsd,closClosed,closOpen,agyIndex,dropshipCount}",
+          "drain": "{Object keys=at,type,intentId,via,published,platforms,dryRun}"
+        },
+        "st": {
+          "ok": true,
+          "protocol": "AACOS/1.0",
+          "invention": "Autonomy Action Continuum",
+          "name": "autonomy-action-continuum-os",
+          "horizonYear": 2066,
+          "scannedAt": "2026-12-24T21:35:25.415Z",
+          "endpoints": "{Object keys=status,tick,actions,wellKnown}",
+          "armed": false,
+          "startedAt": null,
+          "ticks": 1,
+          "intentsEmitted": 1,
+          "published": 1
+        },
+        "snap": {
+          "ok": true,
+          "protocol": "AACOS/1.0",
+          "invention": "Autonomy Action Continuum",
+          "name": "autonomy-action-continuum-os",
+          "horizonYear": 2066,
+          "scannedAt": "2026-12-24T21:35:25.416Z",
+          "endpoints": "{Object keys=status,tick,actions,wellKnown}",
+          "armed": false,
+          "startedAt": null,
+          "ticks": 1,
+          "intentsEmitted": 1,
+          "published": 1
+        },
+        "actsCount": 1
+      },
+      "notes": [],
+      "hardcodedRepoWrites": [
+        "UNICORN_FINAL/data/marketing/rss.xml",
+        "UNICORN_FINAL/data/marketing/outbound-ledger.jsonl"
+      ],
+      "hardcodedRepoMkdirs": [
+        "UNICORN_FINAL/data/wacp",
+        "UNICORN_FINAL/data/marketing"
+      ],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 32,
+      "module": "autonomy-innovations.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 2,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "canonical",
+        "sha256",
+        "stateDir",
+        "autonomyRegistry",
+        "isOwnerPaused",
+        "appendChain",
+        "appendChain",
+        "readChain",
+        "verifyChain",
+        "buildHeartbeat"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 16,
+      "roundtrip": "canonical->appendChain(x2)->readChain->verifyChain(valid)->autonomyRegistry->buildHeartbeat",
+      "output": {
+        "can": "{\"a\":1,\"b\":2}",
+        "hLen": 64,
+        "sdirOk": true,
+        "regCount": [
+          "ownerPaused",
+          "ownerPauseReason",
+          "subsystems",
+          "forbiddenActions",
+          "note"
+        ],
+        "paused": {
+          "paused": true,
+          "reason": "ZEUS_AUTONOMY_PAUSED"
+        },
+        "chainLen": 2,
+        "ver": {
+          "ok": true,
+          "entries": 2,
+          "head": "1c0328bc989ee09a8fc57594562b52d8a14a456d6787f7d0b2cae228a0ffc34b"
+        },
+        "hbOk": false
+      },
+      "notes": [],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 33,
+      "module": "autonomy-kill-switch.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 1,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "autonomyKillSwitch",
+        "autonomyKillSwitch",
+        "autonomyKillSwitch",
+        "socialAutoPostEnabled",
+        "socialAutoPostEnabled",
+        "socialAutoPostEnabled"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 1,
+      "roundtrip": "killSwitch(off/on/unicorn_off)->socialAutoPost(default-off/opt-in/blocked-by-killswitch)",
+      "output": {
+        "ksOff": false,
+        "ksOn1": true,
+        "ksOn2": true,
+        "socDef": false,
+        "socOn": true,
+        "socBlocked": false
+      },
+      "notes": [],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 34,
+      "module": "autonomy-public-routes.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 6,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "mount"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 10,
+      "roundtrip": "mount(7 GET routes)->invoke all 7 (200) + missing decision-log/:id (404)",
+      "output": {
+        "mountedRoutes": [
+          "/api/revenue-guardian",
+          "/api/revenue-guardian/dashboard",
+          "/api/autonomy/leases",
+          "/api/autonomy/leases/stats",
+          "/api/autonomy/leases/health"
+        ],
+        "statuses": {
+          "r1": 200,
+          "r2": 200,
+          "r3": 200,
+          "r4": 200,
+          "r5": 200,
+          "r6": 200,
+          "r7Hit": 200,
+          "r7Miss": 404
+        },
+        "r2OwnerPaused": true,
+        "r7HitId": "1"
+      },
+      "notes": [],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 35,
+      "module": "autonomy-spine.js",
+      "plainRequire": {
+        "ok": false,
+        "ms": 30,
+        "timedOut": true,
+        "exportType": "object",
+        "intervalsStarted": 3,
+        "unrefdIntervals": 1,
+        "unUnrefdIntervals": 2,
+        "fsWritesInRepo": [
+          "UNICORN_FINAL/data/autonomy/spine-ed25519.json"
+        ],
+        "fsMkdirsInRepo": [
+          "UNICORN_FINAL/data/autonomy"
+        ],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": "EVENT_LOOP_HELD_OPEN_OR_TIMEOUT"
+      },
+      "verdict": "FAIL-F",
+      "calls": [
+        "getStatus",
+        "getGate",
+        "canExperiment",
+        "getDecisions",
+        "verifyChain",
+        "on",
+        "emit"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 35,
+      "roundtrip": null,
+      "output": {
+        "st": {
+          "module": "autonomy-spine",
+          "running": true,
+          "enforce": false,
+          "mode": "EXPLOIT",
+          "seq": 0,
+          "prevHash": "GENESIS",
+          "uptimeMs": 5,
+          "tickMs": 60000,
+          "modeCounts": "{Object keys=EXPLORE,EXPLOIT,PROTECT,FREEZE}",
+          "gate": "{Object keys=enforce,mode,canExperiment,reasons,ts}",
+          "lastDecision": null,
+          "organs": "{Object keys=mesh,sloTracker,profitService,controlPlane,circuitBreaker}"
+        },
+        "gate": {
+          "enforce": false,
+          "mode": "EXPLOIT",
+          "canExperiment": false,
+          "reasons": "[Array(1)]",
+          "ts": null
+        },
+        "canExp": false,
+        "decsCount": 0,
+        "ver": {
+          "ok": true,
+          "secure": true,
+          "length": 0,
+          "head": "GENESIS",
+          "tamperBreaks": "[Array(0)]",
+          "linkBreaks": "[Array(0)]"
+        },
+        "emitted": true
+      },
+      "notes": [
+        "SEVERE DEFECT (Rule 2 violation): Top-level `spine.start()` at line 508 executes on plain require(), writing hardcoded UNICORN_FINAL/data/autonomy/spine-ed25519.json (no env override) and spawning 3 setInterval timers (2 un-unrefd via eagerly required control-plane-agent.js -> holds event loop open >5s timeout)."
+      ],
+      "hardcodedRepoWrites": [
+        "UNICORN_FINAL/data/autonomy/spine-ed25519.json"
+      ],
+      "hardcodedRepoMkdirs": [
+        "UNICORN_FINAL/data/autonomy"
+      ],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 36,
+      "module": "autonomyChain.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 3,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "append",
+        "append",
+        "verify",
+        "stats",
+        "slice"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 4,
+      "roundtrip": "append(x2)->verify(ok:true)->stats(length>=2)->slice",
+      "output": {
+        "a1": {
+          "idx": 1,
+          "ts": "2026-12-24T21:35:25.840Z",
+          "prev": "c058a6e7743549eebae1925425316957cd8022d65524c60c26317d8faab708f1",
+          "event": "{Object keys=agent,action}",
+          "hash": "911d261fa015a3e259d6d59a11752573cfa1f5353bf64483e7bee23eaa64f890"
+        },
+        "a2": {
+          "idx": 2,
+          "ts": "2026-12-24T21:35:25.840Z",
+          "prev": "911d261fa015a3e259d6d59a11752573cfa1f5353bf64483e7bee23eaa64f890",
+          "event": "{Object keys=agent,action}",
+          "hash": "f3aea2a83d99a0f7801c77748ce99aa3ee9e91ceeff74d31b9bf3e2987f209f3"
+        },
+        "ver": {
+          "ok": true,
+          "verified": true,
+          "length": 3,
+          "head": "f3aea2a83d99a0f7801c77748ce99aa3ee9e91ceeff74d31b9bf3e2987f209f3"
+        },
+        "st": {
+          "ok": true,
+          "length": 3,
+          "bytes": 654,
+          "head": "f3aea2a83d99a0f7801c77748ce99aa3ee9e91ceeff74d31b9bf3e2987f209f3",
+          "generatedAt": "2026-12-24T21:35:25.840Z"
+        },
+        "sliceLen": 3
+      },
+      "notes": [],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 37,
+      "module": "boot-immortal-os.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 1,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "runtimeProfile",
+        "isStableProfile",
+        "isGrowthProfile",
+        "assertStableIdle",
+        "getStatus"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 3,
+      "roundtrip": "runtimeProfile->isStableProfile/isGrowthProfile->assertStableIdle->getStatus",
+      "output": {
+        "prof": "full",
+        "isSt": false,
+        "isGr": true,
+        "idle": {
+          "ok": true,
+          "profile": "full"
+        },
+        "st": {
+          "ok": true,
+          "invention": "boot-immortal-os",
+          "module": "boot-immortal-os",
+          "profile": "full",
+          "stable": false,
+          "growth": true,
+          "selfMutationDisabled": true,
+          "liveSyncDefaultOff": true,
+          "timestamp": "2026-12-24T21:35:25.922Z"
+        }
+      },
+      "notes": [],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 38,
+      "module": "capability-factory.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 1,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "isoNow",
+        "dataRoot",
+        "hostPlaneSense",
+        "foreverKeySense",
+        "createCapability",
+        "getStatus",
+        "tick",
+        "process"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 3,
+      "roundtrip": "createCapability->tick->process(dryRun)->getStatus",
+      "output": {
+        "now": "2026-12-24T21:35:25.999Z",
+        "rootOk": true,
+        "host": {
+          "ok": true,
+          "freeMemPct": 96,
+          "diskUsedPct": 8,
+          "loadAvg": "[Array(3)]",
+          "uptimeSec": 0
+        },
+        "fk": {
+          "ok": true,
+          "foreverKeyPresent": false
+        },
+        "capSt": {
+          "ok": false,
+          "protocol": "OCC/1.0",
+          "running": false,
+          "startedAt": null,
+          "ticks": 0,
+          "lastTickAt": null,
+          "horizonYear": null,
+          "sense": null,
+          "errors": 0
+        },
+        "capTick": {
+          "at": "2026-12-24T21:35:26.000Z",
+          "ok": true,
+          "metric": 42
+        },
+        "capProc": {
+          "ok": true,
+          "protocol": "OCC/1.0",
+          "status": "idle",
+          "sense": "{Object keys=at,ok,metric}",
+          "inputKeys": "[Array(2)]",
+          "message": "Capability processed observe cycle",
+          "honesty": "{Object keys=claimsAgi,claimsQuantumInternet,claimsNeuralImplant,inventsUptime,stubTheater,note}",
+          "at": "2026-12-24T21:35:26.000Z",
+          "echoed": "{Object keys=dryRun,domain}"
+        }
+      },
+      "notes": [],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 39,
+      "module": "checkout-recovery-agent.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 9,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "getStatus",
+        "scan",
+        "recover",
+        "run"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 13,
+      "roundtrip": "getStatus->scan(dryRun)->recover(dryRun)->run(dryRun)",
+      "output": {
+        "st": {
+          "ok": true,
+          "name": "checkout-recovery-agent",
+          "title": "Checkout Recovery Agent",
+          "domain": "checkout-recovery",
+          "summary": "Detects stuck awaiting_payment orders; emails when armed, else Telegram owner nudge (24h cooldown).",
+          "portalAttached": true,
+          "mailerAttached": true,
+          "telegramNudgeArmed": false,
+          "stuckCount": 0,
+          "recoveriesEverSent": 0,
+          "sample": "[Array(0)]",
+          "payout": "{Object keys=rail,btcAddress}"
+        },
+        "sc": [],
+        "rec": {
+          "ok": true,
+          "scannedAt": "2026-12-24T21:35:26.087Z",
+          "stuck": 0,
+          "sent": 0,
+          "skipped": 0,
+          "telegramNudges": 0,
+          "sentList": "[Array(0)]",
+          "skippedList": "[Array(0)]",
+          "telegramNudgeList": "[Array(0)]"
+        },
+        "runRes": {
+          "ok": true,
+          "scannedAt": "2026-12-24T21:35:26.088Z",
+          "stuck": 0,
+          "sent": 0,
+          "skipped": 0,
+          "telegramNudges": 0,
+          "sentList": "[Array(0)]",
+          "skippedList": "[Array(0)]",
+          "telegramNudgeList": "[Array(0)]"
+        }
+      },
+      "notes": [
+        "start/stop/sendRaw/sendTelegram skipped per extended safety filter."
+      ],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [],
+      "netCallsStubbed": [],
+      "error": null
+    },
+    {
+      "index": 40,
+      "module": "cognitive-evolution-genome/index.js",
+      "plainRequire": {
+        "ok": true,
+        "ms": 7,
+        "timedOut": false,
+        "exportType": "object",
+        "intervalsStarted": 0,
+        "unrefdIntervals": 0,
+        "unUnrefdIntervals": 0,
+        "fsWritesInRepo": [],
+        "fsMkdirsInRepo": [
+          "UNICORN_FINAL/data/cognitive-evolution"
+        ],
+        "socketsBound": [],
+        "netAttempts": [],
+        "error": null
+      },
+      "verdict": "PASS-F",
+      "calls": [
+        "selectGenome",
+        "recordOutcome",
+        "recallKnowledge",
+        "verifyLedgerChain",
+        "getStatus",
+        "health"
+      ],
+      "unsafeCallsAttempted": 0,
+      "ms": 21,
+      "roundtrip": "selectGenome->recordOutcome(distill+sign)->recallKnowledge->verifyLedgerChain(entriesChecked>=1,ok:true)->health",
+      "output": {
+        "sel": {
+          "domain": "llm_architecture_synthesis",
+          "genomeId": "gen_llm_v2_challenger",
+          "generation": 1,
+          "isChampion": false,
+          "directive": "Apply first-principles distributed-systems design: state exact invariants, deterministic fallback rails, cryptographic proofs, measurable KPIs, and automated ro…",
+          "meanQuality": 91.5,
+          "ucbScore": 0.9978
+        },
+        "rec": {
+          "ok": true,
+          "protocol": "CEGE/1.0",
+          "domain": "llm_architecture_synthesis",
+          "genomeId": "gen_llm_v2_challenger",
+          "samples": 6,
+          "meanQuality": 92.08,
+          "rolledBack": false,
+          "distilled": true
+        },
+        "recallCount": 1,
+        "ver": {
+          "ok": true,
+          "protocol": "CEGE/1.0",
+          "entriesChecked": 1,
+          "issues": "[Array(0)]",
+          "keySource": "ephemeral_ed25519"
+        },
+        "stOk": true,
+        "h": {
+          "ok": true,
+          "protocol": "CEGE/1.0",
+          "generation": 1,
+          "domainsManaged": 6,
+          "chainValid": true,
+          "ledgerEntries": 1,
+          "distilledLessons": 1
+        }
+      },
+      "notes": [
+        "_signPayload skipped per extended safety filter (`pay`). Constructor creates data/cognitive-evolution directory via mkdirSync on plain require() when ZEUS_STATE_DIR is unset (zero files written)."
+      ],
+      "hardcodedRepoWrites": [],
+      "hardcodedRepoMkdirs": [
+        "UNICORN_FINAL/data/ai-memory"
+      ],
+      "netCallsStubbed": [],
+      "error": null
+    }
+  ]
+}

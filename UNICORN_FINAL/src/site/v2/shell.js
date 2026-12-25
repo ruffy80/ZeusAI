@@ -1080,7 +1080,7 @@ function footer(route, opts) {
       <a href="/tools/ai-readiness-audit">Free AI-Readiness Audit</a>
       <a href="/index/ai-readiness">Global AI-Readiness World Index</a>
       <a href="/academy">6-Campus Verifiable Academy</a>
-      <a href="/install/mcp">27 Live MCP Tools</a>
+      <a href="/install/mcp">28 Live MCP Tools</a>
       <a href="/install/github-action">GitHub Action CI Gate</a>
       <a href="/tools/llms-txt-generator">Free /llms.txt Generator</a>
       <a href="/tools/robots-txt-checker">AI Crawler robots.txt Checker</a>
@@ -1455,13 +1455,13 @@ function concierge() {
   <div class="concierge-panel" id="conciergePanel" role="dialog" aria-label="Zeus AI Sales Agent">
     <div class="concierge-head"><span class="dot"></span> Zeus Omniscient AI<span class="meta" id="conciergeMeta">OMNISCIENT-2.0</span></div>
     <div class="concierge-body" id="conciergeBody" aria-live="polite">
-      <div class="msg bot"><div class="msg-body">👋 <strong>ZeusAI Sovereign Concierge</strong> — live access to <strong>the full public shelf</strong>, <strong>27 MCP tools</strong>, and our real-time <strong>12-point domain scanner</strong>.<br><br>• Paste <strong>any website domain</strong> (e.g. <code>shopify.com</code>) to run a free live AI-Readiness &amp; security audit right here.<br>• Ask about <strong>any service, bundle (-25%), or Enterprise pack</strong> with live BTC (-10%), PayPal &amp; Card checkout.<br>• Write in any language — I respond natively in yours.</div></div>
+      <div class="msg bot"><div class="msg-body">👋 <strong>ZeusAI Sovereign Concierge</strong> — live access to <strong>the full public shelf</strong>, <strong>28 MCP tools</strong>, and our real-time <strong>12-point domain scanner</strong>.<br><br>• Paste <strong>any website domain</strong> (e.g. <code>shopify.com</code>) to run a free live AI-Readiness &amp; security audit right here.<br>• Ask about <strong>any service, bundle (-25%), or Enterprise pack</strong> with live BTC (-10%), PayPal &amp; Card checkout.<br>• Write in any language — I respond natively in yours.</div></div>
     </div>
     <div class="chips" id="conciergeChips">
       <button class="chip" data-q="Scan openai.com live">🔍 Live Scan openai.com</button>
       <button class="chip" data-q="Show me the top 3 flagship services and BTC -10% pricing">⭐ Top 3 Flagship &amp; Pricing</button>
       <button class="chip" data-q="Which autonomous Unicorn modules save the most LLM &amp; ops costs for my business?">⚡ Best Cost-Saving Modules</button>
-      <button class="chip" data-q="How do I connect ZeusAI 27 MCP tools to Claude, Cursor, or ChatGPT?">🤖 Connect 27 MCP Tools</button>
+      <button class="chip" data-q="How do I connect ZeusAI 28 MCP tools to Claude, Cursor, or ChatGPT?">🤖 Connect 28 MCP Tools</button>
     </div>
     <div class="concierge-foot" id="conciergeFoot">
       <textarea id="conciergeInput" rows="1" placeholder="Ask anything or paste a domain to scan live… (Enter)" autocomplete="off" aria-label="Ask Zeus anything"></textarea>
@@ -1486,7 +1486,7 @@ function globalChrome(N) {
   <div class="cmdk-box">
     <div class="cmdk-head">
       <span class="cmdk-icon" aria-hidden="true">⚡</span>
-      <input type="text" id="cmdkInput" class="cmdk-input" placeholder="Search ${shelfCount > 0 ? shelfCount + ' ' : ''}services, World AI Index, 27 MCP tools, or type any domain (e.g. shopify.com)…" autocomplete="off" spellcheck="false" aria-label="Search ZeusAI catalog or enter domain to audit"/>
+      <input type="text" id="cmdkInput" class="cmdk-input" placeholder="Search ${shelfCount > 0 ? shelfCount + ' ' : ''}services, World AI Index, 28 MCP tools, or type any domain (e.g. shopify.com)…" autocomplete="off" spellcheck="false" aria-label="Search ZeusAI catalog or enter domain to audit"/>
       <button type="button" id="cmdkClose" class="cmdk-esc" aria-label="Close command palette">ESC</button>
     </div>
     <div id="cmdkList" class="cmdk-list" role="listbox" aria-label="Command palette results"></div>
@@ -2368,7 +2368,7 @@ function globalChrome(N) {
         { title: 'Global AI-Readiness World Index', sub: 'Live-scanned leaderboard of 529+ global leaders + movers RSS', href: '/index/ai-readiness', badge: '529+ SITES', kw: 'world index leaderboard ai readiness seismograph movers' },
         { title: 'Live Head-to-Head /vs/ Battle', sub: 'Compare openai.com vs anthropic.com live 12-point AI-Readiness', href: '/vs/openai.com-vs-anthropic.com', badge: 'VS DUEL', kw: 'vs battle duel compare openai anthropic competitor' },
         { title: 'Services Catalog & Bundles', sub: 'Live shelf services, bundles and checkout', href: '/services#bundles', badge: 'CATALOG', kw: 'unicorn store modules bundles sandbox preview marketplace services' },
-        { title: 'Connect 27 Live MCP Tools (Claude / Cursor / ChatGPT)', sub: 'Zero-config Streamable HTTP MCP endpoint + tool explorer', href: '/install/mcp', badge: '27 MCP', kw: 'mcp tools claude cursor chatgpt agent api' },
+        { title: 'Connect 28 Live MCP Tools (Claude / Cursor / ChatGPT)', sub: 'Zero-config Streamable HTTP MCP endpoint + tool explorer', href: '/install/mcp', badge: '28 MCP', kw: 'mcp tools claude cursor chatgpt agent api' },
         { title: 'Zero-Key GitHub Action CI Quality Gate', sub: 'uses: ruffy80/zeusai-audit-action@v1 — PR comments + live badge', href: '/install/github-action', badge: 'CI/CD', kw: 'github action ci cd workflow quality gate' },
         { title: 'Chrome & Edge Extension (1-Click Inspector)', sub: 'Manifest V3 zero-tracking toolbar scanner for any open tab', href: '/install/extension', badge: 'CHROME EXT', kw: 'chrome extension edge brave browser plugin inspector' },
         { title: 'Agency 10-Domain White-Label AI Pack ($79)', sub: '10 client fix packs + zero-branding client HTML/PDF report template', href: '/checkout/?plan=unicorn%3Aagency-ai-pack', badge: 'AGENCY', kw: 'agency white label 10 domains b2b client pdf report' },
@@ -3386,7 +3386,7 @@ ${_zaccBanner}
           <span style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#00ffa3">⚡ FREE DEVELOPER TOOLS &amp; TOP 3 FLAGSHIP</span>
           <span style="font-size:11px;color:#fde68a;font-weight:700">Fix Packs from $19</span>
         </div>
-        <div style="font-size:14px;font-weight:700;color:#fff;margin-bottom:4px">12-Point AI-Search Audit · /llms.txt Generator · 27 MCP Tools</div>
+        <div style="font-size:14px;font-weight:700;color:#fff;margin-bottom:4px">12-Point AI-Search Audit · /llms.txt Generator · 28 MCP Tools</div>
         <div style="font-size:12px;color:var(--ink-dim);line-height:1.45;margin-bottom:10px">Verify your site's ChatGPT, Perplexity &amp; Claude visibility free in 1 second — or start with our Top 3 highest-ROI solutions.</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <a href="/flagship" class="btn btn-primary" style="flex:1;padding:8px 12px;font-size:12.5px;font-weight:800;text-align:center;text-decoration:none;background:linear-gradient(135deg,#00ffa3,#38bdf8);color:#04120c">⭐ Start Here (Flagship) →</a>
@@ -3395,7 +3395,7 @@ ${_zaccBanner}
         </div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:var(--ink-dim);flex-wrap:wrap">
-        <a href="/install/mcp" style="color:#c4b5fd;font-weight:700;text-decoration:none">🤖 27 Live MCP Tools →</a>
+        <a href="/install/mcp" style="color:#c4b5fd;font-weight:700;text-decoration:none">🤖 28 Live MCP Tools →</a>
         <a href="/services#bundles" style="color:#38bdf8;font-weight:700;text-decoration:none">⚡ Services &amp; Bundles →</a>
         <a href="/services" data-link style="color:#00ffa3;font-weight:600">All Services →</a>
       </div>
@@ -3414,7 +3414,7 @@ ${_zaccBanner}
     <a class="card" href="/tools/llm-cost-calculator" style="display:block;text-decoration:none"><span class="tag">2026 PRICING</span><h3 style="margin:8px 0 6px;font-size:16px;color:#fff">LLM API Cost Calculator</h3><p style="margin:0;font-size:13px">Compare GPT-4o, Claude 3.7, Gemini 2.5, DeepSeek V3 &amp; Groq live per 1M tokens.</p></a>
     <a class="card" href="/index/ai-readiness" style="display:block;text-decoration:none;border-color:rgba(56,189,248,.4)"><span class="tag" style="color:#7dd3fc">WORLD INDEX</span><h3 style="margin:8px 0 6px;font-size:16px;color:#fff">Global AI-Readiness Index</h3><p style="margin:0;font-size:13px">Live leaderboard of 73+ global leaders + real-time Seismograph movers RSS.</p></a>
     <a class="card" href="/vs/openai.com-vs-anthropic.com" style="display:block;text-decoration:none"><span class="tag">HEAD-TO-HEAD</span><h3 style="margin:8px 0 6px;font-size:16px;color:#fff">Live /vs/ Domain Battles</h3><p style="margin:0;font-size:13px">Side-by-side 12-point AI-Readiness battles with shareable PNG duel cards.</p></a>
-    <a class="card" href="/install/mcp" style="display:block;text-decoration:none;border-color:rgba(167,139,250,.4)"><span class="tag" style="color:#c4b5fd">27 MCP TOOLS</span><h3 style="margin:8px 0 6px;font-size:16px;color:#fff">MCP Server for Claude &amp; Cursor</h3><p style="margin:0;font-size:13px">1-click Streamable HTTP setup + live tool explorer for AI coding agents.</p></a>
+    <a class="card" href="/install/mcp" style="display:block;text-decoration:none;border-color:rgba(167,139,250,.4)"><span class="tag" style="color:#c4b5fd">28 MCP TOOLS</span><h3 style="margin:8px 0 6px;font-size:16px;color:#fff">MCP Server for Claude &amp; Cursor</h3><p style="margin:0;font-size:13px">1-click Streamable HTTP setup + live tool explorer for AI coding agents.</p></a>
     <a class="card" href="/install/github-action" style="display:block;text-decoration:none"><span class="tag">CI/CD GATE</span><h3 style="margin:8px 0 6px;font-size:16px;color:#fff">Zero-Key GitHub Action</h3><p style="margin:0;font-size:13px">Enforce 80+ AI-Readiness &amp; security score on every Pull Request automatically.</p></a>
   </div>
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;font-size:12.5px">
@@ -3546,7 +3546,7 @@ ${require('./four-products').homeSection()}
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08)">
       <div style="display:flex;align-items:center;gap:10px;font-size:13.5px">
         <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#00ffa3;box-shadow:0 0 10px #00ffa3"></span>
-        <span><strong>Live Multi-Model Routing:</strong> <span id="arbitrageLiveTicker" style="color:#00ffa3;font-family:var(--mono);font-weight:700">27 Live MCP Tools · Ed25519 Verified Receipts · 0 Vendor Lock-In</span></span>
+        <span><strong>Live Multi-Model Routing:</strong> <span id="arbitrageLiveTicker" style="color:#00ffa3;font-family:var(--mono);font-weight:700">28 Live MCP Tools · Ed25519 Verified Receipts · 0 Vendor Lock-In</span></span>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <a class="btn btn-primary" href="/checkout/?plan=unicorn%3Amulti-llm-council-api" data-link style="background:linear-gradient(135deg,#8a5cff,#3ea0ff)">Deploy Multi-LLM Council API ($199) →</a>
@@ -3910,32 +3910,6 @@ Awaiting pulse trigger...</pre>
         </div>
       </div>
     </div>
-    <div class="card" style="padding:24px;border:1px solid rgba(138,92,255,.6);background:linear-gradient(135deg,rgba(138,92,255,.12),rgba(62,160,255,.08));position:relative;display:flex;flex-direction:column;justify-content:space-between">
-      <div style="position:absolute;top:-12px;right:20px;padding:3px 12px;border-radius:999px;background:linear-gradient(135deg,#8a5cff,#3ea0ff);color:#fff;font-size:11px;font-weight:700;letter-spacing:.06em">MOST POPULAR</div>
-      <div>
-        <span class="tag" style="background:rgba(138,92,255,.2);color:var(--violet2)">Multi-LLM API</span>
-        <h3 style="margin:12px 0 4px;font-size:22px">Multi-LLM Council &amp; Router API</h3>
-        <p style="color:var(--ink-dim);font-size:13.5px;margin:0 0 16px">Cross-provider prompt routing, automatic failover &amp; Ed25519 execution proofs.</p>
-        <div class="tier-price" style="margin:16px 0;font-family:var(--mono)">
-          <span class="price-val" data-price-usd="199" data-price-eur="185" data-price-btc="0.0025" style="font-size:36px;font-weight:800;color:#00ffa3">$199</span>
-          <span style="font-size:13px;color:var(--ink-dim)">/ one-time ($179.10 in BTC)</span>
-        </div>
-        <ul style="padding-left:18px;margin:0 0 20px;font-size:13.5px;color:var(--ink-dim);line-height:1.8">
-          <li>ASPE/1.0 instant API workspace activation</li>
-          <li>Multi-provider cascade router blueprint (Groq · DeepSeek · Claude)</li>
-          <li>Automatic failover &amp; consensus synthesis engine</li>
-          <li>Ed25519 cryptographically signed execution receipts</li>
-        </ul>
-      </div>
-      <div>
-        <a class="btn btn-primary" href="/checkout/?plan=unicorn%3Amulti-llm-council-api" data-link style="width:100%;text-align:center;justify-content:center;background:linear-gradient(135deg,#8a5cff,#3ea0ff)">Activate Multi-LLM API ($199) →</a>
-        <div style="display:flex;gap:6px;margin-top:8px">
-          <a class="chip" href="/checkout/?plan=unicorn%3Amulti-llm-council-api&rail=paypal&go=1" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(0,112,186,.2);border-color:#0070ba;color:#fff">PayPal</a>
-          <a class="chip" href="/checkout/?plan=unicorn%3Amulti-llm-council-api&rail=card&go=1" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(31,143,78,.2);border-color:#1f8f4e;color:#fff">Card</a>
-          <a class="chip" href="/checkout/?plan=unicorn%3Amulti-llm-council-api&rail=btc" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(247,147,26,.2);border-color:#f7931a;color:#f7931a">₿ -10%</a>
-        </div>
-      </div>
-    </div>
     <div class="card" style="padding:24px;border:1px solid rgba(255,211,106,.4);display:flex;flex-direction:column;justify-content:space-between">
       <div>
         <span class="tag" style="background:rgba(255,211,106,.15);color:var(--gold)">Enterprise Sovereign</span>
@@ -4034,7 +4008,7 @@ function pageServices() {
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <a class="chip" href="/flagship" style="border-color:rgba(255,209,102,.5);color:#ffd166">⭐ Start Here (Top 3) →</a>
       <a class="chip" href="/index/ai-readiness" style="border-color:rgba(56,189,248,.45);color:#7dd3fc">🌍 World AI Index →</a>
-      <a class="chip" href="/install/mcp" style="border-color:rgba(167,139,250,.45);color:#c4b5fd">🤖 MCP (27 Tools) →</a>
+      <a class="chip" href="/install/mcp" style="border-color:rgba(167,139,250,.45);color:#c4b5fd">🤖 MCP (28 Tools) →</a>
       <a class="chip" href="/marketplace/unicorn" style="border-color:rgba(0,255,163,.45);color:#00ffa3">⚡ Unicorn Modules &amp; Bundles (-25%) →</a>
       <a class="btn btn-primary" href="/#concierge" data-link>Ask ZeusAI</a>
       <a class="chip" href="/wizard" data-link>Find my plan →</a>
@@ -4215,6 +4189,21 @@ function pageSample(id) {
 </section>`;
 }
 
+
+function _ladderHtml(safeId) {
+  const rungs = [
+    { id: 'instant-website-audit', label: 'Full Website Audit — $49 one-time' },
+    { id: 'instant-website-audit-monitor', label: 'Monthly Monitor — $49/mo' },
+    { id: 'instant-citation-monitor-starter', label: 'AI Citation & Competitor Monitor — from $99/mo' },
+    { id: 'instant-rag-hosted-starter', label: 'RAG Chatbot Hosted — from $149/mo' },
+    { id: 'instant-brand-monitor-starter', label: 'Brand Impersonation & Phishing Monitor — from $349/mo' },
+    { id: 'ent-engagement-kickoff', label: 'Enterprise Kickoff — $2,500, credited toward a signed agreement' },
+  ].filter((r) => r.id !== safeId);
+  const links = rungs.map((r) => '<a class="btn btn-ghost" href="/services/' + r.id + '" data-link style="width:100%;justify-content:flex-start;text-align:left;padding:8px 12px;margin-top:6px"><b style="font-size:12.5px">' + r.label + '</b></a>').join('');
+  return '<span class="kicker" style="font-size:10.5px">The full ladder</span>' + links
+    + '<a href="/pricing" data-link style="display:block;margin-top:8px;font-size:12.5px">Full pricing — all 77 services →</a>';
+}
+
 function pageService(id) { const params = arguments[1];
   const project = projectPages.find(id);
   if (project) return projectPages.detail(project);
@@ -4370,7 +4359,7 @@ function pageService(id) { const params = arguments[1];
       <a class="btn btn-primary" id="svcBuyBtn" href="${_esc(href)}" data-sovereign-buy="${_esc(safeId)}" data-buy-mode="checkout" style="width:100%;justify-content:center;margin-top:10px">${_esc(label)}</a>
       ${price > 0 && cta.mode !== 'contact' ? require('../../commerce/pay-options').payOptionsHtml(safeId) : ''}`;
       })()}
-      <div id="svcUpsell" data-upsell-anchor="${_esc(safeId)}" style="margin-top:12px"></div>
+      <div id="svcUpsell" data-upsell-anchor="${_esc(safeId)}" style="margin-top:12px">${_ladderHtml(safeId)}</div>
       <a class="btn" href="/services" data-link style="width:100%;justify-content:center;margin-top:8px">← All services</a>
     </aside>
   </div>
@@ -10471,7 +10460,7 @@ function routeTitle(route) {
   }
   if (route.startsWith('/order/')) return 'Order Passport';
   if (route.startsWith('/twin/')) return 'Buyer Twin';
-  const map = { '/buy':'Buy now', '/outcomes':'Outcomes', '/rails':'Payment rails', '/twin':'Buyer Twin', '/vom':'Vertical Outcome Machines', '/continuity':'Continuity Attestation', '/standard':'Merchant Trust Standard', '/seo':'SEO desk', '/commercial':'Commercial desk', '/agents':'Agent Commerce Protocol', '/services':'AI Services Catalog — BTC -10% & Signed Delivery', '/marketplace':'AI Services Catalog — BTC -10% & Signed Delivery', '/pricing':'AI Pricing · BTC -10%, PayPal & NOWPayments', '/solutions/ai-pricing':'AI Pricing Engine', '/solutions/ai-checkout':'AI Checkout Optimizer', '/solutions/ai-self-healing':'AI Self-Healing Ops', '/checkout':'Checkout', '/dashboard':'Dashboard', '/how':'How it works', '/docs':'27 Live MCP Tools, Model Router & Self-Healing API', '/about':'About', '/legal':'Legal', '/trust':'Trust Center', '/security':'Security', '/responsible-ai':'Responsible AI', '/dpa':'Data Processing Agreement', '/payment-terms':'Payment Terms', '/operator':'Operator Console', '/observability':'Observability', '/enterprise':'Enterprise Licenses', '/store':'Instant Store', '/account':'Account', '/myaccount':'Account', '/my-account':'Account', '/innovations':'30Y Cryptographic Durability', '/wizard':'Find my plan', '/status':'Live status', '/social-network':'ZeusAI Social', '/admin/social-network':'Admin ZeusAI Social', '/changelog':'Changelog', '/terms':'Terms of Service', '/privacy':'Privacy Policy', '/refund':'Refund Guarantee', '/sla':'SLA', '/pledge':'Anti-Dark-Pattern Pledge', '/cancel':'Universal Cancel', '/gift':'Gift-as-Capability', '/aura':'Live Conversion Aura', '/api-explorer':'API Explorer', '/transparency':'Pricing Bandit Transparency', '/frontier':'Frontier Inventions', '/deepseek-cockpit':'DeepSeek Autonomy Cockpit', '/contact':'Contact', '/faq':'FAQ', '/blog':'Insights', '/affiliate':'Affiliate Program', '/partners':'Partners', '/roadmap':'Public Roadmap', '/careers':'Careers', '/press':'Press Kit' };
+  const map = { '/buy':'Buy now', '/outcomes':'Outcomes', '/rails':'Payment rails', '/twin':'Buyer Twin', '/vom':'Vertical Outcome Machines', '/continuity':'Continuity Attestation', '/standard':'Merchant Trust Standard', '/seo':'SEO desk', '/commercial':'Commercial desk', '/agents':'Agent Commerce Protocol', '/services':'AI Services Catalog — BTC -10% & Signed Delivery', '/marketplace':'AI Services Catalog — BTC -10% & Signed Delivery', '/pricing':'AI Pricing · BTC -10%, PayPal & NOWPayments', '/solutions/ai-pricing':'AI Pricing Engine', '/solutions/ai-checkout':'AI Checkout Optimizer', '/solutions/ai-self-healing':'AI Self-Healing Ops', '/checkout':'Checkout', '/dashboard':'Dashboard', '/how':'How it works', '/docs':'28 Live MCP Tools, Model Router & Self-Healing API', '/about':'About', '/legal':'Legal', '/trust':'Trust Center', '/security':'Security', '/responsible-ai':'Responsible AI', '/dpa':'Data Processing Agreement', '/payment-terms':'Payment Terms', '/operator':'Operator Console', '/observability':'Observability', '/enterprise':'Enterprise Licenses', '/store':'Instant Store', '/account':'Account', '/myaccount':'Account', '/my-account':'Account', '/innovations':'30Y Cryptographic Durability', '/wizard':'Find my plan', '/status':'Live status', '/social-network':'ZeusAI Social', '/admin/social-network':'Admin ZeusAI Social', '/changelog':'Changelog', '/terms':'Terms of Service', '/privacy':'Privacy Policy', '/refund':'Refund Guarantee', '/sla':'SLA', '/pledge':'Anti-Dark-Pattern Pledge', '/cancel':'Universal Cancel', '/gift':'Gift-as-Capability', '/aura':'Live Conversion Aura', '/api-explorer':'API Explorer', '/transparency':'Pricing Bandit Transparency', '/frontier':'Frontier Inventions', '/deepseek-cockpit':'DeepSeek Autonomy Cockpit', '/contact':'Contact', '/faq':'FAQ', '/blog':'Insights', '/affiliate':'Affiliate Program', '/partners':'Partners', '/roadmap':'Public Roadmap', '/careers':'Careers', '/press':'Press Kit' };
   return map[route] || 'ZeusAI';
 }
 
@@ -10515,7 +10504,7 @@ function routeDescription(route) {
     '/checkout': 'Create a ZeusAI invoice, pay with BTC or supported rails, and receive signed delivery credentials instantly.',
     '/dashboard': 'Operator dashboard for ZeusAI receipts, services, revenue proof, system health and live commerce telemetry.',
     '/how': 'How ZeusAI routes quotes, invoices, receipts, AI modules and delivery through verifiable autonomous workflows.',
-    '/docs': 'Connect 27 live MCP tools (zero API key), OpenAI-compatible model router (/v1/chat/completions), npx zeusai-audit CLI, and Ed25519 receipts in 10 seconds.',
+    '/docs': 'Connect 28 live MCP tools (zero API key), OpenAI-compatible model router (/v1/chat/completions), npx zeusai-audit CLI, and Ed25519 receipts in 10 seconds.',
     '/about': 'The story and ownership model behind ZeusAI, built as a sovereign AI OS by Vladoi Ionut.',
     '/legal': 'Legal terms, ownership, payments and usage rules for ZeusAI services and autonomous AI commerce.',
     '/trust': 'Public ZeusAI Trust Center with uptime, deploy SHA, integrity signature, BTC wallet proof, audit logs and security posture.',

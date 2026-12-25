@@ -62,6 +62,18 @@ const AE_SCANS = Object.freeze([
   { name: 'DAMAC Properties', host: 'damacproperties.com', city: 'Dubai', industry: 'Real estate', score: 25, failedChecks: ['HTTP 200 Reachability', 'Meta description', 'Canonical URL', 'JSON-LD structured data', 'OpenGraph cards', 'HSTS', 'Content-Security-Policy', '/llms.txt', 'XML sitemap'] },
   { name: 'Jumeirah', host: 'jumeirah.com', city: 'Dubai', industry: 'Hotel', score: 92, failedChecks: ['Single H1'] },
   { name: 'Address Hotels', host: 'addresshotels.com', city: 'Dubai', industry: 'Hotel', score: 25, failedChecks: ['HTTP 200 Reachability', 'Meta description', 'Single H1', 'Canonical URL', 'JSON-LD structured data', 'OpenGraph cards', 'HSTS', '/llms.txt', 'XML sitemap'] },
+  // Dubai pilot wave 2 (2026-12-24, live zeus_free_ai_visibility_check;
+  // measured scores + claimed failed checks only — the scanner's
+  // HTTP-200 reachability flag was recorded in the pilot file but is
+  // not claimed here, same convention as wave 1).
+  { name: 'Dr. Joy Dental Clinic', host: 'drjoydentalclinic.com', city: 'Dubai', industry: 'Dental clinic', score: 25, failedChecks: ['Meta description', 'Canonical URL', 'JSON-LD structured data', 'OpenGraph cards', 'HSTS', 'Content-Security-Policy', '/llms.txt', 'XML sitemap'] },
+  { name: 'Driven Properties', host: 'drivenproperties.com', city: 'Dubai', industry: 'Real estate', score: 33, failedChecks: ['Meta description', 'Single H1', 'Canonical URL', 'JSON-LD structured data', 'OpenGraph cards', 'HSTS', 'XML sitemap'] },
+  { name: 'CEIA Clinic', host: 'ceiaclinic.com', city: 'Dubai', industry: 'Aesthetic clinic', score: 42, failedChecks: ['Meta description', 'Single H1', 'Canonical URL', 'JSON-LD structured data', 'OpenGraph cards', 'HSTS', 'XML sitemap'] },
+  { name: 'XVA Art Hotel', host: 'xvahotel.com', city: 'Dubai', industry: 'Hotel', score: 58, failedChecks: ['Single H1', 'HSTS', 'Content-Security-Policy', '/llms.txt', 'XML sitemap'] },
+  { name: 'AMADÉ Private Concierge', host: 'theamade.com', city: 'Dubai', industry: 'Concierge', score: 58, failedChecks: ['Canonical URL', 'HSTS', 'Content-Security-Policy', '/llms.txt', 'XML sitemap'] },
+  { name: 'haus & haus', host: 'hausandhaus.com', city: 'Dubai', industry: 'Real estate', score: 67, failedChecks: ['SEO Title Tag', 'Single H1', 'JSON-LD structured data', '/llms.txt'] },
+  { name: 'Orfali Bros Bistro', host: 'orfalibros.com', city: 'Dubai', industry: 'Restaurant', score: 75, failedChecks: ['Single H1', 'HSTS', 'Content-Security-Policy'] },
+  { name: 'QOS Concierge', host: 'qosconcierge.com', city: 'Dubai', industry: 'Concierge', score: 92, failedChecks: ['/llms.txt'] },
 ]);
 
 // Monaco pilot scans (2026-12-24, live zeus_free_ai_visibility_check).
@@ -71,6 +83,10 @@ const MC_SCANS = Object.freeze([
   { name: 'Rampoldi Monte-Carlo', host: 'rampoldi.mc', city: 'Monaco', industry: 'Restaurant', score: 42, failedChecks: ['Meta description', 'Single H1', 'Canonical URL', 'JSON-LD structured data', 'OpenGraph cards', 'HSTS', 'XML sitemap'] },
   { name: 'Hotel Metropole Monte-Carlo', host: 'metropole.com', city: 'Monaco', industry: 'Hotel', score: 50, failedChecks: ['Meta description', 'Single H1', 'JSON-LD structured data', 'OpenGraph cards', 'Content-Security-Policy', '/llms.txt'] },
   { name: 'Monte-Carlo SBM', host: 'montecarlosbm.com', city: 'Monaco', industry: 'Hotel', score: 67, failedChecks: ['SEO Title Tag', 'Single H1', 'JSON-LD structured data', '/llms.txt'] },
+  // Monaco pilot wave 2 (2026-12-24, live scans; measured scores +
+  // claimed failed checks only, same convention as the Dubai rows).
+  { name: 'BARNES | Valeri Agency', host: 'valeri-agency.com', city: 'Monaco', industry: 'Real estate', score: 50, failedChecks: ['Canonical URL', 'JSON-LD structured data', 'OpenGraph cards', 'HSTS', 'Content-Security-Policy', '/llms.txt'] },
+  { name: "Miells — Christie's International Real Estate", host: 'miells.com', city: 'Monaco', industry: 'Real estate', score: 83, failedChecks: ['Canonical URL', 'AI Crawler Access (/robots.txt)'] },
 ]);
 
 // All curated regional pilots, one lookup surface for geography + index.
@@ -453,6 +469,120 @@ function passportEmbedSnippets(host) {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Earned "AI-Visible by ZeusAI" badge — distinct from the passport badge
+// (which any scanned site may embed with its real score). The earned badge
+// is unlocked only when the latest real scan is at or above the threshold;
+// below it, the SVG honestly says "Not yet earned" and claims nothing.
+// The verify URL (/earned-badge/<host>.json) resolves to the same signed
+// passport/certificate data as the passport badge.
+// ---------------------------------------------------------------------------
+
+const EARNED_BADGE_THRESHOLD = 70;
+const EARNED_BADGE_LABEL = 'AI-Visible by ZeusAI';
+
+function earnedBadgeStatus(entry) {
+  if (!entry || !Number.isFinite(Number(entry.score))) {
+    return { earned: false, threshold: EARNED_BADGE_THRESHOLD, score: null, reason: 'not_scanned' };
+  }
+  const score = Math.round(Number(entry.score));
+  const earned = score >= EARNED_BADGE_THRESHOLD;
+  return { earned, threshold: EARNED_BADGE_THRESHOLD, score, reason: earned ? 'threshold_met' : 'below_threshold' };
+}
+
+function buildEarnedBadgeSvg(entry, cert) {
+  const status = earnedBadgeStatus(entry);
+  const leftText = EARNED_BADGE_LABEL;
+  const leftW = Math.max(150, leftText.length * 6.5 + 16);
+  if (!status.earned) {
+    const rightText = entry && status.score != null
+      ? `Not yet earned — ${status.score}/100 (needs ${EARNED_BADGE_THRESHOLD}+)`
+      : 'Not yet earned — free check';
+    const rightW = Math.max(170, rightText.length * 6.5 + 18);
+    return passportSvg({
+      leftText, rightText, rightBg: '#475569', leftW, rightW, totalW: Math.round(leftW + rightW),
+      title: `AI-Visible by ZeusAI: not yet earned${entry ? ` (${entry.host}: ${status.score}/100, threshold ${EARNED_BADGE_THRESHOLD})` : ''}`,
+      meta: null,
+    });
+  }
+  const dateLabel = fmtDate(entry.scannedAt) || 'date not recorded';
+  const rightText = `Verified ${status.score}/100`;
+  const rightW = Math.max(120, rightText.length * 6.5 + 18);
+  const meta = {
+    protocol: PROTOCOL,
+    badge: 'earned-ai-visible',
+    host: entry.host,
+    score: status.score,
+    threshold: EARNED_BADGE_THRESHOLD,
+    scannedAt: entry.scannedAt || null,
+    auditUrl: `${DOMAIN}/audit/${encodeURIComponent(entry.host)}`,
+    verifyUrl: `${DOMAIN}/earned-badge/${encodeURIComponent(entry.host)}.json`,
+    certificateUrl: `${DOMAIN}/cert/${encodeURIComponent(entry.host)}`,
+    rank: rankLabel(entry),
+    signature: cert && cert.signature ? cert.signature : null,
+    signedBy: cert && cert.signature ? 'ZAIC/1.0 Ed25519 (witness key)' : null,
+  };
+  return passportSvg({
+    leftText, rightText, rightBg: '#059669', leftW, rightW, totalW: Math.round(leftW + rightW),
+    title: `AI-Visible by ZeusAI (${entry.host}): earned — ${status.score}/100, scanned ${dateLabel}`,
+    meta,
+  });
+}
+
+function renderEarnedBadgeSvg(rawHost) {
+  const host = sanitizeHost(rawHost);
+  if (!host) return buildEarnedBadgeSvg(null, null);
+  const entry = getPassportEntry(host);
+  const cert = entry ? lookupCert(host) : null;
+  return buildEarnedBadgeSvg(entry, cert);
+}
+
+function earnedBadgeEmbedSnippets(rawHost) {
+  const clean = sanitizeHost(rawHost);
+  if (!clean) return null;
+  const entry = getPassportEntry(clean);
+  const status = earnedBadgeStatus(entry);
+  const badgeUrl = `${DOMAIN}/earned-badge/${encodeURIComponent(clean)}.svg`;
+  const auditUrl = `${DOMAIN}/audit/${encodeURIComponent(clean)}`;
+  return {
+    badgeUrl,
+    auditUrl,
+    verifyUrl: `${DOMAIN}/earned-badge/${encodeURIComponent(clean)}.json`,
+    earned: status.earned,
+    threshold: EARNED_BADGE_THRESHOLD,
+    score: status.score,
+    html: `<a href="${auditUrl}" target="_blank" rel="noopener"><img src="${badgeUrl}" alt="AI-Visible by ZeusAI — earned badge for ${clean}" height="22"/></a>`,
+    markdown: `[![AI-Visible by ZeusAI](${badgeUrl})](${auditUrl})`,
+  };
+}
+
+function earnedBadgeStatusJson(rawHost) {
+  const host = sanitizeHost(rawHost);
+  if (!host) return { ok: false, reason: 'invalid_host', badge: 'earned-ai-visible', threshold: EARNED_BADGE_THRESHOLD };
+  const entry = getPassportEntry(host);
+  const status = earnedBadgeStatus(entry);
+  const cert = entry ? lookupCert(host) : null;
+  return {
+    ok: true,
+    protocol: PROTOCOL,
+    badge: 'earned-ai-visible',
+    label: EARNED_BADGE_LABEL,
+    host,
+    earned: status.earned,
+    reason: status.reason,
+    threshold: EARNED_BADGE_THRESHOLD,
+    score: status.score,
+    scannedAt: entry ? (entry.scannedAt || null) : null,
+    rank: entry ? rankLabel(entry) : null,
+    auditUrl: `${DOMAIN}/audit/${encodeURIComponent(host)}`,
+    badgeSvgUrl: `${DOMAIN}/earned-badge/${encodeURIComponent(host)}.svg`,
+    certificateUrl: `${DOMAIN}/cert/${encodeURIComponent(host)}`,
+    certificateVerifyUrl: `${DOMAIN}/witness/certificate/verify`,
+    certificateSigned: Boolean(cert && cert.signature),
+    honesty: 'Earned only at or above the threshold on the latest real recorded scan. Below the threshold nothing is claimed; placement and the badge cannot be bought.',
+  };
+}
+
 function renderPassportSectionHtml(rawHost, opts = {}) {
   const host = sanitizeHost(rawHost);
   if (!host) return '';
@@ -460,7 +590,7 @@ function renderPassportSectionHtml(rawHost, opts = {}) {
   const nonce = String(opts.nonce || '').replace(/[^a-zA-Z0-9+/=_-]/g, '');
   const N = nonce ? ` nonce="${nonce}"` : '';
   if (!entry) {
-    return `<section style="margin:18px 0;padding:18px;border-radius:14px;background:rgba(15,23,42,.72);border:1px solid rgba(56,189,248,.32)">
+    return `<section id="zv-passport" style="margin:18px 0;padding:18px;border-radius:14px;background:rgba(15,23,42,.72);border:1px solid rgba(56,189,248,.32)">
       <div style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#38bdf8">${PROTOCOL} · AI-Visibility Passport</div>
       <h3 style="margin:6px 0 8px;font-size:18px;color:#fff">No passport yet for ${esc(host)}</h3>
       <p style="margin:0 0 10px;color:#cbd5e1;font-size:13.5px">This domain has no recorded ZeusAI scan, so no score, date or rank is claimed. Run the free check and the passport is issued from the real scan.</p>
@@ -480,13 +610,16 @@ function renderPassportSectionHtml(rawHost, opts = {}) {
   const signedLine = cert && cert.signature
     ? `Ed25519-signed (ZAIC/1.0) · verify at <a href="/witness/certificate/verify">/witness/certificate/verify</a> · certificate: <a href="/cert/${encodeURIComponent(host)}">/cert/${encodeURIComponent(host)}</a>`
     : `Score and date come from the recorded scan above; the Ed25519 certificate for this host is at <a href="/cert/${encodeURIComponent(host)}">/cert/${encodeURIComponent(host)}</a> when issued.`;
-  return `<section style="margin:18px 0;padding:18px;border-radius:14px;background:rgba(15,23,42,.72);border:1px solid rgba(0,255,163,.35)">
+  return `<section id="zv-passport" style="margin:18px 0;padding:18px;border-radius:14px;background:rgba(15,23,42,.72);border:1px solid rgba(0,255,163,.35)">
     <div style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#00ffa3">${PROTOCOL} · AI-Visibility Passport</div>
     <h3 style="margin:6px 0 8px;font-size:18px;color:#fff">${esc(host)} — ${entry.score}/100 · scanned ${esc(dateLabel)}</h3>
     ${rank ? `<p style="margin:0 0 8px;color:#e2e8f0;font-size:14px">Current standing: <strong>${esc(rank)}</strong>. Fix the gaps, rescan, and the rank and badge update from the new measured scan.</p>` : ''}
     <p style="margin:0 0 10px"><img src="/passport/${encodeURIComponent(host)}.svg" alt="ZeusAI AI-Visibility Passport badge for ${esc(host)}" height="22"/></p>
     <p style="margin:0 0 6px;color:#cbd5e1;font-size:13px">Embed this live badge on your own site — it always shows the latest recorded score and scan date (weekly Monitor rescans refresh it automatically for Monitor customers), and every embed links back to this public passport page:</p>
     <pre style="white-space:pre-wrap;word-break:break-all;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:10px 12px;font-size:12px;color:#dbeafe">${esc(snippets.html)}</pre>
+    ${(() => { const es = earnedBadgeEmbedSnippets(host); if (!es) return ''; return es.earned
+      ? `<p style="margin:0 0 6px;color:#a7f3d0;font-size:13px">Earned badge unlocked: at ${entry.score}/100 this site is at or above the ${EARNED_BADGE_THRESHOLD}/100 threshold, so it may also display the <strong>AI-Visible by ZeusAI</strong> earned badge (verify: <a href="/earned-badge/${encodeURIComponent(host)}.json">/earned-badge/${encodeURIComponent(host)}.json</a>):</p><p style="margin:0 0 10px"><img src="/earned-badge/${encodeURIComponent(host)}.svg" alt="AI-Visible by ZeusAI earned badge for ${esc(host)}" height="22"/></p><pre style="white-space:pre-wrap;word-break:break-all;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:10px 12px;font-size:12px;color:#dbeafe">${esc(es.html)}</pre>`
+      : `<p style="margin:0 0 10px;color:#93a8cf;font-size:12.5px">The earned <strong>AI-Visible by ZeusAI</strong> badge unlocks at ${EARNED_BADGE_THRESHOLD}/100 (current: ${entry.score}/100) — fix the gaps in the dossier above and rescan to earn it.</p>`; })()}
     <p style="margin:0 0 10px;color:#93a8cf;font-size:12.5px">${signedLine}</p>
     ${renderShareRowHtml(share, nonce)}
     <style${N}>.share-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.share-btn{padding:6px 11px;font-size:12px;border:1px solid rgba(255,255,255,.25);border-radius:8px;color:#e2e8f0;background:transparent;cursor:pointer;text-decoration:none}</style>
@@ -604,6 +737,14 @@ function renderGlobalLandingHtml(nonce = '') {
     <div class="card"><strong>Full audit — $49 one-time</strong><p class="mut">The complete measured audit with fixes and a signed Proof-of-Fix when the gaps close.</p><a class="btn alt" href="/tools/ai-readiness-audit">See the full audit →</a></div>
     <div class="card"><strong>Monitor — $49/month</strong><p class="mut">Weekly rescans; your passport badge and rank update automatically from measured data.</p><a class="btn alt" href="/scans">See live passport rankings →</a></div>
   </div>
+  <h2>Premium services for businesses worldwide</h2>
+  <div class="grid">
+    <div class="card"><strong>AI Citation Monitor — from $99/month</strong><p class="mut">Weekly tracking of your AI-citation readiness and competitors across ChatGPT Search, Perplexity, Claude Search and Google Gemini, with alerts when a competitor overtakes you.</p><a class="btn alt" href="/checkout?serviceId=instant-citation-monitor-starter&plan=instant-citation-monitor-starter">Start Citation Monitor →</a></div>
+    <div class="card"><strong>AI Concierge (RAG Hosted) — from $149/month</strong><p class="mut">A hosted AI assistant trained on your own public content that answers customer questions on your site, day and night.</p><a class="btn alt" href="/checkout?serviceId=instant-rag-hosted-starter&plan=instant-rag-hosted-starter">Start AI Concierge →</a></div>
+    <div class="card"><strong>Brand Monitor — from $349/month</strong><p class="mut">Continuous watch for impersonation and phishing sites abusing your brand name, with dated evidence for your own registrar process.</p><a class="btn alt" href="/checkout?serviceId=instant-brand-monitor-starter&plan=instant-brand-monitor-starter">Start Brand Monitor →</a></div>
+    <div class="card"><strong>Hospitality OS — $2,799 one-time</strong><p class="mut">The full hospitality architecture suite — direct-booking, pricing and guest-experience systems for hotels that want to own their guest journey end to end.</p><a class="btn alt" href="/checkout?serviceId=hospitality-os&plan=hospitality-os">See Hospitality OS →</a></div>
+    <div class="card"><strong>Industry OS suites — from $2,499 one-time</strong><p class="mut">Complete vertical operating-system suites for 18 industries, from education and media to healthcare, finance and government.</p><a class="btn alt" href="/pricing">See Industry OS pricing →</a></div>
+  </div>
   <h2>For AI agents</h2>
   <p class="mut">Any AI assistant can run this check for its user through the free MCP tool <strong>zeus_free_ai_visibility_check</strong> on <a href="/install/mcp">https://zeusai.pro/api/mcp</a> — free tier, rate-limited, returns the real scan plus the public passport link with ZeusAI attribution.</p>`;
   return pageShell({
@@ -642,6 +783,13 @@ function renderIndiaLandingHtml(nonce = '') {
     <div class="card"><strong>Free</strong><p class="mut">The 12-point check, your public passport page, the signed badge for your site, and the /llms.txt generator.</p><a class="btn alt" href="/tools/llms-txt-generator">Generate /llms.txt free →</a></div>
     <div class="card"><strong>Full audit — $49 one-time</strong><p class="mut">≈ ₹4,550 indicative at 1 USD ≈ ₹92.9 (24 Dec 2026 reference rate; checkout charges USD). Complete fixes + signed Proof-of-Fix.</p><a class="btn alt" href="/tools/ai-readiness-audit">See the full audit →</a></div>
     <div class="card"><strong>Monitor — $49/month</strong><p class="mut">≈ ₹4,550/month indicative. Weekly rescans keep your badge and your India ranking current automatically.</p><a class="btn alt" href="/india/scans">See India rankings →</a></div>
+  </div>
+  <h2>Premium services for growing Indian businesses</h2>
+  <div class="grid">
+    <div class="card"><strong>AI Citation Monitor — from $99/month</strong><p class="mut">Weekly tracking of your AI-citation readiness and competitors across ChatGPT Search, Perplexity, Claude Search and Google Gemini, with alerts when a competitor overtakes you.</p><a class="btn alt" href="/checkout?serviceId=instant-citation-monitor-starter&plan=instant-citation-monitor-starter">Start Citation Monitor →</a></div>
+    <div class="card"><strong>AI Concierge (RAG Hosted) — from $149/month</strong><p class="mut">A hosted AI assistant trained on your own public content that answers guest, patient and client questions on your site, day and night.</p><a class="btn alt" href="/checkout?serviceId=instant-rag-hosted-starter&plan=instant-rag-hosted-starter">Start AI Concierge →</a></div>
+    <div class="card"><strong>Brand Monitor — from $349/month</strong><p class="mut">Continuous watch for impersonation and phishing sites abusing your brand name, with dated evidence for your own registrar process.</p><a class="btn alt" href="/checkout?serviceId=instant-brand-monitor-starter&plan=instant-brand-monitor-starter">Start Brand Monitor →</a></div>
+    <div class="card"><strong>Hospitality OS — $2,799 one-time</strong><p class="mut">The full hospitality architecture suite — direct-booking, pricing and guest-experience systems for hotels that want to own their guest journey end to end.</p><a class="btn alt" href="/checkout?serviceId=hospitality-os&plan=hospitality-os">See Hospitality OS →</a></div>
   </div>
   <p class="mut">Payment today is by international card or PayPal at checkout. UPI is not yet a ZeusAI checkout rail — we say so plainly rather than pretend otherwise.</p>
   <h2>Indian businesses already scanned</h2>
@@ -684,6 +832,14 @@ function renderDubaiLandingHtml(nonce = '') {
     <div class="card"><strong>Full audit — $49 one-time</strong><p class="mut">≈ AED 180 indicative (the dirham is pegged at 3.6725 per USD; checkout charges USD). Complete fixes + signed Proof-of-Fix.</p><a class="btn alt" href="/tools/ai-readiness-audit">See the full audit →</a></div>
     <div class="card"><strong>Monitor — $49/month</strong><p class="mut">≈ AED 180/month indicative. Weekly rescans keep your badge and your Dubai ranking current automatically.</p><a class="btn alt" href="/dubai/scans">See Dubai rankings →</a></div>
   </div>
+  <h2>Premium services for Dubai &amp; UAE brands</h2>
+  <div class="grid">
+    <div class="card"><strong>AI Citation Monitor — from $99/month</strong><p class="mut">Weekly tracking of your AI-citation readiness and competitors across ChatGPT Search, Perplexity, Claude Search and Google Gemini, with alerts when a rival hotel, clinic or brokerage overtakes you.</p><a class="btn alt" href="/checkout?serviceId=instant-citation-monitor-starter&plan=instant-citation-monitor-starter">Start Citation Monitor →</a></div>
+    <div class="card"><strong>AI Concierge (RAG Hosted) — from $149/month</strong><p class="mut">A hosted AI assistant trained on your own public content that answers guest, patient and buyer questions on your site instantly, day and night.</p><a class="btn alt" href="/checkout?serviceId=instant-rag-hosted-starter&plan=instant-rag-hosted-starter">Start AI Concierge →</a></div>
+    <div class="card"><strong>Brand Monitor — from $349/month</strong><p class="mut">Continuous watch for impersonation and phishing sites abusing your brand — a real risk for Dubai luxury brands, clinics and brokerages — with dated evidence for your own registrar process.</p><a class="btn alt" href="/checkout?serviceId=instant-brand-monitor-starter&plan=instant-brand-monitor-starter">Start Brand Monitor →</a></div>
+    <div class="card"><strong>Hospitality OS — $2,799 one-time</strong><p class="mut">The full hospitality architecture suite — dynamic pricing, direct-booking and guest-experience systems for hotels that want to own their guest journey end to end.</p><a class="btn alt" href="/checkout?serviceId=hospitality-os&plan=hospitality-os">See Hospitality OS →</a></div>
+    <div class="card"><strong>RealEstate OS — $3,299 one-time</strong><p class="mut">The full real-estate architecture suite — listing and deal-pipeline systems, rental-yield calculators and verified document rooms for brokerages and developers.</p><a class="btn alt" href="/checkout?serviceId=realestate-os&plan=realestate-os">See RealEstate OS →</a></div>
+  </div>
   <p class="mut">Payment today is by international card or PayPal at checkout, in USD. ZeusAI does not yet offer AED billing or local UAE payment rails — we say so plainly rather than pretend otherwise. For hotel groups, clinic chains and brokerages, Brand Monitor and the Enterprise pilot build on the same measured scans — start with the free check.</p>
   <h2>Dubai businesses already scanned</h2>
   <p class="mut">Hotels in JLT and Dubai Marina, an aesthetic clinic group, and real-estate names — with real scores and rankings:</p>
@@ -724,6 +880,13 @@ function renderMonacoLandingHtml(nonce = '') {
     <div class="card"><strong>Gratuit</strong><p class="mut">Le contrôle en 12 points, votre page passeport publique, l'insigne signée pour votre site et le générateur /llms.txt.</p><a class="btn alt" href="/tools/llms-txt-generator">Générer /llms.txt gratuitement →</a></div>
     <div class="card"><strong>Audit complet — 49 $ une fois</strong><p class="mut">≈ 47 € indicatif au taux de référence du 24 décembre 2026 ; le paiement se fait en USD. Corrections complètes + Proof-of-Fix signé.</p><a class="btn alt" href="/tools/ai-readiness-audit">Voir l'audit complet →</a></div>
     <div class="card"><strong>Monitor — 49 $/mois</strong><p class="mut">≈ 47 €/mois indicatif. Des rescans hebdomadaires maintiennent automatiquement votre insigne et votre classement à Monaco.</p><a class="btn alt" href="/monaco/scans">Voir le classement de Monaco →</a></div>
+  </div>
+  <h2>Services premium pour les marques de Monaco</h2>
+  <div class="grid">
+    <div class="card"><strong>Surveillance des citations IA — à partir de 99 $/mois</strong><p class="mut">Suivi hebdomadaire de votre préparation aux citations IA et de vos concurrents sur ChatGPT Search, Perplexity, Claude Search et Google Gemini, avec alertes lorsqu'un concurrent vous dépasse.</p><a class="btn alt" href="/checkout?serviceId=instant-citation-monitor-starter&plan=instant-citation-monitor-starter">Démarrer la surveillance des citations →</a></div>
+    <div class="card"><strong>Concierge IA (RAG hébergé) — à partir de 149 $/mois</strong><p class="mut">Un assistant IA hébergé, entraîné sur votre contenu public, qui répond jour et nuit aux questions de vos clients et de vos hôtes sur votre site.</p><a class="btn alt" href="/checkout?serviceId=instant-rag-hosted-starter&plan=instant-rag-hosted-starter">Démarrer le concierge IA →</a></div>
+    <div class="card"><strong>Brand Monitor — à partir de 349 $/mois</strong><p class="mut">Surveillance continue des sites d'usurpation et de phishing qui abusent de votre marque — un risque réel pour les marques de luxe — avec des preuves datées pour votre propre registraire.</p><a class="btn alt" href="/checkout?serviceId=instant-brand-monitor-starter&plan=instant-brand-monitor-starter">Démarrer Brand Monitor →</a></div>
+    <div class="card"><strong>Hospitality OS — 2 799 $ une fois</strong><p class="mut">La suite d'architecture hôtelière complète — tarification dynamique, réservation directe et expérience client — pour les hôtels qui veulent maîtriser tout le parcours de leurs hôtes.</p><a class="btn alt" href="/checkout?serviceId=hospitality-os&plan=hospitality-os">Voir Hospitality OS →</a></div>
   </div>
   <p class="mut">Le paiement s'effectue aujourd'hui par carte internationale ou PayPal, en USD. La facturation en euros n'est pas encore proposée par ZeusAI — nous le disons clairement plutôt que de le laisser croire. Pour les groupes hôteliers et les marques de luxe, Brand Monitor et le pilote Enterprise s'appuient sur les mêmes scans mesurés — commencez par le contrôle gratuit.</p>
   <h2>Entreprises de Monaco déjà scannées</h2>
@@ -824,6 +987,138 @@ function renderGlobalScansHtml(nonce = '', opts = {}) {
   });
 }
 
+// ---------------------------------------------------------------------------
+// Public AI-Visibility Leaderboards — one indexable page per city/industry
+// and country/industry group, built ONLY from the real scan index above
+// (persisted ACME scans, the live AIWI index, curated pilot records).
+// No group exists without at least one real scanned business, and every
+// row links to that business's public dossier (/audit/<host>). Businesses
+// climb by fixing measured gaps and rescanning — the board is the ladder.
+// ---------------------------------------------------------------------------
+
+function slugifyLabel(s) {
+  return String(s || '').toLowerCase().normalize('NFD')
+    .replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+function buildLeaderboards(index) {
+  const idx = index || collectGlobalScanIndex();
+  const groups = new Map();
+  const push = (scope, place, industry, e) => {
+    if (!place || !industry || industry === 'Not classified') return;
+    const key = `${scope}|${place}|${industry}`;
+    if (!groups.has(key)) groups.set(key, { scope, place, industry, entries: [] });
+    groups.get(key).entries.push(e);
+  };
+  for (const e of idx.entries) {
+    push('city', e.city, e.industry, e);
+    push('country', e.country, e.industry, e);
+  }
+  const cmp = (a, b) => (b.score - a.score)
+    || ((b.passedCount || 0) - (a.passedCount || 0))
+    || String(b.scannedAt || '').localeCompare(String(a.scannedAt || ''));
+  const out = [];
+  for (const g of groups.values()) {
+    g.entries = g.entries.slice().sort(cmp);
+    g.total = g.entries.length;
+    g.topScore = g.entries[0].score;
+    g.path = `/leaderboard/${g.scope}/${slugifyLabel(g.place)}/${slugifyLabel(g.industry)}`;
+    out.push(g);
+  }
+  out.sort((a, b) => (b.total - a.total) || (b.topScore - a.topScore) || a.path.localeCompare(b.path));
+  return out;
+}
+
+function findLeaderboard(index, scope, placeSlug, industrySlug) {
+  return buildLeaderboards(index).find((g) => g.scope === scope
+    && slugifyLabel(g.place) === placeSlug
+    && slugifyLabel(g.industry) === industrySlug) || null;
+}
+
+function renderLeaderboardsIndexHtml(nonce = '', opts = {}) {
+  const groups = buildLeaderboards(opts.index);
+  const cityGroups = groups.filter((g) => g.scope === 'city');
+  const countryGroups = groups.filter((g) => g.scope === 'country');
+  const list = (list2) => (list2.length
+    ? `<ul>${list2.map((g) => `<li><a href="${esc(g.path)}">${esc(g.place)} — ${esc(g.industry)}</a> <span class="mut">${g.total} scanned · top score ${g.topScore}/100</span></li>`).join('')}</ul>`
+    : '<p class="mut">No leaderboards in this scope yet — boards appear as soon as real scans exist.</p>');
+  const body = `
+  <div class="kicker">${PROTOCOL} · Public leaderboards</div>
+  <h1>AI-Visibility Leaderboards</h1>
+  <p class="lede">Every board below ranks businesses that ZeusAI has actually scanned — real scores, real scan dates, no invented entries. Fix your measured gaps, rescan, and your position updates from the new scan.</p>
+  <h2>By city &amp; industry</h2>
+  ${list(cityGroups)}
+  <h2>By country &amp; industry</h2>
+  <div>${list(countryGroups)}</div>
+  <h2>Not on a board yet?</h2>
+  <p class="mut">Your business appears only after a real scan. The check is free and takes under a minute:</p>
+  <p><a class="btn" href="/global">Run the free check →</a></p>
+  <p class="mut">Boards are computed live from the same scan index as <a href="/scans">/scans</a>. Geography follows the index honesty rules: city only from curated pilot metadata, country only from curated metadata or an unambiguous ccTLD.</p>`;
+  return pageShell({
+    title: 'AI-Visibility Leaderboards by City & Industry — ZeusAI',
+    description: 'Public ZeusAI AI-visibility leaderboards: businesses ranked per city and industry from real recorded scans, each entry linking to its public scan dossier.',
+    canonical: `${DOMAIN}/leaderboards`,
+    nonce,
+    body,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: 'ZeusAI AI-Visibility Leaderboards',
+      url: `${DOMAIN}/leaderboards`,
+      numberOfItems: groups.length,
+      itemListElement: groups.slice(0, 100).map((g, i) => ({
+        '@type': 'ListItem', position: i + 1,
+        name: `${g.place} — ${g.industry} AI-Visibility Leaderboard`,
+        url: `${DOMAIN}${g.path}`,
+      })),
+    },
+  });
+}
+
+function renderLeaderboardHtml(nonce = '', opts = {}) {
+  const g = opts.group;
+  if (!g) return null;
+  const title = `${g.place} ${g.industry} AI-Visibility Leaderboard — ZeusAI`;
+  const url = `${DOMAIN}${g.path}`;
+  const share = buildShareLinks({
+    url,
+    text: `The ${g.place} ${String(g.industry).toLowerCase()} AI-visibility leaderboard — real ZeusAI scan scores and standings. Check your own site free:`,
+  });
+  const body = `
+  <div class="kicker">${PROTOCOL} · Leaderboard · ${esc(g.scope === 'city' ? 'City' : 'Country')} / Industry</div>
+  <h1>${esc(g.place)} — ${esc(g.industry)}: AI-visibility leaderboard</h1>
+  <p class="lede">${g.total} ${g.total === 1 ? 'business' : 'businesses'} ranked from real recorded ZeusAI scans. Every row links to the business's public dossier with its measured gaps. Fix the gaps, rescan, and the standing updates — that is the whole game.</p>
+  ${renderShareRowHtml(share, nonce)}
+  <section class="card">${renderScanRowsHtml(g.entries)}</section>
+  <h2>Climb this board</h2>
+  <div class="grid">
+    <div class="card"><strong>Step 0 — Free AI-visibility check</strong><p class="mut">See your measured score and gaps in under a minute.</p><a class="btn" href="/global">Run the free check →</a></div>
+    <div class="card"><strong>Step 1 — $49 Instant Audit</strong><p class="mut">The full fix plan for your exact gaps, with signed Proof-of-Fix on rescan.</p><a class="btn alt" href="/tools/ai-readiness-audit">See the full audit →</a></div>
+    <div class="card"><strong>Step 2 — Monitor, $49/month</strong><p class="mut">Weekly rescans keep your score, passport badge and position on this board current automatically.</p><a class="btn alt" href="/scans">See the global scans index →</a></div>
+  </div>
+  <p class="mut">Only businesses with a real recorded scan appear here. Scores and dates are never estimated or paid for; placement cannot be bought.</p>`;
+  return pageShell({
+    title,
+    description: `AI-visibility leaderboard for ${String(g.industry).toLowerCase()}s in ${g.place}: ${g.total} businesses ranked by real ZeusAI scan scores, each with a public dossier of measured gaps.`,
+    canonical: url,
+    nonce,
+    body,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: title,
+      url,
+      numberOfItems: g.entries.length,
+      itemListElement: g.entries.slice(0, 100).map((e, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: `${e.host} — ${e.score}/100`,
+        url: `${DOMAIN}/audit/${encodeURIComponent(e.host)}`,
+      })),
+    },
+  });
+}
+
 module.exports = {
   PROTOCOL,
   DOMAIN,
@@ -854,4 +1149,16 @@ module.exports = {
   renderDubaiLandingHtml,
   renderMonacoLandingHtml,
   renderGlobalScansHtml,
+  slugifyLabel,
+  buildLeaderboards,
+  findLeaderboard,
+  renderLeaderboardsIndexHtml,
+  renderLeaderboardHtml,
+  EARNED_BADGE_THRESHOLD,
+  EARNED_BADGE_LABEL,
+  earnedBadgeStatus,
+  buildEarnedBadgeSvg,
+  renderEarnedBadgeSvg,
+  earnedBadgeEmbedSnippets,
+  earnedBadgeStatusJson,
 };

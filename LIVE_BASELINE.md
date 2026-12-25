@@ -669,3 +669,5 @@ This section is appended to by `.github/workflows/auto-baseline-advance.yml` aft
 | 2026-12-24 01:04 UTC | `58c630acf482` | `1558960abbff` |
 | 2026-12-24 13:00 UTC | `1558960abbff` | `d85f875b5504` |
 | 2026-12-24 18:52 UTC | `d85f875b5504` | `e8a524a44369` |
+| 2026-12-25 01:05 UTC | `e8a524a44369` | `bd7ce0bc7738` |
+| 2026-12-25 07:10 UTC | `bd7ce0bc7738` | `343184586b8d` |

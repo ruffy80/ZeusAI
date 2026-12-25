@@ -133,8 +133,11 @@ function priceLadderHtml() {
     + rung('/services#bundles', '$19 Fix Pack') + '<i>→</i>'
     + rung('/services/instant-website-audit', '$49 Audit') + '<i>→</i>'
     + rung('/services/instant-website-audit-monitor', '$49/mo Monitor') + '<i>→</i>'
+    + rung('/services/instant-citation-monitor-starter', '$99/mo Citation Monitor') + '<i>→</i>'
     + rung('/academy', '$99/mo Academy Pro') + '<i>→</i>'
     + rung('/services#bundles', '$149–$499/mo Agency') + '<i>→</i>'
+    + rung('/services/instant-brand-monitor-starter', '$349/mo Brand Monitor') + '<i>→</i>'
+    + rung('/services/hospitality-os', 'Industry OS from $2,499') + '<i>→</i>'
     + rung('/enterprise-pilot', '$2,500 Enterprise pilot')
     + '<span>· Bitcoin −10% · PayPal / card / NOWPayments · fix-or-refund within 14 days</span></p>';
 }
@@ -167,7 +170,7 @@ function powerAtlasHtml(count) {
     + '<p style="margin:0;font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#5cffc0">The Unicorn behind the scan</p>'
     + '<h2 style="margin:8px 0 0;font-size:clamp(26px,4vw,42px);line-height:1.12;color:#fff">One audit in front. <span style="color:#5cffc0">A full AI commerce platform</span> behind it.</h2>'
     + '<p style="margin:12px 0 0;max-width:820px;font-size:15px;line-height:1.65;color:#e2ecff">'
-    + services + ' buyable services, 27 MCP tools for AI agents, signed Proof-of-Fix receipts, '
+    + services + ' buyable services, 28 MCP tools for AI agents, signed Proof-of-Fix receipts, '
     + 'white-label for agencies, an Academy with verifiable certificates, ZeusAI Social, and a public module registry. '
     + 'Proof first: dated sample, signed receipts, public benchmark and registry — inspect before you pay.</p>'
     + '<p class="zpa-proof"><a href="/samples/website-audit">Dated sample</a>'
@@ -179,6 +182,8 @@ function powerAtlasHtml(count) {
         'Free 12-point scan, full SEO / AI-search &amp; security report, ready-to-deploy fix files, Ed25519 Proof-of-Fix receipt.', '$49 one-time · sample first')
     + card('/services/instant-website-audit-monitor', 'Live · Recurring', 'Monthly Monitor',
         'Baseline, drift detection and alerts when AI engines or security headers change on your domain.', '$49/mo per domain')
+    + card('/pricing', 'Live · Premium', 'Premium Monitors & Industry OS',
+        'AI Citation & Competitor Monitor from $99/mo, RAG Chatbot Hosted from $149/mo, Brand Impersonation & Phishing Monitor from $349/mo, and Industry OS suites for 18 verticals.', 'from $99/mo · OS from $2,499')
     + card('/services#bundles', 'Live · Agencies', 'Agency White-Label',
         'Audits and monitoring under your brand, for 5, 20 or 50 client sites, with signed proof you can resell.', '$149–$499/mo')
     + card('/services#bundles', 'Live · Done for you', 'Done-For-You Fix',
@@ -190,7 +195,7 @@ function powerAtlasHtml(count) {
     + card('/llm-routing-benchmark', 'Prototype · Honest', 'Swarm &amp; LLM Routing',
         'Multi-model cascade with a public, reproducible fixture benchmark you can inspect before buying.', 'See the benchmark')
     + card('/modules', 'Registry · Comparable', 'Module Registry &amp; Buyable Map',
-        '926 registry rows — 2 live, 60 prototype, 527 dormant, 337 shim/alias — each row comparable, priced only where complete.', 'Inspect the registry')
+        '926 registry rows — 2 live, 87 prototype, 500 dormant, 337 shim/alias — each row comparable, priced only where complete.', 'Inspect the registry')
     + card('/enterprise-pilot', 'Pilot · Enterprise', 'Enterprise Pilot',
         'A narrow paid pilot through an approved channel: 20 domains, 90 days, measured proof before any portfolio contract.', '$2,500 kickoff, credited')
     + '</div>'
@@ -209,7 +214,7 @@ function heroPowerStatsHtml(count) {
     + '@media(max-width:768px){.zpa-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.zpa-stat{padding:8px 10px}.zpa-stat b{font-size:18px}}</style>'
     + '<div class="zpa-stats">'
     + stat(services, 'buyable services on the live shelf')
-    + stat('27', 'MCP tools AI agents can call')
+    + stat('28', 'MCP tools AI agents can call')
     + stat('926', 'registry rows, honestly labelled')
     + stat('Ed25519', 'signed proof, publicly verifiable')
     + '</div></div>';
@@ -256,7 +261,7 @@ function transformHtml(html, opts) {
     'Bitcoin (-10%), PayPal, and NOWPayments (multi-crypto + card) are live at checkout. There is no direct Stripe rail; card goes through NOWPayments/PayPal.');
   out = out.replace(/PayPal and NOWPayments are optional integrations that can be configured later[^<.]+\./g,
     'PayPal and NOWPayments (multi-crypto + card) are live at checkout; there is no direct Stripe rail.');
-  out = out.replace(/\b21 Live Tools\b/g, '27 Live Tools');
+  out = out.replace(/\b21 Live Tools\b/g, '28 Live Tools');
   // Services breakdown must sum to the catalog: drop partial tier sums.
   out = out.replace(/(\d+ live products) · \d+ instant · \d+ professional · \d+ enterprise/g,
     '$1 across instant, professional, frontier, industry, dropship and enterprise tiers');
@@ -264,20 +269,20 @@ function transformHtml(html, opts) {
   // Homepage honesty (audit 2026-12-21): unmeasured savings/SLA/latency and
   // neuron/module counts are qualified to the measured truth. The routing
   // benchmark publishes savingsClaim: null (fixture only, no provider
-  // called); the module registry publishes 926 rows (2 live, 60 prototype,
-  // 527 dormant, 337 shim/alias). Copy-only.
+  // called); the module registry publishes 926 rows (2 live, 87 prototype,
+  // 500 dormant, 337 shim/alias). Copy-only.
   out = out.replace(/94\.4% Net Savings/g, 'Savings not measured (savingsClaim: null)');
   out = out.replace(/70\.0% Net Capital Saved/g, 'Illustrative simulator assumption — savings not measured');
   out = out.replace(/99\.999% SLA/g, 'SLA per SOW (uptime not measured to 99.999%)');
   out = out.replace(/zero-downtime hot-reload/g, 'hot-reload (downtime not measured)');
-  out = out.replace(/728 Neurons Online/g, 'Module registry: 926 rows (2 live, 60 prototype, 527 dormant, 337 shim/alias)');
+  out = out.replace(/728 Neurons Online/g, 'Module registry: 926 rows (2 live, 87 prototype, 500 dormant, 337 shim/alias)');
   out = out.replace(/728 Neurons Active · 8 Corridors Ready · Zero Defects/g,
-    '926 registry rows: 2 live, 60 prototype, 527 dormant, 337 shim/alias — see /modules');
+    '926 registry rows: 2 live, 87 prototype, 500 dormant, 337 shim/alias — see /modules');
   out = out.replace(/all 728 active neurons/g, 'the published module registry rows');
   out = out.replace(/31 core manifest modules &amp; 900\+ Unicorn modules/g,
-    '926 module-registry rows (2 live, 60 prototype, 527 dormant, 337 shim/alias)');
+    '926 module-registry rows (2 live, 87 prototype, 500 dormant, 337 shim/alias)');
   out = out.replace(/31 core manifest modules & 900\+ Unicorn modules/g,
-    '926 module-registry rows (2 live, 60 prototype, 527 dormant, 337 shim/alias)');
+    '926 module-registry rows (2 live, 87 prototype, 500 dormant, 337 shim/alias)');
   out = out.replace(/900\+ Unicorn modules/g, '926 module-registry rows (mostly dormant/shim)');
   out = out.replace(/sub-3ms pulse/g, 'pulse (latency not measured)');
   out = out.replace(/in under 3\.5ms/g, '(latency not measured)');

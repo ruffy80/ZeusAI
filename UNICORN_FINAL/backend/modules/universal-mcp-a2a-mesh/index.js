@@ -88,11 +88,13 @@ const MCP_TOOLS = [
   },
   {
     name: 'zeus_create_referral_bounty',
-    description: 'Mint a cryptographic referral link via ACME/1.0: referrer earns 20% commission, buyer gets 10% off (manual BTC payouts).',
+    description: 'Mint a cryptographic referral link via ACME/1.0 + ARP/1.0 (Agent Referral Protocol): referrer earns 20% commission, buyer gets 10% off (manual BTC payouts, unchanged). Pass agentId for your stable per-agent ARP/1.0 code + machine-readable terms manifest (https://zeusai.pro/.well-known/agent-referral.json); pass orderId to also receive the Ed25519-signed, hash-chained revenue-share receipt when a redemption for that order is recorded in the referral ledger.',
     inputSchema: {
       type: 'object',
       properties: {
         referrerId: { type: 'string', description: 'Referrer handle, domain, or agent identifier' },
+        agentId: { type: 'string', description: 'Optional stable AI-agent identifier for the ARP/1.0 per-agent referral code (defaults to referrerId)' },
+        orderId: { type: 'string', description: 'Optional order id: when a referral redemption is recorded for it, the signed ARP/1.0 receipt is returned' },
       },
       required: ['referrerId'],
     },
@@ -588,7 +590,30 @@ class UniversalMcpA2aMesh {
     } else if (name === 'zeus_create_referral_bounty') {
       const acme = safeReq('../autonomous-client-magnet');
       if (!acme) throw new Error('acme_module_unavailable');
-      result = { ok: true, referral: acme.createReferralLink(String(safeArgs.referrerId || 'mcp-agent')) };
+      const refId = String(safeArgs.referrerId || safeArgs.agentId || 'mcp-agent');
+      result = { ok: true, referral: acme.createReferralLink(refId) };
+      // ARP/1.0: stable per-agent code + manifest + signed receipt lookup,
+      // layered over the existing referral ledger (receipts only — the
+      // payout configuration is never touched here).
+      const av = safeReq('../../../src/commerce/auto-viral');
+      if (av && typeof av.registerAgentReferral === 'function') {
+        try {
+          const reg = av.registerAgentReferral(String(safeArgs.agentId || refId));
+          result.agentReferral = {
+            protocol: av.AGENT_REFERRAL_PROTOCOL || 'ARP/1.0',
+            code: reg.code,
+            link: reg.link,
+            terms: reg.terms,
+            manifest: `${DOMAIN}/.well-known/agent-referral.json`,
+            receiptEndpoint: `${DOMAIN}/agent-referral/receipt?orderId=<orderId>`,
+            verifyEndpoint: `${DOMAIN}/agent-referral/verify`,
+          };
+          if (safeArgs.orderId) {
+            const receipt = av.issueAgentReferralReceipt(String(safeArgs.orderId));
+            result.agentReferral.receipt = receipt || { issued: false, reason: 'no_redemption_recorded_for_order' };
+          }
+        } catch (_) { /* the ACME referral link above remains valid */ }
+      }
     } else if (name === 'zeus_llm_swarm_status') {
       const nsc = safeReq('../neural-swarm-llm-cascade');
       if (!nsc) throw new Error('nsc_module_unavailable');

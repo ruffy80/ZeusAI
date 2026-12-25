@@ -216,7 +216,7 @@ check('payment rails + counts consistency (audit 2026-12-21)', () => {
   const out = R.transformHtml(html, { route: '/services', shelfCount: 77 });
   assert.ok(out.includes('Bitcoin (-10%), PayPal, and NOWPayments (multi-crypto + card) are live at checkout.'));
   assert.ok(out.includes('PayPal and NOWPayments (card/crypto) pay the list price.'));
-  assert.ok(out.includes('27 Live Tools') && !out.includes('21 Live Tools'));
+  assert.ok(out.includes('28 Live Tools') && !out.includes('21 Live Tools'));
   assert.ok(!out.includes('39 instant · 8 professional · 1 enterprise'), 'partial breakdown removed');
   assert.ok(out.includes('77 live products across instant, professional, frontier, industry, dropship and enterprise tiers'));
   const umap = read('backend/modules/universal-mcp-a2a-mesh/index.js');
@@ -239,7 +239,7 @@ check('homepage honesty: unmeasured savings/SLA/counts qualified', () => {
     assert.ok(!out.includes(bad), 'unqualified claim remains: ' + bad);
   }
   assert.ok(out.includes('savingsClaim: null'));
-  assert.ok(out.includes('926 rows (2 live, 60 prototype, 527 dormant, 337 shim/alias)'));
+  assert.ok(out.includes('926 rows (2 live, 87 prototype, 500 dormant, 337 shim/alias)'));
   assert.ok(out.includes('data-honesty-note="savings"'));
   assert.strictEqual(R.transformHtml(out, { route: '/', shelfCount: 77 }), out, 'idempotent');
 });
@@ -287,11 +287,12 @@ check('homepage power atlas: total platform visible, honest, idempotent', () => 
   assert.ok(out.includes('id="homePowerAtlas"'), 'atlas present');
   assert.ok(out.indexOf('id="heroPowerStats"') < out.indexOf('id="heroXrayBox"'), 'stats in first screen');
   assert.ok(out.indexOf('id="homePowerAtlas"') < out.indexOf('id="freeToolsHubHome"'), 'atlas is second screen');
-  for (const needle of ['77 buyable services', '27 MCP tools', '926 registry rows',
-    '2 live, 60 prototype, 527 dormant, 337 shim/alias', 'Ed25519',
+  for (const needle of ['77 buyable services', '28 MCP tools', '926 registry rows',
+    '2 live, 87 prototype, 500 dormant, 337 shim/alias', 'Ed25519',
     'Agency White-Label', '$149–$499/mo', 'ZeusAI Social', 'Academy',
     'Proof first:', 'Dated sample', 'Signed proof example', 'zeusai-proof-manifest.json', 'Verify a signature', 'Public benchmark',
-    '$9 Express', '$19 Fix Pack', '$49 Audit', '$49/mo Monitor', '$99/mo Academy Pro', 'nav-console-btn', '$2,500 kickoff', 'fix-or-refund within 14 days',
+    '$9 Express', '$19 Fix Pack', '$49 Audit', '$49/mo Monitor', '$99/mo Citation Monitor', '$99/mo Academy Pro',
+    '$349/mo Brand Monitor', 'Industry OS from $2,499', 'Premium Monitors & Industry OS', 'nav-console-btn', '$2,500 kickoff', 'fix-or-refund within 14 days',
     '@media(max-width:768px)']) {
     assert.ok(out.includes(needle), 'atlas needle: ' + needle);
   }

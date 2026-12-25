@@ -67,7 +67,7 @@ ${renderHreflangCluster()}
   '@type': 'CollectionPage',
   name: 'ZeusAI Flagship AI Solutions',
   url: 'https://zeusai.pro/flagship',
-  description: 'Instant Drop-In AI-Readiness Fix Pack ($19), 12-Point Website Audit ($49), AI CFO + AI SDR Suite, and 27-Tool Sovereign MCP API.',
+  description: 'Instant Drop-In AI-Readiness Fix Pack ($19), 12-Point Website Audit ($49), AI CFO + AI SDR Suite, and 28-Tool Sovereign MCP API.',
 })}</script>
 <style>
   :root{--bg:#060912;--card:#0d1323;--line:#1d2a44;--fg:#eaf0ff;--mut:#93a8cf;--acc:#00ffa3;--blue:#38bdf8;--gold:#ffd166;--vio:#a78bfa}
@@ -124,7 +124,7 @@ ${renderHreflangCluster()}
     <a href="/">Home</a>
     <a href="/index/ai-readiness" style="color:#7dd3fc">🌍 World Index</a>
     <a href="/vs/zeusai.pro-vs-openai.com">⚔️ Battles</a>
-    <a href="/install/mcp">🤖 MCP (27)</a>
+    <a href="/install/mcp">🤖 MCP (28)</a>
     <a href="/install/github-action">⚙️ GitHub Action</a>
     <a href="/install/extension">🧩 Chrome Ext</a>
     <a href="/services#bundles">Bundles</a>
@@ -140,7 +140,7 @@ ${renderHreflangCluster()}
     <div class="trust-strip">
       <div class="chip"><b>3 Live Rails:</b> Bitcoin Direct (-10%) · PayPal · NOWPayments (Card &amp; 300+ Crypto)</div>
       <div class="chip"><b>Zero-SMTP Recovery:</b> Instant browser pass + live delivery on checkout page</div>
-      <div class="chip"><b>Live MCP:</b> 27 tools · <a href="/install/mcp" style="color:var(--blue);font-weight:700">1-Click Install</a> · <button type="button" data-live-inspect="/api/growth/evolution" data-live-title="CEGO/2.0 Live Self-Evolving Bandit" style="background:transparent;border:0;color:var(--acc);font-weight:700;cursor:pointer;padding:0">Live CEGO/2.0 Bandit →</button></div>
+      <div class="chip"><b>Live MCP:</b> 28 tools · <a href="/install/mcp" style="color:var(--blue);font-weight:700">1-Click Install</a> · <button type="button" data-live-inspect="/api/growth/evolution" data-live-title="CEGO/2.0 Live Self-Evolving Bandit" style="background:transparent;border:0;color:var(--acc);font-weight:700;cursor:pointer;padding:0">Live CEGO/2.0 Bandit →</button></div>
     </div>
   </section>
 
@@ -205,11 +205,11 @@ ${renderHreflangCluster()}
     <article class="card">
       <span class="badge b-blue">#3 · DEVELOPERS &amp; AI AGENTS</span>
       <h2>Sovereign MCP &amp; Ed25519 Verifiable Delivery API</h2>
-      <p class="mut">Connect ChatGPT Business, Claude, or custom agents to 27 live MCP tools and cryptographically notarized Ed25519 delivery receipts. Test our live MCP server right now:</p>
+      <p class="mut">Connect ChatGPT Business, Claude, or custom agents to 28 live MCP tools and cryptographically notarized Ed25519 delivery receipts. Test our live MCP server right now:</p>
       <div class="box">
         <div class="row" style="margin-bottom:6px">
           <button type="button" class="btn btn-ghost" data-mcp-demo="immunity" style="padding:6px 10px;font-size:12px">🛡️ Runtime Immunity</button>
-          <button type="button" class="btn btn-ghost" data-mcp-demo="tools" style="padding:6px 10px;font-size:12px">🔧 List 27 MCP Tools</button>
+          <button type="button" class="btn btn-ghost" data-mcp-demo="tools" style="padding:6px 10px;font-size:12px">🔧 List 28 MCP Tools</button>
           <button type="button" class="btn btn-ghost" data-mcp-demo="swarm" style="padding:6px 10px;font-size:12px">🧠 LLM Swarm</button>
         </div>
         <pre id="mcpPlayOut">Click any button above to run a real live JSON-RPC 2.0 call against https://zeusai.pro/api/mcp…</pre>

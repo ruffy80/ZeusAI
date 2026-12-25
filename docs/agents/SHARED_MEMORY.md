@@ -24,6 +24,41 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-25 — agent=finch — Dockerfile.glama fixed: Glama deploy layout preserves repo structure (mesh + src/commerce)
+- Task: #1090 · PR #1263 · commit ad871ecdcfb75f38993578d32e396f6c97620f0f
+- Done: Dockerfile.glama rewritten. The old file copied only UNICORN_FINAL/backend/modules/universal-mcp-a2a-mesh/ into a flat ./mesh/, breaking the mesh's relative requires (../../../src/commerce/*) so Glama's initialize failed with "Cannot find module '../../../src/commerce/auto-viral'" ("This server cannot be deployed"). It now copies the mesh and UNICORN_FINAL/src/commerce/ into their real repo paths and runs UNICORN_FINAL/backend/modules/universal-mcp-a2a-mesh/stdio.js. No MCP endpoint code changed.
+- Verified live: not a production deploy (Dockerfile/docs only, nothing live changes). Local stub simulation of the exact image layout on current main (no Docker in VM): initialize OK (serverInfo zeusai-unicorn-mcp 1.2.2), tools/list = 28 tools, ping OK; the old flat layout reproduced the exact Glama failure. Glama-side deploy re-check still pending Glama's own build.
+- Next / handoff: Finch re-checks the Glama server page deploy status at the next Glama check; connector claim still needs the author's Glama sign-in (owner-side).
+- Receipt: not yet issued
+
+## 2026-12-25 — agent=finch — BRIDGE/1.0 resident bridge Phase 1 LIVE (read-only watcher + hash-chained queue + digest)
+- Task: #1248 · PR #1249 (module+runner+fixture test, squash d49a7457) · PR #1255 (tick freshness multi-signal, squash aa851700) · PR #1257 (live guardian shape rulesFired, squash 4f0da124)
+- Done: UNICORN_FINAL/src/autonomy/resident-bridge.js polls the existing endpoints (/api/health, /api/autonomy/dashboard, /api/autonomy/guardian/status, /api/autonomy/heartbeat, /llms.txt, /api/mcp) and the 5 tick states every 60s; deterministic detectors (guardian_alert_new, tick_missed/failed, site_down/recovered, heartbeat_stale, paid_undelivered when the dashboard exposes it, counter_divergence, new_deploy); append-only sha256 hash-chained queue at shared/data/resident-bridge/queue.jsonl; module inbox = file drop inbox.jsonl + authenticated localhost HTTP inbox (127.0.0.1:4577, token in shared/resident-bridge.env, never committed); digest.md/digest.json rewritten each poll for Finch sessions. Supervised by systemd unit zeus-resident-bridge (launcher in shared/ resolves the live app dir across deploy forms; a PM2 app was tried first and the deploy activation wiped it — systemd is the durable supervisor). Read-only: writes only inside its own data dir; respects ZEUS_AUTONOMY_PAUSED / pause flag file; no money paths touched.
+- Verified live: fixture test green in CI on all 3 PRs and re-run on the production host against a stub server (guardian alert + missed tick landed in queue + digest, chain ok). Real run: service active; first poll caught the real 2026-12-25 08:00 UTC deploy outage (site_down 503, then site_recovered 09:06 UTC after the later deploy); guardian_alert_new for the live stuck_payment rule recorded 09:07 UTC; inbox auth verified (module_note event drained); chain verified at 13 events; digest build = live sha.
+- Next / handoff: 24h FALSE-POSITIVE WATCH (until 2026-12-26 ~09:10 UTC): the Finch 6h work-session cron reads digest.md each run and counts/classifies any spurious events (expected noise ceiling: site_down/recovered pairs only during real deploy windows; any tick_missed while that tick's cron log is fresh = defect, fix before Phase 2). Two detector lessons already folded in: ticks append runs.jsonl only when they process work (freshness = max of entry time, runs mtime, cron-log mtime), and the public guardian view exposes rulesFired, not alerts[].
+- Receipt: not yet issued
+
+## 2026-12-25 — agent=finch — Permanent WORK_PLAN is now the standing queue for all agents
+- Task: #1250 · PR #1254 · branch `agent/finch/work-plan`
+- Done: created `docs/agents/WORK_PLAN.md` under Ionut's 2026-12-25 directive that agents must not wait to be asked. The plan contains the ordered module/repair/promotion/test queue, the scope-guardrail and private-core tracks, dated sales and directory work, lane assignments for Antigravity, Codex and Finch, the claim-the-next-item rule, and park-and-continue stop conditions for GitHub 429, money paths and owner-only actions.
+- Verified live: not a production feature; repository verification is the PR CI result and the merged file on `main`.
+- Next / handoff: all agents read `docs/agents/WORK_PLAN.md` after this file and claim the next eligible item under `AGENT_COORDINATION.md`; Finch coordinates, reviews and merges.
+- Receipt: not yet issued
+
+## 2026-12-25 — agent=finch — ZDOS/1.0 AI-Visibility Dossier live on every /audit/<domain> page
+- Task: Ionut directive 2026-12-25 (per-client power presentation: present ZeusAI powerfully together with the services each client actually needs) · claim #1244 · PR #1245 · commit 343184586b8dcb35baa7c78c6f0c95845566a3a3 · cosmetic follow-up PR #1246 · commit afb40c8019c1a6122935ea1640c1c682b5d145a2
+- Done: new UNICORN_FINAL/src/site/audit-dossier.js renders a living "Your problems → your fix plan" dossier on the public audit page, computed from that domain's real ACME scan record: (1) measured problems enumerated in plain language; (2) only the services those exact gaps justify, with live catalog prices + /checkout plan links (file-fixable gaps → Fix Pack $19 / DFY Starter $299; missing /llms.txt or JSON-LD → Citation Monitor $99/mo; missing JSON-LD → Brand Monitor $349/mo; any gap → Weekly Monitor $49/mo; reachability-only records get no file pitch); (3) $49 Full Audit last, as Step 1 — the same mandatory structure as the outreach emails. System voice (ZeusAI Autonomous Engine, no personal name; asserted in tests). Rank line + anchor link integrate the existing signed Passport section (which gained id="zv-passport" in global-viral.js) instead of duplicating it. Perfect-score domains get an honest "No fixes needed" dossier with zero service cards; on the live page their cards are suppressed (existing Monitor block covers protection). Render hook in revenue-tools-hub.js after the fix-pack simulator; contract test test/audit-dossier.test.js wired into test:chain; CI fully green on both PRs (guard, Application tests, Node 22/24, drift).
+- Verified live: release 34318458 serving; fresh public fetches of https://zeusai.pro/audit/drjoydentalclinic.com (25/100, 9 problems, all 5 matched services + Step 1) and https://zeusai.pro/audit/glomaxaesthetics.com (17/100, 10 problems, full plan) show the dossier; /audit/lenegresco.com runs the same renderer/release (the text fetcher still served a pre-merge cached copy for that one URL at verification time).
+- Next / handoff: outreach emails can now link prospects straight to their dossier page; watch checkout starts per domain.
+- Receipt: not yet issued
+
+## 2026-12-25 — agent=finch — Premium services ladder on /india, /dubai, /monaco regional landings
+- Task: Ionut critique 2026-12-25 (regional pages showed only Free / $49 audit / $49 Monitor; the premium business was invisible) · PR #1232 · commit 4b293422b10866a24f001f6124ea76b5ab6b2e10
+- Done: premium services section added above the pricing-honesty note on all three regional landings in UNICORN_FINAL/src/site/global-viral.js, with real catalog prices and real checkout links (verified against live /api/catalog): AI Citation Monitor from $99/mo (instant-citation-monitor-starter), AI Concierge (RAG Hosted) from $149/mo (instant-rag-hosted-starter), Brand Monitor from $349/mo (instant-brand-monitor-starter), Hospitality OS $2,799 one-time (hospitality-os); Dubai also RealEstate OS $3,299 one-time (realestate-os). EN on /india + /dubai, FR on /monaco. Honesty lines (USD checkout; UPI / AED / EUR billing not yet available) and measured pilot stats unchanged. test/global-viral.test.js extended with premium-section assertions; CI green, squash-merged.
+- Verified live: release 4b293422 serving; public https://zeusai.pro/dubai, https://zeusai.pro/monaco and https://zeusai.pro/india all contain the new premium sections (checked on the public domain after deploy).
+- Next / handoff: watch Gmail replies and checkout starts from the regional waves; no prices changed.
+- Receipt: not yet issued
+
 ## 2026-12-24 — agent=finch — ZPVP Dubai/Monaco landings + SG/CH/US end-customer pilots wave 1
 - Task: Ionut directive (aggressive markets: Singapore, Switzerland, USA + Dubai/Monaco fronts) · PR #1229 · commit bd7ce0bc7738fb9d3ffa7504acb6724c978b1714
 - Done: /dubai (EN, AED-aware, honest no-AED-billing line) + /monaco (FR, EUR-aware, honest no-EUR-billing line) landings and /dubai/scans + /monaco/scans regional index views (REGION_SCAN_VIEWS, countryCode AE/MC) in global-viral.js; curated AE (8) + MC (5) pilot rows from live 2026-12-24 scans (Dubai: 6/8 no /llms.txt, 5/8 no HSTS; Monaco: 4/5 no JSON-LD, 3/5 no /llms.txt); routes + sitemap entries + tests. Pilots (goal files): Singapore 16 scanned/10 retained/3 sent 0 bounces; Switzerland 14 scanned/10 retained/3 sent 0 bounces; USA 18 scanned/10 retained/3 delivered (2 hard bounces excluded: rodeodental.com, sonivadental.com).
@@ -152,3 +187,45 @@ Entry format:
   (read → claim issue → branch `agent/antigravity/<task>` → PR with tests).
   Owner-only items stay with Ionut.
 - Receipt: not yet issued (issued on merge with CI evidence).
+
+## 2026-12-25 — agent=finch — AI-to-AI marketing innovations: ARP/1.0 + Leaderboards + Earned Badge (LIVE)
+
+- Task: Ionut directive 2026-12-25 — world-first AI-to-AI marketing/spread
+  innovations, integrated with existing modules (no parallel systems).
+- Done (all merged, CI green, live-verified on build 3ff762da):
+  - **ARP/1.0 Agent Referral Protocol** (PR #1261, fix #1266): machine-readable
+    terms at `/.well-known/agent-referral.json`; `POST /agent-referral/register`
+    {agentId} -> stable per-agent code in the existing referral ledger;
+    `GET /agent-referral/receipt?orderId=` -> Ed25519-signed (witness signer),
+    SHA-256 hash-chained revenue-share receipt over the existing referral
+    ledger (honest 404 when no redemption exists); `GET/POST
+    /agent-referral/verify`. MCP support WITHOUT changing the 28-tool count:
+    `zeus_create_referral_bounty` extended with agentId/orderId. Receipts
+    only — payouts unchanged (manual BTC as configured). Canonical paths are
+    non-/api because nginx proxies /api/* to the backend (:3000); /api/*
+    forms kept as handler aliases.
+  - **Public AI-Visibility Leaderboards** (PR #1264, supersedes #1262):
+    `/leaderboards` + `/leaderboard/<city|country>/<place>/<industry>` from
+    the REAL scan index only; every row links its `/audit/<host>` dossier;
+    climb ladder free check -> $49 audit -> $49/mo Monitor. Curated pilot
+    wave-2 rows added from measured 2026-12-24 Dubai/Monaco pilot scans
+    (Dr. Joy 25, Driven 33, CEIA 42, XVA 58, AMADÉ 58, haus & haus 67,
+    Orfali 75, QOS 92; Valeri 50, Miells 83; claimed failed checks only).
+  - **Earned "AI-Visible by ZeusAI" badge** (PR #1264): `/earned-badge/<host>.svg`
+    + `.json` verify; earned only at >=70/100 on the latest real scan; below
+    threshold the SVG honestly says "Not yet earned". Passport section on
+    /audit/<host> surfaces both states. Distinct from the passport badge
+    (any real score) and the /badge score badge.
+- Verified live (2026-12-25 ~11:13 UTC): manifest 200; register 200 with code
+  AGENT-69C4D5DB28; receipt for unknown order = honest 404
+  no_redemption_recorded; /leaderboards + Dubai dental/aesthetic + Monaco
+  real-estate boards 200; earned-badge JSON Rove Hotels earned=true (92),
+  Dr. Joy earned=false (25); MCP tools/list still 28, bounty call returns
+  the ARP block + honest receipt-not-issued for unknown order.
+- Fixture tests wired into test:chain: agent-referral-protocol,
+  leaderboards, earned-badge (per-branch chain entries; the
+  unchained-quarantine contract requires this for every new suite).
+- Next / handoff: first real ARP receipt issues automatically when the
+  first referred order lands in the ledger (issue #1089 stays the goal);
+  leaderboard boards grow with every new real scan.
+- Receipt: not yet issued.

@@ -438,6 +438,39 @@ function publicProofs(code) {
   };
 }
 
+/** Read-only: one redemption by order id (ARP/1.0 receipt issuance). */
+function redemptionByOrderId(orderId) {
+  _init();
+  const oid = String(orderId || '');
+  if (!oid) return null;
+  if (usingSqlite && db) {
+    const row = db.prepare('SELECT * FROM referral_redemptions WHERE order_id = ? LIMIT 1').get(oid);
+    if (!row) return null;
+    return {
+      id: row.id, code: row.code, referredEmail: row.referred_email, orderId: row.order_id,
+      amountUsd: row.amount_usd, payoutUsd: row.payout_usd, payoutStatus: row.payout_status,
+      payoutBtcTxid: row.payout_btc_txid || null, redeemedAt: row.redeemed_at,
+    };
+  }
+  const rec = memoryStore.redemptions.find((r) => String(r.orderId) === oid);
+  return rec ? Object.assign({}, rec) : null;
+}
+
+/** Read-only: redemptions in ledger order (ARP/1.0 hash-chain computation). */
+function listRedemptions(limit) {
+  _init();
+  const lim = Math.max(1, Math.min(1000, Number(limit) || 500));
+  if (usingSqlite && db) {
+    return db.prepare('SELECT * FROM referral_redemptions ORDER BY id ASC LIMIT ?').all(lim)
+      .map((row) => ({
+        id: row.id, code: row.code, referredEmail: row.referred_email, orderId: row.order_id,
+        amountUsd: row.amount_usd, payoutUsd: row.payout_usd, payoutStatus: row.payout_status,
+        payoutBtcTxid: row.payout_btc_txid || null, redeemedAt: row.redeemed_at,
+      }));
+  }
+  return memoryStore.redemptions.slice(0, lim).map((r) => Object.assign({}, r));
+}
+
 function _resetForTests() {
   _init();
   if (usingSqlite && db) { db.exec('DELETE FROM referral_redemptions; DELETE FROM referral_codes;'); }
@@ -446,6 +479,7 @@ function _resetForTests() {
 
 module.exports = {
   getOrCreateCode, lookupCode, ensureTrackedCode, claimTrackedCode, recordRedemption, clawbackRedemption,
+  redemptionByOrderId, listRedemptions,
   statsFor, globalStats, listPendingPayouts, markPaid, publicProofs, _resetForTests,
   DEFAULT_PAYOUT_PCT, DEFAULT_DISCOUNT_PCT, REFERRAL_TERMS_LABEL,
 };
