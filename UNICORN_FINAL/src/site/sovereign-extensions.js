@@ -732,7 +732,7 @@ async function handle(req, res, ctx) {
       `- Global AI-Readiness World Index (73+ Global Leaders Live-Scanned + RSS): ${OWNER.domain}/index/ai-readiness (${OWNER.domain}/feed/ai-readiness.xml)`,
       `- Live Head-to-Head Domain Battles: ${OWNER.domain}/vs/openai.com-vs-anthropic.com (${OWNER.domain}/vs/<domainA>-vs-<domainB>)`,
       `- 1-Click MCP Server (28 Live Tools for Claude, Cursor, ChatGPT): ${OWNER.domain}/install/mcp (${OWNER.domain}/api/mcp)`,
-      `- FREE AI-Visibility Check for AI Agents (ZPVP/1.0): call MCP tool zeus_free_ai_visibility_check on POST ${OWNER.domain}/api/mcp with {url} — free tier, no auth, rate-limited; returns the real 12-point scan + public AI-Visibility Passport link (${OWNER.domain}/audit/<domain>) with ZeusAI attribution. Human pages: ${OWNER.domain}/global, ${OWNER.domain}/india, ${OWNER.domain}/dubai and ${OWNER.domain}/monaco; global public scans index by country/city/industry: ${OWNER.domain}/scans (India: ${OWNER.domain}/india/scans; Dubai & UAE: ${OWNER.domain}/dubai/scans; Monaco: ${OWNER.domain}/monaco/scans); embeddable signed passport badge: ${OWNER.domain}/passport/<domain>.svg`,
+      `- FREE AI-Visibility Check for AI Agents (ZPVP/1.0): call MCP tool zeus_free_ai_visibility_check on POST ${OWNER.domain}/api/mcp with {url} — free tier, no auth, rate-limited; returns the real 12-point scan + public AI-Visibility Passport link (${OWNER.domain}/audit/<domain>) with ZeusAI attribution. Human pages: ${OWNER.domain}/global, ${OWNER.domain}/india, ${OWNER.domain}/dubai and ${OWNER.domain}/monaco; global public scans index by country/city/industry: ${OWNER.domain}/scans (India: ${OWNER.domain}/india/scans; Dubai & UAE: ${OWNER.domain}/dubai/scans; Monaco: ${OWNER.domain}/monaco/scans); embeddable signed passport badge: ${OWNER.domain}/passport/<domain>.svg; public AI-visibility leaderboards by city/industry from real scans only: ${OWNER.domain}/leaderboards (each board at /leaderboard/<city|country>/<place>/<industry>, every entry links its public dossier)`,
       `- Zero-Key GitHub Action Quality Gate & Terminal CLI: ${OWNER.domain}/install/github-action | curl -sL ${OWNER.domain}/cli | node - <domain>`,
       `- Start Here — Top 3 Flagship AI Solutions ($19 Drop-In Fix Pack, $49 Audit, $79 Witness API): ${OWNER.domain}/flagship`,
       '',
@@ -771,6 +771,7 @@ async function handle(req, res, ctx) {
       `- Verified Platinum Hall of Fame (90-100/100 Brands): ${OWNER.domain}/hall-of-fame`,
       `- Free Live SVG Badge & Shadow-DOM Widget Studio: ${OWNER.domain}/badges (${OWNER.domain}/embed/badge.js, ${OWNER.domain}/embed/ai-checker.js, ${OWNER.domain}/embed/zeus-audit.js, ${OWNER.domain}/embed/zeus-seal.js, ${OWNER.domain}/embed/zeus-ticker.js)`,
       `- Referral Program (earn 20% referral commission, buyer gets 10% off, BTC payouts are manual): ${OWNER.domain}/referral (canonical page ${OWNER.domain}/affiliate)`,
+      `- Agent Referral Protocol (ARP/1.0) for AI agents: machine-readable terms at ${OWNER.domain}/.well-known/agent-referral.json — register with POST /api/agent-referral/register, refer with ?ref=<code>, and receive an Ed25519-signed, hash-chained revenue-share receipt per recorded order at /api/agent-referral/receipt?orderId=<id> (verify at /api/agent-referral/verify). Receipts only; payouts stay manual BTC as configured.`,
       `- Partners Embed Widget (1-line AI-checker for agencies/blogs, earn 20%): ${OWNER.domain}/partners`,
       `- AI-Readiness Leaderboard: ${OWNER.domain}/index/ai-readiness (alias ${OWNER.domain}/leaderboard)`,
       `- Research RSS & JSON Syndication Feeds: ${OWNER.domain}/research/feed.xml | ${OWNER.domain}/research/feed.json`,
@@ -2092,7 +2093,8 @@ async function handle(req, res, ctx) {
   if (urlPath === '/global' || urlPath === '/global/' || urlPath === '/india' || urlPath === '/india/'
     || urlPath === '/dubai' || urlPath === '/dubai/' || urlPath === '/monaco' || urlPath === '/monaco/'
     || urlPath === '/scans' || urlPath === '/scans/' || urlPath === '/india/scans' || urlPath === '/india/scans/'
-    || urlPath === '/dubai/scans' || urlPath === '/dubai/scans/' || urlPath === '/monaco/scans' || urlPath === '/monaco/scans/') {
+    || urlPath === '/dubai/scans' || urlPath === '/dubai/scans/' || urlPath === '/monaco/scans' || urlPath === '/monaco/scans/'
+    || urlPath === '/leaderboards' || urlPath === '/leaderboards/' || urlPath.startsWith('/leaderboard/')) {
     const gv = require('./global-viral');
     const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
     let html = '';
@@ -2100,6 +2102,20 @@ async function handle(req, res, ctx) {
     else if (urlPath.startsWith('/dubai/scans')) html = gv.renderGlobalScansHtml(nonce, { countryCode: 'AE' });
     else if (urlPath.startsWith('/monaco/scans')) html = gv.renderGlobalScansHtml(nonce, { countryCode: 'MC' });
     else if (urlPath.startsWith('/scans')) html = gv.renderGlobalScansHtml(nonce, {});
+    else if (urlPath === '/leaderboards' || urlPath === '/leaderboards/') html = gv.renderLeaderboardsIndexHtml(nonce);
+    else if (urlPath.startsWith('/leaderboard/')) {
+      const parts = urlPath.split('/').filter(Boolean); // ['leaderboard', scope, place, industry]
+      const group = (parts.length === 4 && (parts[1] === 'city' || parts[1] === 'country'))
+        ? gv.findLeaderboard(null, parts[1], decodeURIComponent(parts[2]), decodeURIComponent(parts[3]))
+        : null;
+      if (!group) {
+        res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache, must-revalidate' });
+        res.end(gv.renderLeaderboardsIndexHtml(nonce));
+        recordMetric(urlPath, 404, 0);
+        return true;
+      }
+      html = gv.renderLeaderboardHtml(nonce, { group });
+    }
     else if (urlPath.startsWith('/india')) html = gv.renderIndiaLandingHtml(nonce);
     else if (urlPath.startsWith('/dubai')) html = gv.renderDubaiLandingHtml(nonce);
     else if (urlPath.startsWith('/monaco')) html = gv.renderMonacoLandingHtml(nonce);
@@ -2125,6 +2141,38 @@ async function handle(req, res, ctx) {
     });
     res.end(svg);
     recordMetric('/passport/:host.svg', 200, Buffer.byteLength(svg));
+    return true;
+  }
+
+  // Earned "AI-Visible by ZeusAI" badge (ZPVP/1.0): SVG + JSON verify.
+  // Earned only at/above the threshold on the latest real scan.
+  if (urlPath.startsWith('/earned-badge/') && (urlPath.endsWith('.svg') || urlPath.endsWith('.json'))) {
+    const gv = require('./global-viral');
+    const isJson = urlPath.endsWith('.json');
+    const hostParam = decodeURIComponent(urlPath.slice('/earned-badge/'.length).replace(/\.(svg|json)$/i, ''));
+    if (isJson) {
+      const body = JSON.stringify(gv.earnedBadgeStatusJson(hostParam), null, 2);
+      res.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'public, max-age=300, must-revalidate',
+        'Access-Control-Allow-Origin': '*',
+        'Cross-Origin-Resource-Policy': 'cross-origin',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      res.end(req.method === 'HEAD' ? '' : body);
+      recordMetric('/earned-badge/:host.json', 200, Buffer.byteLength(body));
+      return true;
+    }
+    const svg = gv.renderEarnedBadgeSvg(hostParam);
+    res.writeHead(200, {
+      'Content-Type': 'image/svg+xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=300, must-revalidate',
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    res.end(req.method === 'HEAD' ? '' : svg);
+    recordMetric('/earned-badge/:host.svg', 200, Buffer.byteLength(svg));
     return true;
   }
 
