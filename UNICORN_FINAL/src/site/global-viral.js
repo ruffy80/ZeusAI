@@ -62,6 +62,18 @@ const AE_SCANS = Object.freeze([
   { name: 'DAMAC Properties', host: 'damacproperties.com', city: 'Dubai', industry: 'Real estate', score: 25, failedChecks: ['HTTP 200 Reachability', 'Meta description', 'Canonical URL', 'JSON-LD structured data', 'OpenGraph cards', 'HSTS', 'Content-Security-Policy', '/llms.txt', 'XML sitemap'] },
   { name: 'Jumeirah', host: 'jumeirah.com', city: 'Dubai', industry: 'Hotel', score: 92, failedChecks: ['Single H1'] },
   { name: 'Address Hotels', host: 'addresshotels.com', city: 'Dubai', industry: 'Hotel', score: 25, failedChecks: ['HTTP 200 Reachability', 'Meta description', 'Single H1', 'Canonical URL', 'JSON-LD structured data', 'OpenGraph cards', 'HSTS', '/llms.txt', 'XML sitemap'] },
+  // Dubai pilot wave 2 (2026-12-24, live zeus_free_ai_visibility_check;
+  // measured scores + claimed failed checks only — the scanner's
+  // HTTP-200 reachability flag was recorded in the pilot file but is
+  // not claimed here, same convention as wave 1).
+  { name: 'Dr. Joy Dental Clinic', host: 'drjoydentalclinic.com', city: 'Dubai', industry: 'Dental clinic', score: 25, failedChecks: ['Meta description', 'Canonical URL', 'JSON-LD structured data', 'OpenGraph cards', 'HSTS', 'Content-Security-Policy', '/llms.txt', 'XML sitemap'] },
+  { name: 'Driven Properties', host: 'drivenproperties.com', city: 'Dubai', industry: 'Real estate', score: 33, failedChecks: ['Meta description', 'Single H1', 'Canonical URL', 'JSON-LD structured data', 'OpenGraph cards', 'HSTS', 'XML sitemap'] },
+  { name: 'CEIA Clinic', host: 'ceiaclinic.com', city: 'Dubai', industry: 'Aesthetic clinic', score: 42, failedChecks: ['Meta description', 'Single H1', 'Canonical URL', 'JSON-LD structured data', 'OpenGraph cards', 'HSTS', 'XML sitemap'] },
+  { name: 'XVA Art Hotel', host: 'xvahotel.com', city: 'Dubai', industry: 'Hotel', score: 58, failedChecks: ['Single H1', 'HSTS', 'Content-Security-Policy', '/llms.txt', 'XML sitemap'] },
+  { name: 'AMADÉ Private Concierge', host: 'theamade.com', city: 'Dubai', industry: 'Concierge', score: 58, failedChecks: ['Canonical URL', 'HSTS', 'Content-Security-Policy', '/llms.txt', 'XML sitemap'] },
+  { name: 'haus & haus', host: 'hausandhaus.com', city: 'Dubai', industry: 'Real estate', score: 67, failedChecks: ['SEO Title Tag', 'Single H1', 'JSON-LD structured data', '/llms.txt'] },
+  { name: 'Orfali Bros Bistro', host: 'orfalibros.com', city: 'Dubai', industry: 'Restaurant', score: 75, failedChecks: ['Single H1', 'HSTS', 'Content-Security-Policy'] },
+  { name: 'QOS Concierge', host: 'qosconcierge.com', city: 'Dubai', industry: 'Concierge', score: 92, failedChecks: ['/llms.txt'] },
 ]);
 
 // Monaco pilot scans (2026-12-24, live zeus_free_ai_visibility_check).
@@ -71,6 +83,10 @@ const MC_SCANS = Object.freeze([
   { name: 'Rampoldi Monte-Carlo', host: 'rampoldi.mc', city: 'Monaco', industry: 'Restaurant', score: 42, failedChecks: ['Meta description', 'Single H1', 'Canonical URL', 'JSON-LD structured data', 'OpenGraph cards', 'HSTS', 'XML sitemap'] },
   { name: 'Hotel Metropole Monte-Carlo', host: 'metropole.com', city: 'Monaco', industry: 'Hotel', score: 50, failedChecks: ['Meta description', 'Single H1', 'JSON-LD structured data', 'OpenGraph cards', 'Content-Security-Policy', '/llms.txt'] },
   { name: 'Monte-Carlo SBM', host: 'montecarlosbm.com', city: 'Monaco', industry: 'Hotel', score: 67, failedChecks: ['SEO Title Tag', 'Single H1', 'JSON-LD structured data', '/llms.txt'] },
+  // Monaco pilot wave 2 (2026-12-24, live scans; measured scores +
+  // claimed failed checks only, same convention as the Dubai rows).
+  { name: 'BARNES | Valeri Agency', host: 'valeri-agency.com', city: 'Monaco', industry: 'Real estate', score: 50, failedChecks: ['Canonical URL', 'JSON-LD structured data', 'OpenGraph cards', 'HSTS', 'Content-Security-Policy', '/llms.txt'] },
+  { name: "Miells — Christie's International Real Estate", host: 'miells.com', city: 'Monaco', industry: 'Real estate', score: 83, failedChecks: ['Canonical URL', 'AI Crawler Access (/robots.txt)'] },
 ]);
 
 // All curated regional pilots, one lookup surface for geography + index.
@@ -854,6 +870,138 @@ function renderGlobalScansHtml(nonce = '', opts = {}) {
   });
 }
 
+// ---------------------------------------------------------------------------
+// Public AI-Visibility Leaderboards — one indexable page per city/industry
+// and country/industry group, built ONLY from the real scan index above
+// (persisted ACME scans, the live AIWI index, curated pilot records).
+// No group exists without at least one real scanned business, and every
+// row links to that business's public dossier (/audit/<host>). Businesses
+// climb by fixing measured gaps and rescanning — the board is the ladder.
+// ---------------------------------------------------------------------------
+
+function slugifyLabel(s) {
+  return String(s || '').toLowerCase().normalize('NFD')
+    .replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+function buildLeaderboards(index) {
+  const idx = index || collectGlobalScanIndex();
+  const groups = new Map();
+  const push = (scope, place, industry, e) => {
+    if (!place || !industry || industry === 'Not classified') return;
+    const key = `${scope}|${place}|${industry}`;
+    if (!groups.has(key)) groups.set(key, { scope, place, industry, entries: [] });
+    groups.get(key).entries.push(e);
+  };
+  for (const e of idx.entries) {
+    push('city', e.city, e.industry, e);
+    push('country', e.country, e.industry, e);
+  }
+  const cmp = (a, b) => (b.score - a.score)
+    || ((b.passedCount || 0) - (a.passedCount || 0))
+    || String(b.scannedAt || '').localeCompare(String(a.scannedAt || ''));
+  const out = [];
+  for (const g of groups.values()) {
+    g.entries = g.entries.slice().sort(cmp);
+    g.total = g.entries.length;
+    g.topScore = g.entries[0].score;
+    g.path = `/leaderboard/${g.scope}/${slugifyLabel(g.place)}/${slugifyLabel(g.industry)}`;
+    out.push(g);
+  }
+  out.sort((a, b) => (b.total - a.total) || (b.topScore - a.topScore) || a.path.localeCompare(b.path));
+  return out;
+}
+
+function findLeaderboard(index, scope, placeSlug, industrySlug) {
+  return buildLeaderboards(index).find((g) => g.scope === scope
+    && slugifyLabel(g.place) === placeSlug
+    && slugifyLabel(g.industry) === industrySlug) || null;
+}
+
+function renderLeaderboardsIndexHtml(nonce = '', opts = {}) {
+  const groups = buildLeaderboards(opts.index);
+  const cityGroups = groups.filter((g) => g.scope === 'city');
+  const countryGroups = groups.filter((g) => g.scope === 'country');
+  const list = (list2) => (list2.length
+    ? `<ul>${list2.map((g) => `<li><a href="${esc(g.path)}">${esc(g.place)} — ${esc(g.industry)}</a> <span class="mut">${g.total} scanned · top score ${g.topScore}/100</span></li>`).join('')}</ul>`
+    : '<p class="mut">No leaderboards in this scope yet — boards appear as soon as real scans exist.</p>');
+  const body = `
+  <div class="kicker">${PROTOCOL} · Public leaderboards</div>
+  <h1>AI-Visibility Leaderboards</h1>
+  <p class="lede">Every board below ranks businesses that ZeusAI has actually scanned — real scores, real scan dates, no invented entries. Fix your measured gaps, rescan, and your position updates from the new scan.</p>
+  <h2>By city &amp; industry</h2>
+  ${list(cityGroups)}
+  <h2>By country &amp; industry</h2>
+  <div>${list(countryGroups)}</div>
+  <h2>Not on a board yet?</h2>
+  <p class="mut">Your business appears only after a real scan. The check is free and takes under a minute:</p>
+  <p><a class="btn" href="/global">Run the free check →</a></p>
+  <p class="mut">Boards are computed live from the same scan index as <a href="/scans">/scans</a>. Geography follows the index honesty rules: city only from curated pilot metadata, country only from curated metadata or an unambiguous ccTLD.</p>`;
+  return pageShell({
+    title: 'AI-Visibility Leaderboards by City & Industry — ZeusAI',
+    description: 'Public ZeusAI AI-visibility leaderboards: businesses ranked per city and industry from real recorded scans, each entry linking to its public scan dossier.',
+    canonical: `${DOMAIN}/leaderboards`,
+    nonce,
+    body,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: 'ZeusAI AI-Visibility Leaderboards',
+      url: `${DOMAIN}/leaderboards`,
+      numberOfItems: groups.length,
+      itemListElement: groups.slice(0, 100).map((g, i) => ({
+        '@type': 'ListItem', position: i + 1,
+        name: `${g.place} — ${g.industry} AI-Visibility Leaderboard`,
+        url: `${DOMAIN}${g.path}`,
+      })),
+    },
+  });
+}
+
+function renderLeaderboardHtml(nonce = '', opts = {}) {
+  const g = opts.group;
+  if (!g) return null;
+  const title = `${g.place} ${g.industry} AI-Visibility Leaderboard — ZeusAI`;
+  const url = `${DOMAIN}${g.path}`;
+  const share = buildShareLinks({
+    url,
+    text: `The ${g.place} ${String(g.industry).toLowerCase()} AI-visibility leaderboard — real ZeusAI scan scores and standings. Check your own site free:`,
+  });
+  const body = `
+  <div class="kicker">${PROTOCOL} · Leaderboard · ${esc(g.scope === 'city' ? 'City' : 'Country')} / Industry</div>
+  <h1>${esc(g.place)} — ${esc(g.industry)}: AI-visibility leaderboard</h1>
+  <p class="lede">${g.total} ${g.total === 1 ? 'business' : 'businesses'} ranked from real recorded ZeusAI scans. Every row links to the business's public dossier with its measured gaps. Fix the gaps, rescan, and the standing updates — that is the whole game.</p>
+  ${renderShareRowHtml(share, nonce)}
+  <section class="card">${renderScanRowsHtml(g.entries)}</section>
+  <h2>Climb this board</h2>
+  <div class="grid">
+    <div class="card"><strong>Step 0 — Free AI-visibility check</strong><p class="mut">See your measured score and gaps in under a minute.</p><a class="btn" href="/global">Run the free check →</a></div>
+    <div class="card"><strong>Step 1 — $49 Instant Audit</strong><p class="mut">The full fix plan for your exact gaps, with signed Proof-of-Fix on rescan.</p><a class="btn alt" href="/tools/ai-readiness-audit">See the full audit →</a></div>
+    <div class="card"><strong>Step 2 — Monitor, $49/month</strong><p class="mut">Weekly rescans keep your score, passport badge and position on this board current automatically.</p><a class="btn alt" href="/scans">See the global scans index →</a></div>
+  </div>
+  <p class="mut">Only businesses with a real recorded scan appear here. Scores and dates are never estimated or paid for; placement cannot be bought.</p>`;
+  return pageShell({
+    title,
+    description: `AI-visibility leaderboard for ${String(g.industry).toLowerCase()}s in ${g.place}: ${g.total} businesses ranked by real ZeusAI scan scores, each with a public dossier of measured gaps.`,
+    canonical: url,
+    nonce,
+    body,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: title,
+      url,
+      numberOfItems: g.entries.length,
+      itemListElement: g.entries.slice(0, 100).map((e, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: `${e.host} — ${e.score}/100`,
+        url: `${DOMAIN}/audit/${encodeURIComponent(e.host)}`,
+      })),
+    },
+  });
+}
+
 module.exports = {
   PROTOCOL,
   DOMAIN,
@@ -884,4 +1032,9 @@ module.exports = {
   renderDubaiLandingHtml,
   renderMonacoLandingHtml,
   renderGlobalScansHtml,
+  slugifyLabel,
+  buildLeaderboards,
+  findLeaderboard,
+  renderLeaderboardsIndexHtml,
+  renderLeaderboardHtml,
 };
