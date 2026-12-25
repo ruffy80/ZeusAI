@@ -291,7 +291,8 @@ check('homepage power atlas: total platform visible, honest, idempotent', () => 
     '2 live, 60 prototype, 527 dormant, 337 shim/alias', 'Ed25519',
     'Agency White-Label', '$149–$499/mo', 'ZeusAI Social', 'Academy',
     'Proof first:', 'Dated sample', 'Signed proof example', 'zeusai-proof-manifest.json', 'Verify a signature', 'Public benchmark',
-    '$9 Express', '$19 Fix Pack', '$49 Audit', '$49/mo Monitor', '$99/mo Academy Pro', 'nav-console-btn', '$2,500 kickoff', 'fix-or-refund within 14 days',
+    '$9 Express', '$19 Fix Pack', '$49 Audit', '$49/mo Monitor', '$99/mo Citation Monitor', '$99/mo Academy Pro',
+    '$349/mo Brand Monitor', 'Industry OS from $2,499', 'Premium Monitors & Industry OS', 'nav-console-btn', '$2,500 kickoff', 'fix-or-refund within 14 days',
     '@media(max-width:768px)']) {
     assert.ok(out.includes(needle), 'atlas needle: ' + needle);
   }

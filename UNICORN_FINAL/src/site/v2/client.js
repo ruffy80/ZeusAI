@@ -4298,7 +4298,7 @@ async function hydrateServiceUpsell(service){
     return '<button type="button" class="btn btn-ghost" data-sovereign-buy="' + escapeHtml(rid) + '" style="width:100%;justify-content:flex-start;text-align:left;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;margin-top:6px"><b style="font-size:13px">Also useful: ' + title + priceTxt + '</b>' + why + '</button>';
   }).join('');
   if (!chips.trim()) return;
-  host.innerHTML = '<span class="kicker" style="font-size:10.5px">Recommended add-ons</span>' + chips;
+  host.insertAdjacentHTML('beforeend', '<span class="kicker" style="font-size:10.5px;display:block;margin-top:10px">Recommended add-ons</span>' + chips);
 }
 
 function initServiceNarrative(service){

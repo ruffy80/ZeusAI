@@ -133,8 +133,11 @@ function priceLadderHtml() {
     + rung('/services#bundles', '$19 Fix Pack') + '<i>→</i>'
     + rung('/services/instant-website-audit', '$49 Audit') + '<i>→</i>'
     + rung('/services/instant-website-audit-monitor', '$49/mo Monitor') + '<i>→</i>'
+    + rung('/services/instant-citation-monitor-starter', '$99/mo Citation Monitor') + '<i>→</i>'
     + rung('/academy', '$99/mo Academy Pro') + '<i>→</i>'
     + rung('/services#bundles', '$149–$499/mo Agency') + '<i>→</i>'
+    + rung('/services/instant-brand-monitor-starter', '$349/mo Brand Monitor') + '<i>→</i>'
+    + rung('/services/hospitality-os', 'Industry OS from $2,499') + '<i>→</i>'
     + rung('/enterprise-pilot', '$2,500 Enterprise pilot')
     + '<span>· Bitcoin −10% · PayPal / card / NOWPayments · fix-or-refund within 14 days</span></p>';
 }
@@ -179,6 +182,8 @@ function powerAtlasHtml(count) {
         'Free 12-point scan, full SEO / AI-search &amp; security report, ready-to-deploy fix files, Ed25519 Proof-of-Fix receipt.', '$49 one-time · sample first')
     + card('/services/instant-website-audit-monitor', 'Live · Recurring', 'Monthly Monitor',
         'Baseline, drift detection and alerts when AI engines or security headers change on your domain.', '$49/mo per domain')
+    + card('/pricing', 'Live · Premium', 'Premium Monitors & Industry OS',
+        'AI Citation & Competitor Monitor from $99/mo, RAG Chatbot Hosted from $149/mo, Brand Impersonation & Phishing Monitor from $349/mo, and Industry OS suites for 18 verticals.', 'from $99/mo · OS from $2,499')
     + card('/services#bundles', 'Live · Agencies', 'Agency White-Label',
         'Audits and monitoring under your brand, for 5, 20 or 50 client sites, with signed proof you can resell.', '$149–$499/mo')
     + card('/services#bundles', 'Live · Done for you', 'Done-For-You Fix',

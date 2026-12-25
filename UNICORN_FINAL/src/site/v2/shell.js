@@ -3910,32 +3910,6 @@ Awaiting pulse trigger...</pre>
         </div>
       </div>
     </div>
-    <div class="card" style="padding:24px;border:1px solid rgba(138,92,255,.6);background:linear-gradient(135deg,rgba(138,92,255,.12),rgba(62,160,255,.08));position:relative;display:flex;flex-direction:column;justify-content:space-between">
-      <div style="position:absolute;top:-12px;right:20px;padding:3px 12px;border-radius:999px;background:linear-gradient(135deg,#8a5cff,#3ea0ff);color:#fff;font-size:11px;font-weight:700;letter-spacing:.06em">MOST POPULAR</div>
-      <div>
-        <span class="tag" style="background:rgba(138,92,255,.2);color:var(--violet2)">Multi-LLM API</span>
-        <h3 style="margin:12px 0 4px;font-size:22px">Multi-LLM Council &amp; Router API</h3>
-        <p style="color:var(--ink-dim);font-size:13.5px;margin:0 0 16px">Cross-provider prompt routing, automatic failover &amp; Ed25519 execution proofs.</p>
-        <div class="tier-price" style="margin:16px 0;font-family:var(--mono)">
-          <span class="price-val" data-price-usd="199" data-price-eur="185" data-price-btc="0.0025" style="font-size:36px;font-weight:800;color:#00ffa3">$199</span>
-          <span style="font-size:13px;color:var(--ink-dim)">/ one-time ($179.10 in BTC)</span>
-        </div>
-        <ul style="padding-left:18px;margin:0 0 20px;font-size:13.5px;color:var(--ink-dim);line-height:1.8">
-          <li>ASPE/1.0 instant API workspace activation</li>
-          <li>Multi-provider cascade router blueprint (Groq · DeepSeek · Claude)</li>
-          <li>Automatic failover &amp; consensus synthesis engine</li>
-          <li>Ed25519 cryptographically signed execution receipts</li>
-        </ul>
-      </div>
-      <div>
-        <a class="btn btn-primary" href="/checkout/?plan=unicorn%3Amulti-llm-council-api" data-link style="width:100%;text-align:center;justify-content:center;background:linear-gradient(135deg,#8a5cff,#3ea0ff)">Activate Multi-LLM API ($199) →</a>
-        <div style="display:flex;gap:6px;margin-top:8px">
-          <a class="chip" href="/checkout/?plan=unicorn%3Amulti-llm-council-api&rail=paypal&go=1" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(0,112,186,.2);border-color:#0070ba;color:#fff">PayPal</a>
-          <a class="chip" href="/checkout/?plan=unicorn%3Amulti-llm-council-api&rail=card&go=1" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(31,143,78,.2);border-color:#1f8f4e;color:#fff">Card</a>
-          <a class="chip" href="/checkout/?plan=unicorn%3Amulti-llm-council-api&rail=btc" data-link style="flex:1;text-align:center;font-size:11px;text-decoration:none;background:rgba(247,147,26,.2);border-color:#f7931a;color:#f7931a">₿ -10%</a>
-        </div>
-      </div>
-    </div>
     <div class="card" style="padding:24px;border:1px solid rgba(255,211,106,.4);display:flex;flex-direction:column;justify-content:space-between">
       <div>
         <span class="tag" style="background:rgba(255,211,106,.15);color:var(--gold)">Enterprise Sovereign</span>
@@ -4215,6 +4189,21 @@ function pageSample(id) {
 </section>`;
 }
 
+
+function _ladderHtml(safeId) {
+  const rungs = [
+    { id: 'instant-website-audit', label: 'Full Website Audit — $49 one-time' },
+    { id: 'instant-website-audit-monitor', label: 'Monthly Monitor — $49/mo' },
+    { id: 'instant-citation-monitor-starter', label: 'AI Citation & Competitor Monitor — from $99/mo' },
+    { id: 'instant-rag-hosted-starter', label: 'RAG Chatbot Hosted — from $149/mo' },
+    { id: 'instant-brand-monitor-starter', label: 'Brand Impersonation & Phishing Monitor — from $349/mo' },
+    { id: 'ent-engagement-kickoff', label: 'Enterprise Kickoff — $2,500, credited toward a signed agreement' },
+  ].filter((r) => r.id !== safeId);
+  const links = rungs.map((r) => '<a class="btn btn-ghost" href="/services/' + r.id + '" data-link style="width:100%;justify-content:flex-start;text-align:left;padding:8px 12px;margin-top:6px"><b style="font-size:12.5px">' + r.label + '</b></a>').join('');
+  return '<span class="kicker" style="font-size:10.5px">The full ladder</span>' + links
+    + '<a href="/pricing" data-link style="display:block;margin-top:8px;font-size:12.5px">Full pricing — all 77 services →</a>';
+}
+
 function pageService(id) { const params = arguments[1];
   const project = projectPages.find(id);
   if (project) return projectPages.detail(project);
@@ -4370,7 +4359,7 @@ function pageService(id) { const params = arguments[1];
       <a class="btn btn-primary" id="svcBuyBtn" href="${_esc(href)}" data-sovereign-buy="${_esc(safeId)}" data-buy-mode="checkout" style="width:100%;justify-content:center;margin-top:10px">${_esc(label)}</a>
       ${price > 0 && cta.mode !== 'contact' ? require('../../commerce/pay-options').payOptionsHtml(safeId) : ''}`;
       })()}
-      <div id="svcUpsell" data-upsell-anchor="${_esc(safeId)}" style="margin-top:12px"></div>
+      <div id="svcUpsell" data-upsell-anchor="${_esc(safeId)}" style="margin-top:12px">${_ladderHtml(safeId)}</div>
       <a class="btn" href="/services" data-link style="width:100%;justify-content:center;margin-top:8px">← All services</a>
     </aside>
   </div>
