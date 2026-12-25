@@ -85,12 +85,30 @@ check('wave 1 tier-1 promotions: 45 PASS-F modules prototype with evidence, none
     assert.ok(m.evidence && m.evidence.tier === 1 && m.evidence.grade === 'PASS-F'
       && m.evidence.date === '2026-12-24' && m.evidence.probe === 'wave1-cluster-a-g-probe-2026-12-24.json', m.path);
   }
-  assert.strictEqual(r.moduleCounts.prototype, 60, 'prototype ' + r.moduleCounts.prototype);
-  assert.strictEqual(r.moduleCounts.dormant, 527, 'dormant ' + r.moduleCounts.dormant);
+  assert.strictEqual(r.moduleCounts.prototype, 87, 'prototype ' + r.moduleCounts.prototype);
+  assert.strictEqual(r.moduleCounts.dormant, 500, 'dormant ' + r.moduleCounts.dormant);
   assert.strictEqual(r.moduleCounts.live, 2, 'live ' + r.moduleCounts.live);
   // mechanism: file rows promote, alias rows never do, unproven files stay dormant
   assert.strictEqual(reg.classify({ id: 'analyzer', path: 'score/analyzer.js', kind: 'file' }).status, 'prototype');
   assert.strictEqual(reg.classify({ id: 'analyzer', path: 'score/analyzer.js', kind: 'alias' }).status, 'shim');
   assert.strictEqual(reg.classify({ id: 'snmBridge', path: 'score/snmBridge.js', kind: 'file' }).status, 'dormant');
+});
+check('wave 2 tier-1 promotions: 27 PASS-F cluster B modules prototype with evidence, none live; witness/index stays unpromoted', () => {
+  assert.strictEqual(Object.keys(reg.TIER1_EVIDENCE_WAVE2).length, 27);
+  const t2 = r.modules.filter((m) => m.reason === 'tier1_functional_probe_pass_2026-12-25');
+  assert.strictEqual(t2.length, 27, 'tier1 wave2 rows ' + t2.length);
+  for (const m of t2) {
+    assert.strictEqual(m.status, 'prototype', m.path);
+    assert.strictEqual(m.checkoutHref, null, m.path);
+    assert.strictEqual(m.buyableVia, null, m.path);
+    assert.ok(m.evidence && m.evidence.tier === 1 && m.evidence.grade === 'PASS-F'
+      && m.evidence.cluster === 'B'
+      && m.evidence.date === '2026-12-25' && m.evidence.probe === 'wave2-cluster-b-reprobe-2026-12-25.json', m.path);
+  }
+  // witness/index.js re-probe stayed PASS-P (its own testEmptyState() returns
+  // false — render empty-state copy mismatch): not promoted, stays dormant.
+  assert.strictEqual(reg.classify({ id: 'index', path: 'witness/index.js', kind: 'file' }).status, 'dormant');
+  assert.strictEqual(reg.classify({ id: 'signer', path: 'witness/signer.js', kind: 'file' }).status, 'prototype');
+  assert.strictEqual(reg.classify({ id: 'signer', path: 'witness/signer.js', kind: 'alias' }).status, 'shim');
 });
 console.log(`✅ module-registry-public: ${passed} tests passed`);
