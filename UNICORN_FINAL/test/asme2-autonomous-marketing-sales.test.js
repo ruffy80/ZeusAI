@@ -61,7 +61,7 @@ test('ASME/2.0 SAOE Need-to-Service Matcher, 3-Stage Opt-In Lifecycle & Public C
   assert.equal(mSec.sku, 'unicorn:security-hardening');
 
   const mDev = saoe.matchServiceOffer({ host: 'devcloud.dev', category: 'devtools', score: 78, defects: ['needs optimization'] });
-  assert.equal(mDev.sku, 'unicorn:mcp-router-pro');
+  assert.equal(mDev.sku, 'instant-hosted-agent-starter');
 
   const mPlat = saoe.matchServiceOffer({ host: 'mintlify.com', category: 'devtools', score: 100, defects: [] });
   assert.equal(mPlat.sku, 'obme:platinum-trust-seal');

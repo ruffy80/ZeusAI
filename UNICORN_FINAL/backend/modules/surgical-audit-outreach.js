@@ -115,12 +115,12 @@ function matchServiceOffer(prospect) {
   }
   if (cat === 'ai' || cat === 'devtools') {
     return {
-      sku: 'unicorn:mcp-router-pro',
-      name: 'Autonomous LLM Cost Router + 27-Tool Remote MCP Server',
-      priceLabel: 'From $29/mo (Card / PayPal / BTC -10%)',
-      pitch: `Cut LLM inference costs automatically with deterministic multi-provider routing and plug into 27 live MCP tools (io.github.ruffy80/zeusai-unicorn-mcp).`,
-      ctaLabel: 'Explore MCP & Cost Router →',
-      checkoutUrl: `${APP_URL}/install/mcp?domain=${encodeURIComponent(host)}`,
+      sku: 'instant-hosted-agent-starter',
+      name: 'Hosted Agent Runtime — Starter',
+      priceLabel: '$99/mo (Card / PayPal / BTC -10%)',
+      pitch: `Host one AI agent in a runtime workspace with a tool allowlist, usage limits and run-log structure for ${host}; the underlying multi-LLM cascade routes across configured providers, with founding-assisted, operator-reviewed runs.`,
+      ctaLabel: 'See Hosted Agent Runtime →',
+      checkoutUrl: `${APP_URL}/services/instant-hosted-agent-starter?domain=${encodeURIComponent(host)}`,
       isPlatinum: false,
     };
   }
