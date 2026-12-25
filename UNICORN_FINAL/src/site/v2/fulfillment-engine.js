@@ -118,7 +118,7 @@ const RECIPES = [
     id: 'website-audit-monitor', format: 'markdown',
     match: (s) => /website-audit-monitor/.test(s),
     title: 'Website Audit Monthly Monitor — Weekly Drift Report',
-    system: 'Write the weekly re-audit drift report from dated scans only. Drift needs two dated scans; never estimate movement or present cached results as fresh. Weekly runs are founding-assisted.',
+    system: 'Write the weekly re-audit drift report from dated scans only. Drift needs two dated scans; never estimate movement or present cached results as fresh. Weekly runs are executed by the autonomous monitor scheduler (MONSCHED/1.0).',
     prompt: (ctx) => `Produce the weekly drift report: baseline audit, drift versus previous dated scan, alert rules, monitor enrollment record, Proof-of-Fix receipts. Context: ${ctx}.`,
   },
   {

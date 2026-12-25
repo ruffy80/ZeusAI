@@ -29,7 +29,7 @@
 - A check that passed starts failing.
 
 Monitor enrollment record (JSON) is included in the paid report.
-Weekly runs are founding-assisted and operator-reviewed, labelled
+Weekly runs are executed by the autonomous monitor scheduler (MONSCHED/1.0), labelled
 honestly in every report. Cancel any time from /cancel.
 
 ## 4. Honesty notes
