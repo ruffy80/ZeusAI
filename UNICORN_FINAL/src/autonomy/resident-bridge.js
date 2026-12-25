@@ -48,6 +48,19 @@ const DEFAULT_TICK_DIRS = {
   HAGENT: 'hosted-agent',
 };
 
+// The ticks append to runs.jsonl only when they actually process work;
+// their cron log (stdout) is written on EVERY scheduled run. Freshness is
+// therefore the max of: last runs.jsonl entry time, runs.jsonl mtime and
+// the cron log mtime. (Learned live at deploy, 2026-12-25: entry-only
+// freshness false-positived all five ticks after a quiet night.)
+const DEFAULT_TICK_LOGS = {
+  MONSCHED: '/var/log/unicorn-monitor-scheduler.log',
+  DFYWATCH: '/var/log/unicorn-dfy-watcher.log',
+  CITRUN: '/var/log/unicorn-citation-runner.log',
+  ENTPIPE: '/var/log/unicorn-enterprise-pipeline.log',
+  HAGENT: '/var/log/unicorn-hosted-agent.log',
+};
+
 function truthy(v) {
   return v === true || v === 1 || /^(1|true|yes|on)$/i.test(String(v || '').trim());
 }
@@ -164,6 +177,7 @@ function createBridge(opts) {
   for (const [name, sub] of Object.entries(tickMap)) {
     tickDirs[name] = path.isAbsolute(sub) ? sub : path.join(sharedData, sub);
   }
+  const tickLogs = Object.assign({}, DEFAULT_TICK_LOGS, o.tickLogs || {});
 
   const queueFile = path.join(dir, 'queue.jsonl');
   const inboxFile = path.join(dir, 'inbox.jsonl');
@@ -462,7 +476,12 @@ function createBridge(opts) {
       const t = entryTimeMs(last);
       let mtime = null;
       try { mtime = fs.statSync(runsFile).mtimeMs; } catch (_) { /* missing */ }
-      const lastMs = t || mtime;
+      let logMtime = null;
+      const logFile = tickLogs[name];
+      if (logFile) {
+        try { logMtime = fs.statSync(logFile).mtimeMs; } catch (_) { /* missing */ }
+      }
+      const lastMs = Math.max(t || 0, mtime || 0, logMtime || 0) || null;
       if (!lastMs) {
         emit('tick_missing:' + name, {
           source: 'bridge', type: 'tick_missed', severity: 'high',
@@ -549,4 +568,4 @@ function createBridge(opts) {
   };
 }
 
-module.exports = { PROTOCOL, createBridge, isPaused, DEFAULT_TICK_DIRS };
+module.exports = { PROTOCOL, createBridge, isPaused, DEFAULT_TICK_DIRS, DEFAULT_TICK_LOGS };
