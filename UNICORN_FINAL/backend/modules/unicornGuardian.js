@@ -30,71 +30,115 @@ const fs = require('fs');
 const path = require('path');
 const EventEmitter = require('events');
 
-const DATA_DIR = path.resolve(__dirname, '..', '..', 'data', 'guardian');
-const LEDGER_PATH = path.join(DATA_DIR, 'guardian-ledger.json');
+const DEFAULT_DATA_DIR = path.resolve(__dirname, '..', '..', 'data', 'guardian');
 const MAIN_INTERVAL = 30000; // 30s
+const DEFAULT_BOOT_DELAY = 5000; // 5s
+
+function getDataDir() {
+  return process.env.UNICORN_GUARDIAN_DATA_DIR
+    ? path.resolve(process.env.UNICORN_GUARDIAN_DATA_DIR)
+    : DEFAULT_DATA_DIR;
+}
+
+function getLedgerPath() {
+  return process.env.UNICORN_GUARDIAN_LEDGER_PATH
+    ? path.resolve(process.env.UNICORN_GUARDIAN_LEDGER_PATH)
+    : path.join(getDataDir(), 'guardian-ledger.json');
+}
 
 const guardianBus = new EventEmitter();
+
+const SUBMODULES = {
+  // Intelligence
+  aiCfoAgent: 'ai-cfo-agent',
+  aiCrisisAnticipator: 'ai-crisis-anticipator',
+  aiCrisisForecast: 'ai-crisis-forecast',
+  aiDigitalEthics: 'ai-digital-ethics',
+  aiEthics: 'ai-ethics',
+  aiProductGenerator: 'ai-product-generator',
+  aiSalesCloserPro: 'ai-sales-closer-pro',
+  aiSalesCloser: 'ai-sales-closer',
+  aiSdrAgent: 'ai-sdr-agent',
+  competitorSpy: 'competitor-spy-agent',
+  customerSuccess: 'customer-success-autopilot',
+  customerHealth: 'customerHealth',
+  feedbackAi: 'feedback-ai',
+  predictiveMarket: 'predictive-market-intelligence',
+  swarmIntelligence: 'swarm-intelligence',
+  unicornSuperIntel: 'unicorn-super-intelligence',
+  // Security / Legal / Quantum
+  featureFlagManager: 'FeatureFlagManager',
+  quantumSecurityLayer: 'QuantumSecurityLayer',
+  autonomousLegalEntity: 'autonomousLegalEntity',
+  blockchainAudit: 'blockchain-audit',
+  legalContract: 'legalContract',
+  legalFortress: 'legalFortress',
+  quantumBlockchain: 'quantumBlockchain',
+  quantumIntegrityShield: 'quantumIntegrityShield',
+  quantumResilienceCore: 'quantumResilienceCore',
+  quantumResistantBaaS: 'quantumResistantBaaS',
+  quantumVault: 'quantumVault',
+  securityScanner: 'security-scanner',
+  sovereignAccessGuardian: 'sovereignAccessGuardian',
+};
+
+const loadedSubmodules = Object.create(null);
 
 function safeRequire(name) {
   try { return require('./' + name); } catch (_) { return null; }
 }
 
-// Intelligence
-const aiCfoAgent              = safeRequire('ai-cfo-agent');
-const aiCrisisAnticipator     = safeRequire('ai-crisis-anticipator');
-const aiCrisisForecast        = safeRequire('ai-crisis-forecast');
-const aiDigitalEthics         = safeRequire('ai-digital-ethics');
-const aiEthics                = safeRequire('ai-ethics');
-const aiProductGenerator      = safeRequire('ai-product-generator');
-const aiSalesCloserPro        = safeRequire('ai-sales-closer-pro');
-const aiSalesCloser           = safeRequire('ai-sales-closer');
-const aiSdrAgent              = safeRequire('ai-sdr-agent');
-const competitorSpy           = safeRequire('competitor-spy-agent');
-const customerSuccess         = safeRequire('customer-success-autopilot');
-const customerHealth          = safeRequire('customerHealth');
-const feedbackAi              = safeRequire('feedback-ai');
-const predictiveMarket        = safeRequire('predictive-market-intelligence');
-const swarmIntelligence       = safeRequire('swarm-intelligence');
-const unicornSuperIntel       = safeRequire('unicorn-super-intelligence');
+function getSubmodule(key) {
+  if (Object.prototype.hasOwnProperty.call(loadedSubmodules, key)) {
+    return loadedSubmodules[key];
+  }
+  const name = SUBMODULES[key];
+  if (!name) return null;
+  loadedSubmodules[key] = safeRequire(name);
+  return loadedSubmodules[key];
+}
 
-// Security / Legal / Quantum
-const featureFlagManager      = safeRequire('FeatureFlagManager');
-const quantumSecurityLayer    = safeRequire('QuantumSecurityLayer');
-const autonomousLegalEntity   = safeRequire('autonomousLegalEntity');
-const blockchainAudit         = safeRequire('blockchain-audit');
-const legalContract           = safeRequire('legalContract');
-const legalFortress           = safeRequire('legalFortress');
-const quantumBlockchain       = safeRequire('quantumBlockchain');
-const quantumIntegrityShield  = safeRequire('quantumIntegrityShield');
-const quantumResilienceCore   = safeRequire('quantumResilienceCore');
-const quantumResistantBaaS    = safeRequire('quantumResistantBaaS');
-const quantumVault            = safeRequire('quantumVault');
-const securityScanner         = safeRequire('security-scanner');
-const sovereignAccessGuardian = safeRequire('sovereignAccessGuardian');
+function peekSubmodule(key) {
+  if (Object.prototype.hasOwnProperty.call(loadedSubmodules, key)) {
+    return loadedSubmodules[key];
+  }
+  const name = SUBMODULES[key];
+  if (!name) return null;
+  try {
+    const resolved = require.resolve('./' + name);
+    if (require.cache[resolved]) {
+      loadedSubmodules[key] = require.cache[resolved].exports;
+      return loadedSubmodules[key];
+    }
+  } catch (_) { /* not resolvable */ }
+  return null;
+}
 
 const state = {
-  startedAt: new Date().toISOString(),
+  startedAt: null,
   cycles: 0,
   threats: 0,
   audits: 0,
   decisions: 0,
-  active: true,
+  active: false,
 };
 
 function ensureLedger() {
   try {
-    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-    if (!fs.existsSync(LEDGER_PATH)) fs.writeFileSync(LEDGER_PATH, JSON.stringify({ events: [] }, null, 2));
+    const ledgerPath = getLedgerPath();
+    const dir = path.dirname(ledgerPath);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    if (!fs.existsSync(ledgerPath)) fs.writeFileSync(ledgerPath, JSON.stringify({ events: [] }, null, 2));
   } catch (_) { /* silent */ }
 }
 function appendLedger(entry) {
   try {
     ensureLedger();
-    const data = JSON.parse(fs.readFileSync(LEDGER_PATH, 'utf8') || '{"events":[]}');
+    const ledgerPath = getLedgerPath();
+    const data = JSON.parse(fs.readFileSync(ledgerPath, 'utf8') || '{"events":[]}');
     data.events.push(Object.assign({ at: new Date().toISOString() }, entry));
     if (data.events.length > 3000) data.events = data.events.slice(-3000);
-    fs.writeFileSync(LEDGER_PATH, JSON.stringify(data, null, 2));
+    fs.writeFileSync(ledgerPath, JSON.stringify(data, null, 2));
   } catch (_) { /* silent */ }
 }
 
@@ -103,19 +147,19 @@ const intelligenceHub = {
   getStatus() {
     return {
       name: 'intelligenceHub',
-      cfo: !!aiCfoAgent,
-      crisisAnticipator: !!aiCrisisAnticipator,
-      crisisForecast: !!aiCrisisForecast,
-      productGenerator: !!aiProductGenerator,
-      salesCloser: !!(aiSalesCloser || aiSalesCloserPro),
-      sdr: !!aiSdrAgent,
-      competitorSpy: !!competitorSpy,
-      customerSuccess: !!customerSuccess,
-      customerHealth: !!customerHealth,
-      feedback: !!feedbackAi,
-      predictiveMarket: !!predictiveMarket,
-      swarm: !!swarmIntelligence,
-      superIntel: !!unicornSuperIntel,
+      cfo: !!peekSubmodule('aiCfoAgent'),
+      crisisAnticipator: !!peekSubmodule('aiCrisisAnticipator'),
+      crisisForecast: !!peekSubmodule('aiCrisisForecast'),
+      productGenerator: !!peekSubmodule('aiProductGenerator'),
+      salesCloser: !!(peekSubmodule('aiSalesCloser') || peekSubmodule('aiSalesCloserPro')),
+      sdr: !!peekSubmodule('aiSdrAgent'),
+      competitorSpy: !!peekSubmodule('competitorSpy'),
+      customerSuccess: !!peekSubmodule('customerSuccess'),
+      customerHealth: !!peekSubmodule('customerHealth'),
+      feedback: !!peekSubmodule('feedbackAi'),
+      predictiveMarket: !!peekSubmodule('predictiveMarket'),
+      swarm: !!peekSubmodule('swarmIntelligence'),
+      superIntel: !!peekSubmodule('unicornSuperIntel'),
     };
   },
   decide(context = {}) {
@@ -123,27 +167,31 @@ const intelligenceHub = {
     const ev = { type: 'intelligence_decision', context };
     appendLedger(ev);
     guardianBus.emit('guardian:decision', ev);
-    return { ok: true, decision: 'observe', confidence: 0.5, source: unicornSuperIntel ? 'super-intel' : 'fallback-policy', degraded: !unicornSuperIntel };
+    const superIntel = getSubmodule('unicornSuperIntel');
+    return { ok: true, decision: 'observe', confidence: 0.5, source: superIntel ? 'super-intel' : 'fallback-policy', degraded: !superIntel };
   },
 };
 
 const ethicsGate = {
-  getStatus() { return { name: 'ethicsGate', digital: !!aiDigitalEthics, ai: !!aiEthics }; },
+  getStatus() { return { name: 'ethicsGate', digital: !!peekSubmodule('aiDigitalEthics'), ai: !!peekSubmodule('aiEthics') }; },
   evaluate(action = {}) {
     try {
-      if (aiDigitalEthics && typeof aiDigitalEthics.evaluate === 'function') return aiDigitalEthics.evaluate(action);
-      if (aiEthics && typeof aiEthics.evaluate === 'function') return aiEthics.evaluate(action);
+      const digital = getSubmodule('aiDigitalEthics');
+      if (digital && typeof digital.evaluate === 'function') return digital.evaluate(action);
+      const ai = getSubmodule('aiEthics');
+      if (ai && typeof ai.evaluate === 'function') return ai.evaluate(action);
     } catch (_) { /* silent */ }
     return { ok: true, approved: true, source: 'fallback-policy', degraded: true };
   },
 };
 
 const crisisManager = {
-  getStatus() { return { name: 'crisisManager', anticipator: !!aiCrisisAnticipator, forecast: !!aiCrisisForecast }; },
+  getStatus() { return { name: 'crisisManager', anticipator: !!peekSubmodule('aiCrisisAnticipator'), forecast: !!peekSubmodule('aiCrisisForecast') }; },
   scan() {
     state.threats += 1;
     try {
-      if (aiCrisisAnticipator && typeof aiCrisisAnticipator.scan === 'function') return aiCrisisAnticipator.scan();
+      const anticipator = getSubmodule('aiCrisisAnticipator');
+      if (anticipator && typeof anticipator.scan === 'function') return anticipator.scan();
     } catch (_) { /* silent */ }
     return { ok: true, level: 'green', threats: [], source: 'fallback-local', degraded: true };
   },
@@ -153,20 +201,21 @@ const securityMesh = {
   getStatus() {
     return {
       name: 'securityMesh',
-      quantumSecurityLayer: !!quantumSecurityLayer,
-      quantumIntegrityShield: !!quantumIntegrityShield,
-      quantumResilienceCore: !!quantumResilienceCore,
-      quantumResistantBaaS: !!quantumResistantBaaS,
-      quantumVault: !!quantumVault,
-      quantumBlockchain: !!quantumBlockchain,
-      securityScanner: !!securityScanner,
-      sovereignAccessGuardian: !!sovereignAccessGuardian,
-      featureFlagManager: !!featureFlagManager,
+      quantumSecurityLayer: !!peekSubmodule('quantumSecurityLayer'),
+      quantumIntegrityShield: !!peekSubmodule('quantumIntegrityShield'),
+      quantumResilienceCore: !!peekSubmodule('quantumResilienceCore'),
+      quantumResistantBaaS: !!peekSubmodule('quantumResistantBaaS'),
+      quantumVault: !!peekSubmodule('quantumVault'),
+      quantumBlockchain: !!peekSubmodule('quantumBlockchain'),
+      securityScanner: !!peekSubmodule('securityScanner'),
+      sovereignAccessGuardian: !!peekSubmodule('sovereignAccessGuardian'),
+      featureFlagManager: !!peekSubmodule('featureFlagManager'),
     };
   },
   scan() {
     try {
-      if (securityScanner && typeof securityScanner.scan === 'function') return securityScanner.scan();
+      const scanner = getSubmodule('securityScanner');
+      if (scanner && typeof scanner.scan === 'function') return scanner.scan();
     } catch (_) { /* silent */ }
     return { ok: true, vulnerabilities: [], source: 'fallback-local', degraded: true };
   },
@@ -176,26 +225,28 @@ const legalMesh = {
   getStatus() {
     return {
       name: 'legalMesh',
-      autonomousLegalEntity: !!autonomousLegalEntity,
-      legalContract: !!legalContract,
-      legalFortress: !!legalFortress,
-      blockchainAudit: !!blockchainAudit,
+      autonomousLegalEntity: !!peekSubmodule('autonomousLegalEntity'),
+      legalContract: !!peekSubmodule('legalContract'),
+      legalFortress: !!peekSubmodule('legalFortress'),
+      blockchainAudit: !!peekSubmodule('blockchainAudit'),
     };
   },
   audit(entity = {}) {
     state.audits += 1;
     try {
-      if (blockchainAudit && typeof blockchainAudit.audit === 'function') return blockchainAudit.audit(entity);
+      const auditMod = getSubmodule('blockchainAudit');
+      if (auditMod && typeof auditMod.audit === 'function') return auditMod.audit(entity);
     } catch (_) { /* silent */ }
     return { ok: true, audit: 'pass', source: 'fallback-policy', degraded: true };
   },
 };
 
 const flagManager = {
-  getStatus() { return { name: 'flagManager', composed: !!featureFlagManager }; },
+  getStatus() { return { name: 'flagManager', composed: !!peekSubmodule('featureFlagManager') }; },
   isEnabled(flag) {
     try {
-      if (featureFlagManager && typeof featureFlagManager.isEnabled === 'function') return featureFlagManager.isEnabled(flag);
+      const ff = getSubmodule('featureFlagManager');
+      if (ff && typeof ff.isEnabled === 'function') return ff.isEnabled(flag);
     } catch (_) { /* silent */ }
     return false;
   },
@@ -208,14 +259,42 @@ function tick() {
 }
 
 let interval = null;
-function start() {
-  if (interval) return;
+let bootTimer = null;
+
+function start(opts = {}) {
+  if (interval) return getStatus();
+  const intervalMs = (opts && Number.isFinite(Number(opts.intervalMs)) && Number(opts.intervalMs) > 0)
+    ? Number(opts.intervalMs)
+    : MAIN_INTERVAL;
+  const bootDelayMs = (opts && Number.isFinite(Number(opts.bootDelayMs)) && Number(opts.bootDelayMs) >= 0)
+    ? Number(opts.bootDelayMs)
+    : DEFAULT_BOOT_DELAY;
   ensureLedger();
-  interval = setInterval(tick, MAIN_INTERVAL);
+  state.startedAt = new Date().toISOString();
+  state.active = true;
+  interval = setInterval(tick, intervalMs);
   if (interval && typeof interval.unref === 'function') interval.unref();
-  setTimeout(tick, 5000).unref?.();
+  bootTimer = setTimeout(() => {
+    bootTimer = null;
+    if (state.active) tick();
+  }, bootDelayMs);
+  if (bootTimer && typeof bootTimer.unref === 'function') bootTimer.unref();
+  return getStatus();
 }
-start();
+
+function stop() {
+  const wasActive = Boolean(interval || bootTimer || state.active);
+  if (interval) {
+    clearInterval(interval);
+    interval = null;
+  }
+  if (bootTimer) {
+    clearTimeout(bootTimer);
+    bootTimer = null;
+  }
+  state.active = false;
+  return { ok: true, stopped: wasActive, active: state.active };
+}
 
 function getStatus() {
   return {
@@ -226,15 +305,17 @@ function getStatus() {
     audits: state.audits,
     decisions: state.decisions,
     active: state.active,
+    running: Boolean(interval),
     intelligence: intelligenceHub.getStatus(),
     security: securityMesh.getStatus(),
     legal: legalMesh.getStatus(),
   };
 }
 
-module.exports = {
+const exported = {
   getStatus,
   start,
+  stop,
   getBus: () => guardianBus,
   intelligenceHub,
   ethicsGate,
@@ -242,13 +323,17 @@ module.exports = {
   securityMesh,
   legalMesh,
   flagManager,
-  // Re-exports
-  aiCfoAgent, aiCrisisAnticipator, aiCrisisForecast, aiDigitalEthics, aiEthics,
-  aiProductGenerator, aiSalesCloserPro, aiSalesCloser, aiSdrAgent,
-  competitorSpy, customerSuccess, customerHealth, feedbackAi,
-  predictiveMarket, swarmIntelligence, unicornSuperIntel,
-  featureFlagManager, quantumSecurityLayer, autonomousLegalEntity,
-  blockchainAudit, legalContract, legalFortress,
-  quantumBlockchain, quantumIntegrityShield, quantumResilienceCore,
-  quantumResistantBaaS, quantumVault, securityScanner, sovereignAccessGuardian,
 };
+
+// Lazy re-exports: preserve property names & compatibility without eager require() on load.
+for (const key of Object.keys(SUBMODULES)) {
+  Object.defineProperty(exported, key, {
+    enumerable: true,
+    configurable: true,
+    get() {
+      return getSubmodule(key);
+    },
+  });
+}
+
+module.exports = exported;
