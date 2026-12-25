@@ -111,6 +111,53 @@ const TIER1_EVIDENCE = Object.freeze({
   'zeusAutonomousCore/siteSyncBridge.js': 'A',
 });
 
+// Wave 2 (cluster B, security / integrity / compliance & proof): Antigravity
+// probed 30 modules on 2026-12-24 (24 PASS-F / 4 PASS-P / 2 FAIL-F; reports/
+// wave2-cluster-b-probe-2026-12-24.json). Finch re-probed all 28 non-FAIL
+// modules on 2026-12-25 in an environment WITH node_modules (production
+// server, isolated children, same safety flags): the 24 PASS-F re-passed and
+// 3 of the 4 sandbox PASS-P resolved to PASS-F (cryptoauth/index.js — real
+// jsonwebtoken; sovereignAccessGuardian.js — real bcryptjs; witness/
+// contracts.js — real better-sqlite3). witness/index.js stays PASS-P: its
+// own testEmptyState() still returns false (render empty-state copy mismatch,
+// already reported in the Wave 2 probe), so it is NOT in this table.
+const TIER1_PROBE_WAVE2 = Object.freeze({
+  date: '2026-12-25',
+  grade: 'PASS-F',
+  file: 'wave2-cluster-b-reprobe-2026-12-25.json',
+  program: 'zeusai-activare-module-logica-2026-12-24.md §5 (Wave 2, cluster B) — Antigravity probe 2026-12-24 + Finch re-probe with node_modules 2026-12-25',
+});
+
+const TIER1_EVIDENCE_WAVE2 = Object.freeze({
+  'adi-core/key-vault.js': 'B',
+  'autonomy-guard.js': 'B',
+  'complianceEngine.js': 'B',
+  'cryptoauth/index.js': 'B',
+  'defenseModule.js': 'B',
+  'iak/guardian-engines.js': 'B',
+  'marketing-innovations/abuse-shield.js': 'B',
+  'memory-guardian.js': 'B',
+  'memory-pressure-guardian.js': 'B',
+  'moduleIdentity.js': 'B',
+  'proof-of-delivery-ledger.js': 'B',
+  'proof-of-margin-exchange.js': 'B',
+  'sale-search-witness.js': 'B',
+  'social-orchestrator/health-guardian.js': 'B',
+  'sovereignAccessGuardian.js': 'B',
+  'sovereign_innovations/aiSovereignIdentityMesh.js': 'B',
+  'unicorn-case-study-proof-engine.js': 'B',
+  'valueProofLedger.js': 'B',
+  'web3Identity.js': 'B',
+  'witness/contracts.js': 'B',
+  'witness/delivery.js': 'B',
+  'witness/gsc.js': 'B',
+  'witness/render.js': 'B',
+  'witness/routes.js': 'B',
+  'witness/signer.js': 'B',
+  'world-standard/proof-of-outcome-protocol.js': 'B',
+  'zk-revenue-proof.js': 'B',
+});
+
 function classify(row) {
   const r = row || {};
   const id = String(r.id || '');
@@ -133,6 +180,18 @@ function classify(row) {
       evidence: {
         tier: 1, grade: TIER1_PROBE.grade, cluster: tier1Cluster,
         date: TIER1_PROBE.date, probe: TIER1_PROBE.file, program: TIER1_PROBE.program,
+      },
+    };
+  }
+  const tier1ClusterW2 = TIER1_EVIDENCE_WAVE2[path];
+  if (tier1ClusterW2 && r.kind !== 'alias' && r.kind !== 'virtual'
+      && r.duty !== 'customer' && r.customerRole !== 'support') {
+    return {
+      status: 'prototype',
+      reason: 'tier1_functional_probe_pass_2026-12-25',
+      evidence: {
+        tier: 1, grade: TIER1_PROBE_WAVE2.grade, cluster: tier1ClusterW2,
+        date: TIER1_PROBE_WAVE2.date, probe: TIER1_PROBE_WAVE2.file, program: TIER1_PROBE_WAVE2.program,
       },
     };
   }
@@ -266,4 +325,4 @@ function llmsLines(domain) {
   ];
 }
 
-module.exports = { PROTOCOL, TAXONOMY, PROOF_LINKS, TIER1_PROBE, TIER1_EVIDENCE, classify, registry, pageHtml, llmsLines };
+module.exports = { PROTOCOL, TAXONOMY, PROOF_LINKS, TIER1_PROBE, TIER1_EVIDENCE, TIER1_PROBE_WAVE2, TIER1_EVIDENCE_WAVE2, classify, registry, pageHtml, llmsLines };

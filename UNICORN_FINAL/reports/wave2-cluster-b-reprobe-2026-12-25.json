@@ -1,0 +1,765 @@
+{
+ "protocol": "TIER1-REPROBE/1.0",
+ "date": "2026-12-25",
+ "agent": "finch",
+ "cluster": "B",
+ "program": "zeusai-activare-module-logica-2026-12-24.md \u00a71 (Tier-1 criteria) / \u00a75 (Wave 2)",
+ "environment": "Production server (Hetzner ubuntu-8gb-hel1-7), deployed release identical to GitHub main for all probed files (md5-verified), Node v22.23.2, UNICORN_FINAL/node_modules present (jsonwebtoken, bcryptjs, better-sqlite3 confirmed). Probes ran in an isolated shadow copy of the release under /tmp (no production data written), one child process per module per check.",
+ "safetyFlags": {
+  "DISABLE_SELF_MUTATION": "1",
+  "ENABLE_SELF_CONSTRUCTION": "0",
+  "SELF_CONSTRUCTION_APPLY": "0",
+  "NODE_ENV": "test",
+  "ZEUS_CRONS_DISABLED": "1"
+ },
+ "safetyFilter": "Extended filter enforced: zero calls to methods matching restart|shutdown|reload|stop|delete|drop|send|pay|transfer.",
+ "sourceProbe": "UNICORN_FINAL/reports/wave2-cluster-b-probe-2026-12-24.json (Antigravity, PR #1215): 24 PASS-F / 4 PASS-P / 2 FAIL-F of 30. The 2 FAIL-F (qrDigitalIdentity.js, unicornGuardian.js) were out of scope for this re-probe.",
+ "summary": {
+  "total": 28,
+  "passF": 27,
+  "passP": 1,
+  "failF": 0,
+  "note": "27 modules promoted to Tier-1 prototype by the registry PR; witness/index.js stays PASS-P and is not promoted."
+ },
+ "results": [
+  {
+   "module": "adi-core/key-vault.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 1,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "masked": "sk-t***def",
+     "foundAlias": "ZEUS_PROBE_TEST_KEY",
+     "withKeys": 1
+    }
+   }
+  },
+  {
+   "module": "autonomy-guard.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 1,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "sched": {
+      "ok": false,
+      "reason": "test"
+     },
+     "ran": true
+    }
+   }
+  },
+  {
+   "module": "complianceEngine.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 0,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "passed": true,
+     "violations": 0,
+     "activeRegulations": 4,
+     "hasReport": true
+    }
+   }
+  },
+  {
+   "module": "cryptoauth/index.js",
+   "previousVerdict": "PASS-P",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 46,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "manifestStatus": 200,
+     "userId": "zid_72b9133653d99d097f380cb5d90d353d",
+     "loginOk": true,
+     "loginStatus": 200,
+     "meJson": {
+      "ok": true,
+      "userId": "zid_72b9133653d99d097f380cb5d90d353d",
+      "name": "probe",
+      "email": "",
+      "createdAt": "2026-12-25T06:30:20.436Z",
+      "publicKey": "OAPzwgNOsSMAGuM5rukVr09PhT5Ehs9h7cCb1mNxuiI="
+     },
+     "tokSub": "zid_72b9133653d99d097f380cb5d90d353d"
+    }
+   },
+   "resolution": "PASS-P resolved: with real jsonwebtoken present, the full register->challenge->Ed25519 sign->login->/me roundtrip passed end-to-end (login 200, /me returns the registered userId) and _signToken/_verifyToken roundtrip verified with the real HS256 JWT path \u2014 no stub."
+  },
+  {
+   "module": "defenseModule.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 4,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "keyBytes": 32,
+     "encKeys": [
+      "recipientId",
+      "encrypted",
+      "iv",
+      "tag"
+     ],
+     "threatLevel": "low",
+     "securityScore": 92,
+     "edgeOk": true
+    }
+   }
+  },
+  {
+   "module": "iak/guardian-engines.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 1,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "status": {
+      "status": "FULLY_AUTONOMOUS",
+      "mode": "stable",
+      "uptime": 0,
+      "uptimeHuman": "0h 0m 0s",
+      "startedAt": "2026-12-25T06:32:46.834Z",
+      "engines": {
+       "selfHealing": {
+        "active": true,
+        "cycles": 0,
+        "lastRun": "2026-12-25T06:32:46.954Z",
+        "errors": 0,
+        "label": "Self-Healing Engine"
+       },
+       "autoInnovation": {
+        "active": true,
+        "cycles": 0,
+        "lastRun": "2026-12-25T06:32:46.956Z",
+        "errors": 0,
+        "label": "Auto-Innovation Loop"
+       },
+       "autoDeploy": {
+        "active": true,
+        "cycles": 0,
+        "lastRun": "2026-12-25T06:32:46.982Z",
+        "errors": 0,
+        "label": "Auto-Deploy"
+       },
+       "autoRepair": {
+        "active": true,
+        "cycles": 0,
+        "lastRun": "2026-12-25T06:32:46.984Z",
+        "errors": 0,
+        "label": "Auto-Repair"
+       },
+       "autoUpdate": {
+        "active": true,
+        "cycles": 0,
+        "lastRun": "2026-12-25T06:32:47.006Z",
+        "errors": 0,
+        "label": "Auto-Update"
+       },
+       "autoScaling": {
+        "active": true,
+        "cycles": 0,
+        "lastRun": "2026-12-25T06:32:47.007Z",
+        "errors": 0,
+        "label": "Auto-Scaling"
+       },
+       "autoMonitoring": {
+        "active": true,
+        "cycles": 0,
+        "lastRun": "2026-12-25T06:32:47.019Z",
+        "errors": 0,
+        "label": "Auto-Monitoring"
+       },
+       "autoDecisionAI": {
+        "active": true,
+        "cycles": 0,
+        "lastRun": "2026-12-25T06:32:47.022Z",
+        "errors": 0,
+        "label": "Auto-Decision AI"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "module": "marketing-innovations/abuse-shield.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 4,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "r1": {
+      "ok": true,
+      "suspect": false
+     },
+     "r2": {
+      "ok": true,
+      "suspect": true,
+      "reason": "self_referral",
+      "fp": "f1bb54d1f5c1f80c"
+     },
+     "riskScore": 0.5,
+     "events": 2
+    }
+   }
+  },
+  {
+   "module": "memory-guardian.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 3,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "registered": 1,
+     "pressure": false,
+     "samplesHeld": 1
+    }
+   }
+  },
+  {
+   "module": "memory-pressure-guardian.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 1,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "overLimit": true,
+     "clearersRun": [
+      {
+       "name": "probe",
+       "ok": true,
+       "result": null
+      }
+     ],
+     "regOk": true,
+     "checkSane": true,
+     "clearedFlag": true,
+     "status": true
+    }
+   }
+  },
+  {
+   "module": "moduleIdentity.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 4,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "did": "did:zeus:45aec6049d9b75ef89f33846",
+     "valid": true,
+     "tamperedValid": false
+    }
+   }
+  },
+  {
+   "module": "proof-of-delivery-ledger.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 5,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "count": 2,
+     "valid": true,
+     "statusOk": true
+    }
+   }
+  },
+  {
+   "module": "proof-of-margin-exchange.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 3,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "itemCount": 1,
+     "sku": "instant-website-audit",
+     "valid": true,
+     "quoteId": "pomx_q_a14ba1d81410efd4",
+     "totalUsd": 29,
+     "statusOk": true
+    }
+   }
+  },
+  {
+   "module": "sale-search-witness.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 1,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "pages": 0,
+     "paths": 1,
+     "renderedStatus": 404,
+     "renderedIndexStatus": 200,
+     "views": 0,
+     "protocol": "SSW/1.0"
+    }
+   }
+  },
+  {
+   "module": "social-orchestrator/health-guardian.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 1,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "res": {
+      "ok": false,
+      "memoryUsedPct": 27.51,
+      "cpuLoadPct": 100,
+      "thresholds": {
+       "memWarnPct": 80,
+       "cpuWarnPct": 80
+      }
+     },
+     "db": {
+      "ok": false,
+      "exists": false,
+      "path": "/tmp/reprobe-app/backend/data/unicorn.db",
+      "reason": "db_missing"
+     },
+     "docker": {
+      "ok": true,
+      "available": false,
+      "reason": "dockerode_unavailable"
+     },
+     "run": {
+      "ok": false,
+      "dryRun": true,
+      "startedAt": "2026-12-25T06:32:46.341Z",
+      "finishedAt": "2026-12-25T06:32:46.441Z",
+      "tookMs": 100,
+      "checks": {
+       "endpoints": [
+        {
+         "endpoint": "/health",
+         "ok": true,
+         "status": 200,
+         "tookMs": 49
+        },
+        {
+         "endpoint": "/api/social-orchestrator/status",
+         "ok": true,
+         "status": 200,
+         "tookMs": 44
+        },
+        {
+         "endpoint": "/api/profit-autopilot/status",
+         "ok": true,
+         "status": 200,
+         "tookMs": 6
+        }
+       ],
+       "resources": {
+        "ok": false,
+        "memoryUsedPct": 27.62,
+        "cpuLoadPct": 100,
+        "thresholds": {
+         "memWarnPct": 80,
+         "cpuWarnPct": 80
+        }
+       },
+       "db": {
+        "ok": false,
+        "exists": false,
+        "path": "/tmp/reprobe-app/backend/data/unicorn.db",
+        "reason": "db_missing"
+       },
+       "docker": {
+        "ok": true,
+        "available": false,
+        "reason": "dockerode_unavailable"
+       }
+      },
+      "failures": [
+       "resources",
+       "db"
+      ],
+      "actions": []
+     }
+    }
+   }
+  },
+  {
+   "module": "sovereignAccessGuardian.js",
+   "previousVerdict": "PASS-P",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 7,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "authOk": true,
+     "sessionUser": "probe-admin",
+     "activeSessions": 1,
+     "totpEnabled": 1
+    }
+   },
+   "resolution": "PASS-P resolved: plain require() now succeeds (6-7ms, 0 handles) with real bcryptjs; full setupTOTP + enableBiometric -> authenticate (bcrypt password + real TOTP + biometric) -> verifySession roundtrip passed (session user probe-admin)."
+  },
+  {
+   "module": "sovereign_innovations/aiSovereignIdentityMesh.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 3,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "id": "did:key:z6fab830d6e09195e97ef52e49cbada99",
+     "valid": true,
+     "tampered": false,
+     "federated": "success",
+     "identities": 1
+    }
+   }
+  },
+  {
+   "module": "unicorn-case-study-proof-engine.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 0,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "listOk": true,
+     "cases": 0,
+     "statusOk": true
+    }
+   }
+  },
+  {
+   "module": "valueProofLedger.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 3,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "eventId": "val_b12cc4873a399cc0",
+     "verified": true,
+     "totalValueUsd": 49,
+     "tenantCount": 1,
+     "statusOk": true
+    }
+   }
+  },
+  {
+   "module": "web3Identity.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 3,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "evmDid": "did:unicorn:evm:cdc8bad4adfd29fc",
+     "btcDid": "did:unicorn:btc:31a9d2e8a70a091d",
+     "badValid": false,
+     "validations": 4
+    }
+   }
+  },
+  {
+   "module": "witness/contracts.js",
+   "previousVerdict": "PASS-P",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 4,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "offerId": "instant-website-audit",
+     "qOfferId": "instant-website-audit",
+     "pubLen": 60,
+     "deliv": null,
+     "witnessCount": 3
+    }
+   },
+   "resolution": "PASS-P resolved: with real better-sqlite3, the DB-backed path runs (listWitnesses returned existing rows); getOffer/offerForQuery/publicKeyBase64/findDeliveryForOffer all match the Wave 2 non-DB evidence."
+  },
+  {
+   "module": "witness/delivery.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 5,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "mockIgnored": null,
+     "hash": "d122cffbefd8c460d412188cecbfd26a52d13db0af5e019be68913c0e35c2615",
+     "url": "/deliveries/ord_probe_123/delivery.md"
+    }
+   }
+  },
+  {
+   "module": "witness/gsc.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 1,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "rowsFix": [
+      {
+       "query": "example.com audit",
+       "clicks": 3,
+       "impressions": 20
+      }
+     ],
+     "rowsEmpty": []
+    }
+   }
+  },
+  {
+   "module": "witness/index.js",
+   "previousVerdict": "PASS-P",
+   "verdict": "PASS-P",
+   "plainRequire": {
+    "ok": true,
+    "ms": 6,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "pubLen": 60,
+     "offerId": "instant-website-audit",
+     "docsOk": true,
+     "emptyState": false,
+     "signedFixture": true
+    }
+   },
+   "resolution": "Remains PASS-P (NOT promoted): all exports callable and testSignedFixture() passes with real better-sqlite3, but testEmptyState() still returns false \u2014 the module's own empty-state assertion expects the copy \"0 contracts signed. This page will populate only when Search Console returns real query rows. No data is fabricated.\" while witness/render.js renders different empty-state copy (already reported in the Wave 2 probe). A module whose own self-test fails is not a full Tier-1 pass."
+  },
+  {
+   "module": "witness/render.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 6,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "emptyLen": 5165,
+     "listLen": 6201,
+     "oneLen": 5270
+    }
+   }
+  },
+  {
+   "module": "witness/routes.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 7,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "routeCount": 14,
+     "docsOk": true,
+     "offerId": "instant-website-audit",
+     "citeLen": 221,
+     "sync": {
+      "created": 0,
+      "skipped": 0,
+      "errors": 0,
+      "message": "no real data yet"
+     }
+    }
+   }
+  },
+  {
+   "module": "witness/signer.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 3,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "kid": "34cf28d1bfa6e7ee",
+     "valid": true,
+     "tamperedValid": false,
+     "pubLen": 60
+    }
+   }
+  },
+  {
+   "module": "world-standard/proof-of-outcome-protocol.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 5,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "escrowId": "poop_25191220b5426f8f",
+     "attachOk": true,
+     "probesPassed": true,
+     "status": "released"
+    }
+   }
+  },
+  {
+   "module": "zk-revenue-proof.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "ms": 3,
+    "handles": 0
+   },
+   "functional": {
+    "ok": true,
+    "sane": true,
+    "evidence": {
+     "genOk": true,
+     "proofKind": "zk-revenue-proof-v1",
+     "satisfies": true,
+     "verified": true,
+     "statusOk": true
+    }
+   }
+  }
+ ]
+}

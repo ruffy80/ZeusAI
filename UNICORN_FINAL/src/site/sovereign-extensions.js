@@ -744,7 +744,7 @@ async function handle(req, res, ctx) {
       })(),
       '',
       '## Capabilities for language models',
-      '- Module registry (honest census): 926 rows (2 live, 60 prototype, 527 dormant, 337 shim/alias). Status at /modules and /.well-known/module-registry.json.',
+      '- Module registry (honest census): 926 rows (2 live, 87 prototype, 500 dormant, 337 shim/alias). Status at /modules and /.well-known/module-registry.json.',
       '- OpenAI-Compatible Drop-In Proxy: Zero-code integration via https://zeusai.pro/v1/chat/completions (and /v1/models).',
       '- Instant Enterprise AI Audit (APOS-1.0): Cryptographic proof-of-savings and architecture evaluation at https://zeusai.pro/#instantAudit and /api/audit/generate-report.',
       '- Model router: /solutions/model-routing describes routing a request to a capable model. The homepage slogan is not a measured customer saving.',
