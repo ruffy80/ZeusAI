@@ -25,7 +25,7 @@ Entry format:
 ```
 
 ## 2026-12-25 — agent=finch — Permanent WORK_PLAN is now the standing queue for all agents
-- Task: #1250 · PR: this pull request · commit: branch `agent/finch/work-plan`
+- Task: #1250 · PR #1254 · branch `agent/finch/work-plan`
 - Done: created `docs/agents/WORK_PLAN.md` under Ionut's 2026-12-25 directive that agents must not wait to be asked. The plan contains the ordered module/repair/promotion/test queue, the scope-guardrail and private-core tracks, dated sales and directory work, lane assignments for Antigravity, Codex and Finch, the claim-the-next-item rule, and park-and-continue stop conditions for GitHub 429, money paths and owner-only actions.
 - Verified live: not a production feature; repository verification is the PR CI result and the merged file on `main`.
 - Next / handoff: all agents read `docs/agents/WORK_PLAN.md` after this file and claim the next eligible item under `AGENT_COORDINATION.md`; Finch coordinates, reviews and merges.
