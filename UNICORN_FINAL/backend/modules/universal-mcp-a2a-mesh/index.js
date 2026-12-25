@@ -605,8 +605,8 @@ class UniversalMcpA2aMesh {
             link: reg.link,
             terms: reg.terms,
             manifest: `${DOMAIN}/.well-known/agent-referral.json`,
-            receiptEndpoint: `${DOMAIN}/api/agent-referral/receipt?orderId=<orderId>`,
-            verifyEndpoint: `${DOMAIN}/api/agent-referral/verify`,
+            receiptEndpoint: `${DOMAIN}/agent-referral/receipt?orderId=<orderId>`,
+            verifyEndpoint: `${DOMAIN}/agent-referral/verify`,
           };
           if (safeArgs.orderId) {
             const receipt = av.issueAgentReferralReceipt(String(safeArgs.orderId));

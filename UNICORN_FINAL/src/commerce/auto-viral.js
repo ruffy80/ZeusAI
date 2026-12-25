@@ -815,7 +815,7 @@ function recordAgentReferralCommission(engine, input) {
 const AGENT_REFERRAL_PROTOCOL = 'ARP/1.0';
 const AGENT_REFERRAL_GENESIS = 'ARP/1.0-GENESIS';
 const AGENT_REFERRAL_MANIFEST_URL = ORIGIN + '/.well-known/agent-referral.json';
-const AGENT_REFERRAL_VERIFY_URL = ORIGIN + '/api/agent-referral/verify';
+const AGENT_REFERRAL_VERIFY_URL = ORIGIN + '/agent-referral/verify';
 
 function referralEngine() {
   return require('./referral-engine-real');
@@ -837,15 +837,15 @@ function buildAgentReferralManifest() {
       payoutChanges: 'none — ARP/1.0 issues receipts only; payouts remain manual BTC exactly as already configured, and no payout destination is created or altered by this protocol',
     },
     howItWorks: [
-      '1. Register: POST /api/agent-referral/register with { agentId } (or call the MCP tool zeus_create_referral_bounty) to receive your stable per-agent referral code and link.',
+      '1. Register: POST /agent-referral/register with { agentId } (or call the MCP tool zeus_create_referral_bounty) to receive your stable per-agent referral code and link.',
       '2. Refer: send your user to any ZeusAI page or checkout with ?ref=<your code>. MCP responses already carry the channel code in _meta.referral.',
       '3. Earn: when a referred order is recorded in the referral ledger, a redemption exists for that order id.',
-      '4. Prove: GET /api/agent-referral/receipt?orderId=<orderId> returns an Ed25519-signed, SHA-256 hash-chained receipt for that redemption. Verify it any time at POST /api/agent-referral/verify.',
+      '4. Prove: GET /agent-referral/receipt?orderId=<orderId> returns an Ed25519-signed, SHA-256 hash-chained receipt for that redemption. Verify it any time at POST /agent-referral/verify.',
     ],
     endpoints: {
       manifest: { method: 'GET', url: AGENT_REFERRAL_MANIFEST_URL },
-      register: { method: 'POST', url: ORIGIN + '/api/agent-referral/register', body: { agentId: '<stable agent identifier>' }, returns: '{ code, link, terms } — the code is tracked in the existing referral ledger' },
-      receipt: { method: 'GET', url: ORIGIN + '/api/agent-referral/receipt?orderId=<orderId>', returns: 'signed hash-chained receipt for a redemption already recorded in the referral ledger; 404 when none exists — receipts are never fabricated' },
+      register: { method: 'POST', url: ORIGIN + '/agent-referral/register', body: { agentId: '<stable agent identifier>' }, returns: '{ code, link, terms } — the code is tracked in the existing referral ledger' },
+      receipt: { method: 'GET', url: ORIGIN + '/agent-referral/receipt?orderId=<orderId>', returns: 'signed hash-chained receipt for a redemption already recorded in the referral ledger; 404 when none exists — receipts are never fabricated' },
       verify: { method: 'POST', url: AGENT_REFERRAL_VERIFY_URL, body: { receipt: '<receipt object returned by the receipt endpoint>' } },
     },
     mcp: {
@@ -881,7 +881,7 @@ function registerAgentReferral(agentId, engine) {
     link: ORIGIN + '/?ref=' + encodeURIComponent(code),
     terms: AGENT_REFERRAL_TERMS,
     manifest: AGENT_REFERRAL_MANIFEST_URL,
-    receiptEndpoint: ORIGIN + '/api/agent-referral/receipt?orderId=<orderId>',
+    receiptEndpoint: ORIGIN + '/agent-referral/receipt?orderId=<orderId>',
     verifyEndpoint: AGENT_REFERRAL_VERIFY_URL,
   };
 }
@@ -1057,8 +1057,8 @@ function discovery() {
       agentReferralProtocol: {
         protocol: AGENT_REFERRAL_PROTOCOL,
         manifest: AGENT_REFERRAL_MANIFEST_URL,
-        register: ORIGIN + '/api/agent-referral/register',
-        receipt: ORIGIN + '/api/agent-referral/receipt?orderId=<orderId>',
+        register: ORIGIN + '/agent-referral/register',
+        receipt: ORIGIN + '/agent-referral/receipt?orderId=<orderId>',
         verify: AGENT_REFERRAL_VERIFY_URL,
         note: 'Signed, hash-chained revenue-share receipts over the existing referral ledger. Receipts only — payouts stay manual BTC as configured.',
       },
@@ -1104,7 +1104,7 @@ async function handle(req, res) {
   if (urlPath === '/.well-known/agent-referral.json' && (method === 'GET' || headOnly)) {
     return send(res, 200, 'application/json; charset=utf-8', JSON.stringify(buildAgentReferralManifest(), null, 2), headOnly);
   }
-  if (urlPath === '/api/agent-referral/register' && method === 'POST') {
+  if ((urlPath === '/agent-referral/register' || urlPath === '/api/agent-referral/register') && method === 'POST') {
     const body = await readJsonBody(req);
     if (body == null || !String(body.agentId || '').trim()) {
       return send(res, 400, 'application/json; charset=utf-8',
@@ -1113,7 +1113,7 @@ async function handle(req, res) {
     return send(res, 200, 'application/json; charset=utf-8',
       JSON.stringify(registerAgentReferral(body.agentId)));
   }
-  if (urlPath === '/api/agent-referral/receipt' && (method === 'GET' || headOnly)) {
+  if ((urlPath === '/agent-referral/receipt' || urlPath === '/api/agent-referral/receipt') && (method === 'GET' || headOnly)) {
     const orderId = String(query.get('orderId') || '');
     const receipt = orderId ? issueAgentReferralReceipt(orderId) : null;
     if (!receipt) {
@@ -1122,11 +1122,11 @@ async function handle(req, res) {
     }
     return send(res, 200, 'application/json; charset=utf-8', JSON.stringify(receipt, null, 2), headOnly);
   }
-  if (urlPath === '/api/agent-referral/verify' && (method === 'GET' || headOnly)) {
+  if ((urlPath === '/agent-referral/verify' || urlPath === '/api/agent-referral/verify') && (method === 'GET' || headOnly)) {
     return send(res, 200, 'application/json; charset=utf-8',
       JSON.stringify({ ok: true, protocol: AGENT_REFERRAL_PROTOCOL, description: 'Verify an ARP/1.0 agent referral revenue-share receipt: POST { receipt } — checks the Ed25519 signature and the SHA-256 hash chain over the referral ledger.', manifest: AGENT_REFERRAL_MANIFEST_URL }, null, 2), headOnly);
   }
-  if (urlPath === '/api/agent-referral/verify' && method === 'POST') {
+  if ((urlPath === '/agent-referral/verify' || urlPath === '/api/agent-referral/verify') && method === 'POST') {
     const body = await readJsonBody(req);
     if (body == null) {
       return send(res, 400, 'application/json; charset=utf-8',
