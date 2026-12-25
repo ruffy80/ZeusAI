@@ -3,7 +3,7 @@
 /**
  * ZeusAI 1-Click AI Client & Viral Embed Installer (/install/mcp)
  *
- * Lets developers, agencies, and AI power users connect ZeusAI's 27 live MCP
+ * Lets developers, agencies, and AI power users connect ZeusAI's 28 live MCP
  * JSON-RPC 2.0 tools into ChatGPT Business, Claude Desktop/Code, Cursor,
  * Windsurf/Cline/VS Code, Node.js (@zeusai/sdk), Python (zeusai), or embed the
  * 1-line Viral Partner Audit Widget on any website with 20% BTC referral attribution (manual payout).
@@ -75,7 +75,7 @@ function renderMcpInstallHtml(nonce = '') {
   const appLd = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: `ZeusAI Unicorn Remote MCP Server (${tools.length || 27} Live Tools)`,
+    name: `ZeusAI Unicorn Remote MCP Server (${tools.length || 28} Live Tools)`,
     applicationCategory: 'DeveloperApplication',
     operatingSystem: 'Cross-Platform (ChatGPT, Claude, Cursor, Windsurf, VS Code, Node, Python)',
     url: `${DOMAIN}/install/mcp`,
@@ -89,11 +89,11 @@ function renderMcpInstallHtml(nonce = '') {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="business-profile-verification" content="493GEy6S9jOZHkTSGs_BdiVZD4I2mRoJYKfe7lHH97o">
 <link rel="me" href="https://mastodon.social/@zeusai">
-<title>Install ZeusAI MCP Server (${tools.length || 27} Live AI Tools) &amp; Viral Embed Widgets | ZeusAI</title>
-<meta name="description" content="Connect ZeusAI's ${tools.length || 27} live MCP tools to ChatGPT, Claude Desktop/Code, Cursor, Windsurf, Node &amp; Python in 10 seconds — zero API key required. Plus 1-line affiliate widgets &amp; GitHub Action.">
+<title>Install ZeusAI MCP Server (${tools.length || 28} Live AI Tools) &amp; Viral Embed Widgets | ZeusAI</title>
+<meta name="description" content="Connect ZeusAI's ${tools.length || 28} live MCP tools to ChatGPT, Claude Desktop/Code, Cursor, Windsurf, Node &amp; Python in 10 seconds — zero API key required. Plus 1-line affiliate widgets &amp; GitHub Action.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="${esc(DOMAIN)}/install/mcp">
-<meta property="og:title" content="Install ZeusAI MCP Server (27 Live Tools) &amp; Viral Embed Widget">
+<meta property="og:title" content="Install ZeusAI MCP Server (28 Live Tools) &amp; Viral Embed Widget">
 <meta property="og:description" content="1-click copy configs for Claude, Cursor, ChatGPT, Windsurf, Node &amp; Python + 1-line viral affiliate audit widget earning 20% BTC commissions.">
 <meta property="og:url" content="${esc(DOMAIN)}/install/mcp">
 <meta property="og:type" content="website">
@@ -154,10 +154,10 @@ function renderMcpInstallHtml(nonce = '') {
   <section class="hero">
     <span class="kicker">UMAP/1.0 · MCP 2025-03-26 Streamable HTTP · Zero Auth for Discovery &amp; Audits</span>
     <h1>Install ZeusAI into Your AI Agent or Website in 10 Seconds</h1>
-    <p>Connect <b>${tools.length || 27} live autonomous MCP tools</b> (AI-Readiness Seismograph Movers, Fix-Pack Diff Previews, Self-Evolving CEGO/2.0 Bandit, Competitor Duels, World Index Leaderboard &amp; 77-SKU Live Preview) directly to Claude, Cursor, ChatGPT, Windsurf, Node.js, or Python — or embed our <b>1-line Viral Widgets</b> earning <b>20% partner commissions</b>.</p>
+    <p>Connect <b>${tools.length || 28} live autonomous MCP tools</b> (AI-Readiness Seismograph Movers, Fix-Pack Diff Previews, Self-Evolving CEGO/2.0 Bandit, Competitor Duels, World Index Leaderboard &amp; 77-SKU Live Preview) directly to Claude, Cursor, ChatGPT, Windsurf, Node.js, or Python — or embed our <b>1-line Viral Widgets</b> earning <b>20% partner commissions</b>.</p>
     <div class="row">
-      <button type="button" class="btn btn-acc" id="mcpLivePingBtn">⚡ Test Live MCP Server Now (${tools.length || 27} Tools)</button>
-      <a class="btn btn-ghost" href="#mcp-tools-playground">▶ Run Any of the ${tools.length || 27} Tools Live ↓</a>
+      <button type="button" class="btn btn-acc" id="mcpLivePingBtn">⚡ Test Live MCP Server Now (${tools.length || 28} Tools)</button>
+      <a class="btn btn-ghost" href="#mcp-tools-playground">▶ Run Any of the ${tools.length || 28} Tools Live ↓</a>
       <a class="btn btn-ghost" href="/partners">🤝 Interactive Partner Widget Builder →</a>
       <a class="btn btn-ghost" href="/install/github-action">⚙️ 1-Click GitHub Action CI Gate →</a>
       <a class="btn btn-ghost" href="https://glama.ai/mcp/connectors/io.github.ruffy80/zeusai-unicorn-mcp" target="_blank" rel="noopener">🏅 Verified on Glama MCP Directory →</a>
@@ -196,7 +196,7 @@ function renderMcpInstallHtml(nonce = '') {
   <div class="grid2">
     <section class="card" style="margin:0">
       <h3>🤖 Claude Code (CLI 1-Liner)</h3>
-      <p class="mut-sm">Run once in terminal to unlock all ${tools.length || 27} ZeusAI MCP tools inside Claude Code:</p>
+      <p class="mut-sm">Run once in terminal to unlock all ${tools.length || 28} ZeusAI MCP tools inside Claude Code:</p>
       <pre id="cfgClaudeCode">${esc(claudeCodeCmd)}</pre>
       <button type="button" class="btn btn-ghost" data-copy-target="cfgClaudeCode">📋 Copy Claude Code Command</button>
     </section>
@@ -238,7 +238,7 @@ function renderMcpInstallHtml(nonce = '') {
   </div>
 
   <section class="card" id="mcp-tools-playground">
-    <h2>🛠️ Interactive Playground — Run Any of the ${tools.length || 27} Live MCP Tools</h2>
+    <h2>🛠️ Interactive Playground — Run Any of the ${tools.length || 28} Live MCP Tools</h2>
     <p class="mut-sm">Click <b>▶ Run Live →</b> on any tool below to execute a real JSON-RPC 2.0 call against <code>${esc(mcpUrl)}</code> and view the formatted live result right here.</p>
     <div class="tools-grid">${toolsHtml}</div>
     <details style="margin-top:16px;padding:10px 14px;border-radius:10px;background:#070c19;border:1px solid rgba(255,255,255,.1)">

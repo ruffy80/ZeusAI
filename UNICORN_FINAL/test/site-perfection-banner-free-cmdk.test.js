@@ -84,9 +84,9 @@ test('homepage resurrects all 5 interactive widgets + Cmd+K palette + English Co
   assert.ok(!html.includes('Serving a cached API response'));
 });
 
-test('MCP count updated to 27 Tools, academy has footer & privacy-masked leaderboard', () => {
-  assert.ok(shellSrc.includes('MCP (27 Tools)'));
-  assert.ok(langDoorsSrc.includes('MCP (27 Tools)'));
+test('MCP count updated to 28 Tools, academy has footer & privacy-masked leaderboard', () => {
+  assert.ok(shellSrc.includes('MCP (28 Tools)'));
+  assert.ok(langDoorsSrc.includes('MCP (28 Tools)'));
   assert.ok(academySrc.includes('<footer'));
   assert.ok(academySrc.includes('Verified Graduate #'));
 });

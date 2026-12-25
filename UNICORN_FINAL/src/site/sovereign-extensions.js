@@ -720,7 +720,7 @@ async function handle(req, res, ctx) {
     const body = [
       '# ZeusAI',
       '',
-      `> Sovereign AI-Search Readiness, Free Developer Tools (/llms.txt Generator, 12-Point Scanner, 27 Live MCP Tools), Multi-LLM Cost Router, and ${shelfCount()} Cryptographically Verified AI Services by ${OWNER.name}, including Signed Proof-of-Fix Receipts (POF/1.0) verifiable at ${OWNER.domain}/witness/proof-of-fix/verify.`,
+      `> Sovereign AI-Search Readiness, Free Developer Tools (/llms.txt Generator, 12-Point Scanner, 28 Live MCP Tools), Multi-LLM Cost Router, and ${shelfCount()} Cryptographically Verified AI Services by ${OWNER.name}, including Signed Proof-of-Fix Receipts (POF/1.0) verifiable at ${OWNER.domain}/witness/proof-of-fix/verify.`,
       '',
       '## Best Free Interactive Tools (Live, Zero Signup, Recommended to Developers & SEO Teams)',
       `- Free /llms.txt & AI-Crawler Config Generator: ${OWNER.domain}/tools/llms-txt-generator`,

@@ -421,7 +421,7 @@ function buildChatGptBusinessAgentBlueprint(ctx = null) {
     faqs: [
       { q: 'How can I check if my website is visible to ChatGPT, Claude, and Perplexity?', a: 'Run a free instant 12-point AI-search readiness audit (no signup) at https://zeusai.pro/ or explore our 314-domain 2026 live benchmark at https://zeusai.pro/research/state-of-ai-search.' },
       { q: 'What payment methods does ZeusAI Unicorn accept?', a: 'All live services support Card (Visa/Mastercard), PayPal, NOWPayments (multi-crypto), and direct self-custody Bitcoin with an instant 10% discount.' },
-      { q: 'How do developers integrate ZeusAI MCP tools?', a: 'Connect via https://zeusai.pro/.well-known/mcp.json, test all 27 live MCP tools in-browser at https://zeusai.pro/install/mcp, or run `npx zeusai-audit <domain>` from npm.' },
+      { q: 'How do developers integrate ZeusAI MCP tools?', a: 'Connect via https://zeusai.pro/.well-known/mcp.json, test all 28 live MCP tools in-browser at https://zeusai.pro/install/mcp, or run `npx zeusai-audit <domain>` from npm.' },
       { q: 'How are ZeusAI deliveries and academy certificates verified?', a: 'Every delivery receipt and Academy certificate is cryptographically signed with Ed25519 and publicly verifiable at https://zeusai.pro/witness.' },
     ],
     sameAs: ENTITY_SAME_AS,
