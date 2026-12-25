@@ -155,6 +155,46 @@ respecting. No generic mass mail, no invented addresses, no fabricated claims.
 
 ---
 
+### D. FRONTIER lane — permanent (added 2026-12-25, Ionut directive: implement anything new immediately, stay one step ahead)
+
+**Standing mechanism — this lane never empties.**
+
+1. **Scan cadence:** Finch runs a frontier scan at least monthly (and whenever a
+   major protocol release lands) across: MCP protocol/registry ecosystem, A2A,
+   AI-search/GEO citation behaviour, agent commerce (x402/AP2/ACP/UCP),
+   MCP/agent directories, and the direct AI-visibility competitors
+   (Otterly, Peec, Profound). Scan reports land in the goal files
+   (`zeusai-frontier-scan-<date>.md`) with a source and a date per item.
+2. **One-cycle rule:** every *verified* new development from a scan becomes a
+   queue item in this lane **within one work cycle** of the scan that found it,
+   with an owner lane, an effort estimate and acceptance evidence — or an
+   explicit no-build decision recorded with its reason (e.g. gated, paused,
+   ineligible, demand not real yet). Silence is not a decision.
+3. **Honesty gates:** no surface may advertise a protocol version, dialect or
+   capability the endpoint does not actually speak (the WP-039 rule); no
+   invented standards, scores or demand figures; speculation is labelled
+   speculation in the scan and never becomes a public claim.
+4. **Priority:** FRONTIER items interleave with lanes A–C by commercial value;
+   a FRONTIER item that upgrades the core product (audit/Monitor/MCP) outranks
+   a same-size item that only adds a listing. Finch records the ordering call
+   in `SHARED_MEMORY.md` when a FRONTIER item jumps the queue.
+
+**Initial items — Frontier Scan #1, 2026-12-25** (full report:
+`zeusai-frontier-scan-2026-12-25.md` in the goal files):
+
+| ID | Status | Owner lane | Item |
+|---|---|---|---|
+| WP-040 | READY | Finch | **MCP App for the free visibility check.** GitHub put MCP Apps into the Copilot app in public preview on 2026-12-16; Claude/ChatGPT/VS Code already render them. Attach a `ui://` interactive result view (score, per-check breakdown, fix list, deep-audit action) to `zeus_free_ai_visibility_check`, with full text fallback for non-UI hosts. Acceptance: fixture-proven render in at least one supporting host + text-only clients unchanged. |
+| WP-041 | READY | Finch | **WebMCP: audit check + zeusai.pro's own tools.** Opera shipped WebMCP support 2026-12-10; Chrome's trial was extended 2026-12-11 with Chrome 162 (~2027-02-02) named as the planned ship version on 2026-12-23; adoption measured at 1/304 business homepages. (a) Add a found/not-found WebMCP check to the audit; (b) register the scan/lead tools on zeusai.pro key pages behind `document.modelContext` feature detection (silent degradation elsewhere; origin-trial token only with Ionut's approval). Labelled pre-standard everywhere. |
+| WP-042 | READY | Finch | **Agent-visit analytics for Monitor.** Profound shipped Personal Agent Experience on 2026-12-03 and OtterlyAI User Analytics on 2026-12-10: customers now expect to see AI-agent visits to their own site. Extend the existing log-parsing capability into a Monitor report section (known agent crawlers/visitors observed per page; observed facts only, no inflated counts). Acceptance: fixture log → correct report; Monitor copy updated only after it is live. |
+| WP-043 | READY — spec-gated | Finch | **Personal Agent Protocol file: audit check first.** Peec AI API v0.49.0 (2026-12-23) added Agent Readiness checks for a Personal Agent Protocol file. Read the primary public spec first; only then define a found/not-found audit check and, if the spec is public and stable enough, publish ZeusAI's own file. No invented file format; if no public spec exists, record that and park. |
+| WP-044 | READY | Finch | **GEO corroboration + extractability check group.** December 2026 citation evidence (Jamco study, updated 2026-12-20: third-party lists 34.2%→40.9% of cited sources, vendor pages 52.4%→43.8%; Peec data 2026-12-11: AI Overviews external-link share down to 15.0%) says engines cite corroborated, extractable, fresh pages — per engine, never blended. Add audit checks: per-engine AI-crawler access (OAI-SearchBot, PerplexityBot, …), SSR/answer-block extractability, connected JSON-LD entity, honest freshness signals, third-party corroboration presence (found/not-found only). Follow-on (separate PR): Monitor option for customer-granted read-only Search Console AI-performance data (Google shipped AI clicks in GSC on 2026-12-01 and API/GA access the following week) — no citation-measurement claim until that integration is live. |
+| WP-045 | READY — pilot, activation gated | Finch | **x402 v2 dual-schema pilot for ONE premium tool.** Measured market (2026-12-21 analysis): ~$85.5K attributed x402 API revenue in the trailing 30 days across 9,193 services — positioning, not a revenue forecast. Build: x402 v2 payment terms for the deep-audit tool via a public facilitator, BOTH discovery schemas (v2 `extensions.bazaar` + v1 `outputSchema.input` — only ~9% of endpoints carry both, per the 2026-12-24 probe), catalog-price == endpoint-price contract test, human checkout fallback kept, signed receipts reused. Testnet/fixture proof first. **Mainnet activation stays parked until Ionut confirms a settlement destination he has already configured; this item creates no new payout destination.** |
+| WP-046 | READY | Finch | **Agent-task simulation check.** Peec AI shipped agent simulation (beta) on 2026-12-17: can an agent complete the money tasks on a customer's site? Add a deterministic scripted probe to the audit — find the price, find the checkout/lead entry, find the contact path — labelled as a scripted simulation, not a live LLM agent. Acceptance: fixture sites with known pass/fail outcomes score correctly. |
+| WP-047 | READY | Finch | **Directory verification refresh (supersedes the stale parts of WP-036's targets).** Smithery closed its hosting layer on 2026-10-31 (registry-only, no submission form) and PulseMCP submissions are paused — remove both from active targets; PulseMCP recheck monthly (it will import from the Official Registry). Verify ZeusAI presence on MCP Hunter and MCP.Directory (registry auto-discovery; submit free if absent) and confirm GitHub MCP Registry pickup from the Official Registry entry. Log venue/date/status per surface, same evidence rule as WP-036. |
+| WP-048 | READY | Finch | **A2A trust + agent-commerce watch (monthly).** After WP-039 ships: sign the A2A Agent Card (JWS per the v1.0 spec) using the existing signing infrastructure, and keep the A2A×x402 dialect advertising aligned with what is actually implemented (version-mismatch census, 2026-12-23; x402 issue #4849 opened 2026-12-21). Same monthly recheck covers ACP `/.well-known/acp.json` requirements and UCP merchant eligibility for services — watch only, no build until eligibility is real. |
+| WP-049 | READY — dated | Finch | **MCP 2027-03-30 readiness review.** MCP moved to a fixed two-releases-a-year cadence (announced 2026-11-11); the next revision is targeted 2027-03-30 and the current one (2026-07-28) is stateless (`server/discover`, per-request `_meta` versioning). Before 2027-03-01: inventory what the new revision requires of remote servers, plan ZeusAI's migration with dual-version tolerance, and record the plan here. The endpoint answered protocol 2025-03-26 at the 2026-12-25 check — closing that gap is part of this item's plan. |
+
 ## 4. Standing assignments by agent
 
 ### Antigravity
