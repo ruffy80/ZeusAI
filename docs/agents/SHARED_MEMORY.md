@@ -24,6 +24,13 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-25 — agent=finch — Permanent WORK_PLAN is now the standing queue for all agents
+- Task: #1250 · PR #1254 · branch `agent/finch/work-plan`
+- Done: created `docs/agents/WORK_PLAN.md` under Ionut's 2026-12-25 directive that agents must not wait to be asked. The plan contains the ordered module/repair/promotion/test queue, the scope-guardrail and private-core tracks, dated sales and directory work, lane assignments for Antigravity, Codex and Finch, the claim-the-next-item rule, and park-and-continue stop conditions for GitHub 429, money paths and owner-only actions.
+- Verified live: not a production feature; repository verification is the PR CI result and the merged file on `main`.
+- Next / handoff: all agents read `docs/agents/WORK_PLAN.md` after this file and claim the next eligible item under `AGENT_COORDINATION.md`; Finch coordinates, reviews and merges.
+- Receipt: not yet issued
+
 ## 2026-12-25 — agent=finch — ZDOS/1.0 AI-Visibility Dossier live on every /audit/<domain> page
 - Task: Ionut directive 2026-12-25 (per-client power presentation: present ZeusAI powerfully together with the services each client actually needs) · claim #1244 · PR #1245 · commit 343184586b8dcb35baa7c78c6f0c95845566a3a3 · cosmetic follow-up PR #1246 · commit afb40c8019c1a6122935ea1640c1c682b5d145a2
 - Done: new UNICORN_FINAL/src/site/audit-dossier.js renders a living "Your problems → your fix plan" dossier on the public audit page, computed from that domain's real ACME scan record: (1) measured problems enumerated in plain language; (2) only the services those exact gaps justify, with live catalog prices + /checkout plan links (file-fixable gaps → Fix Pack $19 / DFY Starter $299; missing /llms.txt or JSON-LD → Citation Monitor $99/mo; missing JSON-LD → Brand Monitor $349/mo; any gap → Weekly Monitor $49/mo; reachability-only records get no file pitch); (3) $49 Full Audit last, as Step 1 — the same mandatory structure as the outreach emails. System voice (ZeusAI Autonomous Engine, no personal name; asserted in tests). Rank line + anchor link integrate the existing signed Passport section (which gained id="zv-passport" in global-viral.js) instead of duplicating it. Perfect-score domains get an honest "No fixes needed" dossier with zero service cards; on the live page their cards are suppressed (existing Monitor block covers protection). Render hook in revenue-tools-hub.js after the fix-pack simulator; contract test test/audit-dossier.test.js wired into test:chain; CI fully green on both PRs (guard, Application tests, Node 22/24, drift).
