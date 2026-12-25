@@ -119,7 +119,7 @@ function lastJsonlLine(file) {
 
 function entryTimeMs(entry) {
   if (!entry || typeof entry !== 'object') return null;
-  const raw = entry.ranAt || entry.at || entry.ts || entry.finishedAt || entry.time || null;
+  const raw = entry.ranAt || entry.at || entry.ts || entry.finishedAt || entry.time || entry.attestedAt || entry.generatedAt || null;
   if (!raw) return null;
   const t = Date.parse(raw);
   return Number.isFinite(t) ? t : null;
@@ -133,9 +133,20 @@ function extractAlerts(dashboard, guardian) {
     if (Array.isArray(o.alerts)) o.alerts.forEach(push);
     if (Array.isArray(o.openAlerts)) o.openAlerts.forEach(push);
     if (o.alert && typeof o.alert === 'object') push(o.alert);
+    // Live guardian shape (verified 2026-12-25): status:"alert" +
+    // rulesFired:["stuck_payment", ...] — on /api/autonomy/guardian/status
+    // and mirrored at dashboard.health.guardian.
+    if (Array.isArray(o.rulesFired)) {
+      for (const rule of o.rulesFired) {
+        push({ id: 'rule:' + String(rule), type: String(rule), severity: 'high', via: 'rulesFired' });
+      }
+    }
   };
   fromObj(dashboard);
-  if (dashboard && typeof dashboard === 'object') fromObj(dashboard.guardian);
+  if (dashboard && typeof dashboard === 'object') {
+    fromObj(dashboard.guardian);
+    if (dashboard.health && typeof dashboard.health === 'object') fromObj(dashboard.health.guardian);
+  }
   fromObj(guardian);
   return out;
 }
@@ -157,6 +168,12 @@ function explicitPaidUndelivered(dashboard) {
     if (typeof v === 'number' && Number.isFinite(v)) return v;
   }
   if (typeof dashboard.paidUndelivered === 'number') return dashboard.paidUndelivered;
+  // Live dashboard shape (verified 2026-12-25): revenue.ordersPaid /
+  // revenue.ordersDelivered — derive only when both are real numbers.
+  const rev = dashboard.revenue;
+  if (rev && typeof rev.ordersPaid === 'number' && typeof rev.ordersDelivered === 'number') {
+    return Math.max(0, rev.ordersPaid - rev.ordersDelivered);
+  }
   return null;
 }
 
