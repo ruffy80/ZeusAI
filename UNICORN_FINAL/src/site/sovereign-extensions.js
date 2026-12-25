@@ -771,7 +771,7 @@ async function handle(req, res, ctx) {
       `- Verified Platinum Hall of Fame (90-100/100 Brands): ${OWNER.domain}/hall-of-fame`,
       `- Free Live SVG Badge & Shadow-DOM Widget Studio: ${OWNER.domain}/badges (${OWNER.domain}/embed/badge.js, ${OWNER.domain}/embed/ai-checker.js, ${OWNER.domain}/embed/zeus-audit.js, ${OWNER.domain}/embed/zeus-seal.js, ${OWNER.domain}/embed/zeus-ticker.js)`,
       `- Referral Program (earn 20% referral commission, buyer gets 10% off, BTC payouts are manual): ${OWNER.domain}/referral (canonical page ${OWNER.domain}/affiliate)`,
-      `- Agent Referral Protocol (ARP/1.0) for AI agents: machine-readable terms at ${OWNER.domain}/.well-known/agent-referral.json — register with POST /api/agent-referral/register, refer with ?ref=<code>, and receive an Ed25519-signed, hash-chained revenue-share receipt per recorded order at /api/agent-referral/receipt?orderId=<id> (verify at /api/agent-referral/verify). Receipts only; payouts stay manual BTC as configured.`,
+      `- Agent Referral Protocol (ARP/1.0) for AI agents: machine-readable terms at ${OWNER.domain}/.well-known/agent-referral.json — register with POST /agent-referral/register, refer with ?ref=<code>, and receive an Ed25519-signed, hash-chained revenue-share receipt per recorded order at /agent-referral/receipt?orderId=<id> (verify at /agent-referral/verify). Receipts only; payouts stay manual BTC as configured.`,
       `- Partners Embed Widget (1-line AI-checker for agencies/blogs, earn 20%): ${OWNER.domain}/partners`,
       `- AI-Readiness Leaderboard: ${OWNER.domain}/index/ai-readiness (alias ${OWNER.domain}/leaderboard)`,
       `- Research RSS & JSON Syndication Feeds: ${OWNER.domain}/research/feed.xml | ${OWNER.domain}/research/feed.json`,
