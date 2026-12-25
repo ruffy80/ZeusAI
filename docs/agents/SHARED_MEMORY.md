@@ -24,6 +24,13 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-25 — agent=finch — Dockerfile.glama fixed: Glama deploy layout preserves repo structure (mesh + src/commerce)
+- Task: #1090 · PR #1263 · commit ad871ecdcfb75f38993578d32e396f6c97620f0f
+- Done: Dockerfile.glama rewritten. The old file copied only UNICORN_FINAL/backend/modules/universal-mcp-a2a-mesh/ into a flat ./mesh/, breaking the mesh's relative requires (../../../src/commerce/*) so Glama's initialize failed with "Cannot find module '../../../src/commerce/auto-viral'" ("This server cannot be deployed"). It now copies the mesh and UNICORN_FINAL/src/commerce/ into their real repo paths and runs UNICORN_FINAL/backend/modules/universal-mcp-a2a-mesh/stdio.js. No MCP endpoint code changed.
+- Verified live: not a production deploy (Dockerfile/docs only, nothing live changes). Local stub simulation of the exact image layout on current main (no Docker in VM): initialize OK (serverInfo zeusai-unicorn-mcp 1.2.2), tools/list = 28 tools, ping OK; the old flat layout reproduced the exact Glama failure. Glama-side deploy re-check still pending Glama's own build.
+- Next / handoff: Finch re-checks the Glama server page deploy status at the next Glama check; connector claim still needs the author's Glama sign-in (owner-side).
+- Receipt: not yet issued
+
 ## 2026-12-25 — agent=finch — BRIDGE/1.0 resident bridge Phase 1 LIVE (read-only watcher + hash-chained queue + digest)
 - Task: #1248 · PR #1249 (module+runner+fixture test, squash d49a7457) · PR #1255 (tick freshness multi-signal, squash aa851700) · PR #1257 (live guardian shape rulesFired, squash 4f0da124)
 - Done: UNICORN_FINAL/src/autonomy/resident-bridge.js polls the existing endpoints (/api/health, /api/autonomy/dashboard, /api/autonomy/guardian/status, /api/autonomy/heartbeat, /llms.txt, /api/mcp) and the 5 tick states every 60s; deterministic detectors (guardian_alert_new, tick_missed/failed, site_down/recovered, heartbeat_stale, paid_undelivered when the dashboard exposes it, counter_divergence, new_deploy); append-only sha256 hash-chained queue at shared/data/resident-bridge/queue.jsonl; module inbox = file drop inbox.jsonl + authenticated localhost HTTP inbox (127.0.0.1:4577, token in shared/resident-bridge.env, never committed); digest.md/digest.json rewritten each poll for Finch sessions. Supervised by systemd unit zeus-resident-bridge (launcher in shared/ resolves the live app dir across deploy forms; a PM2 app was tried first and the deploy activation wiped it — systemd is the durable supervisor). Read-only: writes only inside its own data dir; respects ZEUS_AUTONOMY_PAUSED / pause flag file; no money paths touched.
