@@ -187,3 +187,45 @@ Entry format:
   (read → claim issue → branch `agent/antigravity/<task>` → PR with tests).
   Owner-only items stay with Ionut.
 - Receipt: not yet issued (issued on merge with CI evidence).
+
+## 2026-12-25 — agent=finch — AI-to-AI marketing innovations: ARP/1.0 + Leaderboards + Earned Badge (LIVE)
+
+- Task: Ionut directive 2026-12-25 — world-first AI-to-AI marketing/spread
+  innovations, integrated with existing modules (no parallel systems).
+- Done (all merged, CI green, live-verified on build 3ff762da):
+  - **ARP/1.0 Agent Referral Protocol** (PR #1261, fix #1266): machine-readable
+    terms at `/.well-known/agent-referral.json`; `POST /agent-referral/register`
+    {agentId} -> stable per-agent code in the existing referral ledger;
+    `GET /agent-referral/receipt?orderId=` -> Ed25519-signed (witness signer),
+    SHA-256 hash-chained revenue-share receipt over the existing referral
+    ledger (honest 404 when no redemption exists); `GET/POST
+    /agent-referral/verify`. MCP support WITHOUT changing the 28-tool count:
+    `zeus_create_referral_bounty` extended with agentId/orderId. Receipts
+    only — payouts unchanged (manual BTC as configured). Canonical paths are
+    non-/api because nginx proxies /api/* to the backend (:3000); /api/*
+    forms kept as handler aliases.
+  - **Public AI-Visibility Leaderboards** (PR #1264, supersedes #1262):
+    `/leaderboards` + `/leaderboard/<city|country>/<place>/<industry>` from
+    the REAL scan index only; every row links its `/audit/<host>` dossier;
+    climb ladder free check -> $49 audit -> $49/mo Monitor. Curated pilot
+    wave-2 rows added from measured 2026-12-24 Dubai/Monaco pilot scans
+    (Dr. Joy 25, Driven 33, CEIA 42, XVA 58, AMADÉ 58, haus & haus 67,
+    Orfali 75, QOS 92; Valeri 50, Miells 83; claimed failed checks only).
+  - **Earned "AI-Visible by ZeusAI" badge** (PR #1264): `/earned-badge/<host>.svg`
+    + `.json` verify; earned only at >=70/100 on the latest real scan; below
+    threshold the SVG honestly says "Not yet earned". Passport section on
+    /audit/<host> surfaces both states. Distinct from the passport badge
+    (any real score) and the /badge score badge.
+- Verified live (2026-12-25 ~11:13 UTC): manifest 200; register 200 with code
+  AGENT-69C4D5DB28; receipt for unknown order = honest 404
+  no_redemption_recorded; /leaderboards + Dubai dental/aesthetic + Monaco
+  real-estate boards 200; earned-badge JSON Rove Hotels earned=true (92),
+  Dr. Joy earned=false (25); MCP tools/list still 28, bounty call returns
+  the ARP block + honest receipt-not-issued for unknown order.
+- Fixture tests wired into test:chain: agent-referral-protocol,
+  leaderboards, earned-badge (per-branch chain entries; the
+  unchained-quarantine contract requires this for every new suite).
+- Next / handoff: first real ARP receipt issues automatically when the
+  first referred order lands in the ledger (issue #1089 stays the goal);
+  leaderboard boards grow with every new real scan.
+- Receipt: not yet issued.
