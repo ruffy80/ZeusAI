@@ -34,15 +34,28 @@ async function main() {
   const tickRoot = path.join(tmp, 'ticks');
   const nowMs = Date.parse('2026-12-25T10:00:00.000Z');
 
-  // Tick fixtures: MONSCHED stale (10h), DFYWATCH fresh+ok.
+  // Tick fixtures: MONSCHED stale (10h, entry AND mtime backdated),
+  // DFYWATCH fresh+ok, CITRUN stale entry but a FRESH cron log — the tick
+  // ran on schedule and simply had no work, so it must NOT be flagged.
   const monschedDir = path.join(tickRoot, 'monitor-scheduler');
   const dfyDir = path.join(tickRoot, 'dfy-watcher');
+  const citrunDir = path.join(tickRoot, 'citation-runner');
   fs.mkdirSync(monschedDir, { recursive: true });
   fs.mkdirSync(dfyDir, { recursive: true });
-  fs.writeFileSync(path.join(monschedDir, 'runs.jsonl'),
+  fs.mkdirSync(citrunDir, { recursive: true });
+  const staleRuns = path.join(monschedDir, 'runs.jsonl');
+  fs.writeFileSync(staleRuns,
     JSON.stringify({ ranAt: new Date(nowMs - 10 * 3600 * 1000).toISOString(), ok: true, failed: 0 }) + '\n');
+  const staleDate = new Date(nowMs - 10 * 3600 * 1000);
+  fs.utimesSync(staleRuns, staleDate, staleDate);
   fs.writeFileSync(path.join(dfyDir, 'runs.jsonl'),
     JSON.stringify({ ranAt: new Date(nowMs - 3600 * 1000).toISOString(), ok: true, failed: 0 }) + '\n');
+  const citrunRuns = path.join(citrunDir, 'runs.jsonl');
+  fs.writeFileSync(citrunRuns,
+    JSON.stringify({ ranAt: new Date(nowMs - 10 * 3600 * 1000).toISOString(), ok: true, failed: 0 }) + '\n');
+  fs.utimesSync(citrunRuns, staleDate, staleDate);
+  const citrunLog = path.join(tickRoot, 'unicorn-citation-runner.log');
+  fs.writeFileSync(citrunLog, JSON.stringify({ at: new Date(nowMs - 1800 * 1000).toISOString(), runs: 0, failed: 0 }) + '\n');
 
   let pollCount = 0;
   const fetchImpl = async (url, init) => {
@@ -68,7 +81,8 @@ async function main() {
     baseUrl: 'https://fixture.invalid',
     fetchImpl,
     now: () => nowMs,
-    tickDirs: { MONSCHED: monschedDir, DFYWATCH: dfyDir },
+    tickDirs: { MONSCHED: monschedDir, DFYWATCH: dfyDir, CITRUN: citrunDir },
+    tickLogs: { CITRUN: citrunLog },
     env: {},
   });
 
@@ -86,6 +100,8 @@ async function main() {
   assert.ok(types1.includes('module_note'), 'poll1: module inbox event drained');
   assert.ok(!r1.events.some((e) => e.type === 'tick_missed' && /DFYWATCH/.test(e.summary)),
     'poll1: fresh DFYWATCH tick not flagged');
+  assert.ok(!r1.events.some((e) => e.type === 'tick_missed' && /CITRUN/.test(e.summary)),
+    'poll1: CITRUN with fresh cron log not flagged despite stale runs entry');
 
   // Poll 2: the NEW guardian alert must appear exactly once.
   const r2 = await bridge.pollOnce();
