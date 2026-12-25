@@ -36,7 +36,7 @@ function report() {
       { item: 'security.txt', status: 'public', href: '/.well-known/security.txt' },
       { item: 'Signed Proof-of-Fix receipts (Ed25519, public verify)', status: 'live', href: '/samples' },
       { item: 'Module registry honest taxonomy', status: 'live', href: '/modules' },
-      { item: 'MCP discovery (27 tools)', status: 'live', href: '/.well-known/mcp.json' },
+      { item: 'MCP discovery (28 tools)', status: 'live', href: '/.well-known/mcp.json' },
       { item: 'Registered entity + company invoicing', status: 'missing_owner_step', href: null },
       { item: 'External penetration test report', status: 'missing', href: null },
       { item: 'Offsite backup >=7 days + external heartbeat', status: 'missing_owner_step', href: null },
