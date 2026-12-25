@@ -460,7 +460,7 @@ function renderPassportSectionHtml(rawHost, opts = {}) {
   const nonce = String(opts.nonce || '').replace(/[^a-zA-Z0-9+/=_-]/g, '');
   const N = nonce ? ` nonce="${nonce}"` : '';
   if (!entry) {
-    return `<section style="margin:18px 0;padding:18px;border-radius:14px;background:rgba(15,23,42,.72);border:1px solid rgba(56,189,248,.32)">
+    return `<section id="zv-passport" style="margin:18px 0;padding:18px;border-radius:14px;background:rgba(15,23,42,.72);border:1px solid rgba(56,189,248,.32)">
       <div style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#38bdf8">${PROTOCOL} · AI-Visibility Passport</div>
       <h3 style="margin:6px 0 8px;font-size:18px;color:#fff">No passport yet for ${esc(host)}</h3>
       <p style="margin:0 0 10px;color:#cbd5e1;font-size:13.5px">This domain has no recorded ZeusAI scan, so no score, date or rank is claimed. Run the free check and the passport is issued from the real scan.</p>
@@ -480,7 +480,7 @@ function renderPassportSectionHtml(rawHost, opts = {}) {
   const signedLine = cert && cert.signature
     ? `Ed25519-signed (ZAIC/1.0) · verify at <a href="/witness/certificate/verify">/witness/certificate/verify</a> · certificate: <a href="/cert/${encodeURIComponent(host)}">/cert/${encodeURIComponent(host)}</a>`
     : `Score and date come from the recorded scan above; the Ed25519 certificate for this host is at <a href="/cert/${encodeURIComponent(host)}">/cert/${encodeURIComponent(host)}</a> when issued.`;
-  return `<section style="margin:18px 0;padding:18px;border-radius:14px;background:rgba(15,23,42,.72);border:1px solid rgba(0,255,163,.35)">
+  return `<section id="zv-passport" style="margin:18px 0;padding:18px;border-radius:14px;background:rgba(15,23,42,.72);border:1px solid rgba(0,255,163,.35)">
     <div style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#00ffa3">${PROTOCOL} · AI-Visibility Passport</div>
     <h3 style="margin:6px 0 8px;font-size:18px;color:#fff">${esc(host)} — ${entry.score}/100 · scanned ${esc(dateLabel)}</h3>
     ${rank ? `<p style="margin:0 0 8px;color:#e2e8f0;font-size:14px">Current standing: <strong>${esc(rank)}</strong>. Fix the gaps, rescan, and the rank and badge update from the new measured scan.</p>` : ''}
