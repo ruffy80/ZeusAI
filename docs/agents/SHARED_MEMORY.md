@@ -24,6 +24,13 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-25 — agent=finch — Premium services ladder on /india, /dubai, /monaco regional landings
+- Task: Ionut critique 2026-12-25 (regional pages showed only Free / $49 audit / $49 Monitor; the premium business was invisible) · PR #1232 · commit 4b293422b10866a24f001f6124ea76b5ab6b2e10
+- Done: premium services section added above the pricing-honesty note on all three regional landings in UNICORN_FINAL/src/site/global-viral.js, with real catalog prices and real checkout links (verified against live /api/catalog): AI Citation Monitor from $99/mo (instant-citation-monitor-starter), AI Concierge (RAG Hosted) from $149/mo (instant-rag-hosted-starter), Brand Monitor from $349/mo (instant-brand-monitor-starter), Hospitality OS $2,799 one-time (hospitality-os); Dubai also RealEstate OS $3,299 one-time (realestate-os). EN on /india + /dubai, FR on /monaco. Honesty lines (USD checkout; UPI / AED / EUR billing not yet available) and measured pilot stats unchanged. test/global-viral.test.js extended with premium-section assertions; CI green, squash-merged.
+- Verified live: release 4b293422 serving; public https://zeusai.pro/dubai, https://zeusai.pro/monaco and https://zeusai.pro/india all contain the new premium sections (checked on the public domain after deploy).
+- Next / handoff: watch Gmail replies and checkout starts from the regional waves; no prices changed.
+- Receipt: not yet issued
+
 ## 2026-12-24 — agent=finch — ZPVP Dubai/Monaco landings + SG/CH/US end-customer pilots wave 1
 - Task: Ionut directive (aggressive markets: Singapore, Switzerland, USA + Dubai/Monaco fronts) · PR #1229 · commit bd7ce0bc7738fb9d3ffa7504acb6724c978b1714
 - Done: /dubai (EN, AED-aware, honest no-AED-billing line) + /monaco (FR, EUR-aware, honest no-EUR-billing line) landings and /dubai/scans + /monaco/scans regional index views (REGION_SCAN_VIEWS, countryCode AE/MC) in global-viral.js; curated AE (8) + MC (5) pilot rows from live 2026-12-24 scans (Dubai: 6/8 no /llms.txt, 5/8 no HSTS; Monaco: 4/5 no JSON-LD, 3/5 no /llms.txt); routes + sitemap entries + tests. Pilots (goal files): Singapore 16 scanned/10 retained/3 sent 0 bounces; Switzerland 14 scanned/10 retained/3 sent 0 bounces; USA 18 scanned/10 retained/3 delivered (2 hard bounces excluded: rodeodental.com, sonivadental.com).
