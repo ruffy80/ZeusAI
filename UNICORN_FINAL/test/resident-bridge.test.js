@@ -62,12 +62,15 @@ async function main() {
     const u = String(url);
     if (u.endsWith('/api/health')) return jsonRes(200, { ok: true, buildSha: 'build-aaa' });
     if (u.endsWith('/api/autonomy/dashboard')) {
-      pollCount += 1;
-      const alerts = [{ id: 'stuck_payment', type: 'stuck_payment', severity: 'high' }];
-      if (pollCount >= 2) alerts.push({ id: 'fresh_alert_1', type: 'fresh_alert', severity: 'medium' });
-      return jsonRes(200, { guardian: { alerts }, revenue: { paid: 0 } });
+      return jsonRes(200, { revenue: { ordersPaid: 0, ordersDelivered: 0 }, health: { guardian: { status: 'alert', rulesFired: ['stuck_payment'] } } });
     }
-    if (u.endsWith('/api/autonomy/guardian/status')) return jsonRes(200, { alerts: [] });
+    if (u.endsWith('/api/autonomy/guardian/status')) {
+      // Live shape (verified 2026-12-25): status + rulesFired, no alerts[].
+      pollCount += 1;
+      const rulesFired = ['stuck_payment'];
+      if (pollCount >= 2) rulesFired.push('fresh_rule');
+      return jsonRes(200, { service: 'zeus.revenue_guardian', status: 'alert', rulesFired });
+    }
     if (u.endsWith('/api/autonomy/heartbeat')) return jsonRes(200, { ts: new Date(nowMs).toISOString() });
     if (u.endsWith('/llms.txt')) return jsonRes(200, 'ZeusAI — 27 Live MCP Tools, 77 services');
     if (u.endsWith('/api/mcp')) {
@@ -107,13 +110,13 @@ async function main() {
   const r2 = await bridge.pollOnce();
   const fresh = r2.events.filter((e) => e.type === 'guardian_alert_new');
   assert.strictEqual(fresh.length, 1, 'poll2: exactly one new guardian alert event');
-  assert.ok(/fresh_alert/.test(fresh[0].summary), 'poll2: new alert is the fresh one');
+  assert.ok(/fresh_rule/.test(fresh[0].summary), 'poll2: new alert is the fresh one');
 
   // Queue integrity + contents.
   const chain = bridge.verifyChain();
   assert.ok(chain.ok, 'queue hash chain verifies');
   const all = bridge.readQueueTail(100);
-  assert.ok(all.some((e) => e.type === 'guardian_alert_new' && /fresh_alert/.test(e.summary)),
+  assert.ok(all.some((e) => e.type === 'guardian_alert_new' && /fresh_rule/.test(e.summary)),
     'queue contains the simulated new guardian alert');
   assert.ok(all.some((e) => e.type === 'tick_missed' && /MONSCHED/.test(e.summary)),
     'queue contains the simulated missed tick');
