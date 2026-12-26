@@ -292,5 +292,186 @@ const baselineAudit = {
   assert.ok(realReceipt && realReceipt.payload && pof.verifyReceipt(realReceipt).ok === true,
     'differing measured evidence signs and verifies');
 
+  // --- WP-063 PR B: install signal (token + route + callback) ---
+  // A bundle built without an enrollment signal carries no callback.
+  assert.ok(!script.includes('/dfy/installed'), 'bundle without signal opts: deploy.sh has no callback');
+  // Every enrollment carries a signal token — as a sha256 hash only.
+  assert.ok(/^[0-9a-f]{64}$/.test(dfyRec.signalTokenHash || ''), 'enroll() stores the signal token hash');
+
+  const sigAudit = {
+    host: 'signal.example.com', score: 30, scannedAt: '2026-12-21T00:00:00.000Z',
+    checks: [
+      { id: 'llms_txt_present', pass: false },
+      { id: 'security_headers', pass: false },
+    ],
+    detectedGaps: [
+      { id: 'llms_txt_present', issue: 'missing llms.txt' },
+      { id: 'security_headers', issue: 'missing HSTS security headers' },
+    ],
+  };
+  persistedAudits['signal.example.com'] = sigAudit;
+  const sig = dfy.enrollFromReceipt({
+    id: 'FIXTURE-SIGNAL-1', customerEmail: 'sig@example.com',
+    inputs: { domain: 'signal.example.com' },
+  }, 'unicorn:ai-fix-pack');
+  assert.ok(sig && sig.status === 'awaiting_install', 'signal fixture enrollment admitted as awaiting_install');
+  const sigRec = () => dfy.listEnrollments().find((e) => e.enrollmentId === sig.enrollmentId);
+  assert.ok(/^[0-9a-f]{64}$/.test(sigRec().signalTokenHash || ''), 'Fix Pack enrollment stores the token hash');
+  const sigBundleDir = path.join(process.env.DFY_WATCHER_DIR, 'bundles', sigRec().bundleId);
+  const sigScript = fs.readFileSync(path.join(sigBundleDir, 'deploy.sh'), 'utf8');
+  assert.ok(sigScript.includes('/dfy/installed'), 'Fix Pack deploy.sh calls the install-signal endpoint');
+  assert.ok(sigScript.includes('verify_fail'), 'deploy.sh signals only after a fully successful local verification');
+  const sigTokenMatch = sigScript.match(/token\\":\\"([0-9a-f]{64})/);
+  assert.ok(sigTokenMatch, 'deploy.sh carries the per-enrollment token');
+  const sigToken = sigTokenMatch[1];
+  const sigDeployDoc = fs.readFileSync(path.join(sigBundleDir, 'DEPLOY.md'), 'utf8');
+  assert.ok(sigDeployDoc.includes('https://zeusai.pro/dfy/installed?e=' + sig.enrollmentId + '&t=' + sigToken),
+    'DEPLOY.md carries the Verify-my-install link with the same token');
+  // The delivery-document derivation (fulfillment-engine) matches the enrolled token.
+  const docUrl = dfy.signalUrlForOrder({
+    serviceId: 'unicorn:ai-fix-pack', orderId: 'FIXTURE-SIGNAL-1', domain: 'signal.example.com',
+  });
+  assert.ok(docUrl && docUrl.includes('&t=' + sigToken), 'signalUrlForOrder matches the enrolled token');
+  // The plaintext token is never persisted — only its hash.
+  const stateRaw = fs.readFileSync(path.join(process.env.DFY_WATCHER_DIR, 'enrollments.json'), 'utf8');
+  assert.ok(!stateRaw.includes(sigToken), 'plaintext token is never written to the enrollment store');
+  assert.ok(stateRaw.includes(sigRec().signalTokenHash), 'only the token hash is persisted');
+
+  // Unknown enrollment -> honest 404; missing/wrong token -> 401, no state change.
+  let sr = dfy.signalInstall('dfy_doesnotexist', sigToken);
+  assert.strictEqual(sr.ok, false); assert.strictEqual(sr.status, 404);
+  sr = dfy.signalInstall(sig.enrollmentId, '');
+  assert.strictEqual(sr.status, 401, 'missing token rejected');
+  sr = dfy.signalInstall(sig.enrollmentId, 'f'.repeat(64));
+  assert.strictEqual(sr.status, 401, 'wrong token rejected');
+  assert.strictEqual(sigRec().status, 'awaiting_install', 'rejected signals change nothing');
+  assert.ok(!sigRec().installSignalledAt, 'rejected signals stamp nothing');
+
+  // Valid token -> installDetected + timestamp, awaiting_install ->
+  // watching immediately, next re-scan pulled forward to now.
+  sr = dfy.signalInstall(sig.enrollmentId, sigToken);
+  assert.strictEqual(sr.ok, true);
+  assert.strictEqual(sr.alreadySignalled, false);
+  assert.strictEqual(sigRec().status, 'watching', 'signal moves awaiting_install -> watching immediately');
+  assert.strictEqual(sigRec().installDetected, true, 'installDetected recorded');
+  assert.ok(sigRec().installSignalledAt, 'installSignalledAt recorded');
+  assert.ok(Date.parse(sigRec().nextRunAt) <= Date.now() + 5000, 'next re-scan prioritised to now');
+  assert.ok(!JSON.stringify(sr).includes(sigToken), 'signal response never echoes the token');
+
+  // Idempotent: a second valid signal is a no-op success.
+  const stamp = sigRec().installSignalledAt;
+  sr = dfy.signalInstall(sig.enrollmentId, sigToken);
+  assert.strictEqual(sr.ok, true);
+  assert.strictEqual(sr.alreadySignalled, true);
+  assert.strictEqual(sigRec().installSignalledAt, stamp, 'idempotent: original timestamp kept');
+
+  // The run log never contains the token either.
+  const runsRaw = fs.readFileSync(path.join(process.env.DFY_WATCHER_DIR, 'runs.jsonl'), 'utf8');
+  assert.ok(!runsRaw.includes(sigToken), 'token never written to the run log');
+  assert.ok(runsRaw.includes('"type":"install_signal"'), 'signal recorded in the run log without the token');
+
+  // Targeted runDue (the route's immediate re-scan) touches only the
+  // signalled enrollment.
+  const sigAudits = { 'signal.example.com': sigAudit };
+  const sigDeps = {
+    getAudit: (d) => sigAudits[d] || null,
+    scan: async (d) => ({ ok: true, liveScore: sigAudits[d] ? sigAudits[d].score : null }),
+    issueReceipt: (input) => ({ payload: { jti: 'pof_test_' + input.gapId } }),
+    sendMail: async () => ({ ok: true, provider: 'fake' }),
+  };
+  const targeted = await dfy.runDue({ enrollmentId: sig.enrollmentId, deps: sigDeps });
+  assert.strictEqual(targeted.length, 1, 'targeted runDue runs exactly the signalled enrollment');
+  assert.strictEqual(targeted[0].enrollmentId, sig.enrollmentId);
+  const targetedNone = await dfy.runDue({ enrollmentId: 'dfy_nope', deps: sigDeps });
+  assert.strictEqual(targetedNone.length, 0, 'targeted runDue with an unknown id runs nothing');
+
+  // A closed (verified) enrollment refuses a late signal honestly.
+  const fpScript = fs.readFileSync(path.join(fpBundleDir, 'deploy.sh'), 'utf8');
+  const fpTokenMatch = fpScript.match(/token\\":\\"([0-9a-f]{64})/);
+  assert.ok(fpTokenMatch, 'the completed Fix Pack bundle also carried its signal token');
+  const closed = dfy.signalInstall(fp.enrollmentId, fpTokenMatch[1]);
+  assert.strictEqual(closed.ok, false);
+  assert.strictEqual(closed.status, 409, 'verified enrollment refuses late signals');
+
+  // Rotation: re-issue invalidates the previous token.
+  const rot = dfy.rotateSignalToken(sig.enrollmentId);
+  assert.ok(rot && rot.signalUrl.includes('/dfy/installed?e=' + sig.enrollmentId), 'rotation returns a fresh link');
+  assert.strictEqual(dfy.signalInstall(sig.enrollmentId, sigToken).status, 401, 'rotated-out token no longer verifies');
+
+  // --- HTTP surface (handleInstallSignalHttp) ---
+  const { EventEmitter } = require('events');
+  function fakeRes() {
+    return {
+      statusCode: null, headers: {}, body: '', writableEnded: false,
+      writeHead(status, headers) { this.statusCode = status; this.headers = headers || {}; return this; },
+      end(chunk) { if (chunk) this.body += chunk; this.writableEnded = true; return this; },
+    };
+  }
+  function fakePostReq(payload, ip) {
+    const req = new EventEmitter();
+    req.method = 'POST';
+    req.headers = { 'content-type': 'application/json' };
+    req.socket = { remoteAddress: ip || '203.0.113.10' };
+    process.nextTick(() => { req.emit('data', Buffer.from(JSON.stringify(payload))); req.emit('end'); });
+    return req;
+  }
+  persistedAudits['httpsig.example.com'] = sigAudit;
+  const hs = dfy.enrollFromReceipt({
+    id: 'FIXTURE-SIGNAL-2', customerEmail: 'hs@example.com',
+    inputs: { domain: 'httpsig.example.com' },
+  }, 'unicorn:ai-fix-pack');
+  assert.ok(hs && hs.status === 'awaiting_install');
+  const hsRec = () => dfy.listEnrollments().find((e) => e.enrollmentId === hs.enrollmentId);
+  const hsScript = fs.readFileSync(path.join(process.env.DFY_WATCHER_DIR, 'bundles', hsRec().bundleId, 'deploy.sh'), 'utf8');
+  const hsToken = hsScript.match(/token\\":\\"([0-9a-f]{64})/)[1];
+  const signalEndpoint = new URL('https://zeusai.pro/dfy/installed');
+
+  // POST with a bad token -> 401 JSON, nothing recorded, no token echo.
+  let res = fakeRes();
+  await dfy.handleInstallSignalHttp(fakePostReq({ enrollmentId: hs.enrollmentId, token: 'e'.repeat(64) }), res, signalEndpoint, { triggerRescan: false });
+  assert.strictEqual(res.statusCode, 401);
+  assert.strictEqual(JSON.parse(res.body).error, 'invalid_signal_token');
+  assert.strictEqual(hsRec().status, 'awaiting_install');
+
+  // POST for an unknown enrollment -> honest 404.
+  res = fakeRes();
+  await dfy.handleInstallSignalHttp(fakePostReq({ enrollmentId: 'dfy_missing', token: hsToken }), res, signalEndpoint, { triggerRescan: false });
+  assert.strictEqual(res.statusCode, 404);
+  assert.strictEqual(JSON.parse(res.body).error, 'enrollment_not_found');
+
+  // POST with the real token (what deploy.sh sends) -> 200 + transition.
+  res = fakeRes();
+  await dfy.handleInstallSignalHttp(fakePostReq({ enrollmentId: hs.enrollmentId, token: hsToken }), res, signalEndpoint, { triggerRescan: false });
+  assert.strictEqual(res.statusCode, 200);
+  assert.strictEqual(JSON.parse(res.body).ok, true);
+  assert.ok(!res.body.includes(hsToken), 'HTTP response never echoes the token');
+  assert.strictEqual(hsRec().status, 'watching', 'HTTP signal transitions the enrollment');
+  assert.ok(hsRec().installSignalledAt, 'HTTP signal stamps the enrollment');
+
+  // GET link (the DEPLOY.md "Verify my install" URL) -> idempotent 200 page.
+  res = fakeRes();
+  await dfy.handleInstallSignalHttp(
+    { method: 'GET', headers: {}, socket: { remoteAddress: '203.0.113.11' } },
+    res,
+    new URL('https://zeusai.pro/dfy/installed?e=' + hs.enrollmentId + '&t=' + hsToken),
+    { triggerRescan: false });
+  assert.strictEqual(res.statusCode, 200);
+  assert.ok(/already signalled/i.test(res.body), 'GET link reports the earlier signal honestly');
+  assert.ok(!res.body.includes(hsToken), 'GET page never echoes the token');
+
+  // DFY flow unchanged through the new surface: a DFY enrollment still
+  // starts watching and its record carries only the token hash.
+  assert.strictEqual(dfyRec.status, 'watching', 'DFY enrollments still start watching (PR B)');
+  assert.ok(!JSON.stringify(dfyRec).includes('signalTokenHash":null'), 'DFY record carries a token hash');
+
+  // Rate limit: hammering one enrollment with bad tokens -> 429.
+  let lastStatus = null;
+  for (let i = 0; i < 12; i++) {
+    res = fakeRes();
+    await dfy.handleInstallSignalHttp(fakePostReq({ enrollmentId: hs.enrollmentId, token: 'a'.repeat(64) }), res, signalEndpoint, { triggerRescan: false });
+    lastStatus = res.statusCode;
+  }
+  assert.strictEqual(lastStatus, 429, 'per-enrollment attempt budget enforced');
+
   console.log('dfy-automation.test.js: PASS');
 })().catch((err) => { console.error(err); process.exit(1); });
