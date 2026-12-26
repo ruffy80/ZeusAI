@@ -171,16 +171,19 @@ const stats = {
 
 // ─── Probe Ollama ─────────────────────────────────────────────────────────────
 async function probeOllama() {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 5000);
   try {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 5000);
     const res = await fetch(`${OLLAMA_BASE}/api/tags`, { signal: ctrl.signal });
-    clearTimeout(t);
     ollamaAvailable = res.ok;
     if (res.ok) stats.probeOk++; else stats.probeFail++;
   } catch {
     ollamaAvailable = false;
     stats.probeFail++;
+  } finally {
+    // Issue #1291: always clear the abort timer — previously a rejected
+    // fetch skipped clearTimeout and left a pending 5000 ms timer behind.
+    clearTimeout(t);
   }
   lastProbeTime = Date.now();
   return ollamaAvailable;
@@ -322,9 +325,9 @@ function getStatus() {
   };
 }
 
-// ─── Init: probe on load ──────────────────────────────────────────────────────
-probeOllama().then(ok => {
-  console.log(`[LlamaBridge] Ollama ${ok ? '✅ available' : '⚠️  not available'} at ${OLLAMA_BASE} (model: ${OLLAMA_MODEL})`);
-});
+// ─── No probe on load (issue #1291, Tier-1 Rule 2) ───────────────────────────
+// A plain require() must not perform network calls or start timers. Probing
+// happens only when probeOllama()/generate() is explicitly invoked (the
+// ensureAvailable() gate re-probes on first real use).
 
 module.exports = { generate, getStatus, probeOllama, PRIORITY: { REVENUE: 2, VIRAL: 2, INNOVATION: 3, CHAT: 4 } };
