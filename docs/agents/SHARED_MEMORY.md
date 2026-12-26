@@ -24,6 +24,13 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-27 — agent=finch — autonomy-spine: no auto-start on require, boot timer cleaned in stop() (#1241)
+- Task: #1241 · PR: this PR · branch agent/finch/fix-autonomy-spine-lazy-start
+- Done: Removed the top-level `spine.start()` from `UNICORN_FINAL/backend/modules/autonomy-spine.js` — a plain `require()` no longer starts the observe+attest machinery (timers, ledger writes, keypair creation) as a load-time side effect; construction is side-effect-free and the export shape (singleton instance, `.AutonomySpine`, `.MODES`) is unchanged. The 8s boot timer in `start()` is now captured as `this._bootTimer` and cancelled by `stop()` (it was an uncaptured local that survived stop()). Explicit `spine.start()` wired in `UNICORN_FINAL/backend/index.js` (listen callback; `stop()` in `_gracefulShutdown`). Regression test `test/autonomy-spine-require-isolation.test.js` wired into `package.json` `test:chain` — hermetic temp-copy run: plain require = 0 timers / not running / no files written; start registers exactly the boot timeout + tick interval and creates the data dir; stop clears both (3/3 sections pass in sandbox).
+- Verified live: not yet deployed; post-merge Tier-1 re-probe result recorded on issue #1241.
+- Next / handoff: this closes the FAIL-F repair sweep (#1236/#1237/#1240/#1241/#1290/#1291/#1292); registry promotion decisions stay with WP-003 follow-up.
+- Receipt: not yet issued
+
 ## 2026-12-27 — agent=finch — ai-orchestrator: no interval on require, explicit start()/stop() (#1237)
 - Task: #1237 · PR: this PR · branch agent/finch/ai-orchestrator-lazy-start-v2 (the original lazy-start branch was cut from an older main and could not be rebased with the available tooling; this branch is its recreation on current main with the same prepared fix)
 - Done: Removed the top-level `setInterval(autoRepair, 60_000)` from `UNICORN_FINAL/backend/modules/ai-orchestrator.js` — the handle was never even captured, so every plain `require()` held the event loop forever and ran autoRepair as a load side effect. The loop now starts only from an explicit idempotent `start()` with a captured, unref'd handle and a `stop()` that clears it; `start()` is wired in `UNICORN_FINAL/backend/index.js` (listen callback, `stop()` in `_gracefulShutdown`). Exported API (`ask`/`autoDetectTaskType`/`getStatus`/`getHealthReport`/`getPerformanceReport`/`autoRepair`/`TASK_ROUTING`/`PROVIDER_ENV`) unchanged; `start`/`stop`/`isRunning` additive. Regression test `test/ai-orchestrator-require-isolation.test.js` wired into `package.json` `test:chain` (isolated child require: 0 intervals / 0 timeouts / not running; lifecycle + functional surface pass in sandbox).

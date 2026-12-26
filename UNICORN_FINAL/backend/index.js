@@ -20875,6 +20875,13 @@ if (require.main === module) {
     } catch (e) {
       console.warn('[ai-orchestrator] could not start:', e.message);
     }
+    // Autonomy Spine — explicit start only
+    // (issue #1241: plain require() must not start observing/attesting).
+    try {
+      if (autonomySpine && typeof autonomySpine.start === 'function') autonomySpine.start();
+    } catch (e) {
+      console.warn('[autonomy-spine] could not start:', e.message);
+    }
     try {
       const omega = require('./modules/omega-ecosystem-os');
       if (omega && typeof omega.start === 'function') {
@@ -21062,6 +21069,7 @@ if (require.main === module) {
     } catch (_) { /* isolate */ }
     try { if (aiSmartCache && typeof aiSmartCache.stop === 'function') aiSmartCache.stop(); } catch (_) { /* isolate */ }
     try { const aiOrchestrator = require('./modules/ai-orchestrator'); if (aiOrchestrator && typeof aiOrchestrator.stop === 'function') aiOrchestrator.stop(); } catch (_) { /* isolate */ }
+    try { if (autonomySpine && typeof autonomySpine.stop === 'function') autonomySpine.stop(); } catch (_) { /* isolate */ }
     console.log(`[graceful] ${signal} received → draining (max 30s)`);
     setTimeout(() => {
       try { _httpServer.close(() => {
