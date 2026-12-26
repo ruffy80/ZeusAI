@@ -421,8 +421,76 @@ async function markSigned(pipelineIdValue, options) {
   return { ok: true, pipelineId: rec.pipelineId, status: rec.status, email };
 }
 
+/* ---------------- Custom Quote intake (SCOPE/1.0) ----------------
+ * Out-of-scope requests are quoted separately, never absorbed into a
+ * package price (scope-guardrail). The public intake form posts to the
+ * existing /api/lead capture with source "custom-quote"; the
+ * enterprise-pipeline tick imports those leads here, into the same
+ * pipeline state, as records with status "custom_quote". runDue()
+ * only processes status "enrolled", so custom quotes are never
+ * auto-proposed or auto-emailed — a human quotes them separately.
+ */
+
+const CUSTOM_QUOTE_SERVICE_ID = 'custom-quote';
+
+function customQuoteId(email, need) {
+  return 'cq_' + crypto.createHash('sha256')
+    .update(String(email || '').toLowerCase() + '|' + String(need || ''))
+    .digest('hex').slice(0, 16);
+}
+
+function intakeCustomQuote(input) {
+  const opts = input || {};
+  const company = String(opts.company || '').trim().slice(0, 120);
+  const need = String(opts.need || opts.message || '').trim().slice(0, 1000);
+  const email = String(opts.email || '').trim().slice(0, 160);
+  if (!company || !need || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return null;
+  const id = customQuoteId(email, need);
+  const state = loadState();
+  const existing = state.pipelines.find((p) => p.pipelineId === id);
+  if (existing) return existing;
+  const record = {
+    pipelineId: id,
+    kind: 'custom_quote',
+    serviceId: CUSTOM_QUOTE_SERVICE_ID,
+    orderId: null,
+    email,
+    company,
+    need,
+    budgetRange: opts.budgetRange ? String(opts.budgetRange).trim().slice(0, 40) : null,
+    sourceServiceId: opts.serviceId ? String(opts.serviceId).slice(0, 80) : null,
+    domains: [],
+    status: 'custom_quote',
+    enrolledAt: new Date().toISOString(),
+    nextRunAt: null,
+    proposalAt: null,
+    packId: null,
+    signedAt: null,
+    runs: 0,
+  };
+  state.pipelines.push(record);
+  saveState(state);
+  return record;
+}
+
+/**
+ * Import captured leads (objects parsed from the inbound leads file)
+ * that are custom-quote submissions. Returns the imported records.
+ */
+function importCustomQuoteLeads(leads) {
+  const imported = [];
+  for (const lead of Array.isArray(leads) ? leads : []) {
+    if (!lead || typeof lead !== 'object') continue;
+    if (lead.source !== 'custom-quote' && lead.interest !== 'custom_quote') continue;
+    const rec = intakeCustomQuote(lead);
+    if (rec) imported.push(rec);
+  }
+  return imported;
+}
+
 module.exports = {
-  PROTOCOL, SERVICE_ID, PILOT_DAYS,
+  PROTOCOL, SERVICE_ID, PILOT_DAYS, CUSTOM_QUOTE_SERVICE_ID,
   enroll, enrollFromReceipt, listPipelines, runDue, markSigned,
+  intakeCustomQuote, importCustomQuoteLeads, customQuoteId,
   pilotChecklist, activationPack, textToPdf, normalizeDomain, _loadState: loadState,
 };

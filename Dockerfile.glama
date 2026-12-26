@@ -3,8 +3,20 @@
 # Paste the contents of this file into Glama: server page -> Admin -> Dockerfile.
 # Glama builds it from the repository root and speaks MCP over stdio; the check
 # only needs the server to start with no secrets and answer introspection
-# (initialize / tools/list). The mesh module has zero npm dependencies, so
-# there is intentionally no `npm install` step and no secret is required.
+# (initialize / tools/list / ping).
+#
+# The mesh module is NOT self-contained: UNICORN_FINAL/backend/modules/
+# universal-mcp-a2a-mesh/index.js requires ../../../src/commerce/* (e.g.
+# auto-viral, public-shelf) relative to its own location, so the repository
+# layout must be preserved inside the image. The previous version of this
+# file copied only the mesh folder into a flat ./mesh/, which broke those
+# relative paths and made initialize fail with
+# "Cannot find module '../../../src/commerce/auto-viral'" — Glama reported
+# "This server cannot be deployed". Verified 2026-12-25 by local simulation
+# of both layouts: flat mesh-only fails initialize with exactly that error;
+# the layout below passes initialize, tools/list (28 tools) and ping.
+# The copied modules have zero npm dependencies, so there is intentionally
+# no `npm install` step and no secret is required.
 #
 # This is NOT the production site image: the root Dockerfile still builds the
 # whole zeusai.pro app, and the live MCP endpoint remains
@@ -13,11 +25,12 @@ FROM node:22-alpine
 
 WORKDIR /app
 
-COPY UNICORN_FINAL/backend/modules/universal-mcp-a2a-mesh/ ./mesh/
+COPY UNICORN_FINAL/backend/modules/universal-mcp-a2a-mesh/ ./UNICORN_FINAL/backend/modules/universal-mcp-a2a-mesh/
+COPY UNICORN_FINAL/src/commerce/ ./UNICORN_FINAL/src/commerce/
 
 ENV NODE_ENV=production \
     DISABLE_SELF_MUTATION=1
 
 USER node
 
-CMD ["node", "mesh/stdio.js"]
+CMD ["node", "UNICORN_FINAL/backend/modules/universal-mcp-a2a-mesh/stdio.js"]

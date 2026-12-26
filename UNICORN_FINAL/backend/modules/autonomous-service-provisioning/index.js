@@ -423,12 +423,54 @@ class AutonomousServiceProvisioningEngine {
         } catch (_) {}
       }
       this.totalActivations = this.instances.size;
+      const st = fs.statSync(p);
+      this._lastDiskMtimeMs = st.mtimeMs;
+      this._lastDiskOffset = st.size;
+      this._diskLineCount = lines.length;
+      this._maybeCompactStore();
     } catch (_) {}
   }
 
   _persistInstance(inst) {
     try {
-      fs.appendFileSync(this._storePath(), JSON.stringify(inst) + '\n', 'utf8');
+      const p = this._storePath();
+      fs.appendFileSync(p, JSON.stringify(inst) + '\n', 'utf8');
+      // Track our own append so _syncFromDiskIfUpdated does not re-read it.
+      try {
+        const st = fs.statSync(p);
+        this._lastDiskMtimeMs = st.mtimeMs;
+        this._lastDiskOffset = st.size;
+        this._diskLineCount = (this._diskLineCount || 0) + 1;
+      } catch (_) {}
+    } catch (_) {}
+  }
+
+  // Rewrite the append-only store with exactly one line per live instance.
+  // The store historically accumulated one full snapshot per cycle (98
+  // instances -> 8,616 lines / 224 MB), and every full re-read blocked the
+  // event loop for minutes. Compaction is throttled and only fires when the
+  // on-disk redundancy is large.
+  _maybeCompactStore() {
+    try {
+      const now = Date.now();
+      if (this._lastCompactAt && now - this._lastCompactAt < 10 * 60 * 1000) return;
+      const p = this._storePath();
+      if (!fs.existsSync(p)) return;
+      const st = fs.statSync(p);
+      const live = Math.max(1, this.instances.size);
+      const lines = this._diskLineCount || live;
+      if (st.size < 8 * 1024 * 1024 || lines <= live * 4) return;
+      this._lastCompactAt = now;
+      const tmp = p + '.compact-tmp';
+      const body = Array.from(this.instances.values())
+        .map((rec) => JSON.stringify(rec))
+        .join('\n') + '\n';
+      fs.writeFileSync(tmp, body, 'utf8');
+      fs.renameSync(tmp, p);
+      const st2 = fs.statSync(p);
+      this._lastDiskMtimeMs = st2.mtimeMs;
+      this._lastDiskOffset = st2.size;
+      this._diskLineCount = this.instances.size;
     } catch (_) {}
   }
 
@@ -805,9 +847,40 @@ class AutonomousServiceProvisioningEngine {
       const p = this._storePath();
       if (!fs.existsSync(p)) return;
       const st = fs.statSync(p);
-      if (this._lastDiskMtimeMs && st.mtimeMs <= this._lastDiskMtimeMs) return;
+      // Incremental sync: the store is append-only, so only the bytes
+      // appended since the last sync need reading. The previous version
+      // re-read and re-parsed the WHOLE file on every mtime change; once
+      // the file reached 224 MB that blocked the event loop for ~150 s
+      // and timed out every backend route, including POST /api/mcp.
+      if (typeof this._lastDiskOffset !== 'number' || st.size < this._lastDiskOffset) {
+        // First sync in this process, or the file shrank (compaction /
+        // rotation): fall back to a full load and reset the offset.
+        this._loadPersistedInstances();
+        return;
+      }
+      if (st.size === this._lastDiskOffset) {
+        this._lastDiskMtimeMs = st.mtimeMs;
+        return;
+      }
+      const fd = fs.openSync(p, 'r');
+      let chunk;
+      try {
+        const len = st.size - this._lastDiskOffset;
+        const buf = Buffer.alloc(len);
+        const read = fs.readSync(fd, buf, 0, len, this._lastDiskOffset);
+        chunk = buf.subarray(0, read);
+      } finally {
+        fs.closeSync(fd);
+      }
+      // Consume only complete lines; keep the offset at the last newline
+      // so a partially-written trailing record is read on the next sync.
+      const lastNl = chunk.lastIndexOf(0x0a);
+      if (lastNl === -1) return;
+      const complete = chunk.subarray(0, lastNl + 1).toString('utf8');
+      this._lastDiskOffset += lastNl + 1;
       this._lastDiskMtimeMs = st.mtimeMs;
-      const lines = fs.readFileSync(p, 'utf8').split('\n').filter(Boolean);
+      const lines = complete.split('\n').filter(Boolean);
+      this._diskLineCount = (this._diskLineCount || 0) + lines.length;
       for (const line of lines) {
         try {
           const rec = JSON.parse(line);
@@ -815,6 +888,7 @@ class AutonomousServiceProvisioningEngine {
         } catch (_) {}
       }
       this.totalActivations = this.instances.size;
+      this._maybeCompactStore();
     } catch (_) {}
   }
 

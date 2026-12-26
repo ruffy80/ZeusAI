@@ -771,6 +771,36 @@ for _ in $(seq 1 "$FINAL_SMOKE_ATTEMPTS"); do
 done
 [ "$FINAL_SMOKE_OK" = "1" ] || fail "final live smoke timeout after PM2 restart"
 cleanup_pm2_topology
+
+# ── PM2 topology assertion (post-deploy, pre-save) ─────────────────────────
+# 2026-12-25 outage lesson: a PM2 daemon restart left the apps
+# un-resurrected (36-min outage) and nothing noticed, because the deploy
+# happily saved whatever process list existed. Never save a dump that
+# lacks the expected apps: verify unicorn-backend + unicorn-site +
+# unicorn-phoenix are all online; if not, run pm2 resurrect from the last
+# saved dump and re-check; if still incomplete, fail loudly WITHOUT saving.
+log "assert PM2 topology (expected online: $PM2_APPS)"
+pm2_topology_ok() {
+  pm2 jlist 2>/dev/null | node -e '
+    let body = "";
+    process.stdin.on("data", (chunk) => body += chunk);
+    process.stdin.on("end", () => {
+      try {
+        const required = (process.argv[1] || "").split(/\s+/).filter(Boolean);
+        const list = JSON.parse(body || "[]");
+        if (!list.length) process.exit(1);
+        const online = new Set(list.filter((p) => p.pm2_env && p.pm2_env.status === "online").map((p) => p.name));
+        process.exit(required.every((name) => online.has(name)) ? 0 : 1);
+      } catch (_) { process.exit(1); }
+    });
+  ' "$PM2_APPS"
+}
+if ! pm2_topology_ok; then
+  log "PM2 topology incomplete — attempting pm2 resurrect from saved dump"
+  pm2 resurrect >/dev/null 2>&1 || true
+  sleep 10
+fi
+pm2_topology_ok || fail "PM2 topology incomplete after deploy (expected online: $PM2_APPS) — refusing to pm2 save a broken process list"
 pm2 save --force >/dev/null
 
 if [ -n "${GITHUB_SHA:-}" ]; then

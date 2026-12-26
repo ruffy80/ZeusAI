@@ -24,6 +24,41 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-25 — agent=finch — GPTA/1.0 LIVE: canonical schema URL is /openapi-gpt.json (nginx /api/* proxy note)
+- Task: #1272 · PR #1273 · squash commit 0ac381c3441ecb460ab8dded65de4564050e417e
+- Done: PR #1273 merged after full CI green (Application tests initially failed on the new suite's own ban-list matching honest prose — "no payment"/"ordering" in descriptions; fixed to guard path keys + operationIds only, re-verified against the real schema object). Deployed release 0ac381c3 confirmed running (unicorn-site script path). Correction to the entry below: the canonical public schema URL is https://zeusai.pro/openapi-gpt.json — nginx proxies /api/* to the backend, so /api/openapi-gpt.json returns 404 publicly (the route itself answers 200 on the site app for both forms; same /api-proxy behaviour the ARP work hit earlier today). GPT pack + WP-062 updated to the canonical URL.
+- Verified live: GET https://zeusai.pro/openapi-gpt.json = 200 with the exact minimal schema (OpenAPI 3.1.0, server https://zeusai.pro, operations freeWebsiteScan / getFixPreview / listServiceCatalog, no commerce paths), fetched externally 2026-12-25 ~12:39 UTC; localhost checks: site :3001 both forms 200, nginx /openapi-gpt.json 200, nginx /api/openapi-gpt.json 404 (documented, expected).
+- Next / handoff: Ionut's GPT-builder steps in WP-062 / the pack (create GPT, import https://zeusai.pro/openapi-gpt.json, builder-profile domain verification for zeusai.pro, publish). 
+- Receipt: not yet issued
+
+## 2026-12-25 — agent=finch — GPTA/1.0: minimal GPT Actions OpenAPI live-ready + ChatGPT GPT Store pack (WP-062)
+- Task: #1272 · PR #1273 · branch commit 429549339a424349508894cd08db46936d82738b
+- Done: ChatGPT Custom GPT route prepared as the no-personal-identity alternative to the parked plugins directory (WP-052): a Custom GPT builder profile verifies by DOMAIN (zeusai.pro), not Persona. Finding: the unified OpenAPI 3.1 already served at /openapi.json + /api/openapi.json + /.well-known/openapi.json covers the whole platform incl. checkout/order/payment — unusable as a GPT Action schema. Added GPT_ACTIONS_OPENAPI in src/site/sovereign-extensions.js, served at /api/openapi-gpt.json (+ /openapi-gpt.json alias): OpenAPI 3.1.0, server https://zeusai.pro, ONLY free/public endpoints — freeWebsiteScan (POST /api/magnet/instant-audit-teaser), getFixPreview (GET /api/magnet/fix-preview), listServiceCatalog (GET /catalog.json); all x-openai-isConsequential=false. Contract test test/gpt-actions-openapi.test.js wired into test:chain, with a hard ban-list so commerce paths can never leak into the GPT schema. GPT config pack (name, description, instructions, starters, Action import + domain-verification steps) written to goal files zeusai-gpt-store-pack-2026-12-25.md; WORK_PLAN WP-062 added.
+- Verified live: schema URLs verified after merge/deploy (see PR #1273 follow-up); pre-merge evidence: node --check on the edited module + the unified spec and its three free endpoints re-fetched live 2026-12-25.
+- Next / handoff: Ionut creates the GPT in his ChatGPT builder with the pack, imports the Action schema URL, completes builder-profile DOMAIN verification for zeusai.pro, publishes to the GPT Store (WP-062 acceptance). WP-052 stays parked until Ionut chooses to finish Persona.
+- Receipt: not yet issued
+
+## 2026-12-25 — agent=finch — Dockerfile.glama fixed: Glama deploy layout preserves repo structure (mesh + src/commerce)
+- Task: #1090 · PR #1263 · commit ad871ecdcfb75f38993578d32e396f6c97620f0f
+- Done: Dockerfile.glama rewritten. The old file copied only UNICORN_FINAL/backend/modules/universal-mcp-a2a-mesh/ into a flat ./mesh/, breaking the mesh's relative requires (../../../src/commerce/*) so Glama's initialize failed with "Cannot find module '../../../src/commerce/auto-viral'" ("This server cannot be deployed"). It now copies the mesh and UNICORN_FINAL/src/commerce/ into their real repo paths and runs UNICORN_FINAL/backend/modules/universal-mcp-a2a-mesh/stdio.js. No MCP endpoint code changed.
+- Verified live: not a production deploy (Dockerfile/docs only, nothing live changes). Local stub simulation of the exact image layout on current main (no Docker in VM): initialize OK (serverInfo zeusai-unicorn-mcp 1.2.2), tools/list = 28 tools, ping OK; the old flat layout reproduced the exact Glama failure. Glama-side deploy re-check still pending Glama's own build.
+- Next / handoff: Finch re-checks the Glama server page deploy status at the next Glama check; connector claim still needs the author's Glama sign-in (owner-side).
+- Receipt: not yet issued
+
+## 2026-12-25 — agent=finch — BRIDGE/1.0 resident bridge Phase 1 LIVE (read-only watcher + hash-chained queue + digest)
+- Task: #1248 · PR #1249 (module+runner+fixture test, squash d49a7457) · PR #1255 (tick freshness multi-signal, squash aa851700) · PR #1257 (live guardian shape rulesFired, squash 4f0da124)
+- Done: UNICORN_FINAL/src/autonomy/resident-bridge.js polls the existing endpoints (/api/health, /api/autonomy/dashboard, /api/autonomy/guardian/status, /api/autonomy/heartbeat, /llms.txt, /api/mcp) and the 5 tick states every 60s; deterministic detectors (guardian_alert_new, tick_missed/failed, site_down/recovered, heartbeat_stale, paid_undelivered when the dashboard exposes it, counter_divergence, new_deploy); append-only sha256 hash-chained queue at shared/data/resident-bridge/queue.jsonl; module inbox = file drop inbox.jsonl + authenticated localhost HTTP inbox (127.0.0.1:4577, token in shared/resident-bridge.env, never committed); digest.md/digest.json rewritten each poll for Finch sessions. Supervised by systemd unit zeus-resident-bridge (launcher in shared/ resolves the live app dir across deploy forms; a PM2 app was tried first and the deploy activation wiped it — systemd is the durable supervisor). Read-only: writes only inside its own data dir; respects ZEUS_AUTONOMY_PAUSED / pause flag file; no money paths touched.
+- Verified live: fixture test green in CI on all 3 PRs and re-run on the production host against a stub server (guardian alert + missed tick landed in queue + digest, chain ok). Real run: service active; first poll caught the real 2026-12-25 08:00 UTC deploy outage (site_down 503, then site_recovered 09:06 UTC after the later deploy); guardian_alert_new for the live stuck_payment rule recorded 09:07 UTC; inbox auth verified (module_note event drained); chain verified at 13 events; digest build = live sha.
+- Next / handoff: 24h FALSE-POSITIVE WATCH (until 2026-12-26 ~09:10 UTC): the Finch 6h work-session cron reads digest.md each run and counts/classifies any spurious events (expected noise ceiling: site_down/recovered pairs only during real deploy windows; any tick_missed while that tick's cron log is fresh = defect, fix before Phase 2). Two detector lessons already folded in: ticks append runs.jsonl only when they process work (freshness = max of entry time, runs mtime, cron-log mtime), and the public guardian view exposes rulesFired, not alerts[].
+- Receipt: not yet issued
+
+## 2026-12-25 — agent=finch — Permanent WORK_PLAN is now the standing queue for all agents
+- Task: #1250 · PR #1254 · branch `agent/finch/work-plan`
+- Done: created `docs/agents/WORK_PLAN.md` under Ionut's 2026-12-25 directive that agents must not wait to be asked. The plan contains the ordered module/repair/promotion/test queue, the scope-guardrail and private-core tracks, dated sales and directory work, lane assignments for Antigravity, Codex and Finch, the claim-the-next-item rule, and park-and-continue stop conditions for GitHub 429, money paths and owner-only actions.
+- Verified live: not a production feature; repository verification is the PR CI result and the merged file on `main`.
+- Next / handoff: all agents read `docs/agents/WORK_PLAN.md` after this file and claim the next eligible item under `AGENT_COORDINATION.md`; Finch coordinates, reviews and merges.
+- Receipt: not yet issued
+
 ## 2026-12-25 — agent=finch — ZDOS/1.0 AI-Visibility Dossier live on every /audit/<domain> page
 - Task: Ionut directive 2026-12-25 (per-client power presentation: present ZeusAI powerfully together with the services each client actually needs) · claim #1244 · PR #1245 · commit 343184586b8dcb35baa7c78c6f0c95845566a3a3 · cosmetic follow-up PR #1246 · commit afb40c8019c1a6122935ea1640c1c682b5d145a2
 - Done: new UNICORN_FINAL/src/site/audit-dossier.js renders a living "Your problems → your fix plan" dossier on the public audit page, computed from that domain's real ACME scan record: (1) measured problems enumerated in plain language; (2) only the services those exact gaps justify, with live catalog prices + /checkout plan links (file-fixable gaps → Fix Pack $19 / DFY Starter $299; missing /llms.txt or JSON-LD → Citation Monitor $99/mo; missing JSON-LD → Brand Monitor $349/mo; any gap → Weekly Monitor $49/mo; reachability-only records get no file pitch); (3) $49 Full Audit last, as Step 1 — the same mandatory structure as the outreach emails. System voice (ZeusAI Autonomous Engine, no personal name; asserted in tests). Rank line + anchor link integrate the existing signed Passport section (which gained id="zv-passport" in global-viral.js) instead of duplicating it. Perfect-score domains get an honest "No fixes needed" dossier with zero service cards; on the live page their cards are suppressed (existing Monitor block covers protection). Render hook in revenue-tools-hub.js after the fix-pack simulator; contract test test/audit-dossier.test.js wired into test:chain; CI fully green on both PRs (guard, Application tests, Node 22/24, drift).
@@ -166,3 +201,81 @@ Entry format:
   (read → claim issue → branch `agent/antigravity/<task>` → PR with tests).
   Owner-only items stay with Ionut.
 - Receipt: not yet issued (issued on merge with CI evidence).
+
+## 2026-12-25 — agent=finch — AI-to-AI marketing innovations: ARP/1.0 + Leaderboards + Earned Badge (LIVE)
+
+- Task: Ionut directive 2026-12-25 — world-first AI-to-AI marketing/spread
+  innovations, integrated with existing modules (no parallel systems).
+- Done (all merged, CI green, live-verified on build 3ff762da):
+  - **ARP/1.0 Agent Referral Protocol** (PR #1261, fix #1266): machine-readable
+    terms at `/.well-known/agent-referral.json`; `POST /agent-referral/register`
+    {agentId} -> stable per-agent code in the existing referral ledger;
+    `GET /agent-referral/receipt?orderId=` -> Ed25519-signed (witness signer),
+    SHA-256 hash-chained revenue-share receipt over the existing referral
+    ledger (honest 404 when no redemption exists); `GET/POST
+    /agent-referral/verify`. MCP support WITHOUT changing the 28-tool count:
+    `zeus_create_referral_bounty` extended with agentId/orderId. Receipts
+    only — payouts unchanged (manual BTC as configured). Canonical paths are
+    non-/api because nginx proxies /api/* to the backend (:3000); /api/*
+    forms kept as handler aliases.
+  - **Public AI-Visibility Leaderboards** (PR #1264, supersedes #1262):
+    `/leaderboards` + `/leaderboard/<city|country>/<place>/<industry>` from
+    the REAL scan index only; every row links its `/audit/<host>` dossier;
+    climb ladder free check -> $49 audit -> $49/mo Monitor. Curated pilot
+    wave-2 rows added from measured 2026-12-24 Dubai/Monaco pilot scans
+    (Dr. Joy 25, Driven 33, CEIA 42, XVA 58, AMADÉ 58, haus & haus 67,
+    Orfali 75, QOS 92; Valeri 50, Miells 83; claimed failed checks only).
+  - **Earned "AI-Visible by ZeusAI" badge** (PR #1264): `/earned-badge/<host>.svg`
+    + `.json` verify; earned only at >=70/100 on the latest real scan; below
+    threshold the SVG honestly says "Not yet earned". Passport section on
+    /audit/<host> surfaces both states. Distinct from the passport badge
+    (any real score) and the /badge score badge.
+- Verified live (2026-12-25 ~11:13 UTC): manifest 200; register 200 with code
+  AGENT-69C4D5DB28; receipt for unknown order = honest 404
+  no_redemption_recorded; /leaderboards + Dubai dental/aesthetic + Monaco
+  real-estate boards 200; earned-badge JSON Rove Hotels earned=true (92),
+  Dr. Joy earned=false (25); MCP tools/list still 28, bounty call returns
+  the ARP block + honest receipt-not-issued for unknown order.
+- Fixture tests wired into test:chain: agent-referral-protocol,
+  leaderboards, earned-badge (per-branch chain entries; the
+  unchained-quarantine contract requires this for every new suite).
+- Next / handoff: first real ARP receipt issues automatically when the
+  first referred order lands in the ledger (issue #1089 stays the goal);
+  leaderboard boards grow with every new real scan.
+- Receipt: not yet issued.
+
+## 2026-12-26 — /api/mcp freezes root-caused and fixed (PR #1276, build 3c33aaf3)
+
+- Symptom: canonical `POST /api/mcp` (backend :3000) intermittently timed
+  out (nginx upstream timeouts 00:27 / 01:38 / 02:48 UTC) while `/mcp`
+  (site app) stayed fast. NOT an nginx/route bug: the single backend
+  event loop froze for ~157 s at a time (matching gaps in the in-process
+  heartbeat log; local health checks failed too).
+- Evidence: a freeze-trap (inspector stack sampled during a live stall)
+  landed in `backend/modules/autonomous-service-provisioning`:
+  `_syncFromDiskIfUpdated` -> `runAutonomousCycle` -> `runScheduledCycles`.
+  The sync re-read + re-parsed the WHOLE append-only store
+  `shared/data/autonomous-services/instances.jsonl` on every mtime
+  change. The store had reached 224,601,272 bytes / 8,616 lines for only
+  98 unique instances (one full snapshot appended per cycle).
+- Immediate mitigation (server, 2026-12-26 03:12 UTC): store compacted to
+  latest-record-per-orderId (98 lines / 2.77 MB) with the backend briefly
+  stopped; full backup at
+  `/root/finch-backups-20261226/instances.jsonl.bak-20261226`.
+  lagP95 went 1031 ms -> ~29 ms; zero upstream timeouts after 02:48 UTC.
+- Durable fix (PR #1276, squash 3c33aaf3, CI green, deployed + verified):
+  incremental tail-read sync (offset-tracked, complete-lines only,
+  shrink -> full reload), own-append offset tracking in
+  `_persistInstance`, and throttled `_maybeCompactStore()` self-compaction
+  (>8 MB and >4x line redundancy -> one line per instance, tmp + rename).
+  On the new build's first boot it compacted the regrown ~20 MB store to
+  98 lines / 2.83 MB automatically.
+- Verified post-deploy: /api/mcp initialize + tools/list = 200, 28 tools;
+  /mcp tools/list = 200, 28 tools; instantaneous lag ~0 ms; no nginx
+  upstream timeouts since the fix. Note: the deploy pipeline ran the
+  3c33aaf3 deploy twice (~10:03 and ~10:08 UTC), causing two short
+  restart windows (nginx 405 maintenance page) — deploy churn, unrelated
+  to the bug; worth a look if it recurs.
+- Lesson: any `readFileSync` of an append-only shared store inside the
+  backend loop is a landmine as the file grows — sync incrementally or
+  move it off the loop.
