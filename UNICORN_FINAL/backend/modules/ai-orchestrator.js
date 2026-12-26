@@ -690,7 +690,22 @@ function autoRepair() {
   return repaired;
 }
 
-// Run auto-repair every minute
-setInterval(autoRepair, 60_000);
+// ─── Lifecycle (issue #1237, Tier-1 criterion 5) ─────────────────────────────
+// The auto-repair loop starts ONLY from an explicit start() (wired in the
+// backend entrypoint); a plain require() registers no interval and never
+// holds the event loop. The handle is captured and unref'd, start() is
+// idempotent, and stop() clears it.
+let _autoRepairTimer = null;
+function start() {
+  if (_autoRepairTimer) return { started: false, alreadyRunning: true };
+  _autoRepairTimer = setInterval(autoRepair, 60_000);
+  if (_autoRepairTimer.unref) _autoRepairTimer.unref();
+  return { started: true };
+}
+function stop() {
+  if (_autoRepairTimer) { clearInterval(_autoRepairTimer); _autoRepairTimer = null; }
+  return { stopped: true };
+}
+function isRunning() { return !!_autoRepairTimer; }
 
-module.exports = { ask, autoDetectTaskType, getStatus, getHealthReport, getPerformanceReport, autoRepair, TASK_ROUTING, PROVIDER_ENV };
+module.exports = { ask, autoDetectTaskType, getStatus, getHealthReport, getPerformanceReport, autoRepair, start, stop, isRunning, TASK_ROUTING, PROVIDER_ENV };

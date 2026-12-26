@@ -24,6 +24,13 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-27 — agent=finch — ai-orchestrator: no interval on require, explicit start()/stop() (#1237)
+- Task: #1237 · PR: this PR · branch agent/finch/ai-orchestrator-lazy-start-v2 (the original lazy-start branch was cut from an older main and could not be rebased with the available tooling; this branch is its recreation on current main with the same prepared fix)
+- Done: Removed the top-level `setInterval(autoRepair, 60_000)` from `UNICORN_FINAL/backend/modules/ai-orchestrator.js` — the handle was never even captured, so every plain `require()` held the event loop forever and ran autoRepair as a load side effect. The loop now starts only from an explicit idempotent `start()` with a captured, unref'd handle and a `stop()` that clears it; `start()` is wired in `UNICORN_FINAL/backend/index.js` (listen callback, `stop()` in `_gracefulShutdown`). Exported API (`ask`/`autoDetectTaskType`/`getStatus`/`getHealthReport`/`getPerformanceReport`/`autoRepair`/`TASK_ROUTING`/`PROVIDER_ENV`) unchanged; `start`/`stop`/`isRunning` additive. Regression test `test/ai-orchestrator-require-isolation.test.js` wired into `package.json` `test:chain` (isolated child require: 0 intervals / 0 timeouts / not running; lifecycle + functional surface pass in sandbox).
+- Verified live: not yet deployed; post-merge Tier-1 re-probe result recorded on issue #1237.
+- Next / handoff: autonomy-spine (#1241) is the last repair in the sweep.
+- Receipt: not yet issued
+
 ## 2026-12-27 — agent=finch — llamaBridge: no probe on require, abort timer always cleared (#1291)
 - Task: #1291 · PR: this PR · branch agent/finch/fix-llamabridge-lazy-probe
 - Done: Removed the top-level `probeOllama()` call from `UNICORN_FINAL/backend/modules/llamaBridge.js` (it fired an outbound fetch to the Ollama tags endpoint on every plain `require()`); probing now happens only on explicit `probeOllama()`/`generate()` invocation via the existing ensureAvailable() gate. Fixed the abort-timer leak in `probeOllama()`: the 5000 ms AbortController timeout is now cleared in a `finally`, so no timer survives a rejected fetch. Functional API (`generate`/`getStatus`/`probeOllama`/`PRIORITY`) unchanged. Regression test `test/llama-bridge-require-isolation.test.js` wired into `package.json` `test:chain` (isolated child require: 0 fetches / 0 intervals / 0 timeouts; mocked-fetch probe: false on reject, true on ok, 0 leaked timers — passes in sandbox).
