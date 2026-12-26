@@ -429,3 +429,58 @@ Entry format:
   (founding-assisted -> automated) remains a separate proposal: the
   fixture proves the loop on the real code paths, not on a live paid
   order (revenue is still $0).
+
+## 2026-12-26 — agent=finch — WP-074 Content Autopilot $99/mo LIVE (CAPWATCH/1.0)
+
+- Ionut approved Finch's price recommendation ($99/mo, over the demand-pass
+  $149 plan figure; Soro is $39/mo but measures nothing after publishing)
+  and ordered the full end-to-end build. Shipped the same day.
+- PR #1304 (squash `c860e8a9`) + PR #1305 (squash `cf05c0ae`), CI fully
+  green. New SKU `instant-content-autopilot` on the public shelf
+  (77 → 78 SKUs; buyable-mapping + module-registry-public counts updated;
+  BUYMAP cluster `content-autopilot`, floor category recurring 70%).
+- New module `src/commerce/content-autopilot-service.js` (CAPWATCH/1.0,
+  modelled on DFYWATCH/1.0): enroll from paid receipt (fulfillment
+  fan-out) → baseline from the customer's persisted ACME audit → up to 4
+  answer-ready pages per monthly cycle generated deterministically from
+  the customer's MEASURED gaps (llms.txt, entity/facts page with
+  Organization/WebSite JSON-LD, AI-visibility FAQ with FAQPage JSON-LD,
+  dated readiness page), each through the CAP-style number-traced
+  quality gate → deploy bundle (files + deploy.sh + DEPLOY.md + sha256
+  manifest), pages also inline in the money-services delivery document
+  (new family `content-autopilot`) → customer publishes the files (the
+  one self-serve step, honestly labelled; NO CMS connector exists in the
+  codebase and no credentials are ever requested) → install signal at
+  `/cap/installed` (token sha256-only at rest, rate-limited) → targeted
+  re-scan + live verification (HTTP 200 + content marker) → Ed25519
+  signed, hash-chained provenance per verified page at
+  `/api/content-autopilot-service/provenance/<id>` + Proof-of-Fix
+  receipts for measured flips → cycle report email → monthly rollover.
+  Fulfillment recipe `content-autopilot` mapped (SIO/1.0). Backend
+  proxyToSite passthroughs added in PR #1305 (caught by live verify).
+- CI caught two real defects before merge: (1) the quality gate traced
+  numbers in raw HTML markup (`<h2>`, `charset=utf-8`) and held every
+  HTML page — it now traces page TEXT (element text + JSON-LD stay
+  checked; the fabrication negative still fails); (2) the SKU initially
+  had no execution recipe (`unmapped_execution_recipe` in SIO/1.0).
+- Live-verified on production build `cf05c0ae`: product page 200 at
+  $99/month, checkout page $99.00, /cap/installed 404 unknown enrollment,
+  /api/content-autopilot-service/status 200 (0 enrollments,
+  measuresCitations false), provenance 404 unknown. Server cron
+  `18 */6 * * *` runs `scripts/content-autopilot-service-tick.js`
+  (store /var/www/unicorn/shared/data/content-autopilot-service);
+  first manual tick clean, ran 0.
+- Fixture proof: `test/content-autopilot-service.test.js` (in
+  test:chain) closes the whole chain hermetically — order → enroll →
+  baseline → 4 gated pages → bundle (manifest hashes verified, token
+  never persisted in plaintext) → signal 401/404 negatives → targeted
+  re-scan → 4/4 pages verified_live, 3 Proof-of-Fix receipts, provenance
+  chain verifies → cycle rollover; negatives: page not live → no
+  provenance, unchanged site → no receipts.
+- WP-080 is partially shipped by this: install-time re-scan + provenance
+  is live for paying customers; the day-14/28 indexation + citation
+  probe checkpoints remain queued.
+- Whop: listing pack prepared in goal files
+  (zeusai-whop-content-autopilot-2026-12-26.md). Publishing needs
+  Ionut's Whop session or the Whop API key (open owner item); the
+  zeusai.pro shelf is the live sales surface. No new payout destination.
