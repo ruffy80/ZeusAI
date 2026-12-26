@@ -24,6 +24,13 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-26 — agent=finch — ai-smart-cache: no timers on require, explicit start()/stop() (#1290)
+- Task: #1290 · PR: this PR · branch agent/finch/fix-ai-smart-cache-lazy-timers
+- Done: Removed the two top-level setInterval calls (300000 ms evict / 600000 ms auto-tune) from UNICORN_FINAL/backend/modules/ai-smart-cache.js. Timers now start only from explicit start() (wired in UNICORN_FINAL/backend/index.js app.listen callback, stop() in _gracefulShutdown) or lazily on first set(); timers unref'd, start()/stop() idempotent, isRunning() exported. Functional API (get/set/invalidate/clear/getStats) unchanged. Regression test test/ai-smart-cache-require-isolation.test.js wired into package.json test:chain (isolated child require: 0 intervals / 0 timeouts / clean exit; roundtrip + lifecycle pass locally).
+- Verified live: not yet deployed; post-merge Tier-1 re-probe result recorded on issue #1290.
+- Next / handoff: companion repairs #1291 (llamaBridge) and #1292 (multi-model-router lazy cache load) proceed on their own branches.
+- Receipt: not yet issued
+
 ## 2026-12-26 — agent=finch — Scope correction: teardown missed the content-autopilot category (Soro); WP-068 widened
 - Task: docs correction at Ionut's direction (2026-12-26) · this PR
 - Done: Giant teardown pass #1 (WP-063–WP-069) and market-demand pass #1
@@ -484,3 +491,25 @@ Entry format:
   (zeusai-whop-content-autopilot-2026-12-26.md). Publishing needs
   Ionut's Whop session or the Whop API key (open owner item); the
   zeusai.pro shelf is the live sales surface. No new payout destination.
+
+## 2026-12-26 — agent=finch — Issue #1240: autonomousSynapticHyperMesh lazy singleton (Tier-1 criterion 5)
+
+- `UNICORN_FINAL/backend/modules/autonomousSynapticHyperMesh.js`: removed the
+  module-scope singleton instantiation (`const hyperMesh = new
+  AutonomousSynapticHyperMesh()`) and the constructor's `startHeartbeat()`
+  call. The shared instance is now created lazily via `getInstance()` (the
+  convenience wrappers `getStatus`/`runCorridor`/`getNeurons`/`getBus` and
+  the back-compat `hyperMesh` export getter create it on first real use);
+  `peekInstance()` lets probes verify nothing exists after a plain
+  `require()`. The heartbeat boots only via the explicit, idempotent
+  `start()`/`stop()` lifecycle; the heartbeat timer stays `unref()`d.
+- `UNICORN_FINAL/backend/index.js`: the real server entrypoint now calls
+  `hyperMeshModule.start()` inside the `app.listen` callback
+  (`require.main === module`) and `hyperMeshModule.stop()` in
+  `_gracefulShutdown()`, preserving production behaviour.
+- Regression test `UNICORN_FINAL/test/hypermesh-lazy-init.test.js` wired
+  into `package.json` `test:chain`: stack-attributed timer instrumentation
+  proves a plain `require()` creates no instance and registers no mesh
+  timer, `start()` boots an `unref()`d heartbeat with sane `getStatus()`,
+  and `stop()` halts it. Existing `synaptic-hyper-mesh` suite still passes
+  (13/13 in sandbox).
