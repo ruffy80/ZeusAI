@@ -1474,6 +1474,7 @@ async function fulfillService(receipt, serviceId) {
       // steps. Best-effort: enrollment never blocks or breaks delivery.
       try { require('../../commerce/monitor-scheduler').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
       try { require('../../commerce/dfy-automation').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
+      try { require('../../commerce/content-autopilot-service').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
       try { require('../../commerce/citation-runner').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
       try { require('../../commerce/enterprise-pipeline').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
       try { require('../../commerce/hosted-agent-supervisor').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
@@ -1490,6 +1491,7 @@ async function fulfillService(receipt, serviceId) {
   // Same MONSCHED/1.0 enrollment for monitor SKUs served by generic recipes.
   try { require('../../commerce/monitor-scheduler').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
   try { require('../../commerce/dfy-automation').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
+  try { require('../../commerce/content-autopilot-service').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
   try { require('../../commerce/citation-runner').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
   try { require('../../commerce/enterprise-pipeline').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
   try { require('../../commerce/hosted-agent-supervisor').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }

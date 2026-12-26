@@ -8,6 +8,7 @@
  */
 
 const LANES = [
+  { keys: ['content autopilot', 'ai content', 'seo content', 'blog autopilot', 'content subscription', 'soro', 'autopilot'], ids: ['instant-content-autopilot'], also: ['instant-seo-content-pack', 'instant-website-audit-monitor'] },
   { keys: ['resume', 'cv', 'linkedin', 'curriculum', 'job hunt', 'angajare', 'loc de munca', 'loc de muncă'], ids: ['instant-resume-makeover'], also: ['instant-brand-voice', 'professional-investor-package'] },
   { keys: ['logo', 'brand', 'naming', 'nume de produs', 'identitate'], ids: ['instant-logo-kit', 'instant-product-naming', 'instant-brand-voice'], also: ['instant-social-media-kit'] },
   { keys: ['seo', 'audit', 'keywords', 'cuvinte cheie'], ids: ['instant-website-audit', 'instant-website-audit-monitor'], also: ['instant-seo-content-pack', 'instant-landing-page'] },

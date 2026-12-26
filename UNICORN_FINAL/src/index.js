@@ -6437,6 +6437,16 @@ async function unicornHandler(req, res) {
     return;
   }
 
+  // CAPWATCH/1.0 install signal (WP-074): the Content Autopilot buyer's
+  // deploy.sh and the "Verify my install" link in the delivery documents
+  // call this exact path with a per-enrollment token. Handled locally by
+  // the commerce module (token check + rate limit + targeted re-scan);
+  // never proxied to the backend.
+  if (urlPath === '/cap/installed') {
+    require('./commerce/content-autopilot-service').handleInstallSignalHttp(req, res, requestUrl);
+    return;
+  }
+
   if (urlPath === '/score' || urlPath.startsWith('/score/') || urlPath === '/ledger' || urlPath.startsWith('/ledger/')) {
     const handled = require('../modules/score/routes').handleSite(req, res, urlPath);
     if (handled) return;
@@ -9487,6 +9497,32 @@ seedSsrMap();if(document.getElementById("ds-sort")&&!document.getElementById("ds
     } catch (e) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ ok: false, protocol: 'CAP/1.0', inventsStatistics: false, error: e.message }));
+    }
+  }
+
+  // CAPWATCH/1.0 — Content Autopilot customer service surfaces: honest
+  // status and the signed provenance chain per enrollment. Read-only;
+  // records are issued only by the watcher after a live verification.
+  if (
+    urlPath === '/api/content-autopilot-service/status'
+    || urlPath.startsWith('/api/content-autopilot-service/provenance/')
+  ) {
+    try {
+      const capwatch = require('./commerce/content-autopilot-service');
+      const sendCapwatch = (code, payload) => {
+        res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Protocol': 'CAPWATCH/1.0' });
+        res.end(JSON.stringify(payload));
+      };
+      if (urlPath.startsWith('/api/content-autopilot-service/provenance/')) {
+        const enrollmentId = decodeURIComponent(urlPath.slice('/api/content-autopilot-service/provenance/'.length)).replace(/\/+$/, '');
+        const provenance = capwatch.publicProvenance(enrollmentId);
+        if (!provenance) return sendCapwatch(404, { ok: false, protocol: 'CAPWATCH/1.0', error: 'enrollment_not_found' });
+        return sendCapwatch(200, provenance);
+      }
+      return sendCapwatch(200, capwatch.status());
+    } catch (e) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ ok: false, protocol: 'CAPWATCH/1.0', inventsStatistics: false, error: e.message }));
     }
   }
 
