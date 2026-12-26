@@ -118,6 +118,7 @@ function get(message, opts = {}) {
 function set(message, opts = {}, value, meta = {}) {
   try {
     if (!value) return;
+    _ensureStarted();
     const key     = _makeKey(message, opts);
     const task    = opts.taskType || 'chat';
     const ttl     = TTL_BY_TASK[task] || DEFAULT_TTL_MS;
@@ -209,12 +210,37 @@ function _autoTune() {
   }
 }
 
-// Curățare periodică a entărilor expirate (la fiecare 5 min)
-const _cleanupHandle = setInterval(_evictExpired, 300000);
-if (_cleanupHandle.unref) _cleanupHandle.unref();
+// ── Lifecycle (Tier-1 Rule 2: NO timers on plain require()) ────────────────
+// Periodic cleanup / self-tuning start ONLY from an explicit start()
+// (wired in the real backend entrypoint) or lazily on first set().
+// Timers are unref'd and stop() clears them, so requiring this module
+// never holds the event loop.
+let _cleanupHandle = null;
+let _tuneHandle = null;
 
-// Self-tuning periodic (la fiecare 10 min)
-const _tuneHandle = setInterval(_autoTune, 600000);
-if (_tuneHandle.unref) _tuneHandle.unref();
+function start() {
+  if (_cleanupHandle || _tuneHandle) return { started: false, alreadyRunning: true };
+  // Curățare periodică a entărilor expirate (la fiecare 5 min)
+  _cleanupHandle = setInterval(_evictExpired, 300000);
+  if (_cleanupHandle.unref) _cleanupHandle.unref();
+  // Self-tuning periodic (la fiecare 10 min)
+  _tuneHandle = setInterval(_autoTune, 600000);
+  if (_tuneHandle.unref) _tuneHandle.unref();
+  return { started: true };
+}
 
-module.exports = { get, set, invalidate, clear, getStats };
+function stop() {
+  if (_cleanupHandle) { clearInterval(_cleanupHandle); _cleanupHandle = null; }
+  if (_tuneHandle) { clearInterval(_tuneHandle); _tuneHandle = null; }
+  return { stopped: true };
+}
+
+function isRunning() {
+  return !!(_cleanupHandle || _tuneHandle);
+}
+
+function _ensureStarted() {
+  if (!isRunning()) start();
+}
+
+module.exports = { get, set, invalidate, clear, getStats, start, stop, isRunning };
