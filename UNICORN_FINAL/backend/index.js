@@ -20865,6 +20865,14 @@ if (require.main === module) {
     } catch (e) {
       console.warn('[dna] could not start:', e && e.message);
     }
+    try {
+      const unicornGuardian = __SUPREME.reg.guardian || require('./modules/unicornGuardian');
+      if (unicornGuardian && typeof unicornGuardian.start === 'function') {
+        unicornGuardian.start();
+      }
+    } catch (e) {
+      console.warn('[unicornGuardian] could not start:', e && e.message);
+    }
     // Bond Boot Accelerator — warm SUBOS/TBOS peer caches so post-deploy
     // health never falsely grades F while probes are still cold.
     try {
@@ -21019,6 +21027,12 @@ if (require.main === module) {
   function _gracefulShutdown(signal) {
     if (_drainMode) return; // already draining
     _drainMode = true;
+    try {
+      const unicornGuardian = __SUPREME.reg.guardian;
+      if (unicornGuardian && typeof unicornGuardian.stop === 'function') {
+        unicornGuardian.stop();
+      }
+    } catch (_) { /* isolate */ }
     console.log(`[graceful] ${signal} received → draining (max 30s)`);
     setTimeout(() => {
       try { _httpServer.close(() => {
