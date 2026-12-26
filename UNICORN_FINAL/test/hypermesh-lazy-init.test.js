@@ -131,6 +131,11 @@ async function runAll() {
   global.setInterval = origSetInterval;
   global.setTimeout = origSetTimeout;
   console.log(`\n✅ hypermesh-lazy-init: ${passed} tests passed`);
+  // Explicit exit (repo norm for module tests): sibling modules loaded
+  // transitively via the mesh's safeLoad()s may hold their own ref'd
+  // handles — the mesh's OWN timers are proven unref()d above, and this
+  // suite must not be held open by other modules' loops.
+  process.exit(0);
 }
 
 runAll().catch(err => {
