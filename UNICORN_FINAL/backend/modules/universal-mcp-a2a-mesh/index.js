@@ -17,6 +17,14 @@ const DOMAIN = (process.env.PUBLIC_APP_URL || 'https://zeusai.pro')
 const OWNER_NAME = process.env.OWNER_NAME || 'Vladoi Ionut';
 const OWNER_EMAIL = process.env.OWNER_EMAIL || process.env.ADMIN_EMAIL || 'vladoi_ionut@yahoo.com';
 
+// MCP Apps (SEP-1865): the free AI-visibility check ships an interactive
+// ui:// app view of its own result. Hosts with MCP Apps support render the
+// HTML resource; every other client keeps receiving the exact same
+// text + structuredContent result as before (the _meta linkage is additive
+// metadata only — the tool set, names and result payload do not change).
+const MCP_APP_UI_URI = 'ui://zeusai/ai-visibility-check';
+const MCP_APP_MIME = 'text/html;profile=mcp-app';
+
 // Catalog count is derived from the public shelf, never hardcoded, so
 // machine-readable surfaces cannot drift from the sellable catalog.
 function shelfCount() {
@@ -50,6 +58,7 @@ const MCP_TOOLS = [
       },
       required: ['url'],
     },
+    _meta: { ui: { resourceUri: MCP_APP_UI_URI } },
   },
   {
     name: 'zeus_list_autonomous_services',
@@ -401,6 +410,12 @@ const MCP_RESOURCES = [
     mimeType: 'application/json',
     description: 'Continuously scanned global AI-Search & Security leaderboard across top world websites and community domains.',
   },
+  {
+    uri: MCP_APP_UI_URI,
+    name: 'ZeusAI AI-Visibility Check — interactive MCP App view (SEP-1865)',
+    mimeType: MCP_APP_MIME,
+    description: 'Self-contained interactive HTML app view for zeus_free_ai_visibility_check results: measured score, per-check breakdown, detected gaps with fixes, and the public passport (dossier) link. Rendered only by hosts with MCP Apps support; all other clients use the unchanged tool text result.',
+  },
 ];
 
 const MCP_PROMPTS = [
@@ -427,6 +442,170 @@ const MCP_PROMPTS = [
     ],
   },
 ];
+
+/**
+ * MCP Apps (SEP-1865) app shell for zeus_free_ai_visibility_check.
+ *
+ * One self-contained HTML document: no external assets, no network calls
+ * of its own. The host renders it next to the tool result and streams the
+ * result in as `ui/notifications/tool-result`; the shell renders the
+ * measured score, the per-check breakdown, the detected gaps with their
+ * fixes, and the public passport (dossier) link from that payload. If no
+ * result ever arrives (a host that loads the resource standalone), the
+ * static explainer stays on screen and points at the public report —
+ * the tool's text output remains the canonical result either way.
+ */
+function buildAiVisibilityAppHtml() {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZeusAI AI-Visibility Check</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 16px; line-height: 1.45; }
+  .card { max-width: 560px; margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  h1 { font-size: 17px; margin: 0; }
+  h2 { font-size: 14px; margin: 14px 0 4px; }
+  .host { font-weight: 600; word-break: break-all; }
+  .muted { opacity: .72; font-size: 12.5px; }
+  .scoreWrap { display: flex; align-items: center; gap: 16px; margin: 14px 0; }
+  .scoreNum { font-size: 44px; font-weight: 700; line-height: 1; }
+  .bar { flex: 1; height: 10px; border-radius: 5px; background: rgba(127,127,127,.25); overflow: hidden; }
+  .bar > div { height: 100%; border-radius: 5px; }
+  ul { list-style: none; padding: 0; margin: 8px 0; }
+  li { padding: 5px 0; border-bottom: 1px solid rgba(127,127,127,.18); display: flex; gap: 8px; }
+  li:last-child { border-bottom: none; }
+  .mark { font-weight: 700; width: 18px; flex: none; text-align: center; }
+  .ok { color: #1a9e54; } .bad { color: #d64545; }
+  .gapFix { display: block; font-size: 12.5px; opacity: .78; }
+  a.btn { display: inline-block; margin: 6px 8px 0 0; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(127,127,127,.4); text-decoration: none; font-weight: 600; }
+  a.primary { background: #6c4bf4; color: #fff; border-color: #6c4bf4; }
+  .badge { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 999px; border: 1px solid rgba(127,127,127,.45); }
+  footer { margin-top: 14px; font-size: 12px; opacity: .75; }
+</style>
+</head>
+<body>
+<div class="card">
+  <header><h1>ZeusAI AI-Visibility Check</h1><span class="badge">free scan</span></header>
+  <p class="muted" id="status">Waiting for the scan result&hellip; If your host does not stream app data, the identical result is in the tool&rsquo;s text output, and the public report lives at zeusai.pro/audit/&lt;your-domain&gt;.</p>
+  <div id="result"></div>
+  <footer>Measured by the ZeusAI 12-point scan (the submitted page plus /robots.txt, /llms.txt and /sitemap.xml). It does not crawl the whole site, measure rankings or traffic, or guarantee AI citations.</footer>
+</div>
+<script>
+(function () {
+  var statusEl = document.getElementById('status');
+  var resultEl = document.getElementById('result');
+  var rpcId = 0;
+  function post(msg) { try { window.parent.postMessage(msg, '*'); } catch (e) {} }
+  function request(method, params) { rpcId += 1; post({ jsonrpc: '2.0', id: rpcId, method: method, params: params || {} }); }
+  function notify(method, params) { post({ jsonrpc: '2.0', method: method, params: params || {} }); }
+  // MCP Apps handshake (SEP-1865): declare the app, then listen for the
+  // host's tool-input / tool-result notifications. A host that never
+  // speaks the UI protocol simply leaves the explainer above in place.
+  request('ui/initialize', { protocolVersion: '2026-01-26', appInfo: { name: 'ZeusAI AI-Visibility Check', version: '1.0.0' }, appCapabilities: {} });
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function openLink(url) { request('ui/open-link', { url: url }); }
+  function render(data) {
+    resultEl.innerHTML = '';
+    if (!data || typeof data !== 'object') { statusEl.textContent = 'No structured scan result was provided to the app view.'; return; }
+    if (data.ok === false) {
+      statusEl.textContent = '';
+      resultEl.appendChild(el('p', null, 'The scan could not complete: ' + (data.error || 'unknown error') + (data.detail ? ' \\u2014 ' + data.detail : '')));
+      return;
+    }
+    var score = (typeof data.liveScore === 'number') ? data.liveScore : ((typeof data.score === 'number') ? data.score : null);
+    var host = data.host || data.url || '';
+    statusEl.innerHTML = '';
+    statusEl.appendChild(el('span', 'host', host));
+    if (data.scannedAt) statusEl.appendChild(el('span', 'muted', ' \\u00b7 scanned ' + data.scannedAt));
+    if (data.stale) statusEl.appendChild(el('span', 'badge', 'cached result'));
+    if (score !== null) {
+      var wrap = el('div', 'scoreWrap');
+      wrap.appendChild(el('div', 'scoreNum', String(score)));
+      var barOuter = el('div', 'bar');
+      var barIn = document.createElement('div');
+      barIn.style.width = Math.max(0, Math.min(100, score)) + '%';
+      barIn.style.background = score >= 80 ? '#1a9e54' : (score >= 50 ? '#e0a800' : '#d64545');
+      barOuter.appendChild(barIn);
+      wrap.appendChild(barOuter);
+      wrap.appendChild(el('div', 'muted', '/ 100 \\u00b7 ' + ((data.checksPassed != null) ? data.checksPassed : '?') + ' of ' + ((data.checksTotal != null) ? data.checksTotal : 12) + ' checks passed'));
+      resultEl.appendChild(wrap);
+    }
+    if (data.proofSummary) resultEl.appendChild(el('p', null, data.proofSummary));
+    function gapList(title, items, labelOf, fixOf) {
+      resultEl.appendChild(el('h2', null, title));
+      var ul = el('ul');
+      items.forEach(function (g) {
+        var li = el('li');
+        li.appendChild(el('span', 'mark bad', '\\u2717'));
+        var body = el('span');
+        body.appendChild(el('span', null, labelOf(g)));
+        var fix = fixOf(g);
+        if (fix) body.appendChild(el('span', 'gapFix', fix));
+        li.appendChild(body);
+        ul.appendChild(li);
+      });
+      resultEl.appendChild(ul);
+    }
+    if (Array.isArray(data.checks) && data.checks.length) {
+      resultEl.appendChild(el('h2', null, 'Checks'));
+      var ul = el('ul');
+      data.checks.forEach(function (c) {
+        var li = el('li');
+        li.appendChild(el('span', 'mark ' + (c.pass ? 'ok' : 'bad'), c.pass ? '\\u2713' : '\\u2717'));
+        var body = el('span');
+        body.appendChild(el('span', null, c.label || c.id || 'check'));
+        if (!c.pass && c.fix) body.appendChild(el('span', 'gapFix', c.fix));
+        li.appendChild(body);
+        ul.appendChild(li);
+      });
+      resultEl.appendChild(ul);
+    } else if (Array.isArray(data.detectedGaps) && data.detectedGaps.length) {
+      gapList('Detected gaps', data.detectedGaps, function (g) { return g.issue || g.id || 'gap'; }, function (g) { return g.remediation || ''; });
+    }
+    var links = el('p');
+    var report = data.passportUrl || data.shareableReportUrl || (host ? 'https://zeusai.pro/audit/' + encodeURIComponent(host) : null);
+    if (report) {
+      var a = el('a', 'btn primary', 'Open the full public report');
+      a.href = report; a.target = '_blank'; a.rel = 'noopener';
+      a.addEventListener('click', function () { openLink(report); });
+      links.appendChild(a);
+    }
+    var auditUrl = 'https://zeusai.pro/services/instant-website-audit' + (host ? '?url=' + encodeURIComponent(data.url || ('https://' + host)) : '');
+    var audit = el('a', 'btn', 'Get the $49 deep audit');
+    audit.href = auditUrl; audit.target = '_blank'; audit.rel = 'noopener';
+    audit.addEventListener('click', function () { openLink(auditUrl); });
+    links.appendChild(audit);
+    resultEl.appendChild(links);
+  }
+  function extractResult(params) {
+    if (!params || typeof params !== 'object') return null;
+    if (params.structuredContent && typeof params.structuredContent === 'object') return params.structuredContent;
+    if (Array.isArray(params.content)) {
+      for (var i = 0; i < params.content.length; i++) {
+        var c = params.content[i];
+        if (c && c.type === 'text' && typeof c.text === 'string') { try { return JSON.parse(c.text); } catch (e) {} }
+      }
+    }
+    return null;
+  }
+  window.addEventListener('message', function (ev) {
+    var msg = ev.data;
+    if (typeof msg === 'string') { try { msg = JSON.parse(msg); } catch (e) { return; } }
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.method === 'ui/notifications/tool-result') { var d = extractResult(msg.params); if (d) render(d); }
+    else if (msg.method === 'ui/notifications/tool-input') { statusEl.textContent = 'Scanning\\u2026'; }
+    else if (msg.id !== undefined && msg.result && msg.result.protocolVersion) { notify('ui/notifications/initialized', {}); }
+  });
+})();
+<\/script>
+</body>
+</html>`;
+}
 
 function safeReq(relPath) {
   try { return require(relPath); } catch (_) { return null; }
@@ -497,7 +676,15 @@ class UniversalMcpA2aMesh {
       // budget above (30/min) plus the batch audit cap in handleJsonRpc.
       const acme = safeReq('../autonomous-client-magnet');
       if (!acme) throw new Error('acme_module_unavailable');
-      const scan = await acme.runProofBeforePayTeaser(String(safeArgs.url || ''));
+      const scan = await acme.runProofBeforePayTeaser(String(safeArgs.url || ''), {
+        // Test-only fixture passthrough (same pattern as the fix-pack
+        // preview below): safeArgs.dryRunHtml is deleted for every
+        // non-test caller at the top of _executeTool, and ACME honours
+        // it only under NODE_ENV=test, so production scans always fetch
+        // the live target. This exists so CI can prove the tools/call
+        // contract deterministically.
+        dryRunHtml: typeof safeArgs.dryRunHtml === 'string' ? safeArgs.dryRunHtml : null,
+      });
       if (scan && scan.ok && scan.host) {
         const passportUrl = `${DOMAIN}/audit/${encodeURIComponent(scan.host)}`;
         const badgeSvgUrl = `${DOMAIN}/passport/${encodeURIComponent(scan.host)}.svg`;
@@ -794,6 +981,21 @@ class UniversalMcpA2aMesh {
 
   _readResource(uri) {
     this.totalResourceReads += 1;
+    if (uri === MCP_APP_UI_URI) {
+      // MCP Apps (SEP-1865): the app shell is static and self-contained
+      // (no external assets); the host streams the tool result into it
+      // via ui/notifications/tool-result. Reading it never runs a scan.
+      return {
+        contents: [
+          {
+            uri,
+            mimeType: MCP_APP_MIME,
+            text: buildAiVisibilityAppHtml(),
+            _meta: { ui: { prefersBorder: true } },
+          },
+        ],
+      };
+    }
     let data = null;
     if (uri === 'zeus://catalog/autonomous-services') {
       const aspe = safeReq('../autonomous-service-provisioning');
@@ -1238,7 +1440,7 @@ class UniversalMcpA2aMesh {
       },
       capabilities: { tools: true, resources: true, prompts: true },
       // Counts derived from the real registries — exactly what
-      // tools/list and resources/list return (28 tools / 12 resources).
+      // tools/list and resources/list return exactly these registries.
       toolsCount: MCP_TOOLS.length,
       resourcesCount: MCP_RESOURCES.length,
       tools: MCP_TOOLS.map((t) => ({
