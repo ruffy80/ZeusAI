@@ -396,7 +396,10 @@ function lastmodForEntry(entry) {
 function publicBlogEntries() {
   let articles = [];
   try {
-    articles = require('../site/v2/discover-trust-os').ARTICLES || [];
+    const dto = require('../site/v2/discover-trust-os');
+    // allArticles() merges the static owner-written list with the
+    // CAP/1.0 data articles the Content Autopilot has published.
+    articles = (typeof dto.allArticles === 'function' ? dto.allArticles() : dto.ARTICLES) || [];
   } catch (_) {
     articles = [];
   }
@@ -405,6 +408,7 @@ function publicBlogEntries() {
     changefreq: 'monthly',
     priority: '0.6',
     source: 'insights',
+    lastmod: article.autopilot && article.updatedAt ? String(article.updatedAt).slice(0, 10) : undefined,
   }));
 }
 

@@ -411,6 +411,12 @@ const MCP_RESOURCES = [
     description: 'Continuously scanned global AI-Search & Security leaderboard across top world websites and community domains.',
   },
   {
+    uri: 'zeus://insights/data-articles',
+    name: 'CAP/1.0 Content Autopilot — data articles from measured scans',
+    mimeType: 'application/json',
+    description: 'Articles the ZeusAI Autonomous Engine published on zeusai.pro from real first-party scan aggregates (ACME/1.0): slug, title, version, scans counted, and the URL of the Ed25519-signed, hash-chained provenance record for each article. Empty list until the first article passes the quality gate — never padded.',
+  },
+  {
     uri: MCP_APP_UI_URI,
     name: 'ZeusAI AI-Visibility Check — interactive MCP App view (SEP-1865)',
     mimeType: MCP_APP_MIME,
@@ -1033,6 +1039,23 @@ class UniversalMcpA2aMesh {
     } else if (uri === 'zeus://world-index/ai-readiness') {
       const aiwi = safeReq('../ai-readiness-world-index');
       data = aiwi ? aiwi.getLeaderboard({ limit: 100 }) : { ok: false };
+    } else if (uri === 'zeus://insights/data-articles') {
+      let cap = null;
+      try { cap = require('../../../src/seo/content-autopilot'); } catch (_) { cap = null; }
+      data = cap ? {
+        protocol: 'CAP/1.0',
+        engine: 'ZeusAI Autonomous Engine',
+        articles: cap.listArticles().map((a) => ({
+          slug: a.slug,
+          title: a.title,
+          url: 'https://zeusai.pro/insights/' + a.slug,
+          version: a.version,
+          publishedAt: a.publishedAt,
+          updatedAt: a.updatedAt,
+          scansCounted: a.scansCounted,
+          provenance: 'https://zeusai.pro/api/content-autopilot/provenance/' + a.slug,
+        })),
+      } : { ok: false, protocol: 'CAP/1.0', articles: [] };
     } else {
       return null;
     }
