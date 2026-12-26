@@ -24,6 +24,13 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-26 — agent=finch — ai-smart-cache: no timers on require, explicit start()/stop() (#1290)
+- Task: #1290 · PR: this PR · branch agent/finch/fix-ai-smart-cache-lazy-timers-v2 (v2: rebuilt on current main after the #1310 test:chain insertion; supersedes PR #1307)
+- Done: Removed the two top-level setInterval calls (300000 ms evict / 600000 ms auto-tune) from UNICORN_FINAL/backend/modules/ai-smart-cache.js. Timers now start only from explicit start() (wired in UNICORN_FINAL/backend/index.js app.listen callback, stop() in _gracefulShutdown) or lazily on first set(); timers unref'd, start()/stop() idempotent, isRunning() exported. Functional API (get/set/invalidate/clear/getStats) unchanged. Regression test test/ai-smart-cache-require-isolation.test.js wired into package.json test:chain (isolated child require: 0 intervals / 0 timeouts / clean exit; roundtrip + lifecycle pass locally).
+- Verified live: not yet deployed; post-merge Tier-1 re-probe result recorded on issue #1290.
+- Next / handoff: companion repairs #1291 (llamaBridge) and #1292 (multi-model-router lazy cache load) proceed on their own branches.
+- Receipt: not yet issued
+
 ## 2026-12-26 — agent=finch — Issue #1240: autonomousSynapticHyperMesh lazy singleton (Tier-1 criterion 5)
 - Task: #1240 · PR: this PR · branch agent/finch/fix-hypermesh-lazy-init-v2 (supersedes PR #1309, conflicted with the ai-cfo test:chain insertion on package.json)
 - Done: Removed the module-scope singleton instantiation (`const hyperMesh = new AutonomousSynapticHyperMesh()`) and the constructor's `startHeartbeat()` call from `UNICORN_FINAL/backend/modules/autonomousSynapticHyperMesh.js`. Shared instance is created lazily via `getInstance()` (convenience wrappers `getStatus`/`runCorridor`/`getNeurons`/`getBus` and the back-compat `hyperMesh` export getter create it on first real use); `peekInstance()` lets probes verify nothing exists after a plain `require()`. Heartbeat boots only via explicit idempotent `start()`/`stop()`; timer stays `unref()`d. `UNICORN_FINAL/backend/index.js` calls `hyperMeshModule.start()` in the `app.listen` callback (`require.main === module`) and `stop()` in `_gracefulShutdown()`. Regression test `test/hypermesh-lazy-init.test.js` wired into `package.json` `test:chain` (origin-file stack attribution: 0 mesh timers on require, unref'd heartbeat on start, stop halts). Existing synaptic-hyper-mesh suite passes 13/13 in sandbox.

@@ -20860,6 +20860,13 @@ if (require.main === module) {
     } catch (e) {
       console.warn('[hypermesh] could not start:', e.message);
     }
+    // AI Smart Cache periodic eviction/auto-tune — explicit start only
+    // (issue #1290: plain require() must not start timers).
+    try {
+      if (aiSmartCache && typeof aiSmartCache.start === 'function') aiSmartCache.start();
+    } catch (e) {
+      console.warn('[ai-smart-cache] could not start:', e.message);
+    }
     try {
       const omega = require('./modules/omega-ecosystem-os');
       if (omega && typeof omega.start === 'function') {
@@ -21045,6 +21052,7 @@ if (require.main === module) {
       const hyperMeshModule = require('./modules/autonomousSynapticHyperMesh');
       if (hyperMeshModule && typeof hyperMeshModule.stop === 'function') hyperMeshModule.stop();
     } catch (_) { /* isolate */ }
+    try { if (aiSmartCache && typeof aiSmartCache.stop === 'function') aiSmartCache.stop(); } catch (_) { /* isolate */ }
     console.log(`[graceful] ${signal} received → draining (max 30s)`);
     setTimeout(() => {
       try { _httpServer.close(() => {
