@@ -24,6 +24,20 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-25 — agent=finch — GPTA/1.0 LIVE: canonical schema URL is /openapi-gpt.json (nginx /api/* proxy note)
+- Task: #1272 · PR #1273 · squash commit 0ac381c3441ecb460ab8dded65de4564050e417e
+- Done: PR #1273 merged after full CI green (Application tests initially failed on the new suite's own ban-list matching honest prose — "no payment"/"ordering" in descriptions; fixed to guard path keys + operationIds only, re-verified against the real schema object). Deployed release 0ac381c3 confirmed running (unicorn-site script path). Correction to the entry below: the canonical public schema URL is https://zeusai.pro/openapi-gpt.json — nginx proxies /api/* to the backend, so /api/openapi-gpt.json returns 404 publicly (the route itself answers 200 on the site app for both forms; same /api-proxy behaviour the ARP work hit earlier today). GPT pack + WP-062 updated to the canonical URL.
+- Verified live: GET https://zeusai.pro/openapi-gpt.json = 200 with the exact minimal schema (OpenAPI 3.1.0, server https://zeusai.pro, operations freeWebsiteScan / getFixPreview / listServiceCatalog, no commerce paths), fetched externally 2026-12-25 ~12:39 UTC; localhost checks: site :3001 both forms 200, nginx /openapi-gpt.json 200, nginx /api/openapi-gpt.json 404 (documented, expected).
+- Next / handoff: Ionut's GPT-builder steps in WP-062 / the pack (create GPT, import https://zeusai.pro/openapi-gpt.json, builder-profile domain verification for zeusai.pro, publish). 
+- Receipt: not yet issued
+
+## 2026-12-25 — agent=finch — GPTA/1.0: minimal GPT Actions OpenAPI live-ready + ChatGPT GPT Store pack (WP-062)
+- Task: #1272 · PR #1273 · branch commit 429549339a424349508894cd08db46936d82738b
+- Done: ChatGPT Custom GPT route prepared as the no-personal-identity alternative to the parked plugins directory (WP-052): a Custom GPT builder profile verifies by DOMAIN (zeusai.pro), not Persona. Finding: the unified OpenAPI 3.1 already served at /openapi.json + /api/openapi.json + /.well-known/openapi.json covers the whole platform incl. checkout/order/payment — unusable as a GPT Action schema. Added GPT_ACTIONS_OPENAPI in src/site/sovereign-extensions.js, served at /api/openapi-gpt.json (+ /openapi-gpt.json alias): OpenAPI 3.1.0, server https://zeusai.pro, ONLY free/public endpoints — freeWebsiteScan (POST /api/magnet/instant-audit-teaser), getFixPreview (GET /api/magnet/fix-preview), listServiceCatalog (GET /catalog.json); all x-openai-isConsequential=false. Contract test test/gpt-actions-openapi.test.js wired into test:chain, with a hard ban-list so commerce paths can never leak into the GPT schema. GPT config pack (name, description, instructions, starters, Action import + domain-verification steps) written to goal files zeusai-gpt-store-pack-2026-12-25.md; WORK_PLAN WP-062 added.
+- Verified live: schema URLs verified after merge/deploy (see PR #1273 follow-up); pre-merge evidence: node --check on the edited module + the unified spec and its three free endpoints re-fetched live 2026-12-25.
+- Next / handoff: Ionut creates the GPT in his ChatGPT builder with the pack, imports the Action schema URL, completes builder-profile DOMAIN verification for zeusai.pro, publishes to the GPT Store (WP-062 acceptance). WP-052 stays parked until Ionut chooses to finish Persona.
+- Receipt: not yet issued
+
 ## 2026-12-25 — agent=finch — Dockerfile.glama fixed: Glama deploy layout preserves repo structure (mesh + src/commerce)
 - Task: #1090 · PR #1263 · commit ad871ecdcfb75f38993578d32e396f6c97620f0f
 - Done: Dockerfile.glama rewritten. The old file copied only UNICORN_FINAL/backend/modules/universal-mcp-a2a-mesh/ into a flat ./mesh/, breaking the mesh's relative requires (../../../src/commerce/*) so Glama's initialize failed with "Cannot find module '../../../src/commerce/auto-viral'" ("This server cannot be deployed"). It now copies the mesh and UNICORN_FINAL/src/commerce/ into their real repo paths and runs UNICORN_FINAL/backend/modules/universal-mcp-a2a-mesh/stdio.js. No MCP endpoint code changed.

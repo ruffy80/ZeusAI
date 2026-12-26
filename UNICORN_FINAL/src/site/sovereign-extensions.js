@@ -19,6 +19,79 @@ const OWNER = {
   domain: process.env.PUBLIC_APP_URL || 'https://zeusai.pro'
 };
 
+// ── GPT Actions OpenAPI (GPTA/1.0) ──────────────────────────────────────────
+// Minimal OpenAPI 3.1 schema for a ChatGPT Custom GPT (GPT Store route).
+// Covers ONLY free, public, no-auth endpoints: the free live scan, the free
+// fix preview (llms.txt / robots.txt / JSON-LD / security headers HSTS+CSP)
+// and the public catalog read. Deliberately excludes every commerce,
+// checkout, order, quote and payment path from the unified spec at
+// /openapi.json — nothing is sold or ordered through a GPT Action.
+// Served at /api/openapi-gpt.json and /openapi-gpt.json. Claim: issue #1272.
+const GPT_ACTIONS_OPENAPI = {
+  openapi: '3.1.0',
+  info: {
+    title: 'ZeusAI — Free AI-Visibility & Security Checks (GPT Actions)',
+    version: '1.0.0',
+    description: 'Free, public, no-auth ZeusAI checks for ChatGPT GPT Actions: a live website AI-visibility & security scan, a fix preview (llms.txt, robots.txt, JSON-LD and security headers HSTS/CSP), and the public service catalog. Nothing is sold or ordered through this API; paid services are only on https://zeusai.pro.',
+    contact: { name: 'ZeusAI', url: 'https://zeusai.pro' },
+  },
+  servers: [{ url: 'https://zeusai.pro' }],
+  paths: {
+    '/api/magnet/instant-audit-teaser': {
+      post: {
+        operationId: 'freeWebsiteScan',
+        summary: 'Run a free live AI-visibility & security scan of a website',
+        description: 'Runs the free ZeusAI Proof-Before-Pay diagnostic on a public website URL: AI-search readiness checks (llms.txt, AI-crawler access, structured data) and security checks including security headers, returning a score, the measured gaps found, and a public report link (https://zeusai.pro/audit/<domain>). No account, no payment. Rate-limited; results come only from the live scan, never invented.',
+        'x-openai-isConsequential': false,
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['url'],
+                properties: {
+                  url: { type: 'string', format: 'uri', description: 'Public website URL to scan, e.g. https://example.com' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          '200': { description: 'Live diagnostic: score, measured checks/gaps and public report links.', content: { 'application/json': { schema: { type: 'object', additionalProperties: true } } } },
+          '400': { description: 'Missing/invalid URL or the site could not be scanned.', content: { 'application/json': { schema: { type: 'object', additionalProperties: true } } } },
+        },
+      },
+    },
+    '/api/magnet/fix-preview': {
+      get: {
+        operationId: 'getFixPreview',
+        summary: 'Preview the fixes for a scanned domain (incl. security headers)',
+        description: 'Returns an authentic before/after fix-pack preview for a domain, derived from its real scan: proposed /llms.txt, robots.txt AI-crawler rules, JSON-LD and security-header (HSTS/CSP) changes, with the projected score uplift. Free; no changes are applied to the target site.',
+        'x-openai-isConsequential': false,
+        parameters: [
+          { name: 'domain', in: 'query', required: true, schema: { type: 'string' }, description: 'Domain to preview fixes for, e.g. example.com' },
+        ],
+        responses: {
+          '200': { description: 'Fix preview JSON for the domain.', content: { 'application/json': { schema: { type: 'object', additionalProperties: true } } } },
+          '400': { description: 'Missing domain parameter.', content: { 'application/json': { schema: { type: 'object', additionalProperties: true } } } },
+        },
+      },
+    },
+    '/catalog.json': {
+      get: {
+        operationId: 'listServiceCatalog',
+        summary: 'Read the public ZeusAI service catalog',
+        description: 'Returns the full public ZeusAI catalog (77 services with list prices in USD, Ed25519-signed). Read-only information for answering what ZeusAI offers and what it costs; ordering happens only on https://zeusai.pro, never through this API.',
+        'x-openai-isConsequential': false,
+        responses: {
+          '200': { description: 'Signed catalog JSON.', content: { 'application/json': { schema: { type: 'object', additionalProperties: true } } } },
+        },
+      },
+    },
+  },
+};
+
 // ── Metrics registry ────────────────────────────────────────────────────────
 const METRICS = {
   startedAt: Date.now(),
@@ -3135,6 +3208,11 @@ async function handle(req, res, ctx) {
     return (sendJson(res, 200, umap.getUnifiedOpenApi31()), true);
   }
 
+  // ── /api/openapi-gpt.json, /openapi-gpt.json — GPT Actions schema (GPTA/1.0) ──
+  if (urlPath === '/api/openapi-gpt.json' || urlPath === '/openapi-gpt.json') {
+    return (sendJson(res, 200, GPT_ACTIONS_OPENAPI), true);
+  }
+
   // ── /feed.json — JSON Feed 1.1 of recent services/updates ────────────────
   if (urlPath === '/feed.json') {
     const items = [];
@@ -3537,6 +3615,7 @@ async function handle(req, res, ctx) {
 
 module.exports = {
   handle,
+  GPT_ACTIONS_OPENAPI,
   recordMetric,
   METRICS,
   ARCHIVE,
