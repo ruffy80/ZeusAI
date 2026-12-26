@@ -1840,6 +1840,11 @@ async function proxyToSite(req, res, urlPath) {
 }
 app.get('/api/catalog/master', (req, res) => proxyToSite(req, res, '/api/catalog/master'));
 app.get('/api/catalog/diff',   (req, res) => proxyToSite(req, res, '/api/catalog/diff'));
+// CAP/1.0 Content Autopilot surfaces are implemented in src/index.js
+// (site, 3001): status, published data-article list, signed provenance.
+app.get('/api/content-autopilot', (req, res) => proxyToSite(req, res, '/api/content-autopilot'));
+app.get('/api/content-autopilot/articles', (req, res) => proxyToSite(req, res, '/api/content-autopilot/articles'));
+app.get(/^\/api\/content-autopilot\/provenance\/[a-zA-Z0-9_-]{3,160}$/, (req, res) => proxyToSite(req, res, req.path));
 // One catalog truth: prefer site master items; never split-brain vs storefront.
 // API contract bridge: single public source for frontend/backend compatibility.
 app.get('/api/contract', (req, res) => proxyToSite(req, res, '/openapi-public.json'));
