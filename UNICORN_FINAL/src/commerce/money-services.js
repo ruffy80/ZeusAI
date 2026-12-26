@@ -524,6 +524,10 @@ function dfyPack(serviceId, lines, receipt, opts) {
     '4. No reply is needed: DFYWATCH/1.0 re-scans automatically (first check within a day, then every 3 days for 45 days) and emails each verified item with its signed Proof-of-Fix receipt; anything that does not verify is reported with the exact failing check and a corrected file is re-issued under the fix-or-refund promise.',
     '',
     ...proofOfFixLines(serviceId, receipt, domain, opts),
+    '## Scope guardrail',
+    '',
+    'Scope of this tier: ' + tier.scope + '. ' + require('./scope-guardrail').SCOPE_CLAUSE + ' Need something beyond this scope? Request a custom quote: https://zeusai.pro/enterprise#custom-quote',
+    '',
     REFUND_LINE,
   );
   return out.join('\n');
