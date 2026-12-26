@@ -144,6 +144,9 @@ function writeScans(n, gapIds, withGap) {
   const seo = require('../src/seo/sitemap-helpers');
   const entries = seo.publicBlogEntries();
   assert.ok(entries.some((e) => e.path === '/insights/' + a.slug), 'sitemap blog entries include it');
+  const urlset = seo.insightsUrlset('https://zeusai.pro');
+  assert.ok(urlset.includes('/insights/' + a.slug + '</loc>'), 'served insights urlset includes it');
+  assert.ok(seo.masterSitemapIndexXml('https://zeusai.pro').includes('/sitemap-insights.xml</loc>'), 'master index lists the insights urlset');
 
   console.log('[OK] content-autopilot · aggregate + gate + publish + signed chain + cadence + self-correction + kill-switch + surfaces');
 })().catch((e) => { console.error(e); process.exit(1); });
