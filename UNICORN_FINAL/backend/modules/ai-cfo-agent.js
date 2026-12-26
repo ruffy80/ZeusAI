@@ -222,7 +222,17 @@ function getStatus() {
   };
 }
 
-// Auto-arm on require — but NEVER invent numbers (refreshFromReality may be unarmed).
-init();
+function stop() {
+  if (_state._timer) {
+    clearInterval(_state._timer);
+    _state._timer = null;
+  }
+  _state.startedAt = null;
+  return getStatus();
+}
 
-module.exports = { process: processInput, getStatus, init, refreshFromReality, name: 'ai-cfo-agent' };
+// Lazy init (Tier-1 criterion 5, issue #1236): NOTHING starts on require() —
+// no timer, no refresh machinery. The owning entrypoint
+// (unicornGuardian.start()) calls init()/start() explicitly; init() stays
+// idempotent, its 30-minute timer is unref()'d, and stop() disarms it.
+module.exports = { process: processInput, getStatus, init, start: init, stop, refreshFromReality, name: 'ai-cfo-agent' };

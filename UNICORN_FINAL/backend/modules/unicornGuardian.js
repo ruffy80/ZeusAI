@@ -214,6 +214,12 @@ function start() {
   interval = setInterval(tick, MAIN_INTERVAL);
   if (interval && typeof interval.unref === 'function') interval.unref();
   setTimeout(tick, 5000).unref?.();
+  // AI CFO Agent is lazy since issue #1236 (no auto-arm on require): this
+  // owning entrypoint arms it explicitly so production keeps the CFO's
+  // 30-minute reality refresh exactly as before.
+  try {
+    if (aiCfoAgent && typeof aiCfoAgent.init === 'function') aiCfoAgent.init();
+  } catch (_) { /* silent */ }
 }
 start();
 
