@@ -20867,6 +20867,14 @@ if (require.main === module) {
     } catch (e) {
       console.warn('[ai-smart-cache] could not start:', e.message);
     }
+    // AI Orchestrator auto-repair loop — explicit start only
+    // (issue #1237: plain require() must not register an interval).
+    try {
+      const aiOrchestrator = require('./modules/ai-orchestrator');
+      if (aiOrchestrator && typeof aiOrchestrator.start === 'function') aiOrchestrator.start();
+    } catch (e) {
+      console.warn('[ai-orchestrator] could not start:', e.message);
+    }
     try {
       const omega = require('./modules/omega-ecosystem-os');
       if (omega && typeof omega.start === 'function') {
@@ -21053,6 +21061,7 @@ if (require.main === module) {
       if (hyperMeshModule && typeof hyperMeshModule.stop === 'function') hyperMeshModule.stop();
     } catch (_) { /* isolate */ }
     try { if (aiSmartCache && typeof aiSmartCache.stop === 'function') aiSmartCache.stop(); } catch (_) { /* isolate */ }
+    try { const aiOrchestrator = require('./modules/ai-orchestrator'); if (aiOrchestrator && typeof aiOrchestrator.stop === 'function') aiOrchestrator.stop(); } catch (_) { /* isolate */ }
     console.log(`[graceful] ${signal} received → draining (max 30s)`);
     setTimeout(() => {
       try { _httpServer.close(() => {
