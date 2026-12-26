@@ -313,3 +313,36 @@ Entry format:
   WORK_PLAN.md by a later snapshot overwrite; the accompanying docs PR
   restores the WP-040 row and flags the remaining rows for restoration from
   the frontier scan report / giants pack.
+
+## 2026-12-26 — WP-003: Cluster E re-probe — 40 Tier-1 promotions live (registry 127 prototype / 460 dormant)
+
+- Finch independently re-probed ALL 54 canonical Cluster E (AI/LLM/RAG)
+  modules on the production server (release `a555ad08` == main, Node
+  v22.23.2, WITH `node_modules`), one isolated child process per module:
+  plain require without `NODE_ENV=test`, outbound network hard-blocked and
+  recorded, writes under the release tree/cwd redirected to a tmp mirror.
+  Unsafe calls: 0. Evidence: `UNICORN_FINAL/reports/wave3-cluster-e-reprobe-2026-12-26.json`
+  (+ `.md`), protocol `TIER1-REPROBE/1.0`.
+- Result: **43 PASS-F / 8 PASS-P / 3 FAIL-F**. Sandbox PASS-P resolved to
+  PASS-F with real dependencies: `autonomous-intelligence-core.js`,
+  `memory-fabric-engine.js`. The PR #1279 repairs hold (unicornBrain,
+  unicornOracle, universal-ai-connector start nothing on require).
+- PR #1293 (squash `14131101`) merged with CI fully green: 40 PASS-F
+  modules promoted to `prototype` via `TIER1_EVIDENCE_WAVE3`; published
+  count strings updated. Live-verified on production build `14131101`:
+  `/.well-known/module-registry.json` = live 2 / prototype 127 / dormant
+  460 / shim 337 / total 926; promoted rows carry the wave-3 evidence.
+- PASS-F but NOT promoted: `QuantumMachineLearningCore.js` and
+  `innovation/quantumMemory.js` (already prototype via the quantum-name
+  rule) and `fulfillment-ai-os.js` (census row `duty: 'customer'` — the
+  Tier-1 branches exclude customer-duty rows; census mechanics follow-up,
+  not a module defect).
+- Not promoted: 8 PASS-P (2 provider-key-gated fail-closed incl.
+  universal-ai-connector, 4 spec/echo stubs, 1 static-claim, 1
+  fabricated-random-score — ai-digital-ethics re-confirmed
+  nondeterministic) and the 3 FAIL-F (`ai-smart-cache.js`, `llamaBridge.js`,
+  `multi-model-router.js` — unrepaired since PR #1253, confirmed again;
+  repair issues **#1290, #1291, #1292** opened).
+- WORK_PLAN: WP-001 and WP-002 marked DONE (PR #1253 / PR #1279,
+  Finch-reviewed and merged); WP-003 DONE with this entry as evidence.
+  Next in lane A: WP-005 (Codex CI tests for the confirmed PASS-F set).
