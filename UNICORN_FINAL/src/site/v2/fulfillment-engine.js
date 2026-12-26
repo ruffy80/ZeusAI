@@ -88,6 +88,7 @@ const SKU_RECIPES = {
   'instant-mcp-credits-starter': 'mcp-api-credits',
   'instant-mcp-credits-growth': 'mcp-api-credits',
   'instant-mcp-credits-scale': 'mcp-api-credits',
+  'instant-content-autopilot': 'content-autopilot',
 };
 
 function h(str) { return String(str || '').toLowerCase(); }
@@ -169,6 +170,13 @@ const RECIPES = [
     title: 'MCP API Paid Credits Account Pack',
     system: 'Write the MCP credits pack: account record, credit costs, free-tier limits, API usage instructions. Free zero-auth tools stay free; activation is founding-assisted.',
     prompt: (ctx) => `Produce the MCP API credits account pack with ledger structure and usage instructions. Context: ${ctx}.`,
+  },
+  {
+    id: 'content-autopilot', format: 'markdown',
+    match: (s) => /content-autopilot/.test(s),
+    title: 'ZeusAI Content Autopilot — Monthly AI-Quotable Content Pack',
+    system: 'Write the Content Autopilot delivery from the dated scan of the enrolled domain only: enrollment record, baseline audit, this cycle\'s answer-ready pages generated from measured gaps, the customer install step with the install-signal link, verification and signed-provenance rules, Proof-of-Fix receipts. Delivery is automated by CAPWATCH/1.0; publishing the files on the customer\'s site is the customer\'s own step. AI citations are not measured; never fabricate them, a score, or a published page.',
+    prompt: (ctx) => `Produce the Content Autopilot pack: enrollment record, baseline audit, the cycle pages (llms.txt, entity/facts page with JSON-LD, AI-visibility FAQ, dated readiness page), install + signal steps, provenance and monthly report rules. Context: ${ctx}.`,
   },
   {
     id: 'security-desk', format: 'markdown',
@@ -322,6 +330,7 @@ const RECIPE_OUTLINE = {
   'rag-hosted': ['Corpus intake', 'Eval report', 'What repeats monthly'],
   'brand-impersonation-monitor': ['Brand domains and keywords', 'Typosquat variants checked', 'Presence alerts', 'Method and limits'],
   'mcp-api-credits': ['MCP API Paid Credits — account record', 'Credit costs', 'API usage instructions'],
+  'content-autopilot': ['Content Autopilot enrollment record', 'Baseline audit', 'Your pages this cycle', 'How publishing works', 'Verification, provenance and monthly report', 'Signed Proof-of-Fix Receipts'],
 };
 
 const PACK_SECTIONS = ['Order Summary', 'What Is Included', 'Next Steps', 'Receipt references', 'Download links'];
