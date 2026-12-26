@@ -24,6 +24,13 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-27 — agent=finch — llamaBridge: no probe on require, abort timer always cleared (#1291)
+- Task: #1291 · PR: this PR · branch agent/finch/fix-llamabridge-lazy-probe
+- Done: Removed the top-level `probeOllama()` call from `UNICORN_FINAL/backend/modules/llamaBridge.js` (it fired an outbound fetch to the Ollama tags endpoint on every plain `require()`); probing now happens only on explicit `probeOllama()`/`generate()` invocation via the existing ensureAvailable() gate. Fixed the abort-timer leak in `probeOllama()`: the 5000 ms AbortController timeout is now cleared in a `finally`, so no timer survives a rejected fetch. Functional API (`generate`/`getStatus`/`probeOllama`/`PRIORITY`) unchanged. Regression test `test/llama-bridge-require-isolation.test.js` wired into `package.json` `test:chain` (isolated child require: 0 fetches / 0 intervals / 0 timeouts; mocked-fetch probe: false on reject, true on ok, 0 leaked timers — passes in sandbox).
+- Verified live: not yet deployed; post-merge Tier-1 re-probe result recorded on issue #1291.
+- Next / handoff: ai-orchestrator (#1237) and autonomy-spine (#1241) repairs remain in the sweep.
+- Receipt: not yet issued
+
 ## 2026-12-27 — agent=finch — multi-model-router: lazy-load ai-smart-cache, no timers on require (#1292)
 - Task: #1292 · PR: this PR · branch agent/finch/fix-router-lazy-smart-cache
 - Done: Replaced the top-level eager `require('./ai-smart-cache')` in `UNICORN_FINAL/backend/modules/multi-model-router.js` with a lazy `_getSmartCache()` loaded on first use inside `ask()` (both the get and set call sites), so a plain `require()` of the router can never start cache timers transitively — even if the cache module regresses. Companion root fix for the cache itself landed separately in #1290 (PR #1312). Functional routing API (`ask`/`chooseProvider`/`getStatus`/`getPerformanceReport`/`recordOutcome`/`resetStats`) unchanged, local-Map fallback preserved. Regression test `test/multi-model-router-require-isolation.test.js` wired into `package.json` `test:chain` (isolated child require: 0 intervals / 0 timeouts / clean exit; routing roundtrip passes in sandbox).
