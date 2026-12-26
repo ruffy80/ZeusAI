@@ -243,3 +243,39 @@ Entry format:
   first referred order lands in the ledger (issue #1089 stays the goal);
   leaderboard boards grow with every new real scan.
 - Receipt: not yet issued.
+
+## 2026-12-26 — /api/mcp freezes root-caused and fixed (PR #1276, build 3c33aaf3)
+
+- Symptom: canonical `POST /api/mcp` (backend :3000) intermittently timed
+  out (nginx upstream timeouts 00:27 / 01:38 / 02:48 UTC) while `/mcp`
+  (site app) stayed fast. NOT an nginx/route bug: the single backend
+  event loop froze for ~157 s at a time (matching gaps in the in-process
+  heartbeat log; local health checks failed too).
+- Evidence: a freeze-trap (inspector stack sampled during a live stall)
+  landed in `backend/modules/autonomous-service-provisioning`:
+  `_syncFromDiskIfUpdated` -> `runAutonomousCycle` -> `runScheduledCycles`.
+  The sync re-read + re-parsed the WHOLE append-only store
+  `shared/data/autonomous-services/instances.jsonl` on every mtime
+  change. The store had reached 224,601,272 bytes / 8,616 lines for only
+  98 unique instances (one full snapshot appended per cycle).
+- Immediate mitigation (server, 2026-12-26 03:12 UTC): store compacted to
+  latest-record-per-orderId (98 lines / 2.77 MB) with the backend briefly
+  stopped; full backup at
+  `/root/finch-backups-20261226/instances.jsonl.bak-20261226`.
+  lagP95 went 1031 ms -> ~29 ms; zero upstream timeouts after 02:48 UTC.
+- Durable fix (PR #1276, squash 3c33aaf3, CI green, deployed + verified):
+  incremental tail-read sync (offset-tracked, complete-lines only,
+  shrink -> full reload), own-append offset tracking in
+  `_persistInstance`, and throttled `_maybeCompactStore()` self-compaction
+  (>8 MB and >4x line redundancy -> one line per instance, tmp + rename).
+  On the new build's first boot it compacted the regrown ~20 MB store to
+  98 lines / 2.83 MB automatically.
+- Verified post-deploy: /api/mcp initialize + tools/list = 200, 28 tools;
+  /mcp tools/list = 200, 28 tools; instantaneous lag ~0 ms; no nginx
+  upstream timeouts since the fix. Note: the deploy pipeline ran the
+  3c33aaf3 deploy twice (~10:03 and ~10:08 UTC), causing two short
+  restart windows (nginx 405 maintenance page) — deploy churn, unrelated
+  to the bug; worth a look if it recurs.
+- Lesson: any `readFileSync` of an append-only shared store inside the
+  backend loop is a landmine as the file grows — sync incrementally or
+  move it off the loop.
