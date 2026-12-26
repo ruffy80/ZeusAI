@@ -4,7 +4,8 @@
  * DFY Automation — DFYWATCH/1.0
  *
  * Removes the last operator steps from the Done-For-You Fix SKUs
- * (instant-dfy-fix-starter / -growth / -scale):
+ * (instant-dfy-fix-starter / -growth / -scale) and from the $19 AI Fix
+ * Pack (unicorn:ai-fix-pack, WP-063 PR A):
  *
  *   1. Deploy bundle: the exact fix files for the gaps measured on the
  *      buyer's domain (same FIX_FILES selection as money-services),
@@ -22,6 +23,14 @@
  *
  * The watcher never invents a scan: a failed scan is recorded with its
  * reason and no receipt or confirmation is issued from it.
+ *
+ * Fix Pack enrollments start in `awaiting_install` — the honest
+ * "customer action required" state: the buyer still has to install the
+ * bundle files. The watcher keeps polling on schedule; the enrollment
+ * moves to `watching` on the first measured gap flip (a later pass adds
+ * an explicit install signal), and to `verified` only when every
+ * baseline gap is verified closed. DFY enrollments start in `watching`
+ * exactly as before.
  */
 
 const fs = require('fs');
@@ -32,10 +41,14 @@ const PROTOCOL = 'DFYWATCH/1.0';
 const DAY_MS = 24 * 3600 * 1000;
 const CHECK_EVERY_MS = 3 * DAY_MS;
 const WINDOW_MS = 45 * DAY_MS;
+const FIX_PACK_SERVICE_ID = 'unicorn:ai-fix-pack';
 const SUPPORTED = {
   'instant-dfy-fix-starter': { maxGaps: 5 },
   'instant-dfy-fix-growth': { maxGaps: 12 },
   'instant-dfy-fix-scale': { maxGaps: Infinity },
+  // WP-063 PR A: the $19 Fix Pack joins the same watcher loop. Its
+  // enrollments wait for the customer to install the bundle first.
+  [FIX_PACK_SERVICE_ID]: { maxGaps: 5, awaitingInstall: true },
 };
 const FILE_PATHS = {
   llms: 'llms.txt',
@@ -43,6 +56,36 @@ const FILE_PATHS = {
   jsonld: 'snippets/schema-org-jsonld.html',
   headers: 'config/security-headers.nginx.conf',
   sitemap: 'sitemap.xml',
+  ghaction: '.github/workflows/zeus-ai-readiness.yml',
+};
+
+/**
+ * The Fix Pack's fifth delivered artefact: the GitHub Action CI quality
+ * gate (fulfillment-engine Fix Pack doc, item 5). It is part of the
+ * product regardless of which gaps a scan measured, so it is not a
+ * gap-driven money-services FIX_FILES entry; buildDeployBundle appends
+ * it for Fix Pack orders only. DFY bundles are unchanged.
+ */
+const GH_ACTION_FILE = {
+  key: 'ghaction',
+  title: 'GitHub Action CI Quality Gate (.github/workflows/zeus-ai-readiness.yml)',
+  file: (host) => [
+    '```yaml',
+    'name: AI-Readiness Gate',
+    'on: [pull_request, push]',
+    'permissions:',
+    '  contents: read',
+    '  pull-requests: write',
+    'jobs:',
+    '  ai-readiness:',
+    '    runs-on: ubuntu-latest',
+    '    steps:',
+    '      - uses: ruffy80/zeusai-audit-action@v1',
+    '        with:',
+    "          url: 'https://" + host + "'",
+    "          min-score: '80'",
+    '```',
+  ],
 };
 
 function storeDir() {
@@ -174,9 +217,12 @@ function buildDeployBundle(input) {
   const gapText = audit && Array.isArray(audit.detectedGaps)
     ? audit.detectedGaps.map((g) => String((g && g.id) || '') + ' ' + String((g && g.issue) || '')).join(' ')
     : gaps.join(' ');
-  const selected = audit
+  let selected = audit
     ? money.FIX_FILES.filter((f) => f.gapRe.test(gapText)).slice(0, spec.maxGaps === Infinity ? undefined : spec.maxGaps)
     : money.FIX_FILES.slice();
+  if (serviceId === FIX_PACK_SERVICE_ID && !selected.some((f) => f.key === GH_ACTION_FILE.key)) {
+    selected = selected.concat(GH_ACTION_FILE);
+  }
   const bundleId = 'bundle_' + sha256(serviceId + '|' + String(opts.orderId || '') + '|' + domain).slice(0, 16);
   const files = [];
   for (const f of selected) {
@@ -206,11 +252,18 @@ function buildDeployBundle(input) {
     '',
     '- snippets/schema-org-jsonld.html → into the `<head>` of your homepage template.',
     '- config/security-headers.nginx.conf → into your nginx server block (Apache/Cloudflare/Vercel equivalents are listed inside the file pack).',
+    ...(fixKeys.includes('ghaction')
+      ? ['- .github/workflows/zeus-ai-readiness.yml → commit it into your repository; it gates pull requests on the AI-readiness score.']
+      : []),
     '',
     '## Automatic verification',
     '',
     'After deployment, DFYWATCH/1.0 re-scans ' + domain + ' on schedule (first check within a day, then every 3 days, up to 45 days).',
     'Every fix that verifies on a dated rescan produces a signed Proof-of-Fix receipt, emailed automatically.',
+    ...(serviceId === FIX_PACK_SERVICE_ID
+      ? ['',
+        'Status: awaiting_install — customer action required. Nothing is marked fixed, and no receipt is issued, until the files above are installed and a scheduled re-scan measures a gap closed.']
+      : []),
     'Live report: https://zeusai.pro/audit/' + domain,
     '',
     'No credentials: ZeusAI never asks for passwords, hosting logins or API keys, and this bundle does not access your site.',
@@ -245,7 +298,8 @@ function buildDeployBundle(input) {
 function enroll(input) {
   const opts = input || {};
   const serviceId = String(opts.serviceId || '');
-  if (!SUPPORTED[serviceId]) return null;
+  const spec = SUPPORTED[serviceId];
+  if (!spec) return null;
   const orderId = String(opts.orderId || opts.receiptId || '');
   if (!orderId) return null;
   const domain = normalizeDomain(opts.domain);
@@ -265,7 +319,7 @@ function enroll(input) {
     orderId,
     email: opts.email ? String(opts.email) : null,
     domain,
-    status: 'watching',
+    status: spec.awaitingInstall ? 'awaiting_install' : 'watching',
     baselineGaps: baseline ? gapsOf(baseline) : null, // null = baseline not captured yet
     baselineAudit: baseline || null,
     baselineScore: baseline && Number.isFinite(Number(baseline.score)) ? Number(baseline.score) : null,
@@ -377,7 +431,7 @@ async function runDue(options) {
   const state = loadState();
   const results = [];
   for (const rec of state.enrollments) {
-    if (rec.status !== 'watching') continue;
+    if (rec.status !== 'watching' && rec.status !== 'awaiting_install') continue;
     const due = opts.force === true || !rec.nextRunAt || Date.parse(rec.nextRunAt) <= nowMs;
     if (!due) continue;
     const run = {
@@ -426,6 +480,11 @@ async function runDue(options) {
         const curGaps = gapsOf(current);
         const flips = rec.baselineGaps.filter((g) => !curGaps.includes(g) && !rec.verifiedGaps.includes(g));
         run.flips = flips;
+        if (flips.length && rec.status === 'awaiting_install') {
+          // First measured flip: the customer installed at least one fix.
+          rec.status = 'watching';
+          run.installDetected = true;
+        }
         run.receipts = [];
         for (const gapId of flips) {
           const issued = deps.issueReceipt({
@@ -488,7 +547,7 @@ function start(intervalMs) {
 }
 
 module.exports = {
-  PROTOCOL, SUPPORTED, WINDOW_MS, CHECK_EVERY_MS, FILE_PATHS,
+  PROTOCOL, SUPPORTED, FIX_PACK_SERVICE_ID, WINDOW_MS, CHECK_EVERY_MS, FILE_PATHS,
   buildDeployBundle, enroll, enrollFromReceipt, cancel, listEnrollments, runDue, start,
   normalizeDomain, extractFileContent, _loadState: loadState,
 };
