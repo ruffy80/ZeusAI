@@ -110,8 +110,20 @@ function forceTick() {
   meshBus.emit('brain:tick', { mainCycleCount, status: lastStatus });
   return lastStatus;
 }
-const _brainTimer = setInterval(forceTick, MAIN_INTERVAL);
-if (_brainTimer && typeof _brainTimer.unref === 'function') _brainTimer.unref();
+let _brainTimer = null;
+function start() {
+  if (_brainTimer) return _brainTimer;
+  try { genomeManager(); } catch (e) { /* fallback silent */ }
+  _brainTimer = setInterval(forceTick, MAIN_INTERVAL);
+  if (_brainTimer && typeof _brainTimer.unref === 'function') _brainTimer.unref();
+  return _brainTimer;
+}
+function stop() {
+  if (_brainTimer) {
+    clearInterval(_brainTimer);
+    _brainTimer = null;
+  }
+}
 
 // API-uri expuse
 function getStatus() {
@@ -198,11 +210,9 @@ function genomeManager() {
   return { loaded: !!cachedGenome, validation, error: genomeLoadError };
 }
 
-// Inițializare genome la pornire (safe)
-try { genomeManager(); } catch (e) { /* fallback silent */ }
-
-
 module.exports = {
+  start,
+  stop,
   getStatus,
   getLayer,
   getMeshBus,

@@ -497,6 +497,12 @@ const __SUPREME = (function buildSupremeRegistry() {
     economy:     tryLoad('unicornEconomy'),
     sovereignty: tryLoad('unicornSovereignty'),
   };
+  if (reg.brain && typeof reg.brain.start === 'function') {
+    try { reg.brain.start(); } catch (e) { console.warn('[supreme] brain.start failed:', e && e.message); }
+  }
+  if (reg.oracle && typeof reg.oracle.start === 'function') {
+    try { reg.oracle.start(); } catch (e) { console.warn('[supreme] oracle.start failed:', e && e.message); }
+  }
   const cache = Object.create(null);
   function safeGet(modName, method, fallback, timeoutMs) {
     const mod = reg[modName];
@@ -10009,6 +10015,9 @@ try { _multiRouter = require('./modules/multi-model-router'); } catch (e) {
 let _uaic = null;
 try { _uaic = require('./modules/universal-ai-connector'); } catch (e) {
   try { _uaic = require('./modules/universalAIConnector'); } catch { _uaic = null; }
+}
+if (_uaic && typeof _uaic.start === 'function') {
+  Promise.resolve(_uaic.start()).catch((err) => console.warn('[UAIC] start failed:', err && err.message));
 }
 
 // 🦙 Llama bridge — also available standalone via /api/llama/status
