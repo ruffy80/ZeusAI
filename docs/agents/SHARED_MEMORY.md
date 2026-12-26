@@ -396,3 +396,36 @@ Entry format:
   WP-077 (LLM drafting via provider router, same gate), WP-078
   (multilingual — i18n-amplifier is dictionary-only for marketing copy,
   not long-form translation). Selling the loop to customers = WP-074.
+
+## 2026-12-26 — agent=finch — WP-063 Fix Pack Autopilot DONE (PR C acceptance fixture)
+
+- PR C merged: PR #1299, squash `5257b60a`, CI fully green
+  (Application tests, Node 22, Node 24, guard, drift, Supersede).
+  New `UNICORN_FINAL/test/dfy-fixpack-e2e-fixture.test.js`, wired into
+  `test:chain` after `dfy-automation.test.js`; the same PR also wired
+  `content-autopilot.test.js` into the chain (it had landed on main
+  unchained and was failing the quarantine contract on every branch).
+- The fixture proves the whole WP-063 chain on real code paths, zero
+  operator steps: the real ACME scanner (dryRunHtml test seam over a
+  local HTTP-served fixture page — the SSRF guard rightly refuses
+  local fetches) measures one gap (`structured_jsonld`, score 92) and
+  persists the audit; a fixture Fix Pack receipt enrolls via
+  `enrollFromReceipt` with that persisted baseline and a generated
+  bundle; the bundle is installed on the fixture site (JSON-LD snippet
+  pasted into <head> per DEPLOY.md); the install signal goes through
+  the real HTTP handler with the real token from the generated
+  deploy.sh; the handler's own targeted re-scan measures the flip
+  (score 100), the real Ed25519 signer issues the Proof-of-Fix
+  receipt, the enrollment completes `verified`, the buyer email fires
+  with the receipt jti + verify URL, and `proof-of-fix.verifyReceipt`
+  (the verifier behind POST /witness/proof-of-fix/verify) accepts the
+  receipt while a tampered copy fails.
+- Negatives hold on a second fixture order: wrong token -> 401, no
+  transition; signal + re-scan of the UNCHANGED site -> no flip, zero
+  receipts, enrollment stays `watching`, never marked fixed.
+- With PR A (#1284, `580497ec`) and PR B (#1295, `31cf663d`), WP-063
+  is complete: WORK_PLAN row + completion log updated, issue #1283
+  closed with the measured summary. The shelf delivery-label upgrade
+  (founding-assisted -> automated) remains a separate proposal: the
+  fixture proves the loop on the real code paths, not on a live paid
+  order (revenue is still $0).
