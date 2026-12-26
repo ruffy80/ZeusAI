@@ -27,10 +27,21 @@
  * Fix Pack enrollments start in `awaiting_install` — the honest
  * "customer action required" state: the buyer still has to install the
  * bundle files. The watcher keeps polling on schedule; the enrollment
- * moves to `watching` on the first measured gap flip (a later pass adds
- * an explicit install signal), and to `verified` only when every
- * baseline gap is verified closed. DFY enrollments start in `watching`
- * exactly as before.
+ * moves to `watching` on the first measured gap flip, and to `verified`
+ * only when every baseline gap is verified closed. DFY enrollments
+ * start in `watching` exactly as before.
+ *
+ * Install signal (WP-063 PR B): every enrollment carries an
+ * unguessable per-enrollment token (HMAC-derived from a watcher-store
+ * secret; only its sha256 is stored on the record). The buyer's
+ * deploy.sh sends it after its own live checks pass, and the delivery
+ * documents carry it as a "Verify my install" link, both hitting
+ * POST/GET https://zeusai.pro/dfy/installed. A valid signal stamps
+ * `installSignalledAt` + `installDetected`, moves an `awaiting_install`
+ * enrollment to `watching` immediately, and pulls its next re-scan
+ * forward to now. The signal never marks anything fixed: receipts
+ * still come only from measured flips in runDue(). The scheduled poll
+ * remains the fallback for buyers who never signal.
  */
 
 const fs = require('fs');
@@ -38,6 +49,8 @@ const path = require('path');
 const crypto = require('crypto');
 
 const PROTOCOL = 'DFYWATCH/1.0';
+const PUBLIC_ORIGIN = 'https://zeusai.pro';
+const SIGNAL_PATH = '/dfy/installed';
 const DAY_MS = 24 * 3600 * 1000;
 const CHECK_EVERY_MS = 3 * DAY_MS;
 const WINDOW_MS = 45 * DAY_MS;
@@ -113,6 +126,84 @@ function enrollmentId(serviceId, orderId, domain) {
   return 'dfy_' + sha256(String(serviceId) + '|' + String(orderId) + '|' + String(domain)).slice(0, 16);
 }
 
+/**
+ * Install-signal token machinery (WP-063 PR B). The plaintext token is
+ * never stored and never logged: it is derived by HMAC from a
+ * watcher-store secret, and only its sha256 lives on the enrollment
+ * record. Verification is a pure hash comparison, so the verify path
+ * never needs the secret. The token is printed only in the buyer's own
+ * delivery artefacts (deploy.sh, DEPLOY.md, the Fix Pack delivery
+ * document). Re-issue rotates by bumping signalTokenVersion — tokens
+ * derived from older versions stop verifying.
+ */
+let cachedSignalSecret = null;
+function signalSecret() {
+  if (cachedSignalSecret) return cachedSignalSecret;
+  if (process.env.DFY_SIGNAL_SECRET) {
+    cachedSignalSecret = String(process.env.DFY_SIGNAL_SECRET);
+    return cachedSignalSecret;
+  }
+  if (process.env.NODE_ENV === 'test') {
+    // Hermetic tests: per-process secret, nothing written to disk.
+    cachedSignalSecret = crypto.randomBytes(32).toString('hex');
+    return cachedSignalSecret;
+  }
+  const file = path.join(storeDir(), 'signal-secret');
+  try {
+    const existing = fs.readFileSync(file, 'utf8').trim();
+    if (existing.length >= 32) { cachedSignalSecret = existing; return cachedSignalSecret; }
+  } catch (_) { /* created below */ }
+  cachedSignalSecret = crypto.randomBytes(32).toString('hex');
+  try { fs.writeFileSync(file, cachedSignalSecret, { encoding: 'utf8', mode: 0o600 }); } catch (_) { /* per-process fallback */ }
+  return cachedSignalSecret;
+}
+
+function deriveSignalToken(enrollmentIdValue, version) {
+  return crypto.createHmac('sha256', signalSecret())
+    .update('dfy-install-signal|' + String(enrollmentIdValue) + '|' + String(version || 1), 'utf8')
+    .digest('hex');
+}
+
+/** Ensure the record carries a current signal-token hash; returns the plaintext token. */
+function ensureSignalToken(rec) {
+  if (!rec || !rec.enrollmentId) return null;
+  if (!Number.isFinite(Number(rec.signalTokenVersion)) || Number(rec.signalTokenVersion) < 1) {
+    rec.signalTokenVersion = 1;
+  }
+  const token = deriveSignalToken(rec.enrollmentId, rec.signalTokenVersion);
+  rec.signalTokenHash = sha256(token);
+  return token;
+}
+
+function buildSignalUrl(id, token) {
+  return PUBLIC_ORIGIN + SIGNAL_PATH + '?e=' + encodeURIComponent(String(id)) + '&t=' + String(token);
+}
+
+function signalUrlFor(rec) {
+  if (!rec || !rec.enrollmentId) return null;
+  return buildSignalUrl(rec.enrollmentId, ensureSignalToken(rec));
+}
+
+/**
+ * The signal URL for an order whose enrollment is created by the
+ * fulfillment fan-out moments after the delivery document renders:
+ * enrollmentId is a pure function of serviceId|orderId|domain and a
+ * fresh enrollment always starts at token version 1, so the derived
+ * token matches the hash enroll() stores. (After a rotation the bundle
+ * built by enrollFromReceipt is authoritative.) Returns null when the
+ * inputs cannot identify an enrollment.
+ */
+function signalUrlForOrder(input) {
+  const opts = input || {};
+  const serviceId = String(opts.serviceId || '');
+  if (!SUPPORTED[serviceId]) return null;
+  const orderId = String(opts.orderId || '');
+  const domain = normalizeDomain(opts.domain);
+  if (!orderId || !domain) return null;
+  const id = enrollmentId(serviceId, orderId, domain);
+  return buildSignalUrl(id, deriveSignalToken(id, 1));
+}
+
 function loadState() {
   try {
     const parsed = JSON.parse(fs.readFileSync(stateFile(), 'utf8'));
@@ -153,7 +244,7 @@ function extractFileContent(lines) {
   return (end < 0 ? rest : rest.slice(0, end)).join('\n') + '\n';
 }
 
-function deployScript(domain, fixKeys) {
+function deployScript(domain, fixKeys, signal) {
   const lines = [
     '#!/bin/sh',
     '# ZeusAI DFY one-command deploy — ' + domain,
@@ -185,10 +276,31 @@ function deployScript(domain, fixKeys) {
   }
   lines.push(
     'echo "Verifying live URLs:"',
+    'verify_fail=0',
     'for u in "https://' + domain + '/llms.txt" "https://' + domain + '/sitemap.xml" "https://' + domain + '/robots.txt"; do',
     '  code=$(curl -s -o /dev/null -w "%{http_code}" "$u" || echo "000")',
     '  echo "  $u -> HTTP $code"',
+    '  if [ "$code" != "200" ]; then verify_fail=1; fi',
     'done',
+  );
+  if (signal && signal.enrollmentId && signal.token) {
+    // WP-063 PR B: after a fully successful local verification, tell
+    // ZeusAI the install is in place so the re-scan runs now instead
+    // of on schedule. A failed verification sends nothing.
+    lines.push(
+      'if [ "$verify_fail" = "0" ]; then',
+      '  echo "All bundle URLs verified live — signalling ZeusAI to re-scan ' + domain + ' now:"',
+      '  curl -s -X POST "' + PUBLIC_ORIGIN + SIGNAL_PATH + '" -H "Content-Type: application/json"'
+        + ' -d "{\\"enrollmentId\\":\\"' + signal.enrollmentId + '\\",\\"token\\":\\"' + signal.token + '\\"}"'
+        + ' || echo "  (signal could not be sent — the scheduled re-scan still applies)"',
+      '  echo ""',
+      'else',
+      '  echo "Some URLs did not verify above, so the install signal was NOT sent."',
+      '  echo "Fix the failing URLs and re-run deploy.sh, or open the Verify link in DEPLOY.md."',
+      'fi',
+    );
+  }
+  lines.push(
     'echo "Done. ZeusAI DFYWATCH/1.0 re-scans ' + domain + ' automatically and emails"',
     'echo "your signed Proof-of-Fix receipts as each fix verifies. Live report:"',
     'echo "  https://zeusai.pro/audit/' + domain + '"',
@@ -231,7 +343,13 @@ function buildDeployBundle(input) {
     files.push({ path: rel, title: f.title, content: extractFileContent(f.file(domain)) });
   }
   const fixKeys = selected.map((f) => f.key).filter((k) => FILE_PATHS[k]);
-  files.push({ path: 'deploy.sh', title: 'One-command deploy script', content: deployScript(domain, fixKeys) });
+  // WP-063 PR B: when the caller supplies the enrollment's signal
+  // token, deploy.sh calls back after a clean local verification and
+  // DEPLOY.md carries the same signal as a "Verify my install" link.
+  const signal = (opts.enrollmentId && opts.signalToken)
+    ? { enrollmentId: String(opts.enrollmentId), token: String(opts.signalToken) } : null;
+  const signalUrl = signal ? buildSignalUrl(signal.enrollmentId, signal.token) : null;
+  files.push({ path: 'deploy.sh', title: 'One-command deploy script', content: deployScript(domain, fixKeys, signal) });
   const deployDoc = [
     '# DFY deploy bundle — ' + domain,
     '',
@@ -260,9 +378,22 @@ function buildDeployBundle(input) {
     '',
     'After deployment, DFYWATCH/1.0 re-scans ' + domain + ' on schedule (first check within a day, then every 3 days, up to 45 days).',
     'Every fix that verifies on a dated rescan produces a signed Proof-of-Fix receipt, emailed automatically.',
+    ...(signalUrl
+      ? ['',
+        '## Verify my install (immediate re-scan)',
+        '',
+        'Installed the files and want verification now instead of waiting for the schedule? Open this private link once:',
+        '',
+        signalUrl,
+        '',
+        'It stamps your install as signalled and queues an immediate re-scan of ' + domain + '. deploy.sh sends the same signal automatically when its live checks all pass. Keep the link private — it carries your install token. Receipts are still issued only for fixes the re-scan measures closed; the link never marks anything fixed by itself.']
+      : []),
     ...(serviceId === FIX_PACK_SERVICE_ID
       ? ['',
-        'Status: awaiting_install — customer action required. Nothing is marked fixed, and no receipt is issued, until the files above are installed and a scheduled re-scan measures a gap closed.']
+        'Status: awaiting_install — customer action required. Nothing is marked fixed, and no receipt is issued, until the files above are installed and a re-scan measures a gap closed.'
+        + (signalUrl
+          ? ' Signal the install (Verify link above, or deploy.sh after a clean run) for an immediate re-scan, or wait for the scheduled one.'
+          : ' A scheduled re-scan runs either way.')]
       : []),
     'Live report: https://zeusai.pro/audit/' + domain,
     '',
@@ -308,7 +439,10 @@ function enroll(input) {
   const state = loadState();
   const existing = state.enrollments.find((e) => e.enrollmentId === id);
   if (existing) {
-    if (opts.email && !existing.email) { existing.email = String(opts.email); saveState(state); }
+    let dirty = false;
+    if (!existing.signalTokenHash) { ensureSignalToken(existing); dirty = true; }
+    if (opts.email && !existing.email) { existing.email = String(opts.email); dirty = true; }
+    if (dirty) saveState(state);
     return existing;
   }
   const now = new Date().toISOString();
@@ -326,12 +460,17 @@ function enroll(input) {
     baselineAt: baseline ? (baseline.scannedAt || now) : null,
     verifiedGaps: [],
     receipts: [],
+    installDetected: false,
+    installSignalledAt: null,
+    signalTokenVersion: 1,
+    signalTokenHash: null, // set by ensureSignalToken below — hash only, never the token
     enrolledAt: now,
     lastRunAt: null,
     nextRunAt: now,
     expiresAt: new Date(Date.now() + WINDOW_MS).toISOString(),
     runs: 0,
   };
+  ensureSignalToken(record);
   state.enrollments.push(record);
   saveState(state);
   return record;
@@ -360,6 +499,7 @@ function enrollFromReceipt(receipt, serviceId) {
         } catch (_) { /* baseline is then set by the first watcher run */ }
         const bundle = buildDeployBundle({
           serviceId, orderId: enrolled.orderId, domain: enrolled.domain, audit: baselineAudit,
+          enrollmentId: enrolled.enrollmentId, signalToken: ensureSignalToken(enrolled),
         });
         if (bundle) {
           const state = loadState();
@@ -432,6 +572,8 @@ async function runDue(options) {
   const results = [];
   for (const rec of state.enrollments) {
     if (rec.status !== 'watching' && rec.status !== 'awaiting_install') continue;
+    // WP-063 PR B: a targeted pass (install signal) runs one enrollment only.
+    if (opts.enrollmentId && rec.enrollmentId !== String(opts.enrollmentId)) continue;
     const due = opts.force === true || !rec.nextRunAt || Date.parse(rec.nextRunAt) <= nowMs;
     if (!due) continue;
     const run = {
@@ -537,6 +679,214 @@ async function runDue(options) {
   return results;
 }
 
+function hashEqual(aHex, bHex) {
+  const a = Buffer.from(String(aHex || ''), 'utf8');
+  const b = Buffer.from(String(bHex || ''), 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+/**
+ * Record a customer's install signal (WP-063 PR B). Bearer-token
+ * authenticated (the token from the buyer's own bundle/documents),
+ * idempotent, and honest: it never marks anything fixed — it stamps
+ * the signal, moves an `awaiting_install` enrollment to `watching`,
+ * and pulls its next re-scan forward to now. Receipts still come only
+ * from measured flips in runDue(). Neither the token nor its hash is
+ * ever returned or written to the run log.
+ */
+function signalInstall(enrollmentIdValue, token, options) {
+  const opts = options || {};
+  const nowMs = Number(opts.nowMs || Date.now());
+  const state = loadState();
+  const rec = state.enrollments.find((e) => e.enrollmentId === String(enrollmentIdValue || ''));
+  if (!rec) return { ok: false, status: 404, error: 'enrollment_not_found' };
+  if (!rec.signalTokenHash) { ensureSignalToken(rec); saveState(state); }
+  const presented = String(token || '');
+  if (!presented || !hashEqual(sha256(presented), rec.signalTokenHash)) {
+    return { ok: false, status: 401, error: 'invalid_signal_token' };
+  }
+  if (rec.status === 'cancelled' || rec.status === 'verified' || rec.status === 'expired_unverified') {
+    return { ok: false, status: 409, error: 'enrollment_closed', enrollmentStatus: rec.status, domain: rec.domain };
+  }
+  if (rec.installSignalledAt) {
+    return {
+      ok: true, status: 200, alreadySignalled: true, enrollmentId: rec.enrollmentId,
+      enrollmentStatus: rec.status, domain: rec.domain, installSignalledAt: rec.installSignalledAt,
+    };
+  }
+  const at = new Date(nowMs).toISOString();
+  rec.installSignalledAt = at;
+  rec.installDetected = true;
+  if (rec.status === 'awaiting_install') rec.status = 'watching';
+  rec.nextRunAt = at; // prioritised: due at the very next watcher pass
+  saveState(state);
+  appendRun({
+    type: 'install_signal', enrollmentId: rec.enrollmentId, serviceId: rec.serviceId,
+    orderId: rec.orderId, domain: rec.domain, at,
+  });
+  return {
+    ok: true, status: 200, alreadySignalled: false, enrollmentId: rec.enrollmentId,
+    enrollmentStatus: rec.status, domain: rec.domain, installSignalledAt: at, nextRunAt: rec.nextRunAt,
+  };
+}
+
+/** Re-issue an enrollment's install signal: rotates the token; the old one stops verifying. */
+function rotateSignalToken(enrollmentIdValue) {
+  const state = loadState();
+  const rec = state.enrollments.find((e) => e.enrollmentId === String(enrollmentIdValue || ''));
+  if (!rec) return null;
+  rec.signalTokenVersion = (Number(rec.signalTokenVersion) || 1) + 1;
+  ensureSignalToken(rec);
+  saveState(state);
+  return { enrollmentId: rec.enrollmentId, signalUrl: signalUrlFor(rec) };
+}
+
+/**
+ * Fixed-window attempt brake for the signal route (process-local, so
+ * under cluster mode it is per-worker — a brake, not a proof). Every
+ * attempt counts, valid or not, so token guessing is bounded per
+ * enrollment and per client IP.
+ */
+const SIGNAL_RATE_WINDOW_MS = 10 * 60 * 1000;
+const SIGNAL_RATE_MAX_PER_ENROLLMENT = 10;
+const SIGNAL_RATE_MAX_PER_IP = 30;
+const signalAttempts = new Map();
+function signalAttemptAllowed(key, max, nowMs) {
+  const cutoff = nowMs - SIGNAL_RATE_WINDOW_MS;
+  const hits = (signalAttempts.get(key) || []).filter((t) => t > cutoff);
+  hits.push(nowMs);
+  signalAttempts.set(key, hits);
+  return hits.length <= max;
+}
+
+function sendSignalJson(res, status, body) {
+  if (typeof res.status === 'function' && typeof res.json === 'function') {
+    res.status(status);
+    if (typeof res.set === 'function') res.set('Cache-Control', 'no-store');
+    return res.json(body);
+  }
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(body));
+  return true;
+}
+
+function signalHtml(result) {
+  const esc = (s) => String(s || '').replace(/[<>&"]/g, '');
+  let title = 'Install signal';
+  let body = 'Nothing was recorded.';
+  if (result.ok && !result.alreadySignalled) {
+    title = 'Install signal received';
+    body = 'ZeusAI recorded the install signal for ' + esc(result.domain)
+      + ' and queued an immediate verification re-scan. Signed Proof-of-Fix receipts are issued only for fixes the re-scan measures closed — they arrive by email.';
+  } else if (result.ok && result.alreadySignalled) {
+    title = 'Install already signalled';
+    body = 'The install for ' + esc(result.domain) + ' was already signalled at ' + esc(result.installSignalledAt)
+      + '. Verification continues — receipts are issued only for fixes a dated re-scan measures closed.';
+  } else if (result.status === 401) {
+    title = 'Invalid install link';
+    body = 'This install link is not valid. Use the exact link from your delivery bundle (DEPLOY.md) or your delivery document, or reply to your delivery email.';
+  } else if (result.status === 404) {
+    title = 'Enrollment not found';
+    body = 'No DFYWATCH enrollment matches this link. Use the exact link from your delivery bundle (DEPLOY.md), or reply to your delivery email.';
+  } else if (result.status === 409) {
+    title = 'Enrollment already closed';
+    body = 'This verification enrollment is already closed (' + esc(result.enrollmentStatus) + '), so no signal was recorded.';
+  } else if (result.status === 429) {
+    title = 'Too many attempts';
+    body = 'Too many install-signal attempts — wait a few minutes and use the exact link from your delivery bundle (DEPLOY.md).';
+  }
+  const report = result.domain
+    ? '<p>Live report: <a href="https://zeusai.pro/audit/' + esc(result.domain) + '">https://zeusai.pro/audit/' + esc(result.domain) + '</a></p>'
+    : '';
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>' + esc(title)
+    + ' — ZeusAI</title></head><body><h1>' + esc(title) + '</h1><p>' + body + '</p>' + report + '</body></html>';
+}
+
+/**
+ * HTTP surface for the install signal, mounted by the site server at
+ * SIGNAL_PATH (raw node req/res, same style as the witness routes).
+ *   POST /dfy/installed  { enrollmentId, token }  -> JSON (deploy.sh)
+ *   GET  /dfy/installed?e=<id>&t=<token>          -> small HTML page
+ * On a first accepted signal it also kicks off a targeted runDue for
+ * that enrollment in the background (options.triggerRescan === false
+ * suppresses the kick, e.g. in tests; options.deps is forwarded).
+ * Resolves true once the response is written.
+ */
+function handleInstallSignalHttp(req, res, url, options) {
+  const opts = options || {};
+  const nowMs = Number(opts.nowMs || Date.now());
+  const method = String((req && req.method) || 'GET').toUpperCase();
+  const headers = (req && req.headers) || {};
+  const ip = String(headers['x-forwarded-for'] || '').split(',')[0].trim()
+    || (req && req.socket && req.socket.remoteAddress) || 'unknown';
+  const attempt = (enrollmentId) => {
+    if (!signalAttemptAllowed('ip:' + ip, SIGNAL_RATE_MAX_PER_IP, nowMs)) return false;
+    if (enrollmentId && !signalAttemptAllowed('enr:' + String(enrollmentId), SIGNAL_RATE_MAX_PER_ENROLLMENT, nowMs)) return false;
+    return true;
+  };
+  const finish = (result, asHtml) => {
+    if (result.ok && !result.alreadySignalled && opts.triggerRescan !== false) {
+      Promise.resolve()
+        .then(() => runDue({ enrollmentId: result.enrollmentId, deps: opts.deps }))
+        .catch(() => { /* the scheduled watcher remains the fallback */ });
+    }
+    if (asHtml) {
+      res.writeHead(result.status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(signalHtml(result));
+    } else {
+      sendSignalJson(res, result.status, result.ok
+        ? {
+          ok: true, protocol: PROTOCOL, enrollmentId: result.enrollmentId, domain: result.domain,
+          enrollmentStatus: result.enrollmentStatus, installSignalledAt: result.installSignalledAt,
+          alreadySignalled: result.alreadySignalled === true,
+          note: 'Signal recorded. Verification is by measured re-scan only; receipts follow measured fixes.',
+        }
+        : { ok: false, protocol: PROTOCOL, error: result.error || 'signal_failed' });
+    }
+    return true;
+  };
+  if (method === 'GET') {
+    const enrollmentId = url && url.searchParams ? String(url.searchParams.get('e') || '') : '';
+    const token = url && url.searchParams ? String(url.searchParams.get('t') || '') : '';
+    if (!attempt(enrollmentId)) return Promise.resolve(finish({ ok: false, status: 429, error: 'rate_limited' }, true));
+    return Promise.resolve(finish(signalInstall(enrollmentId, token, { nowMs }), true));
+  }
+  if (method === 'POST') {
+    return new Promise((resolve) => {
+      let raw = '';
+      let tooBig = false;
+      req.on('data', (chunk) => {
+        if (tooBig) return;
+        raw += chunk;
+        if (raw.length > 4096) {
+          tooBig = true;
+          resolve(finish({ ok: false, status: 413, error: 'body_too_large' }, false));
+          try { req.destroy(); } catch (_) { /* noop */ }
+        }
+      });
+      req.on('end', () => {
+        if (tooBig) return;
+        let body = {};
+        try { body = JSON.parse(raw || '{}'); } catch (_) {
+          resolve(finish({ ok: false, status: 400, error: 'bad_json' }, false));
+          return;
+        }
+        const enrollmentId = String((body && (body.enrollmentId || body.e)) || '');
+        const token = String((body && (body.token || body.t)) || '');
+        if (!attempt(enrollmentId)) {
+          resolve(finish({ ok: false, status: 429, error: 'rate_limited' }, false));
+          return;
+        }
+        resolve(finish(signalInstall(enrollmentId, token, { nowMs }), false));
+      });
+      req.on('error', () => resolve(true));
+    });
+  }
+  sendSignalJson(res, 405, { ok: false, protocol: PROTOCOL, error: 'method_not_allowed' });
+  return Promise.resolve(true);
+}
+
 let timer = null;
 function start(intervalMs) {
   if (timer) return timer;
@@ -548,6 +898,8 @@ function start(intervalMs) {
 
 module.exports = {
   PROTOCOL, SUPPORTED, FIX_PACK_SERVICE_ID, WINDOW_MS, CHECK_EVERY_MS, FILE_PATHS,
+  PUBLIC_ORIGIN, SIGNAL_PATH,
   buildDeployBundle, enroll, enrollFromReceipt, cancel, listEnrollments, runDue, start,
+  signalInstall, rotateSignalToken, signalUrlFor, signalUrlForOrder, handleInstallSignalHttp,
   normalizeDomain, extractFileContent, _loadState: loadState,
 };

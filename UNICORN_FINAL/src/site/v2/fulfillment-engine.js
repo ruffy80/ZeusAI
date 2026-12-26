@@ -870,6 +870,18 @@ function writtenDeliverable(serviceId, receipt, recipe, opts) {
   if (String(serviceId || '') === 'unicorn:ai-fix-pack') {
     const cleanHost = extractTargetHost(receipt, seed, 'yourcompany.com');
     const origin = 'https://' + cleanHost;
+    // WP-063 PR B: the per-enrollment install-signal link. The
+    // enrollment itself is created by the DFYWATCH fan-out below; the
+    // URL is derivable now because the enrollment id and the v1 token
+    // are pure functions of serviceId|orderId|domain.
+    let verifyUrl = null;
+    try {
+      verifyUrl = require('../../commerce/dfy-automation').signalUrlForOrder({
+        serviceId: 'unicorn:ai-fix-pack',
+        orderId: receipt && (receipt.id || receipt.orderId),
+        domain: cleanHost,
+      });
+    } catch (_) { /* the scheduled re-scan still verifies; the bundle DEPLOY.md carries the link too */ }
     return [
       '# Instant AI-Readiness Drop-In Fix Pack — ' + cleanHost,
       '',
@@ -942,6 +954,20 @@ function writtenDeliverable(serviceId, receipt, recipe, opts) {
       '          url: \'' + origin + '\'',
       '          min-score: \'80\'',
       '```',
+      '',
+      '## 6. Verify Your Install — immediate re-scan (DFYWATCH/1.0)',
+      'Your order is enrolled in automatic verification: ZeusAI re-scans ' + cleanHost + ' on schedule (first check within a day, then every 3 days, up to 45 days) and emails a signed Proof-of-Fix receipt for every fix the re-scan measures closed.',
+      ...(verifyUrl
+        ? [
+          'Installed the files and want verification now? Open this private link once — it stamps your install as signalled and queues an immediate re-scan:',
+          '',
+          verifyUrl,
+          '',
+          'Keep the link private: it carries your install token. The link never marks anything fixed by itself — receipts follow measured re-scan results only. Your deploy bundle (DEPLOY.md) carries the same link, and its deploy.sh sends the signal automatically after a clean run.',
+        ]
+        : [
+          'The immediate-signal link could not be generated inside this document — your deploy bundle (DEPLOY.md) carries it, and the scheduled re-scan verifies your install either way.',
+        ]),
     ].join('\n');
   }
   if (String(serviceId || '') === 'unicorn:agency-ai-pack') {

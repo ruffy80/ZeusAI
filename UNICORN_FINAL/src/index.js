@@ -6427,6 +6427,16 @@ async function unicornHandler(req, res) {
     return res.end(JSON.stringify(witness.status()));
   }
 
+  // DFYWATCH/1.0 install signal (WP-063 PR B): the buyer's deploy.sh and
+  // the "Verify my install" link in the delivery documents call this
+  // exact path with a per-enrollment token. Handled locally by the
+  // commerce module (token check + rate limit + targeted re-scan);
+  // never proxied to the backend.
+  if (urlPath === '/dfy/installed') {
+    require('./commerce/dfy-automation').handleInstallSignalHttp(req, res, requestUrl);
+    return;
+  }
+
   if (urlPath === '/score' || urlPath.startsWith('/score/') || urlPath === '/ledger' || urlPath.startsWith('/ledger/')) {
     const handled = require('../modules/score/routes').handleSite(req, res, urlPath);
     if (handled) return;
