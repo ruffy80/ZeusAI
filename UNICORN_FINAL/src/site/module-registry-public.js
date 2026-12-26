@@ -158,6 +158,72 @@ const TIER1_EVIDENCE_WAVE2 = Object.freeze({
   'zk-revenue-proof.js': 'B',
 });
 
+// Wave 3 (cluster E, AI / LLM / RAG): Antigravity probed all 54 modules in
+// two batches (PR #1253 batch 1: 28 PASS-F / 9 PASS-P / 3 FAIL-F; PR #1279
+// remainder: 13 PASS-F / 1 PASS-P after in-PR repairs). Finch re-probed ALL
+// 54 on 2026-12-26 in an environment WITH node_modules (production server,
+// isolated child per module, network blocked, writes redirected; reports/
+// wave3-cluster-e-reprobe-2026-12-26.json): 43 PASS-F / 8 PASS-P / 3 FAIL-F.
+// The 40 rows below are the re-probe PASS-F modules whose census row can
+// hold the tier. NOT in this table: QuantumMachineLearningCore.js and
+// innovation/quantumMemory.js (PASS-F, already prototype via the
+// quantum-name rule in classify()) and fulfillment-ai-os.js (PASS-F, but
+// its census row is duty 'customer', which the Tier-1 branches exclude —
+// the row stays dormant; census mechanics follow-up, not a module defect).
+// The 3 FAIL-F (ai-smart-cache.js, llamaBridge.js, multi-model-router.js)
+// stay dormant — repair issues #1290, #1291, #1292. The 8 PASS-P stay
+// dormant (provider-key-gated fail-closed, spec/echo stubs, static or
+// fabricated outputs).
+const TIER1_PROBE_WAVE3 = Object.freeze({
+  date: '2026-12-26',
+  grade: 'PASS-F',
+  file: 'wave3-cluster-e-reprobe-2026-12-26.json',
+  program: 'zeusai-activare-module-logica-2026-12-24.md §4 (Wave 3, cluster E) — Antigravity probes PR #1253 + PR #1279, Finch re-probe with node_modules 2026-12-26 (WORK_PLAN WP-003)',
+});
+
+const TIER1_EVIDENCE_WAVE3 = Object.freeze({
+  'NeuralInterfaceAPI.js': 'E',
+  'adi-core/evaluator.js': 'E',
+  'ai-cost-ledger.js': 'E',
+  'ai-crisis-anticipator.js': 'E',
+  'ai-dna-engine.js': 'E',
+  'ai-ethics.js': 'E',
+  'ai-genome-engine.js': 'E',
+  'ai-provider-health.js': 'E',
+  'ai-semantic-memory.js': 'E',
+  'ai_future_innovations/aiFutureDb.js': 'E',
+  'autonomous-intelligence-core.js': 'E',
+  'chat-keyword-fallback.js': 'E',
+  'cognitive-growth-optimizer.js': 'E',
+  'content-ai.js': 'E',
+  'context-persistence.js': 'E',
+  'feedback-ai.js': 'E',
+  'frontierAI.js': 'E',
+  'future-state-ai.js': 'E',
+  'growth-brain.js': 'E',
+  'host-llm-fit.js': 'E',
+  'innovations-50y/insight-rag.js': 'E',
+  'integrations/auto-doc-semantic.js': 'E',
+  'integrations/negotiation-chatbot.js': 'E',
+  'marketing-innovations/ai-copywriter.js': 'E',
+  'memory-fabric-engine.js': 'E',
+  'model-lease-os.js': 'E',
+  'neural-swarm-llm-cascade/index.js': 'E',
+  'omniscient-chatbot.js': 'E',
+  'public-ai-spend-gate.js': 'E',
+  'sovereignOpenAiProxy.js': 'E',
+  'unicorn-super-intelligence.js': 'E',
+  'unicorn-super-intelligence/memory.js': 'E',
+  'unicorn-super-intelligence/personality.js': 'E',
+  'unicorn-super-intelligence/reasoning.js': 'E',
+  'unicorn-super-intelligence/skills.js': 'E',
+  'unicornBrain.js': 'E',
+  'unicornOracle.js': 'E',
+  'usi-memory.js': 'E',
+  'usi-reasoning.js': 'E',
+  'zacc/synthesizer.js': 'E',
+});
+
 function classify(row) {
   const r = row || {};
   const id = String(r.id || '');
@@ -192,6 +258,18 @@ function classify(row) {
       evidence: {
         tier: 1, grade: TIER1_PROBE_WAVE2.grade, cluster: tier1ClusterW2,
         date: TIER1_PROBE_WAVE2.date, probe: TIER1_PROBE_WAVE2.file, program: TIER1_PROBE_WAVE2.program,
+      },
+    };
+  }
+  const tier1ClusterW3 = TIER1_EVIDENCE_WAVE3[path];
+  if (tier1ClusterW3 && r.kind !== 'alias' && r.kind !== 'virtual'
+      && r.duty !== 'customer' && r.customerRole !== 'support') {
+    return {
+      status: 'prototype',
+      reason: 'tier1_functional_probe_pass_2026-12-26',
+      evidence: {
+        tier: 1, grade: TIER1_PROBE_WAVE3.grade, cluster: tier1ClusterW3,
+        date: TIER1_PROBE_WAVE3.date, probe: TIER1_PROBE_WAVE3.file, program: TIER1_PROBE_WAVE3.program,
       },
     };
   }
@@ -325,4 +403,4 @@ function llmsLines(domain) {
   ];
 }
 
-module.exports = { PROTOCOL, TAXONOMY, PROOF_LINKS, TIER1_PROBE, TIER1_EVIDENCE, TIER1_PROBE_WAVE2, TIER1_EVIDENCE_WAVE2, classify, registry, pageHtml, llmsLines };
+module.exports = { PROTOCOL, TAXONOMY, PROOF_LINKS, TIER1_PROBE, TIER1_EVIDENCE, TIER1_PROBE_WAVE2, TIER1_EVIDENCE_WAVE2, TIER1_PROBE_WAVE3, TIER1_EVIDENCE_WAVE3, classify, registry, pageHtml, llmsLines };
