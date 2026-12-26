@@ -170,7 +170,7 @@ function factSetOf(audit) {
   add(checks.filter((c) => c && c.pass).length);
   add(checks.filter((c) => c && !c.pass).length);
   add((audit.detectedGaps || []).length);
-  add(PRICE_USD); add(49); add(100); add(1); add(0);
+  add(PRICE_USD); add(49); add(100); add(1); add(0); add('1.0'); // '1.0' = the CAPWATCH/1.0 protocol furniture in the byline
   const scanned = String(audit.scannedAt || '');
   for (const tok of scanned.split(/[^0-9]+/)) if (tok) facts.add(tok);
   for (const tok of String(audit.host || '').split(/[^0-9]+/)) if (tok) facts.add(tok);
@@ -219,13 +219,19 @@ function auditFacts(audit) {
 function gatePage(page, audit) {
   const reasons = [];
   const facts = factSetOf(audit);
-  const text = String(page.content || '').replace(/zeusai-capwatch:[a-f0-9]+/g, ' ');
+  // Numbers are traced in the page's TEXT: HTML tag syntax itself
+  // (<h2>, charset="utf-8", …) is markup furniture, not a claim, so
+  // tags are stripped before extraction — element text and JSON-LD
+  // payloads remain fully checked.
+  const text = String(page.content || '')
+    .replace(/zeusai-capwatch:[a-f0-9]+/g, ' ')
+    .replace(/<[^>]+>/g, ' ');
   for (const m of text.matchAll(/[0-9]+(?:\.[0-9]+)?/g)) {
     if (!facts.has(m[0])) reasons.push('untraced_number:' + m[0]);
   }
   for (const re of BANNED_PATTERNS) if (re.test(text)) reasons.push('banned_claim:' + re.source);
   if (page.kind !== 'llms') {
-    const words = text.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
+    const words = text.split(/\s+/).filter(Boolean).length;
     if (words < 120) reasons.push('too_short:' + words);
   }
   return { ok: reasons.length === 0, reasons };
@@ -740,7 +746,7 @@ async function runDue(opts) {
   const now = options.nowMs || Date.now();
   const onlyId = options.enrollmentId || null;
   let killSwitchOn = false;
-  try { killSwitchOn = !!require('../autonomy/kill-switch').isKillSwitchOn(); } catch (_) { killSwitchOn = false; }
+  try { killSwitchOn = !!require('../../backend/modules/autonomy-kill-switch').autonomyKillSwitch(); } catch (_) { killSwitchOn = false; }
   if (killSwitchOn && !options.ignoreKillSwitch) return { ok: false, skipped: 'kill_switch', ran: 0 };
 
   const state = loadState();
@@ -826,7 +832,8 @@ async function runEnrollment(rec, deps, now) {
         });
         if (receipt) {
           rec.verifiedFlips.push(gapId);
-          rec.receipts.push({ gapId, jti: receipt.jti || null, verifyUrl: receipt.verifyUrl || null });
+          const payload = receipt.payload || receipt;
+          rec.receipts.push({ gapId, jti: payload.jti || null, verifyUrl: payload.verifyUrl || null });
           changed = true;
         }
       } catch (_) { /* receipt issuance is best-effort per gap */ }
