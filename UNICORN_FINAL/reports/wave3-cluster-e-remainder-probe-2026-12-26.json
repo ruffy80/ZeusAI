@@ -1,0 +1,519 @@
+{
+  "protocol": "WP-002/Tier-1",
+  "issue": 1278,
+  "prepDoc": "docs/wave3-cluster-d-e-prep.md",
+  "batch": "remainder (modules 41-54 of 54)",
+  "date": "2026-12-26",
+  "nodeVersion": "v22.23.5",
+  "summary": {
+    "totalProbed": 14,
+    "baselinePreRepair": {
+      "passF": 11,
+      "passP": 0,
+      "failF": 3
+    },
+    "postRepair": {
+      "passF": 13,
+      "passP": 1,
+      "failF": 0
+    },
+    "unsafeCallsExecuted": 0
+  },
+  "modules": [
+    {
+      "index": 41,
+      "module": "omniscient-chatbot.js",
+      "verdict": "PASS-F",
+      "preRepairVerdict": "PASS-F",
+      "repairedInThisPr": false,
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 3,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "detectLang",
+          "getAllServices",
+          "getAllModules",
+          "searchServices",
+          "diagnoseLatentNeeds",
+          "getKnowledgeMap",
+          "answer"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "axios"
+        ],
+        "redirectedWrites": [
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/ai-memory/store.json.tmp"
+        ],
+        "results": {
+          "langEn": "en",
+          "langRo": "ro",
+          "servicesCount": 108,
+          "modulesCount": 1001,
+          "foundSvcCount": 6,
+          "diagOk": true,
+          "kmapOk": true,
+          "answerOk": true
+        }
+      }
+    },
+    {
+      "index": 42,
+      "module": "public-ai-spend-gate.js",
+      "verdict": "PASS-F",
+      "preRepairVerdict": "PASS-F",
+      "repairedInThisPr": false,
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "hasBillableLlm",
+          "hasAuth(no)",
+          "hasAuth(yes)",
+          "publicAiSpendGate"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "results": {
+          "bill": false,
+          "noAuth": false,
+          "withAuth": true,
+          "gateAllowedOrDeniedCleanly": true
+        }
+      }
+    },
+    {
+      "index": 43,
+      "module": "sovereignOpenAiProxy.js",
+      "verdict": "PASS-F",
+      "preRepairVerdict": "PASS-F",
+      "repairedInThisPr": false,
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "handleListModels",
+          "handleChatCompletions(400)",
+          "handleChatCompletions(fallback)"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "results": {
+          "statusOk": true,
+          "modelsCount": 4,
+          "badStatus": 400,
+          "chatStatus": 200,
+          "chatHasChoices": true
+        }
+      }
+    },
+    {
+      "index": 44,
+      "module": "unicorn-super-intelligence.js",
+      "verdict": "PASS-F",
+      "preRepairVerdict": "PASS-F",
+      "repairedInThisPr": false,
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 3,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "decide",
+          "process",
+          "getStatus"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "results": {
+          "decision": "optA",
+          "confidence": 0.6457,
+          "procOk": true,
+          "statusOk": true
+        }
+      }
+    },
+    {
+      "index": 45,
+      "module": "unicorn-super-intelligence/memory.js",
+      "verdict": "PASS-F",
+      "preRepairVerdict": "PASS-F",
+      "repairedInThisPr": false,
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 4,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "store",
+          "recall",
+          "process",
+          "getStatus"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "results": {
+          "storedKey": "probe-k",
+          "recalledCount": 1,
+          "procOk": true,
+          "statusOk": true
+        }
+      }
+    },
+    {
+      "index": 46,
+      "module": "unicorn-super-intelligence/personality.js",
+      "verdict": "PASS-F",
+      "preRepairVerdict": "PASS-F",
+      "repairedInThisPr": false,
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 4,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getTraits",
+          "setMood",
+          "process",
+          "getStatus"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "results": {
+          "traitsCount": 6,
+          "moodSet": "focused",
+          "procMood": "resilient",
+          "statusOk": true
+        }
+      }
+    },
+    {
+      "index": 47,
+      "module": "unicorn-super-intelligence/reasoning.js",
+      "verdict": "PASS-F",
+      "preRepairVerdict": "PASS-F",
+      "repairedInThisPr": false,
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 4,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "infer",
+          "process",
+          "getStatus"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "results": {
+          "infId": 1,
+          "procOk": true,
+          "statusOk": true
+        }
+      }
+    },
+    {
+      "index": 48,
+      "module": "unicorn-super-intelligence/skills.js",
+      "verdict": "PASS-F",
+      "preRepairVerdict": "PASS-F",
+      "repairedInThisPr": false,
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 6,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "addSkill",
+          "listSkills",
+          "process",
+          "getStatus"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "results": {
+          "added": true,
+          "hasSkill": true,
+          "procOk": true,
+          "statusOk": true
+        }
+      }
+    },
+    {
+      "index": 49,
+      "module": "unicornBrain.js",
+      "verdict": "PASS-F",
+      "preRepairVerdict": "FAIL-F",
+      "repairedInThisPr": true,
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 3,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "forceTick",
+          "getLayer",
+          "conflictCoordinator",
+          "validateGenome",
+          "getStatus"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "results": {
+          "tickCycles": 1,
+          "layerOk": true,
+          "confOk": true,
+          "valOk": true,
+          "statusOk": true
+        }
+      }
+    },
+    {
+      "index": 50,
+      "module": "unicornOracle.js",
+      "verdict": "PASS-F",
+      "preRepairVerdict": "FAIL-F",
+      "repairedInThisPr": true,
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "forceTick",
+          "getForecast",
+          "getHistory",
+          "getStatus"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "axios",
+          "express",
+          "node-cron"
+        ],
+        "redirectedWrites": [
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/sovereignty/sovereignty-keypair.json",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/oracle/oracle-ledger.jsonl",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/oracle/oracle-state.json"
+        ],
+        "results": {
+          "tickOk": true,
+          "fcSampleSize": 1,
+          "histLen": 1,
+          "statusOk": true
+        }
+      }
+    },
+    {
+      "index": 51,
+      "module": "universal-ai-connector/index.js",
+      "verdict": "PASS-P",
+      "preRepairVerdict": "FAIL-F",
+      "repairedInThisPr": true,
+      "plainRequire": {
+        "ok": false,
+        "requireMs": 2,
+        "error": "MODULE_NOT_FOUND: Cannot find module 'axios'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/universal-ai-connector/index.js\n- /home/antigravity/ruffy80/ZeusAI/[eval]",
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "getModels",
+          "ask(no-keys)"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "axios",
+          "node-cron"
+        ],
+        "redirectedWrites": [],
+        "results": {
+          "statusOk": true,
+          "modelsLen": 0,
+          "askFailedClosed": true
+        }
+      }
+    },
+    {
+      "index": 52,
+      "module": "usi-memory.js",
+      "verdict": "PASS-F",
+      "preRepairVerdict": "PASS-F",
+      "repairedInThisPr": false,
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "remember",
+          "recall(hit)",
+          "forget",
+          "recall(miss)",
+          "getStatus"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "results": {
+          "remembered": true,
+          "recalledVal": "probe-v",
+          "forgotten": true,
+          "missAfterForget": true,
+          "statusOk": true
+        }
+      }
+    },
+    {
+      "index": 53,
+      "module": "usi-reasoning.js",
+      "verdict": "PASS-F",
+      "preRepairVerdict": "PASS-F",
+      "repairedInThisPr": false,
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "rank",
+          "getStatus"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "results": {
+          "rankedFirst": "longer detailed option for probe",
+          "inventsCertainty": false,
+          "statusOk": true
+        }
+      }
+    },
+    {
+      "index": 54,
+      "module": "zacc/synthesizer.js",
+      "verdict": "PASS-F",
+      "preRepairVerdict": "PASS-F",
+      "repairedInThisPr": false,
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "IdeaSynthesizer.synthesize",
+          "IdeaSynthesizer.byStatus",
+          "IdeaSynthesizer.setStatus",
+          "IdeaSynthesizer.status"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "results": {
+          "ideasCount": 3,
+          "proposedCount": 3,
+          "approvedId": "idea-my4b3s7k-nak2sf",
+          "statusOk": true
+        }
+      }
+    }
+  ]
+}

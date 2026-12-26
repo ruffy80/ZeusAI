@@ -167,9 +167,16 @@ const cron  = require('node-cron');
 const fs    = require('fs');
 const path  = require('path');
 
-// ─── LlamaBridge (optional local fallback) ────────────────────────────────────
+// ─── LlamaBridge (optional local fallback, lazy-loaded to avoid top-level probe) ─
 let _llamaBridge = null;
-try { _llamaBridge = require('../llamaBridge'); } catch { /* Ollama not available */ }
+function getLlamaBridge() {
+  if (_llamaBridge) return _llamaBridge;
+  if (!['1', 'true', 'yes', 'on'].includes(String(process.env.ENABLE_OLLAMA || '').toLowerCase())) {
+    return null;
+  }
+  try { _llamaBridge = require('../llamaBridge'); } catch { /* Ollama not available */ }
+  return _llamaBridge;
+}
 
 // ─── Paths ────────────────────────────────────────────────────────────────────
 const DATA_DIR   = path.join(__dirname, '../../../data');
@@ -680,13 +687,19 @@ function getRouter(secretMiddleware) {
   return router;
 }
 
-// ─── Auto-start ───────────────────────────────────────────────────────────────
+// ─── Explicit lifecycle (no auto-start on require) ─────────────────────────────
+let _started = false;
+let _cronTask = null;
+
 async function start() {
+  if (_started) return;
+  _started = true;
   console.log('[UAIC] 🤖 Pornire Universal AI Connector...');
   loadKnownModels();
+  getLlamaBridge();
 
   // Cron: redescoperire zilnică la miezul nopții
-  cron.schedule('0 0 * * *', () => {
+  _cronTask = cron.schedule('0 0 * * *', () => {
     discoverNewModels().catch(err => console.error('[UAIC] Discovery error:', err.message));
   });
 
@@ -699,7 +712,12 @@ async function start() {
   }
 }
 
-// Auto-start when required
-start().catch(err => console.error('[UAIC] Start error:', err.message));
+function stop() {
+  _started = false;
+  if (_cronTask && typeof _cronTask.stop === 'function') {
+    _cronTask.stop();
+  }
+  _cronTask = null;
+}
 
-module.exports = { ask, getStatus, getModels, getRouter, start, discoverNewModels };
+module.exports = { ask, getStatus, getModels, getRouter, start, stop, discoverNewModels };
