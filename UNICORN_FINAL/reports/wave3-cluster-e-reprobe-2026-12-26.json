@@ -1,0 +1,2808 @@
+{
+ "protocol": "TIER1-REPROBE/1.0",
+ "date": "2026-12-26",
+ "agent": "finch",
+ "cluster": "E",
+ "workPlan": "WP-003",
+ "program": "zeusai-activare-module-logica-2026-12-24.md \u00a71 (Tier-1 criteria) / \u00a74 (Wave 3, clusters D+E)",
+ "environment": "Production server (Hetzner ubuntu-8gb-hel1-7), deployed release a555ad08591b5f5c5f33a316c350e5f965c7caf0 (== GitHub main HEAD, PR #1279 merge), Node v22.23.2, UNICORN_FINAL/node_modules present. One isolated child process per module; plain require WITHOUT NODE_ENV=test; outbound network hard-blocked and recorded (fetch/http/https/socket stubs fail closed); every write under the release tree or cwd redirected to a per-module tmp mirror and recorded (reads see redirected writes). No production data written, no production process touched.",
+ "safetyFlags": {
+  "DISABLE_SELF_MUTATION": "1",
+  "SELF_CONSTRUCTION_APPLY": "0",
+  "ZEUS_AUTONOMY_PAUSED": "1",
+  "ZEUS_CRONS_DISABLED": "1"
+ },
+ "safetyFilter": "Extended filter enforced by fixture design: zero calls to methods matching restart|shutdown|reload|stop|delete|drop|send|pay|transfer|pm2Restart|closeServer|exit. Unsafe calls executed: 0.",
+ "sourceProbes": "PR #1253 (batch 1, #1-#40) + PR #1279 (remainder #41-#54, post-repair verdicts)",
+ "scope": "FULL re-probe of all 54 canonical Cluster E modules (not a sample): every PASS-F from both Antigravity batches, every PASS-P, and the 3 unrepaired batch-1 FAIL-F.",
+ "summary": {
+  "total": 54,
+  "passF": 43,
+  "passP": 8,
+  "failF": 3,
+  "promotedToPrototype": 40,
+  "passFNotPromoted": [
+   "QuantumMachineLearningCore.js",
+   "fulfillment-ai-os.js",
+   "innovation/quantumMemory.js"
+  ],
+  "registryBefore": {
+   "live": 2,
+   "prototype": 87,
+   "dormant": 500,
+   "shim": 337,
+   "total": 926
+  },
+  "registryAfter": {
+   "live": 2,
+   "prototype": 127,
+   "dormant": 460,
+   "shim": 337,
+   "total": 926
+  }
+ },
+ "promoted": [
+  "NeuralInterfaceAPI.js",
+  "adi-core/evaluator.js",
+  "ai-cost-ledger.js",
+  "ai-crisis-anticipator.js",
+  "ai-dna-engine.js",
+  "ai-ethics.js",
+  "ai-genome-engine.js",
+  "ai-provider-health.js",
+  "ai-semantic-memory.js",
+  "ai_future_innovations/aiFutureDb.js",
+  "autonomous-intelligence-core.js",
+  "chat-keyword-fallback.js",
+  "cognitive-growth-optimizer.js",
+  "content-ai.js",
+  "context-persistence.js",
+  "feedback-ai.js",
+  "frontierAI.js",
+  "future-state-ai.js",
+  "growth-brain.js",
+  "host-llm-fit.js",
+  "innovations-50y/insight-rag.js",
+  "integrations/auto-doc-semantic.js",
+  "integrations/negotiation-chatbot.js",
+  "marketing-innovations/ai-copywriter.js",
+  "memory-fabric-engine.js",
+  "model-lease-os.js",
+  "neural-swarm-llm-cascade/index.js",
+  "omniscient-chatbot.js",
+  "public-ai-spend-gate.js",
+  "sovereignOpenAiProxy.js",
+  "unicorn-super-intelligence.js",
+  "unicorn-super-intelligence/memory.js",
+  "unicorn-super-intelligence/personality.js",
+  "unicorn-super-intelligence/reasoning.js",
+  "unicorn-super-intelligence/skills.js",
+  "unicornBrain.js",
+  "unicornOracle.js",
+  "usi-memory.js",
+  "usi-reasoning.js",
+  "zacc/synthesizer.js"
+ ],
+ "results": [
+  {
+   "index": 1,
+   "module": "NeuralInterfaceAPI.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "interpret",
+      "ok": true
+     },
+     {
+      "name": "process.remember",
+      "ok": true
+     },
+     {
+      "name": "process.recall",
+      "ok": true
+     },
+     {
+      "name": "process.rank",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "interpret.remember",
+      "pass": true
+     },
+     {
+      "name": "roundtrip.recallValue",
+      "pass": true
+     },
+     {
+      "name": "rank.intent",
+      "pass": true
+     },
+     {
+      "name": "status.ok",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 2,
+   "module": "QuantumMachineLearningCore.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "run",
+      "ok": true
+     },
+     {
+      "name": "bell",
+      "ok": true
+     },
+     {
+      "name": "train",
+      "ok": true
+     },
+     {
+      "name": "predict",
+      "ok": true
+     },
+     {
+      "name": "predict00",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "run.bellState",
+      "pass": true
+     },
+     {
+      "name": "bell.p00p11",
+      "pass": true
+     },
+     {
+      "name": "predict.and11",
+      "pass": true
+     },
+     {
+      "name": "predict.and00",
+      "pass": true
+     },
+     {
+      "name": "status.noHardwareClaim",
+      "pass": true
+     }
+    ]
+   },
+   "note": "Already 'prototype' in the registry via the quantum-name rule (classical statevector simulation, claimsQuantumHardware: false). PASS-F re-verified (Bell state exact, AND training/predict roundtrip); no status change and no evidence-table entry \u2014 classify() returns the quantum branch before the Tier-1 tables."
+  },
+  {
+   "index": 3,
+   "module": "adi-core/evaluator.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "evaluate",
+      "ok": true
+     },
+     {
+      "name": "score",
+      "ok": true
+     },
+     {
+      "name": "score.unhealthy",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "evaluate.localHealthyScore84",
+      "pass": true
+     },
+     {
+      "name": "score.exact88",
+      "pass": true
+     },
+     {
+      "name": "score.unhealthy0",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 4,
+   "module": "ai-cost-ledger.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [
+     "/var/www/unicorn/releases/a555ad08591b5f5c5f33a316c350e5f965c7caf0-1798285892/UNICORN_FINAL/data/ai-cost"
+    ],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "pricePerMillion",
+      "ok": true
+     },
+     {
+      "name": "estimateCost",
+      "ok": true
+     },
+     {
+      "name": "record",
+      "ok": true
+     },
+     {
+      "name": "summary",
+      "ok": true
+     },
+     {
+      "name": "budget",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "pricePerMillion",
+      "pass": true
+     },
+     {
+      "name": "estimateCost",
+      "pass": true
+     },
+     {
+      "name": "summary.calls>=1",
+      "pass": true
+     }
+    ]
+   },
+   "note": "Isolation finding (not a defect): the module creates/loads its ledger file under data/ai-cost/ on require \u2014 recorded and redirected to the probe mirror; no timers/subsystems start on require."
+  },
+  {
+   "index": 5,
+   "module": "ai-crisis-anticipator.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "getCrisisForecast",
+      "ok": true
+     },
+     {
+      "name": "simulateImpact#1",
+      "ok": true
+     },
+     {
+      "name": "simulateImpact#2",
+      "ok": true
+     },
+     {
+      "name": "simulateImpact.unknown",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "forecast.len4",
+      "pass": true
+     },
+     {
+      "name": "simulate.deterministic",
+      "pass": true
+     },
+     {
+      "name": "unknown.error",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 6,
+   "module": "ai-crisis-forecast.js",
+   "previousVerdict": "PASS-P",
+   "verdict": "PASS-P",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "forecast",
+      "ok": true
+     },
+     {
+      "name": "impact.climate",
+      "ok": true
+     },
+     {
+      "name": "impact.unknown",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "forecast.shape",
+      "pass": true
+     },
+     {
+      "name": "impact.climate",
+      "pass": true
+     },
+     {
+      "name": "impact.unknown.note",
+      "pass": true
+     }
+    ]
+   },
+   "note": "Functional calls execute, but the module returns hardcoded static probabilities while claiming real-time signals/news/open data \u2014 output is not computed from inputs. Stays PASS-P (not promoted)."
+  },
+  {
+   "index": 7,
+   "module": "ai-digital-ethics.js",
+   "previousVerdict": "PASS-P",
+   "verdict": "PASS-P",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "getPrinciples",
+      "ok": true
+     },
+     {
+      "name": "auditDecision#1",
+      "ok": true
+     },
+     {
+      "name": "auditDecision#2",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "principles.7",
+      "pass": true
+     }
+    ]
+   },
+   "note": "auditDecision fabricates scores as 0.7 + Math.random() * 0.3 ignoring the input \u2014 confirmed in the re-probe: two identical inputs produced different ethicalScores (nondeterministicRandom=true). Stays PASS-P (not promoted)."
+  },
+  {
+   "index": 8,
+   "module": "ai-dna-engine.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "ensureDna",
+      "ok": true
+     },
+     {
+      "name": "observeEvent",
+      "ok": true
+     },
+     {
+      "name": "updateSettings",
+      "ok": true
+     },
+     {
+      "name": "personalize",
+      "ok": true
+     },
+     {
+      "name": "learnOnce",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     },
+     {
+      "name": "discovery",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "ensureDna.id",
+      "pass": true
+     },
+     {
+      "name": "observeEvent.ok",
+      "pass": true
+     },
+     {
+      "name": "personalize.ok",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 9,
+   "module": "ai-ethics.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "principles",
+      "ok": true
+     },
+     {
+      "name": "audit.clean",
+      "ok": true
+     },
+     {
+      "name": "audit.loan",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "principles.5",
+      "pass": true
+     },
+     {
+      "name": "audit.clean.compliant",
+      "pass": true
+     },
+     {
+      "name": "audit.loan.notCompliant",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 10,
+   "module": "ai-genome-engine.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "registerProduct",
+      "ok": true
+     },
+     {
+      "name": "getGenome",
+      "ok": true
+     },
+     {
+      "name": "enrichCatalogItem",
+      "ok": true
+     },
+     {
+      "name": "getGraph",
+      "ok": true
+     },
+     {
+      "name": "flush",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "register.genomeId",
+      "pass": true
+     },
+     {
+      "name": "getGenome.sku",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 11,
+   "module": "ai-provider-health.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "_keyConfigured",
+      "ok": true
+     },
+     {
+      "name": "snapshot",
+      "ok": true
+     },
+     {
+      "name": "probe",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "keyConfigured.false",
+      "pass": true
+     },
+     {
+      "name": "snapshot.total14",
+      "pass": true
+     },
+     {
+      "name": "probe.ok",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 12,
+   "module": "ai-semantic-memory.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [
+     "/var/www/unicorn/releases/a555ad08591b5f5c5f33a316c350e5f965c7caf0-1798285892/UNICORN_FINAL/data/ai-memory"
+    ],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "upsert#p1",
+      "ok": true
+     },
+     {
+      "name": "upsert#p2",
+      "ok": true
+     },
+     {
+      "name": "search",
+      "ok": true
+     },
+     {
+      "name": "get",
+      "ok": true
+     },
+     {
+      "name": "stats",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "search.topIsP1",
+      "pass": true
+     },
+     {
+      "name": "roundtrip.getText",
+      "pass": true
+     },
+     {
+      "name": "stats.docs>=2",
+      "pass": true
+     }
+    ]
+   },
+   "note": "Isolation finding: store file under data/ai-memory/ written on upsert \u2014 redirected to the probe mirror."
+  },
+  {
+   "index": 13,
+   "module": "ai-smart-cache.js",
+   "previousVerdict": "FAIL-F",
+   "verdict": "FAIL-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 2,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": false,
+    "calls": [
+     {
+      "name": "get.miss",
+      "ok": true
+     },
+     {
+      "name": "set",
+      "ok": true
+     },
+     {
+      "name": "get.hit",
+      "ok": true
+     },
+     {
+      "name": "getStats",
+      "ok": true
+     },
+     {
+      "name": "invalidate",
+      "ok": true
+     },
+     {
+      "name": "get.afterInvalidate",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "miss.null",
+      "pass": true
+     },
+     {
+      "name": "hit.value",
+      "pass": false
+     },
+     {
+      "name": "stats.hits1misses1",
+      "pass": false
+     },
+     {
+      "name": "afterInvalidate.miss",
+      "pass": true
+     }
+    ]
+   },
+   "note": "FAIL-F confirmed independently: plain require() starts 2 setInterval timers (300000ms evict, 600000ms auto-tune) \u2014 Tier-1 Rule 2 violation (no subsystems on require). Functional cache API itself passed the Antigravity probe roundtrip. Repair issue opened."
+  },
+  {
+   "index": 14,
+   "module": "ai_future_innovations/aiFutureDb.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "log",
+      "ok": true
+     },
+     {
+      "name": "get",
+      "ok": true
+     },
+     {
+      "name": "all",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "get.audit>=1",
+      "pass": true
+     },
+     {
+      "name": "all.hasAuditKey",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 15,
+   "module": "ai_future_innovations/aiOpenAi.js",
+   "previousVerdict": "PASS-P",
+   "verdict": "PASS-P",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": false,
+    "calls": [
+     {
+      "name": "askOpenAI",
+      "ok": false
+     }
+    ],
+    "assertions": []
+   },
+   "note": "Plain require is clean with node_modules present, but the sole function askOpenAI() fails closed with 'OPENAI_API_KEY missing' \u2014 by design; a full functional success needs a configured provider key, unavailable offline. Stays PASS-P (not promoted)."
+  },
+  {
+   "index": 16,
+   "module": "ai_future_innovations/digitalPhysicalConvergence.js",
+   "previousVerdict": "PASS-P",
+   "verdict": "PASS-P",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "init",
+      "ok": true
+     },
+     {
+      "name": "converge",
+      "ok": true
+     }
+    ],
+    "assertions": []
+   },
+   "note": "Spec stub (module status 'spec', ~16 exec lines): converge() echoes its input with a hardcoded success note; no real convergence logic. Stays PASS-P (not promoted)."
+  },
+  {
+   "index": 17,
+   "module": "ai_future_innovations/globalCollabFabric.js",
+   "previousVerdict": "PASS-P",
+   "verdict": "PASS-P",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "init",
+      "ok": true
+     },
+     {
+      "name": "collaborate",
+      "ok": true
+     }
+    ],
+    "assertions": []
+   },
+   "note": "Spec stub (status 'spec'): collaborate() returns hardcoded consensus 'reached' with votes [] via an empty catch \u2014 consensus is fabricated, not computed. Stays PASS-P (not promoted)."
+  },
+  {
+   "index": 18,
+   "module": "ai_future_innovations/selfEvolvingUX.js",
+   "previousVerdict": "PASS-P",
+   "verdict": "PASS-P",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "init",
+      "ok": true
+     },
+     {
+      "name": "adapt",
+      "ok": true
+     }
+    ],
+    "assertions": []
+   },
+   "note": "Spec stub (status 'spec', ~16 exec lines): adapt() echoes the context with a hardcoded 'UX auto-evolved' note. Stays PASS-P (not promoted)."
+  },
+  {
+   "index": 19,
+   "module": "ai_future_innovations/societalResilienceEngine.js",
+   "previousVerdict": "PASS-P",
+   "verdict": "PASS-P",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "init",
+      "ok": true
+     },
+     {
+      "name": "simulate",
+      "ok": true
+     }
+    ],
+    "assertions": []
+   },
+   "note": "Spec stub (status 'spec'): simulate() returns hardcoded result 'mitigated' / 'Crisis averted by AI.' with steps [] regardless of scenario. Stays PASS-P (not promoted)."
+  },
+  {
+   "index": 20,
+   "module": "autonomous-intelligence-core.js",
+   "previousVerdict": "PASS-P",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [
+     "/var/www/unicorn/releases/a555ad08591b5f5c5f33a316c350e5f965c7caf0-1798285892/UNICORN_FINAL/data/agent-intelligence"
+    ],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "memorize",
+      "ok": true
+     },
+     {
+      "name": "recallContext",
+      "ok": true
+     },
+     {
+      "name": "computeConfidence",
+      "ok": true
+     },
+     {
+      "name": "enqueue",
+      "ok": true
+     },
+     {
+      "name": "dequeue",
+      "ok": true
+     },
+     {
+      "name": "completeTask",
+      "ok": true
+     },
+     {
+      "name": "reflectAndImprove",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "recall.hasSuccess",
+      "pass": true
+     },
+     {
+      "name": "enqueue.t1",
+      "pass": true
+     },
+     {
+      "name": "dequeue.t1",
+      "pass": true
+     }
+    ]
+   },
+   "note": "Sandbox PASS-P resolved: with node_modules present (express), all 8 TPEORIM calls succeed, incl. memorize -> recallContext roundtrip. Promoted."
+  },
+  {
+   "index": 21,
+   "module": "chat-keyword-fallback.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "replyFor.default",
+      "ok": true
+     },
+     {
+      "name": "replyFor.pricing",
+      "ok": true
+     },
+     {
+      "name": "replyFor.compliance",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "default.reply",
+      "pass": true
+     },
+     {
+      "name": "pricing.mentionsPricing",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 22,
+   "module": "cognitive-growth-optimizer.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [
+     "/var/www/unicorn/releases/a555ad08591b5f5c5f33a316c350e5f965c7caf0-1798285892/UNICORN_FINAL/data/cognitive-growth"
+    ],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "selectVariant",
+      "ok": true
+     },
+     {
+      "name": "recordTelemetry",
+      "ok": true
+     },
+     {
+      "name": "getEvolutionSnapshot",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "select.ok",
+      "pass": true
+     },
+     {
+      "name": "status.totalRealEvents>=1",
+      "pass": true
+     }
+    ]
+   },
+   "note": "Isolation finding: checkpoint file write on require \u2014 redirected to the probe mirror."
+  },
+  {
+   "index": 23,
+   "module": "content-ai.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "process.analyze",
+      "ok": true
+     },
+     {
+      "name": "generate",
+      "ok": true
+     },
+     {
+      "name": "readability",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "process.ok",
+      "pass": true
+     },
+     {
+      "name": "generate.topic",
+      "pass": true
+     },
+     {
+      "name": "readability.score",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 24,
+   "module": "context-persistence.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "store",
+      "ok": true
+     },
+     {
+      "name": "recall",
+      "ok": true
+     },
+     {
+      "name": "summarise",
+      "ok": true
+     },
+     {
+      "name": "getStatus#1",
+      "ok": true
+     },
+     {
+      "name": "clearAgent",
+      "ok": true
+     },
+     {
+      "name": "getStatus#2",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "recall.hit",
+      "pass": true
+     },
+     {
+      "name": "status.turns1",
+      "pass": true
+     },
+     {
+      "name": "status.turns0",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 25,
+   "module": "feedback-ai.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "addFeedback#1",
+      "ok": true
+     },
+     {
+      "name": "addFeedback#2",
+      "ok": true
+     },
+     {
+      "name": "addFeedback#3",
+      "ok": true
+     },
+     {
+      "name": "getFeedback",
+      "ok": true
+     },
+     {
+      "name": "prioritizeFeatures",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "feedback.hasProbeEntries",
+      "pass": true
+     },
+     {
+      "name": "prioritize.topCaching",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 26,
+   "module": "frontierAI.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "score",
+      "ok": true
+     },
+     {
+      "name": "recommend",
+      "ok": true
+     },
+     {
+      "name": "route",
+      "ok": true
+     },
+     {
+      "name": "recordUsage",
+      "ok": true
+     },
+     {
+      "name": "process.tick",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "score.shape",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 27,
+   "module": "fulfillment-ai-os.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "isRealKey.fake",
+      "ok": true
+     },
+     {
+      "name": "isRealKey.valid",
+      "ok": true
+     },
+     {
+      "name": "resolveMode",
+      "ok": true
+     },
+     {
+      "name": "configuredProviderSnapshot",
+      "ok": true
+     },
+     {
+      "name": "isArmed",
+      "ok": true
+     },
+     {
+      "name": "skuAllowlist",
+      "ok": true
+     },
+     {
+      "name": "shouldUseAiForSku",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "isRealKey.fakeFalse",
+      "pass": true
+     },
+     {
+      "name": "isRealKey.validTrue",
+      "pass": true
+     },
+     {
+      "name": "resolveMode.auto",
+      "pass": true
+     },
+     {
+      "name": "isArmed.consistentWithSnapshot",
+      "pass": true
+     },
+     {
+      "name": "shouldUseAiForSku.false",
+      "pass": true
+     },
+     {
+      "name": "status.consistent",
+      "pass": true
+     }
+    ]
+   },
+   "note": "PASS-F re-verified, but NOT promoted: the census row carries duty='customer' (and registered=false), so classify() can never reach the Tier-1 branch for it (the branch excludes customer-duty rows) and the row stays dormant. Registry/census mechanics follow-up, not a module defect. Note: the module reads the host's durable key planes (.env/shared secrets) itself \u2014 in this environment 5 providers are configured, so isArmed()=true and the snapshot are consistently reported."
+  },
+  {
+   "index": 28,
+   "module": "future-state-ai.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "simulate.high",
+      "ok": true
+     },
+     {
+      "name": "simulate.low",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "simulate.highEcho",
+      "pass": true
+     },
+     {
+      "name": "simulate.lowEcho",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 29,
+   "module": "growth-brain.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "observe",
+      "ok": true
+     },
+     {
+      "name": "think",
+      "ok": true
+     },
+     {
+      "name": "plan",
+      "ok": true
+     },
+     {
+      "name": "getState",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "think.growthScore",
+      "pass": true
+     },
+     {
+      "name": "plan.nonEmpty",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 30,
+   "module": "host-llm-fit.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "weightMb.3b",
+      "ok": true
+     },
+     {
+      "name": "weightMb.8b",
+      "ok": true
+     },
+     {
+      "name": "runtimeMb.3b",
+      "ok": true
+     },
+     {
+      "name": "selectModel.3b",
+      "ok": true
+     },
+     {
+      "name": "selectModel.8b",
+      "ok": true
+     },
+     {
+      "name": "decide",
+      "ok": true
+     },
+     {
+      "name": "unicornContext",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "weightMb.3b=2000",
+      "pass": true
+     },
+     {
+      "name": "weightMb.8b=4900",
+      "pass": true
+     },
+     {
+      "name": "runtimeMb.3b=2500",
+      "pass": true
+     },
+     {
+      "name": "selectModel.3b.fits",
+      "pass": true
+     },
+     {
+      "name": "selectModel.8b.refusedHostRam",
+      "pass": true
+     },
+     {
+      "name": "unicornContext.nonEmpty",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 31,
+   "module": "innovation/quantumMemory.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "store",
+      "ok": true
+     },
+     {
+      "name": "retrieve",
+      "ok": true
+     },
+     {
+      "name": "retrieve.missing",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "roundtrip.exact",
+      "pass": true
+     },
+     {
+      "name": "missing.null",
+      "pass": true
+     },
+     {
+      "name": "status.entries1",
+      "pass": true
+     }
+    ]
+   },
+   "note": "Already 'prototype' in the registry via the quantum-name rule (classical AES-256-GCM store, quantumSafe labelling only). PASS-F re-verified with an exact store/retrieve roundtrip (data deep-equal, missing key -> null). No status change."
+  },
+  {
+   "index": 32,
+   "module": "innovations-50y/insight-rag.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "status",
+      "ok": true
+     },
+     {
+      "name": "ask",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "status.shape",
+      "pass": true
+     },
+     {
+      "name": "ask.shape",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 33,
+   "module": "integrations/auto-doc-semantic.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "getStatus.before",
+      "ok": true
+     },
+     {
+      "name": "_runOnce",
+      "ok": true
+     },
+     {
+      "name": "getStatus.after",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "before.lastRunNull",
+      "pass": true
+     },
+     {
+      "name": "runOnce.count>0",
+      "pass": true
+     },
+     {
+      "name": "after.lastRunSet",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 34,
+   "module": "integrations/negotiation-chatbot.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "negotiate.r1",
+      "ok": true
+     },
+     {
+      "name": "negotiate.r2",
+      "ok": true
+     },
+     {
+      "name": "negotiate.r3",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "r1.discount",
+      "pass": true
+     },
+     {
+      "name": "r3.capped<=0.18",
+      "pass": true
+     },
+     {
+      "name": "status.sessions1",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 35,
+   "module": "llamaBridge.js",
+   "previousVerdict": "FAIL-F",
+   "verdict": "FAIL-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 1,
+    "netAttemptsOnRequire": [
+     "http://127.0.0.1:11434/api/tags"
+    ],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "probeOllama",
+      "ok": true
+     },
+     {
+      "name": "generate",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     }
+    ],
+    "assertions": []
+   },
+   "note": "FAIL-F confirmed independently: plain require() executes a top-level probeOllama() \u2014 an outbound fetch to http://127.0.0.1:11434/api/tags plus a 5000ms setTimeout that stays pending (clearTimeout skipped on rejection, no finally) \u2014 Tier-1 Rule 2 violation. Repair issue opened."
+  },
+  {
+   "index": 36,
+   "module": "marketing-innovations/ai-copywriter.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "status#0",
+      "ok": true
+     },
+     {
+      "name": "generate#1",
+      "ok": true
+     },
+     {
+      "name": "generate#2",
+      "ok": true
+     },
+     {
+      "name": "status#1",
+      "ok": true
+     },
+     {
+      "name": "_resetForTests",
+      "ok": true
+     },
+     {
+      "name": "status#2",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "status.cache0",
+      "pass": true
+     },
+     {
+      "name": "generate.cachedIdentical",
+      "pass": true
+     },
+     {
+      "name": "status.cache1",
+      "pass": true
+     },
+     {
+      "name": "status.cacheReset",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 37,
+   "module": "memory-fabric-engine.js",
+   "previousVerdict": "PASS-P",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [
+     "/var/www/unicorn/releases/a555ad08591b5f5c5f33a316c350e5f965c7caf0-1798285892/UNICORN_FINAL/data/memory-fabric"
+    ],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "add",
+      "ok": true
+     },
+     {
+      "name": "add.invalid",
+      "ok": true
+     },
+     {
+      "name": "query",
+      "ok": true
+     },
+     {
+      "name": "stats",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     },
+     {
+      "name": "router",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "add.ok",
+      "pass": true
+     },
+     {
+      "name": "add.invalidRefused",
+      "pass": true
+     },
+     {
+      "name": "query.hit>=1",
+      "pass": true
+     },
+     {
+      "name": "router.isFunction",
+      "pass": true
+     }
+    ]
+   },
+   "note": "Sandbox PASS-P resolved: with node_modules present (express), add/query roundtrip succeeds (add('short') -> query hit; unknown kind refused cleanly). Promoted. Isolation finding: data dir mkdir at require \u2014 redirected."
+  },
+  {
+   "index": 38,
+   "module": "model-lease-os.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "keyArmed",
+      "ok": true
+     },
+     {
+      "name": "maxPromptUsdPerMillion",
+      "ok": true
+     },
+     {
+      "name": "ingest",
+      "ok": true
+     },
+     {
+      "name": "currentModelId",
+      "ok": true
+     },
+     {
+      "name": "resolveOpenRouterModel",
+      "ok": true
+     },
+     {
+      "name": "discovery",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "keyArmed.false",
+      "pass": true
+     },
+     {
+      "name": "ingest.ok",
+      "pass": true
+     },
+     {
+      "name": "currentModelId.free",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 39,
+   "module": "multi-model-router.js",
+   "previousVerdict": "FAIL-F",
+   "verdict": "FAIL-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 2,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "chooseProvider",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     },
+     {
+      "name": "getPerformanceReport",
+      "ok": true
+     },
+     {
+      "name": "recordOutcome",
+      "ok": true
+     },
+     {
+      "name": "ask",
+      "ok": true
+     },
+     {
+      "name": "resetStats",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "chooseProvider.groq",
+      "pass": true
+     },
+     {
+      "name": "ask.noKeysNullOrError",
+      "pass": true
+     }
+    ]
+   },
+   "note": "FAIL-F confirmed independently: plain require() eagerly loads ./ai-smart-cache at module load (line 468), starting its 2 setInterval timers transitively \u2014 Tier-1 Rule 2 violation inherited from ai-smart-cache.js. Repair issue opened (root fix belongs to ai-smart-cache.js; the router must also lazy-load it)."
+  },
+  {
+   "index": 40,
+   "module": "neural-swarm-llm-cascade/index.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "discoverActiveModels",
+      "ok": true
+     },
+     {
+      "name": "scoreDeliverableQuality",
+      "ok": true
+     },
+     {
+      "name": "orchestrationStatus",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     },
+     {
+      "name": "health",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "discover.ok",
+      "pass": true
+     },
+     {
+      "name": "quality.scoreRange",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 41,
+   "module": "omniscient-chatbot.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "detectLang.en",
+      "ok": true
+     },
+     {
+      "name": "detectLang.ro",
+      "ok": true
+     },
+     {
+      "name": "getAllServices",
+      "ok": true
+     },
+     {
+      "name": "getAllModules",
+      "ok": true
+     },
+     {
+      "name": "searchServices",
+      "ok": true
+     },
+     {
+      "name": "diagnoseLatentNeeds",
+      "ok": true
+     },
+     {
+      "name": "getKnowledgeMap",
+      "ok": true
+     },
+     {
+      "name": "answer",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "lang.en",
+      "pass": true
+     },
+     {
+      "name": "lang.ro",
+      "pass": true
+     },
+     {
+      "name": "services.nonEmpty",
+      "pass": true
+     },
+     {
+      "name": "search.nonEmpty",
+      "pass": true
+     },
+     {
+      "name": "answer.shape",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 42,
+   "module": "public-ai-spend-gate.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "hasBillableLlm",
+      "ok": true
+     },
+     {
+      "name": "hasAuth.no",
+      "ok": true
+     },
+     {
+      "name": "hasAuth.yes",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "billable.boolean",
+      "pass": true
+     },
+     {
+      "name": "hasAuth.noFalse",
+      "pass": true
+     },
+     {
+      "name": "hasAuth.yesTrue",
+      "pass": true
+     },
+     {
+      "name": "gate.cleanDecision",
+      "pass": true
+     }
+    ]
+   },
+   "note": "hasBillableLlm() delegates to fulfillment-ai-os' configured snapshot (5 providers configured on this host) \u2014 returned true consistently with the clean 401 gate decision for unauthenticated calls. PASS-F."
+  },
+  {
+   "index": 43,
+   "module": "sovereignOpenAiProxy.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "getStatus",
+      "ok": true
+     },
+     {
+      "name": "handleListModels",
+      "ok": true
+     },
+     {
+      "name": "handleChatCompletions.bad",
+      "ok": true
+     },
+     {
+      "name": "handleChatCompletions.fallback",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "status.ok",
+      "pass": true
+     },
+     {
+      "name": "models.count4",
+      "pass": true
+     },
+     {
+      "name": "chat.bad400",
+      "pass": true
+     },
+     {
+      "name": "chat.choices",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 44,
+   "module": "unicorn-super-intelligence.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "decide",
+      "ok": true
+     },
+     {
+      "name": "process",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "decide.picksOptA",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 45,
+   "module": "unicorn-super-intelligence/memory.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "store",
+      "ok": true
+     },
+     {
+      "name": "recall",
+      "ok": true
+     },
+     {
+      "name": "process",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "recall.hit>=1",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 46,
+   "module": "unicorn-super-intelligence/personality.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "getTraits",
+      "ok": true
+     },
+     {
+      "name": "setMood",
+      "ok": true
+     },
+     {
+      "name": "process",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "traits.6",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 47,
+   "module": "unicorn-super-intelligence/reasoning.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "infer",
+      "ok": true
+     },
+     {
+      "name": "process",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "infer.shape",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 48,
+   "module": "unicorn-super-intelligence/skills.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "addSkill",
+      "ok": true
+     },
+     {
+      "name": "listSkills",
+      "ok": true
+     },
+     {
+      "name": "process",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "addSkill.true",
+      "pass": true
+     },
+     {
+      "name": "listSkills.hasProbe",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 49,
+   "module": "unicornBrain.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "forceTick",
+      "ok": true
+     },
+     {
+      "name": "getLayer",
+      "ok": true
+     },
+     {
+      "name": "conflictCoordinator",
+      "ok": true
+     },
+     {
+      "name": "validateGenome",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "forceTick.ran",
+      "pass": true
+     }
+    ]
+   },
+   "note": "PR #1279 repair verified: plain require starts nothing (start() is explicit now); forceTick/getLayer/conflictCoordinator/validateGenome/getStatus all execute."
+  },
+  {
+   "index": 50,
+   "module": "unicornOracle.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "forceTick",
+      "ok": true
+     },
+     {
+      "name": "getForecast",
+      "ok": true
+     },
+     {
+      "name": "getHistory",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "forecast.shape",
+      "pass": true
+     }
+    ]
+   },
+   "note": "PR #1279 repair verified: plain require starts nothing (top-level start() removed, _initTimer tracked, stop() present); forceTick/getForecast/getHistory/getStatus all execute."
+  },
+  {
+   "index": 51,
+   "module": "universal-ai-connector/index.js",
+   "previousVerdict": "PASS-P",
+   "verdict": "PASS-P",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": false,
+    "calls": [
+     {
+      "name": "getStatus",
+      "ok": true
+     },
+     {
+      "name": "getModels",
+      "ok": true
+     },
+     {
+      "name": "ask",
+      "ok": false
+     }
+    ],
+    "assertions": [
+     {
+      "name": "status.ok",
+      "pass": true
+     }
+    ]
+   },
+   "note": "Repairs from PR #1279 verified: plain require is now clean WITH node_modules (no timers, no network, no sockets on require; llamaBridge lazy). getStatus()/getModels() execute. But the main call ask() fails closed ('Niciun model AI disponibil') because no provider is configured \u2014 full functional success requires a configured provider, unavailable offline. Stays PASS-P (not promoted)."
+  },
+  {
+   "index": 52,
+   "module": "usi-memory.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "remember",
+      "ok": true
+     },
+     {
+      "name": "recall.hit",
+      "ok": true
+     },
+     {
+      "name": "forget",
+      "ok": true
+     },
+     {
+      "name": "recall.miss",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "remember.true",
+      "pass": true
+     },
+     {
+      "name": "recall.value",
+      "pass": true
+     },
+     {
+      "name": "forget.true",
+      "pass": true
+     },
+     {
+      "name": "recall.missAfterForget",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 53,
+   "module": "usi-reasoning.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "rank",
+      "ok": true
+     },
+     {
+      "name": "getStatus",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "rank.firstIsLonger",
+      "pass": true
+     },
+     {
+      "name": "status.noInventedCertainty",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  },
+  {
+   "index": 54,
+   "module": "zacc/synthesizer.js",
+   "previousVerdict": "PASS-F",
+   "verdict": "PASS-F",
+   "plainRequire": {
+    "ok": true,
+    "intervalsOnRequire": 0,
+    "pendingTimeoutsOnRequire": 0,
+    "netAttemptsOnRequire": [],
+    "socketsOnRequire": 0,
+    "writesOnRequire": [],
+    "error": null
+   },
+   "functional": {
+    "ok": true,
+    "calls": [
+     {
+      "name": "synthesize",
+      "ok": true
+     },
+     {
+      "name": "byStatus.proposed",
+      "ok": true
+     },
+     {
+      "name": "setStatus",
+      "ok": true
+     },
+     {
+      "name": "byStatus.approved",
+      "ok": true
+     },
+     {
+      "name": "status",
+      "ok": true
+     }
+    ],
+    "assertions": [
+     {
+      "name": "synthesize.shape",
+      "pass": true
+     },
+     {
+      "name": "byStatus.count3",
+      "pass": true
+     },
+     {
+      "name": "idea.hasId",
+      "pass": true
+     },
+     {
+      "name": "setStatus.approved",
+      "pass": true
+     },
+     {
+      "name": "approved.count1",
+      "pass": true
+     }
+    ]
+   },
+   "note": ""
+  }
+ ]
+}

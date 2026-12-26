@@ -85,8 +85,8 @@ check('wave 1 tier-1 promotions: 45 PASS-F modules prototype with evidence, none
     assert.ok(m.evidence && m.evidence.tier === 1 && m.evidence.grade === 'PASS-F'
       && m.evidence.date === '2026-12-24' && m.evidence.probe === 'wave1-cluster-a-g-probe-2026-12-24.json', m.path);
   }
-  assert.strictEqual(r.moduleCounts.prototype, 87, 'prototype ' + r.moduleCounts.prototype);
-  assert.strictEqual(r.moduleCounts.dormant, 500, 'dormant ' + r.moduleCounts.dormant);
+  assert.strictEqual(r.moduleCounts.prototype, 127, 'prototype ' + r.moduleCounts.prototype);
+  assert.strictEqual(r.moduleCounts.dormant, 460, 'dormant ' + r.moduleCounts.dormant);
   assert.strictEqual(r.moduleCounts.live, 2, 'live ' + r.moduleCounts.live);
   // mechanism: file rows promote, alias rows never do, unproven files stay dormant
   assert.strictEqual(reg.classify({ id: 'analyzer', path: 'score/analyzer.js', kind: 'file' }).status, 'prototype');
@@ -110,5 +110,31 @@ check('wave 2 tier-1 promotions: 27 PASS-F cluster B modules prototype with evid
   assert.strictEqual(reg.classify({ id: 'index', path: 'witness/index.js', kind: 'file' }).status, 'dormant');
   assert.strictEqual(reg.classify({ id: 'signer', path: 'witness/signer.js', kind: 'file' }).status, 'prototype');
   assert.strictEqual(reg.classify({ id: 'signer', path: 'witness/signer.js', kind: 'alias' }).status, 'shim');
+});
+check('wave 3 tier-1 promotions: 40 PASS-F cluster E modules prototype with evidence, none live; FAIL-F and PASS-P stays unpromoted', () => {
+  assert.strictEqual(Object.keys(reg.TIER1_EVIDENCE_WAVE3).length, 40);
+  const t3 = r.modules.filter((m) => m.reason === 'tier1_functional_probe_pass_2026-12-26');
+  assert.strictEqual(t3.length, 40, 'tier1 wave3 rows ' + t3.length);
+  for (const m of t3) {
+    assert.strictEqual(m.status, 'prototype', m.path);
+    assert.strictEqual(m.checkoutHref, null, m.path);
+    assert.strictEqual(m.buyableVia, null, m.path);
+    assert.ok(m.evidence && m.evidence.tier === 1 && m.evidence.grade === 'PASS-F'
+      && m.evidence.cluster === 'E'
+      && m.evidence.date === '2026-12-26' && m.evidence.probe === 'wave3-cluster-e-reprobe-2026-12-26.json', m.path);
+  }
+  // The 3 FAIL-F modules (repair issues #1290/#1291/#1292) stay dormant.
+  assert.strictEqual(reg.classify({ id: 'ai-smart-cache', path: 'ai-smart-cache.js', kind: 'file' }).status, 'dormant');
+  assert.strictEqual(reg.classify({ id: 'llamaBridge', path: 'llamaBridge.js', kind: 'file' }).status, 'dormant');
+  assert.strictEqual(reg.classify({ id: 'multi-model-router', path: 'multi-model-router.js', kind: 'file' }).status, 'dormant');
+  // PASS-P modules stay dormant (provider-gated, spec stubs, static/fabricated outputs).
+  assert.strictEqual(reg.classify({ id: 'index', path: 'universal-ai-connector/index.js', kind: 'file' }).status, 'dormant');
+  assert.strictEqual(reg.classify({ id: 'aiOpenAi', path: 'ai_future_innovations/aiOpenAi.js', kind: 'file' }).status, 'dormant');
+  // PASS-F but not promotable: fulfillment-ai-os census row is duty
+  // 'customer', which the Tier-1 branches exclude — stays dormant.
+  assert.strictEqual(reg.classify({ id: 'fulfillment-ai-os', path: 'fulfillment-ai-os.js', kind: 'file', duty: 'customer', registered: false }).status, 'dormant');
+  // Mechanism still holds for wave 3: file rows promote, alias rows never do.
+  assert.strictEqual(reg.classify({ id: 'unicornBrain', path: 'unicornBrain.js', kind: 'file' }).status, 'prototype');
+  assert.strictEqual(reg.classify({ id: 'unicornBrain', path: 'unicornBrain.js', kind: 'alias' }).status, 'shim');
 });
 console.log(`✅ module-registry-public: ${passed} tests passed`);
