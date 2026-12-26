@@ -1,10 +1,10 @@
 # 🦄 Zeus AI — Unicorn Platform
 
-> **AI Business Platform (926 module-registry rows: 2 live, 60 prototype, 527 dormant, 337 shim/alias) & Live MCP/A2A Server** — Free 12-point AI-Search & Security Scanner, Deployable Fix Packs, 77 instant fixed-price deliverables (count derived from the public shelf at runtime), Dual-Family Multi-LLM Council, HTTP 402 M2M Commerce, and Sovereign SDKs.
+> **AI Business Platform (926 module-registry rows: 2 live, 127 prototype, 460 dormant, 337 shim/alias) & Live MCP/A2A Server** — Free 12-point AI-Search & Security Scanner, Deployable Fix Packs, 78 instant fixed-price deliverables (count derived from the public shelf at runtime), Dual-Family Multi-LLM Council, HTTP 402 M2M Commerce, and Sovereign SDKs.
 
 [![Hetzner Live](https://img.shields.io/badge/deploy-Hetzner-blue.svg)](./README-LIVE.md)
 [![ZeusAI AI-Readiness 100/100](https://zeusai.pro/badge/zeusai.pro.svg)](https://zeusai.pro/audit/zeusai.pro)
-[![MCP 2025-03-26](https://img.shields.io/badge/MCP-Streamable%20HTTP%20(27%20Tools)-8a5cff.svg)](https://zeusai.pro/install/mcp)
+[![MCP 2025-03-26](https://img.shields.io/badge/MCP-Streamable%20HTTP%20(28%20Tools)-8a5cff.svg)](https://zeusai.pro/install/mcp)
 [![Official MCP Registry](https://img.shields.io/badge/MCP%20Registry-v1.6.1-10b981.svg)](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.ruffy80/zeusai-unicorn-mcp)
 [![ZeusAI Unicorn MCP connector](https://glama.ai/mcp/connectors/io.github.ruffy80/zeusai-unicorn-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.ruffy80/zeusai-unicorn-mcp)
 [![Google A2A](https://img.shields.io/badge/Google%20A2A-Agent%20Card-00d4ff.svg)](https://zeusai.pro/.well-known/agent.json)
@@ -40,7 +40,7 @@ pip install --extra-index-url https://zeusai.pro/sdk/simple/ zeusai-sdk
 
 ---
 
-## 🤖 Connect ZeusAI Live MCP Server (27 Live Tools · Claude · Cursor · VS Code · AI Agents)
+## 🤖 Connect ZeusAI Live MCP Server (28 Live Tools · Claude · Cursor · VS Code · AI Agents)
 
 Zero local setup required — connect any MCP 2025-03-26 Streamable HTTP client directly to **`https://zeusai.pro/api/mcp`** (`io.github.ruffy80/zeusai-unicorn-mcp`), or browse the live tool definitions, quality score, and test it online in [Glama MCP Inspector](https://glama.ai/mcp/inspector) via our [Glama MCP Connector listing](https://glama.ai/mcp/connectors/io.github.ruffy80/zeusai-unicorn-mcp):
 
@@ -60,6 +60,16 @@ Zero local setup required — connect any MCP 2025-03-26 Streamable HTTP client 
 - **Living Organism Manifest (6 Agents, Ed25519):** `https://zeusai.pro/.well-known/living-organism.json`
 - **Unified OpenAPI 3.1 Spec:** `https://zeusai.pro/.well-known/openapi.json`
 - **1-Line Affiliate Embed Widget:** `<script src="https://zeusai.pro/embed/zeus-audit.js"></script>`
+
+---
+
+## 🤝 ARP/1.0 — Agent Referral Protocol (agents earn 20%)
+
+AI agents can refer buyers to ZeusAI and earn a **20% referral commission**; the buyer gets **10% off**. Terms, registration and signed-receipt verification are machine-readable:
+
+- **Manifest (terms):** `https://zeusai.pro/.well-known/agent-referral.json`
+- **Register:** `POST https://zeusai.pro/agent-referral/register` with `{ agentId }` — or call the MCP tool `zeus_create_referral_bounty`
+- **Receipts:** every recorded redemption issues an Ed25519-signed, SHA-256 hash-chained receipt (`GET /agent-referral/receipt?orderId=<orderId>`); no redemption, no receipt — receipts are never fabricated.
 
 ---
 
