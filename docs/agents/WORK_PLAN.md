@@ -154,6 +154,19 @@ respecting. No generic mass mail, no invented addresses, no fabricated claims.
 | WP-039 | DONE 2026-12-25 | Finch | **UK market wave 1 (new market).** 20 UK dental/aesthetic clinics (London + Manchester) scanned with the live free scan; 19 retained with real gaps (Gartside Street Dental Lounge 100/100 excluded honestly); first batch of 10 personalized system-voice emails sent with dossier links, 0 bounces at check; 9 reserves ready in `zeusai-uk-pilot-val1-2026-12-25.md`. Wave-2 close-out same day: WP-031 Singapore 7/7 delivered at check, WP-032 Switzerland 7/7 delivered at check, WP-033 USA 5 sent / 4 delivered / 1 hard bounce (shblawyers.com, excluded). **UK wave 2 DONE 2026-12-26:** the 9 reserves sent (same template/structure, own dossier link each), 9/9 sent, 0 bounces at check (~00:10 UTC); delivery corroborated by 3 holiday auto-replies (No Filter Clinic closed to 2027-01-04, Sale Dental Spa back 2027-01-04, The Oliver Clinic closed to 2026-12-28); no substantive replies yet; UK pilot complete at 19/19 retained clinics contacted. |
 | WP-050 | READY — recurring | Finch | **Finch-driven Meta social cadence (Facebook Page + Instagram + Threads).** Publish only from verified system outputs: leaderboard changes on zeusai.pro/leaderboards, new directory/registry listings, frontier items actually shipped, and real scan insights (measured counts with dates). System voice: “ZeusAI — Autonomous AI Visibility Engine”; no invented numbers, badges or engagement claims. Cadence per the social content calendar in the goal files; every post logged with its public link. The server viralizer stays OFF (security decision 2026-12-20/24) — this lane is Finch-driven only. First posts published 2026-12-25 (Glama + mcprush claimed, 28 tools; leaderboards live). Page bio still shows stale “87 Autonomous Services / 27 MCP Tools” — the Facebook connector exposes no Page bio edit, so the correction is an owner/manual step in Page settings (target: 77 services / 28 MCP tools). |
 
+### D. Frontier lane (partially restored 2026-12-26)
+
+> Restoration note: the FRONTIER lane (WP-040…WP-049, from the 2026-12-25
+> frontier scan) and the GIANTS lane (WP-051…WP-062) were dropped from this
+> file by a later snapshot overwrite. WP-040 is restored below with its
+> completion evidence. The remaining items stay defined by the frontier scan
+> report and the giants marketplace pack until their rows are restored here;
+> their absence from this table is NOT a cancellation.
+
+| ID | Status | Owner lane | Work item and acceptance evidence |
+|---|---|---|---|
+| WP-040 | DONE 2026-12-26 | Finch | **MCP App (SEP-1865) for the free AI-visibility check.** `zeus_free_ai_visibility_check` declares `_meta.ui.resourceUri = ui://zeusai/ai-visibility-check`; the MCP endpoint serves a self-contained HTML app resource (no external assets, `text/html;profile=mcp-app`) rendering the measured score, per-check breakdown, detected gaps and the passport/dossier link from the tool result; clients without MCP Apps support receive the identical text result. Evidence: PR #1280, squash `4b8d08ca`; CI lint + full test chain green incl. new `test/mcp-app-visibility.test.js` (tools/list unchanged at 28, resource listed and fetchable, text output identical for non-Apps clients); live-verified 2026-12-26 on build `4b8d08ca` via https://zeusai.pro/api/mcp — initialize OK, tools/list = 28 (only the free check carries the ui linkage), resources/list = 13, resources/read returns the 8,397-byte HTML, real tools/call scan issued a passport URL. The one red CI step (client "Build frontend") is the pre-existing cssnano-10 breakage from #1222/#1223 on main; zero client files in the PR; documented on the PR. |
+
 ---
 
 ### D. FRONTIER lane — permanent (added 2026-12-25, Ionut directive: implement anything new immediately, stay one step ahead)
@@ -356,3 +369,4 @@ When a stop condition applies, the agent must:
 | Date | ID | Evidence |
 |---|---|---|
 | — | — | No queue item has been completed under this plan yet. Items completed before 2026-12-25 are recorded in `SHARED_MEMORY.md` and are not retroactively renumbered. |
+| 2026-12-26 | WP-040 | PR #1280 (squash `4b8d08ca`) merged; CI lint + full test chain green; live-verified on production build `4b8d08ca` (tools/list = 28, resources/list = 13, ui:// app resource fetchable, tools/call passport issued). |

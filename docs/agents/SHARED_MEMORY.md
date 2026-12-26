@@ -279,3 +279,30 @@ Entry format:
 - Lesson: any `readFileSync` of an append-only shared store inside the
   backend loop is a landmine as the file grows — sync incrementally or
   move it off the loop.
+
+## 2026-12-26 — WP-040: MCP App (SEP-1865) live for the free AI-visibility check
+
+- PR #1280 (squash `4b8d08ca`): `zeus_free_ai_visibility_check` now declares
+  `_meta.ui.resourceUri = ui://zeusai/ai-visibility-check`. The mesh serves a
+  self-contained HTML MCP App resource (8,397 bytes, no external assets,
+  `text/html;profile=mcp-app`, `ui/initialize` handshake + `tool-result`
+  listener) rendering the measured score, per-check breakdown, detected gaps
+  and the passport/dossier link from the tool's structuredContent. Hosts
+  without MCP Apps support ignore the linkage and receive the identical text
+  result (CI-proven; live deep-equal check passed). Tool count unchanged: 28;
+  resources 12 → 13.
+- CI: lint + full test chain green incl. the new
+  `test/mcp-app-visibility.test.js` (wired into `test:chain`). The only red
+  step was the client "Build frontend" — the pre-existing cssnano-10
+  breakage inherited from #1222/#1223 on main (zero client files in this PR;
+  documented on the PR). Production deploy of the merge concluded green.
+- Live-verified 2026-12-26 on build `4b8d08ca` via
+  https://zeusai.pro/api/mcp: initialize (UMAP/1.0, protocol 2025-03-26),
+  tools/list = 28 (only the free check carries the ui linkage),
+  resources/list = 13, resources/read of the ui:// resource, and a real
+  tools/call scan of example.com (score 25, 3/12 checks, 9 gaps, passport
+  URL https://zeusai.pro/audit/example.com).
+- Note: the FRONTIER/GIANTS lanes (WP-040…WP-062) had been dropped from
+  WORK_PLAN.md by a later snapshot overwrite; the accompanying docs PR
+  restores the WP-040 row and flags the remaining rows for restoration from
+  the frontier scan report / giants pack.
