@@ -233,7 +233,10 @@ class AutonomousSynapticHyperMesh {
 
     this._initializeNeurons();
     this._initializeCorridors();
-    this.startHeartbeat();
+    // Tier-1 criterion 5 (issue #1240): the constructor must NOT start the
+    // heartbeat. Construction is pure registration only; the heartbeat
+    // starts exclusively via the explicit start() lifecycle method, wired
+    // by the owning entrypoint (backend/index.js).
   }
 
   _registerNeuron(id, category, instanceOrFactory, meta = {}) {
@@ -608,6 +611,18 @@ class AutonomousSynapticHyperMesh {
   // =====================================================================
   // 6. PERPETUAL AUTONOMIC HEARTBEAT (APCC)
   // =====================================================================
+  // Explicit lifecycle (issue #1240): start() is the ONLY way the
+  // autonomic heartbeat boots. Idempotent; stop() halts it cleanly.
+  start() {
+    this.startHeartbeat();
+    return this;
+  }
+
+  stop() {
+    this.stopHeartbeat();
+    return this;
+  }
+
   startHeartbeat() {
     if (this.heartbeatTimer) return;
 
@@ -675,14 +690,47 @@ class AutonomousSynapticHyperMesh {
   }
 }
 
-// Singleton export
-const hyperMesh = new AutonomousSynapticHyperMesh();
+// Lazy singleton (issue #1240, Tier-1 criterion 5): a plain require() of
+// this module instantiates NOTHING and starts NOTHING — no heartbeat, no
+// timers, no subsystem boot. The shared instance is created on first real
+// use via getInstance() (the convenience wrappers below, or the `hyperMesh`
+// export getter), and its heartbeat runs only after an explicit start()
+// call from the owning entrypoint (backend/index.js, app.listen callback).
+let _instance = null;
 
-module.exports = {
+function getInstance() {
+  if (!_instance) _instance = new AutonomousSynapticHyperMesh();
+  return _instance;
+}
+
+// Introspection for load tests / probes: returns the shared instance only
+// if it has already been created; never creates it as a side effect.
+function peekInstance() {
+  return _instance;
+}
+
+const meshExports = {
   AutonomousSynapticHyperMesh,
-  hyperMesh,
   synapticBus,
-  getStatus: () => hyperMesh.getStatus(),
-  runCorridor: (id, p) => hyperMesh.runCorridor(id, p),
-  getNeurons: (s) => hyperMesh.getNeurons(s),
+  getInstance,
+  peekInstance,
+  // Explicit lifecycle on the shared instance (created lazily on call).
+  start: () => getInstance().start(),
+  stop: () => { if (_instance) _instance.stop(); },
+  getStatus: () => getInstance().getStatus(),
+  runCorridor: (id, p) => getInstance().runCorridor(id, p),
+  getNeurons: (s) => getInstance().getNeurons(s),
+  getBus: () => getInstance().getBus(),
 };
+
+// Back-compat: existing callers destructure `hyperMesh` (e.g.
+// backend/routes/synapse.routes.js). Served through a lazy getter so that
+// merely requiring this module still creates nothing; the instance appears
+// on first actual access of the export.
+Object.defineProperty(meshExports, 'hyperMesh', {
+  enumerable: true,
+  configurable: true,
+  get: () => getInstance(),
+});
+
+module.exports = meshExports;

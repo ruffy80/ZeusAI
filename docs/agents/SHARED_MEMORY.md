@@ -24,6 +24,13 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-26 — agent=finch — Issue #1240: autonomousSynapticHyperMesh lazy singleton (Tier-1 criterion 5)
+- Task: #1240 · PR: this PR · branch agent/finch/fix-hypermesh-lazy-init-v2 (supersedes PR #1309, conflicted with the ai-cfo test:chain insertion on package.json)
+- Done: Removed the module-scope singleton instantiation (`const hyperMesh = new AutonomousSynapticHyperMesh()`) and the constructor's `startHeartbeat()` call from `UNICORN_FINAL/backend/modules/autonomousSynapticHyperMesh.js`. Shared instance is created lazily via `getInstance()` (convenience wrappers `getStatus`/`runCorridor`/`getNeurons`/`getBus` and the back-compat `hyperMesh` export getter create it on first real use); `peekInstance()` lets probes verify nothing exists after a plain `require()`. Heartbeat boots only via explicit idempotent `start()`/`stop()`; timer stays `unref()`d. `UNICORN_FINAL/backend/index.js` calls `hyperMeshModule.start()` in the `app.listen` callback (`require.main === module`) and `stop()` in `_gracefulShutdown()`. Regression test `test/hypermesh-lazy-init.test.js` wired into `package.json` `test:chain` (origin-file stack attribution: 0 mesh timers on require, unref'd heartbeat on start, stop halts). Existing synaptic-hyper-mesh suite passes 13/13 in sandbox.
+- Verified live: not yet deployed; post-merge Tier-1 re-probe result recorded on issue #1240.
+- Next / handoff: companion repair #1241 (autonomy-spine) proceeds on its own branch.
+- Receipt: not yet issued
+
 ## 2026-12-26 — agent=finch — Scope correction: teardown missed the content-autopilot category (Soro); WP-068 widened
 - Task: docs correction at Ionut's direction (2026-12-26) · this PR
 - Done: Giant teardown pass #1 (WP-063–WP-069) and market-demand pass #1
