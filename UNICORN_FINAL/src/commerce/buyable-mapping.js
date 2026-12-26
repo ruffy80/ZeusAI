@@ -44,6 +44,7 @@ const CLUSTERS = Object.freeze([
   { id: 'rag-hosted', label: 'Hosted recurring RAG', entrySku: 'instant-rag-hosted-starter', foundingAssisted: true, match: (id) => id.startsWith('instant-rag-hosted-') },
   { id: 'brand-monitor', label: 'Brand impersonation / phishing monitor', entrySku: 'instant-brand-monitor-starter', foundingAssisted: true, match: (id) => id.startsWith('instant-brand-monitor-') },
   { id: 'mcp-credits', label: 'MCP API paid credits', entrySku: 'instant-mcp-credits-starter', foundingAssisted: true, match: (id) => id.startsWith('instant-mcp-credits-') },
+  { id: 'content-autopilot', label: 'Content Autopilot subscription — automated pages from your own dated scan; you publish the files', entrySku: 'instant-content-autopilot', foundingAssisted: false, match: (id) => id === 'instant-content-autopilot' },
   { id: 'instant-security', label: 'Instant security engineering packs', entrySku: 'instant-security-program', foundingAssisted: false, match: (id) => /^instant-(endpoint-ledger|control-evidence|network-partition|security-test-brief|operations-watch|incident-clock|security-program)$/.test(id) },
   { id: 'instant-content-brand', label: 'Instant content, brand & career packs', entrySku: 'instant-logo-kit', foundingAssisted: false, match: (id) => id.startsWith('instant-') },
   { id: 'professional-build', label: 'Professional build kickoffs (human-built)', entrySku: 'professional-ai-chatbot', foundingAssisted: true, match: (id) => id.startsWith('professional-') },

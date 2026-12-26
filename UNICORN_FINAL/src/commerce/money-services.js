@@ -64,6 +64,9 @@ const MCP_CREDIT_TIERS = Object.freeze({
   'instant-mcp-credits-growth': { priceUSD: 149, credits: 2000 },
   'instant-mcp-credits-scale': { priceUSD: 499, credits: 10000 },
 });
+const CONTENT_AUTOPILOT_TIERS = Object.freeze({
+  'instant-content-autopilot': { priceUSD: 99, pagesPerCycle: 4, cadence: 'monthly' },
+});
 
 function familyOf(serviceId) {
   const id = String(serviceId || '');
@@ -75,6 +78,7 @@ function familyOf(serviceId) {
   if (RAG_HOSTED_TIERS[id]) return 'rag-hosted';
   if (BRAND_MONITOR_TIERS[id]) return 'brand-monitor';
   if (MCP_CREDIT_TIERS[id]) return 'mcp-credits';
+  if (CONTENT_AUTOPILOT_TIERS[id]) return 'content-autopilot';
   return null;
 }
 
@@ -940,6 +944,81 @@ function mcpCreditsPack(serviceId, lines, receipt, opts) {
   return out.join('\n');
 }
 
+function contentAutopilotReport(serviceId, lines, receipt, opts) {
+  const tier = CONTENT_AUTOPILOT_TIERS[serviceId];
+  const domain = normalizeDomain(field(lines, 'domain') || field(lines, 'url') || field(lines, 'website'));
+  const siteName = clip(field(lines, 'siteName'), 120);
+  const publishRoute = clip(field(lines, 'publishRoute') || 'bundle', 200);
+  const audit = domain ? auditFor(domain, opts && opts.audits) : null;
+  const capwatch = require('./content-autopilot-service');
+  const capEnrollmentId = domain ? capwatch.enrollmentIdFor(serviceId, orderIdOf(receipt), domain) : null;
+  const signalUrl = domain ? capwatch.signalUrlForOrder({ serviceId, orderId: orderIdOf(receipt), domain }) : '';
+  const out = [
+    '## Content Autopilot enrollment record',
+    '',
+    '```json',
+    JSON.stringify({
+      enrollmentId: capEnrollmentId,
+      serviceId,
+      orderId: orderIdOf(receipt),
+      domain: domain || null,
+      siteName: siteName || null,
+      publishRoute,
+      priceUSD: tier.priceUSD,
+      billing: 'monthly',
+      pagesPerCycle: tier.pagesPerCycle,
+      status: 'awaiting_install',
+      enrolledAt: new Date().toISOString(),
+      runMode: 'autonomous monthly cycle (content-autopilot-service CAPWATCH/1.0): pages generated from the dated scan of the enrolled domain, delivered as an install-ready bundle; the customer publishes the files (the one self-serve step, no credentials ever requested); the watcher then re-scans, verifies each page live and issues signed provenance records',
+    }, null, 2),
+    '```',
+    '',
+    'Cancel any time from /cancel; cancelling stops future monthly billing and future cycles. Pages and reports already delivered stay yours.',
+    '',
+  ];
+  out.push('## Baseline audit', '', ...auditSummaryLines(domain, audit));
+  out.push('', '## Your pages this cycle', '');
+  if (!domain) {
+    out.push('- No domain was supplied with this order, so no pages could be generated. Reply with the exact domain to enroll; no page is ever generated from invented data.');
+  } else if (!audit) {
+    out.push('- ' + domain + ' has not been scanned yet. The watcher takes the baseline scan first, then generates this cycle\'s pages from that dated scan and emails the bundle. Nothing is generated before the scan exists.');
+  } else {
+    const built = capwatch.buildPages(audit, { siteName });
+    if (!built.pages.length) {
+      out.push('- The quality gate held every candidate page for this cycle (each number must trace to the dated scan of ' + domain + '). The watcher retries on the next scan; a held page is never delivered.');
+      for (const held of built.held) out.push('- Held: `' + held.path + '` — ' + held.reasons.join(', '));
+    } else {
+      out.push('Generated from the dated scan of ' + domain + ' (' + String(audit.scannedAt || '').slice(0, 10) + ', score ' + audit.score + '/100). Every figure traces to that scan; the same files are in the deploy bundle on the watcher.', '');
+      for (const page of built.pages) {
+        out.push('### `' + page.path + '` — ' + page.title, '', '```' + (page.path.endsWith('.txt') ? 'text' : 'html'), page.content, '```', '');
+      }
+      for (const held of built.held) out.push('- Held by the quality gate: `' + held.path + '` — ' + held.reasons.join(', '));
+    }
+  }
+  out.push(
+    '',
+    '## How publishing works (your one step)',
+    '',
+    'ZeusAI never asks for CMS or hosting credentials. Publishing is yours and takes about five minutes:',
+    '',
+    '1. Upload the page files above to the root of ' + (domain || 'your domain') + ' (the bundle also ships a one-command `deploy.sh`).',
+    '2. Signal the install — deploy.sh does it automatically once every page verifies live; or open:',
+    '',
+    signalUrl ? '   ' + signalUrl : '   (the signal link is issued with the watcher bundle for this order)',
+    '',
+    '## Verification, provenance and monthly report',
+    '',
+    '- After the signal, the watcher re-scans ' + (domain || 'your domain') + ' and fetches each page live. A page counts as published only when it returns HTTP 200 with its content marker.',
+    '- Each verified page receives an Ed25519-signed, hash-chained provenance record, public at https://zeusai.pro/api/content-autopilot-service/provenance/' + (capEnrollmentId || '<enrollment>') + '.',
+    '- Measured gap flips earn Signed Proof-of-Fix Receipts (below). A cycle report email follows each verification run: pages verified, score drift versus the baseline, gaps opened/closed.',
+    '- The next monthly cycle generates the next pages from the freshest scan. Whether AI engines cite the pages is not measured and is never claimed.',
+    '',
+  );
+  out.push(...proofOfFixLines(serviceId, receipt, domain, opts));
+  out.push('', REFUND_LINE);
+  return out.join('\n');
+}
+
 function write(serviceId, lines, receipt, opts) {
   const family = familyOf(serviceId);
   if (family === 'audit-monitor') return websiteAuditMonitorReport(serviceId, lines || [], receipt || {}, opts || {});
@@ -950,6 +1029,7 @@ function write(serviceId, lines, receipt, opts) {
   if (family === 'rag-hosted') return ragHostedReport(serviceId, lines || [], receipt || {}, opts || {});
   if (family === 'brand-monitor') return brandMonitorReport(serviceId, lines || [], receipt || {}, opts || {});
   if (family === 'mcp-credits') return mcpCreditsPack(serviceId, lines || [], receipt || {}, opts || {});
+  if (family === 'content-autopilot') return contentAutopilotReport(serviceId, lines || [], receipt || {}, opts || {});
   return null;
 }
 
@@ -963,6 +1043,7 @@ const FILE_SECTIONS = Object.freeze(Object.assign(
   ...Object.keys(RAG_HOSTED_TIERS).map((id) => ({ [id]: ['Corpus intake', 'Eval report', 'What repeats monthly'] })),
   ...Object.keys(BRAND_MONITOR_TIERS).map((id) => ({ [id]: ['Brand domains and keywords', 'Typosquat variants checked', 'Presence alerts', 'Method and limits'] })),
   ...Object.keys(MCP_CREDIT_TIERS).map((id) => ({ [id]: ['MCP API Paid Credits — account record', 'Credit costs', 'API usage instructions'] })),
+  ...Object.keys(CONTENT_AUTOPILOT_TIERS).map((id) => ({ [id]: ['Content Autopilot enrollment record', 'Baseline audit', 'Your pages this cycle', 'How publishing works', 'Verification, provenance and monthly report', 'Signed Proof-of-Fix Receipts'] })),
 ));
 
 module.exports = {
@@ -975,6 +1056,7 @@ module.exports = {
   RAG_HOSTED_TIERS,
   BRAND_MONITOR_TIERS,
   MCP_CREDIT_TIERS,
+  CONTENT_AUTOPILOT_TIERS,
   REFUND_LINE,
   FILE_SECTIONS,
   familyOf,
@@ -987,6 +1069,7 @@ module.exports = {
   ragHostedReport,
   brandMonitorReport,
   mcpCreditsPack,
+  contentAutopilotReport,
   proofOfFixLines,
   parseDomains,
   normalizeDomain,
