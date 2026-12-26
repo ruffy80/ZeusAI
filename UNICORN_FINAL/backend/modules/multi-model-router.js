@@ -464,8 +464,19 @@ function recordOutcome(provider, taskType, kind) {
 }
 
 // ─── Cache inteligent (enhanced via ai-smart-cache) ──────────────────────────
+// Lazy load (issue #1292, Tier-1 Rule 2): ai-smart-cache is required on first
+// use only, never at import time, so a plain require() of this router cannot
+// start cache timers transitively. Falls back to the local cache when the
+// module is unavailable.
 let _smartCache = null;
-try { _smartCache = require('./ai-smart-cache'); } catch { /* fallback la cache local */ }
+let _smartCacheTried = false;
+function _getSmartCache() {
+  if (!_smartCacheTried) {
+    _smartCacheTried = true;
+    try { _smartCache = require('./ai-smart-cache'); } catch { /* fallback la cache local */ }
+  }
+  return _smartCache;
+}
 
 const _cache = new Map();
 
@@ -606,8 +617,9 @@ async function ask(message, options = {}) {
   // Cache check (doar pentru răspunsuri non-history)
   if (useCache && history.length === 0) {
     // Prefer smart cache (mai inteligent + LRU + cost tracking)
-    if (_smartCache) {
-      const sc = _smartCache.get(message, { taskType });
+    const smartCache = _getSmartCache();
+    if (smartCache) {
+      const sc = smartCache.get(message, { taskType });
       if (sc) return { ...sc, fromCache: true };
     } else {
       const ck = _cacheKey(message, taskType);
@@ -669,8 +681,9 @@ async function ask(message, options = {}) {
 
       // Pune în cache dacă nu are history
       if (useCache && history.length === 0) {
-        if (_smartCache) {
-          _smartCache.set(message, { taskType }, response, {
+        const smartCacheForSet = _getSmartCache();
+        if (smartCacheForSet) {
+          smartCacheForSet.set(message, { taskType }, response, {
             costUsd:   estimatedCost,
             latencyMs: latencyMs,
           });

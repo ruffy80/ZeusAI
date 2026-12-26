@@ -24,6 +24,13 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-27 — agent=finch — multi-model-router: lazy-load ai-smart-cache, no timers on require (#1292)
+- Task: #1292 · PR: this PR · branch agent/finch/fix-router-lazy-smart-cache
+- Done: Replaced the top-level eager `require('./ai-smart-cache')` in `UNICORN_FINAL/backend/modules/multi-model-router.js` with a lazy `_getSmartCache()` loaded on first use inside `ask()` (both the get and set call sites), so a plain `require()` of the router can never start cache timers transitively — even if the cache module regresses. Companion root fix for the cache itself landed separately in #1290 (PR #1312). Functional routing API (`ask`/`chooseProvider`/`getStatus`/`getPerformanceReport`/`recordOutcome`/`resetStats`) unchanged, local-Map fallback preserved. Regression test `test/multi-model-router-require-isolation.test.js` wired into `package.json` `test:chain` (isolated child require: 0 intervals / 0 timeouts / clean exit; routing roundtrip passes in sandbox).
+- Verified live: not yet deployed; post-merge Tier-1 re-probe result recorded on issue #1292.
+- Next / handoff: WP-003 re-probe set continues (llamaBridge #1291 next).
+- Receipt: not yet issued
+
 ## 2026-12-26 — agent=finch — ai-smart-cache: no timers on require, explicit start()/stop() (#1290)
 - Task: #1290 · PR: this PR · branch agent/finch/fix-ai-smart-cache-lazy-timers-v2 (v2: rebuilt on current main after the #1310 test:chain insertion; supersedes PR #1307)
 - Done: Removed the two top-level setInterval calls (300000 ms evict / 600000 ms auto-tune) from UNICORN_FINAL/backend/modules/ai-smart-cache.js. Timers now start only from explicit start() (wired in UNICORN_FINAL/backend/index.js app.listen callback, stop() in _gracefulShutdown) or lazily on first set(); timers unref'd, start()/stop() idempotent, isRunning() exported. Functional API (get/set/invalidate/clear/getStats) unchanged. Regression test test/ai-smart-cache-require-isolation.test.js wired into package.json test:chain (isolated child require: 0 intervals / 0 timeouts / clean exit; roundtrip + lifecycle pass locally).
