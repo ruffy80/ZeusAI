@@ -216,14 +216,21 @@ function tick() {
   try { bus.emit('forecast', forecast); } catch (_) {}
 }
 
+let _initTimer = null;
 function start() {
   if (timer) return;
   ensureDir();
   loadState();
   timer = setInterval(tick, TICK_MS);
   if (timer && typeof timer.unref === 'function') timer.unref();
-  setTimeout(tick, 4000).unref?.();
+  _initTimer = setTimeout(tick, 4000);
+  if (_initTimer && typeof _initTimer.unref === 'function') _initTimer.unref();
   try { console.log('🔮 unicornOracle activat (predictive layer over 6 supreme modules)'); } catch (_) {}
+}
+
+function stop() {
+  if (timer) { clearInterval(timer); timer = null; }
+  if (_initTimer) { clearTimeout(_initTimer); _initTimer = null; }
 }
 
 function getStatus() {
@@ -241,6 +248,4 @@ function getHistory() { return state.history.slice(-200); }
 function getBus() { return bus; }
 function forceTick() { tick(); return { ok: true, forced: true, ts: state.ts }; }
 
-start();
-
-module.exports = { start, getStatus, getForecast, getHistory, getBus, forceTick };
+module.exports = { start, stop, getStatus, getForecast, getHistory, getBus, forceTick };
