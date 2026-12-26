@@ -369,3 +369,30 @@ Entry format:
 - WORK_PLAN: WP-001 and WP-002 marked DONE (PR #1253 / PR #1279,
   Finch-reviewed and merged); WP-003 DONE with this entry as evidence.
   Next in lane A: WP-005 (Codex CI tests for the confirmed PASS-F set).
+
+## 2026-12-26 — agent=finch — WP-076 Content Autopilot CAP/1.0 (Soro-equivalent for zeusai.pro) built
+
+- Directive (Ionut, 2026-12-26): analyse trysoro.com (SEO autopilot:
+  keyword research, brand-voice articles, CMS auto-publish daily) and
+  build the equivalent for zeusai.pro on our own modules instead of
+  paying them, plus innovations Soro does not have.
+- Built: `UNICORN_FINAL/src/seo/content-autopilot.js` (CAP/1.0) +
+  `scripts/content-autopilot-tick.js`. Topic selection and every number
+  come only from the persisted ACME/1.0 aggregate (audits.jsonl — at
+  build time 1,244 records / 718 hosts, 2026-12-04 → 2026-12-26).
+  Combined organs: autonomous-client-magnet (data), DTO/1.0 (rendering
+  + JSON-LD), sitemap-helpers, public-shelf (live prices),
+  autonomy-kill-switch, witness Ed25519 signer, MCP mesh resource
+  `zeus://insights/data-articles` (resources 13 → 14; tools stay 28).
+- Innovations beyond Soro: (a) data-first topics w/ live data source
+  named in the article; (b) signed hash-chained provenance per version
+  at /api/content-autopilot/provenance/<slug>; (c) self-correcting
+  re-issue when measured shares move; (d) answer-first structure +
+  measured-facts list for AI quotation; (e) MCP agent distribution.
+- Honesty gates: quality gate re-extracts every number and holds any
+  draft with an untraceable number or banned claim; <25 scans = hold
+  all; cadence max 1 new article/24h; kill-switch stops runs; byline is
+  "ZeusAI Autonomous Engine", never the owner. Deferred honestly:
+  WP-077 (LLM drafting via provider router, same gate), WP-078
+  (multilingual — i18n-amplifier is dictionary-only for marketing copy,
+  not long-form translation). Selling the loop to customers = WP-074.

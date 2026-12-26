@@ -43,13 +43,15 @@ async function rpc(id, method, params) {
     assert.ok(!(t._meta && t._meta.ui), `tool ${t.name} must not gain a ui linkage`);
   }
 
-  // 3a. resources/list: the app resource is listed; the 12 zeus:// resources remain.
+  // 3a. resources/list: the app resource is listed; the zeus:// resources remain
+  // (12 original + zeus://insights/data-articles added by CAP/1.0, WP-076).
   const resList = await rpc(3, 'resources/list', {});
   const uiRes = resList.resources.find((r) => r.uri === UI_URI);
   assert.ok(uiRes, 'resources/list must include the ui:// app resource');
   assert.strictEqual(uiRes.mimeType, UI_MIME, 'app resource must use the mcp-app profile mime type');
   const zeusResources = resList.resources.filter((r) => r.uri.startsWith('zeus://'));
-  assert.strictEqual(zeusResources.length, 12, 'the 12 zeus:// resources must remain listed');
+  assert.strictEqual(zeusResources.length, 13, 'the 13 zeus:// resources must remain listed');
+  assert.ok(zeusResources.some((r) => r.uri === 'zeus://insights/data-articles'), 'CAP/1.0 data-articles resource must be listed');
 
   // 3b. resources/read: fetchable, self-contained HTML, no external assets.
   const read = await rpc(4, 'resources/read', { uri: UI_URI });
