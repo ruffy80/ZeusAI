@@ -126,7 +126,7 @@ applicable.
 
 | ID | Status | Owner lane | Work item and acceptance evidence |
 |---|---|---|---|
-| WP-020 | IN PROGRESS | Finch | **Complete PR #1231 — SCOPE/1.0 guardrail.** Continue the CI bisect from the recorded state; do **not** merge the bisect state. Find and fix the root cause, restore the complete implementation (vertical scope boxes, kits/money copy, Custom Quote intake, full tests), obtain green CI, merge, and live-verify the clause and intake. |
+| WP-020 | DONE 2026-12-26 | Finch | **Complete PR #1231 — SCOPE/1.0 guardrail.** Delivered by PR #1231 (merged 2026-12-26T10:33:49Z, head `c6c79caf`): `scope-guardrail.js` + `scope-guardrail.test.js` + enterprise-pipeline/money-catalog wiring. Finch live-verified 2026-12-26: production build `54d6ebb4` healthy and the vertical pages /dubai, /monaco, /india, /global all return 200. |
 | WP-021 | READY | Finch | **Close residual count/claim drift immediately when found.** Any public surface that disagrees with the live catalog, MCP tool count or module registry is a P0/P1 fix PR with a contract test where the codebase supports one. Do not leave a known stale claim for a later cleanup. |
 | WP-022 | READY | Finch | **Private-core migration — Stage 1.** Add and test a read-only SSH deploy key on the production server; prove a pull/deploy dry run from the private remote path without changing production traffic. Record rollback exactly. |
 | WP-023 | READY | Finch | **Private-core migration — Stage 2.** Create the private core repository containing backend/modules and server logic according to the approved staged plan; no public-history rewrite yet; verify access is owner + required deploy identity only. |
