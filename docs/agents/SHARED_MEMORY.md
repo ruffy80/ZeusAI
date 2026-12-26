@@ -24,6 +24,13 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-27 — agent=finch — ai-cfo-agent: lazy init, no timer on require (#1236) [sweep close-out entry]
+- Task: #1236 · PR: #1308 (merged earlier in the sweep, squash `3650c421`) · branch agent/finch/ai-cfo-lazy-init
+- Done: Removed the top-level `init()` from `UNICORN_FINAL/backend/modules/ai-cfo-agent.js` — a plain `require()` no longer arms the 30-minute refresh `setInterval`. Added `stop()` (clears the timer, resets `startedAt`) and a `start` alias for the idempotent `init()`; the owning entrypoint (`unicornGuardian.js` intelligence hub) calls `aiCfoAgent.init()` explicitly from its `start()`, so production keeps the 30-minute reality refresh. Public API unchanged. Regression test `test/ai-cfo-agent-require-isolation.test.js` in `test:chain` proves 0 intervals / 0 timeouts / 0 file writes on require, exactly one unref'd timer on init/start, and clean stop(). Closing evidence comment posted on #1236 during the sweep close-out (the issue had auto-closed when PR #1308 merged); this entry completes the SHARED_MEMORY record for the repair.
+- Verified live: not yet deployed; Tier-1 re-probe result recorded on issue #1236.
+- Next / handoff: none — the FAIL-F / Tier-1 criterion-5 repair sweep (#1236, #1237, #1240, #1241, #1290, #1291, #1292) is complete.
+- Receipt: not yet issued
+
 ## 2026-12-27 — agent=finch — autonomy-spine: no auto-start on require, boot timer cleaned in stop() (#1241)
 - Task: #1241 · PR: this PR · branch agent/finch/fix-autonomy-spine-lazy-start
 - Done: Removed the top-level `spine.start()` from `UNICORN_FINAL/backend/modules/autonomy-spine.js` — a plain `require()` no longer starts the observe+attest machinery (timers, ledger writes, keypair creation) as a load-time side effect; construction is side-effect-free and the export shape (singleton instance, `.AutonomySpine`, `.MODES`) is unchanged. The 8s boot timer in `start()` is now captured as `this._bootTimer` and cancelled by `stop()` (it was an uncaptured local that survived stop()). Explicit `spine.start()` wired in `UNICORN_FINAL/backend/index.js` (listen callback; `stop()` in `_gracefulShutdown`). Regression test `test/autonomy-spine-require-isolation.test.js` wired into `package.json` `test:chain` — hermetic temp-copy run: plain require = 0 timers / not running / no files written; start registers exactly the boot timeout + tick interval and creates the data dir; stop clears both (3/3 sections pass in sandbox).
