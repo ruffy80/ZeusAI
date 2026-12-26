@@ -24,6 +24,29 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-26 — agent=finch — Scope correction: teardown missed the content-autopilot category (Soro); WP-068 widened
+- Task: docs correction at Ionut's direction (2026-12-26) · this PR
+- Done: Giant teardown pass #1 (WP-063–WP-069) and market-demand pass #1
+  (WP-070–WP-075) scoped only the measurement category (Otterly / Peec /
+  Profound and the giants' own surfaces). The adjacent CONTENT-AUTOPILOT
+  category — Soro (trysoro.com) and its peers — was missed entirely;
+  Ionut surfaced Soro himself on 2026-12-26. Root cause: the teardown
+  scope was defined by direct competitors, not by what a prospect buys
+  instead of a ZeusAI service.
+- Fix: WP-068 amended so the standing monthly teardown explicitly covers
+  adjacent categories (content autopilots, AI-content subscriptions, any
+  substitute purchase in our funnel), with an explicit adjacent-set scan
+  required each pass. Soro added to the competitor set in
+  `zeusai-giganti-teardown-2026-12-26.md` (goal files) with verified
+  facts only from trysoro.com as read 2026-12-26; Soro's scale figures
+  (200k articles / 1.6B impressions / 30M clicks) are labelled as Soro's
+  own marketing claims, not verified facts.
+- Verified live: n/a — docs only.
+- Next / handoff: the next monthly teardown pass (WP-068) must include
+  the adjacent-category scan; the Soro-equivalent build for zeusai.pro
+  itself runs as its own work item.
+- Receipt: not yet issued
+
 ## 2026-12-26 — agent=antigravity — WP-002: Cluster E remainder (#41–#54) Tier-1 probes + 3 FAIL-F repairs
 - Task: #1278 (WP-002) · branch `agent/antigravity/wp-002-cluster-e-remainder`
 - Done: Probed all 14 remaining Cluster E modules (`#41 omniscient-chatbot.js` through `#54 zacc/synthesizer.js` in `docs/wave3-cluster-d-e-prep.md` §2 order) in isolated Node `v22.23.5` child processes with extended safety filter (`0` unsafe calls). Baseline: 11 `PASS-F`, 3 `FAIL-F` (`unicornBrain.js`, `unicornOracle.js`, `universal-ai-connector/index.js`). Repaired all 3 `FAIL-F` Rule 2 defects (removed top-level timers/crons/`genomeManager()`/eager `llamaBridge` load on `require()`, added explicit `start()`/`stop()`, wired explicit `.start()` in `UNICORN_FINAL/backend/index.js`, added `UNICORN_FINAL/test/cluster-e-require-isolation.test.js`). Post-repair: 13 `PASS-F`, 1 `PASS-P` (`universal-ai-connector/index.js` missing offline `axios` in sandbox; 0 timers/writes when stubbed), 0 `FAIL-F`. Reports: `UNICORN_FINAL/reports/wave3-cluster-e-remainder-probe-2026-12-26.{md,json}`.
