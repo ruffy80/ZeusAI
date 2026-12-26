@@ -546,6 +546,14 @@ async function handle(req, res, ctx) {
       body: seo.marketingUrlset(OWNER.domain),
     });
   }
+  if (urlPath === '/sitemap-insights.xml') {
+    const seo = require('../seo/sitemap-helpers');
+    return sendCacheableCanonical(req, res, {
+      urlPath,
+      contentType: 'application/xml; charset=utf-8',
+      body: seo.insightsUrlset(OWNER.domain),
+    });
+  }
 
   // Guides, comparisons, and checklists. Not part of the seven-URL
   // marketing sitemap and not part of IndexNow.

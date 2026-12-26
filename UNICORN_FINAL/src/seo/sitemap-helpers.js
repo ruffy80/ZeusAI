@@ -509,6 +509,20 @@ function marketingUrlset(base) {
   return buildUrlsetXml(base, entries);
 }
 
+function insightsUrlset(base) {
+  // /insights articles (DTO static list + CAP/1.0 data articles) had
+  // entries computed by publicBlogEntries() but no served urlset —
+  // WP-076 wires them into the master index so crawlers and AI
+  // extractors actually receive them.
+  const entries = publicBlogEntries().map((entry) => ({
+    path: entry.path,
+    lastmod: entry.lastmod || lastmodForEntry(entry),
+    changefreq: entry.changefreq,
+    priority: entry.priority,
+  }));
+  return buildUrlsetXml(base, entries);
+}
+
 function serviceUrlset(base) {
   const entries = publicServiceEntries().map((entry) => ({
     path: entry.path,
@@ -598,6 +612,7 @@ function masterSitemapIndexXml(base) {
     '/seo/sitemap-services.xml',
     '/sitemap-authority.xml',
     '/sitemap-geo.xml',
+    '/sitemap-insights.xml',
   ]);
 }
 function rootSitemapIndexXml(base) {
@@ -619,6 +634,7 @@ function getSitemapHealthReport(base) {
     '/seo/sitemap-services.xml': countLocs(serviceUrlset(b)),
     '/sitemap-authority.xml': countLocs(authorityXml),
     '/sitemap-geo.xml': countLocs(geoXml),
+    '/sitemap-insights.xml': countLocs(insightsUrlset(b)),
   };
   const summary = {};
   let totalUrls = 0;
@@ -669,6 +685,7 @@ function robotsTxt(base) {
     'Sitemap: ' + b + '/seo/sitemap-services.xml',
     'Sitemap: ' + b + '/sitemap-authority.xml',
     'Sitemap: ' + b + '/sitemap-geo.xml',
+    'Sitemap: ' + b + '/sitemap-insights.xml',
     '',
   ]).join('\n');
 }
@@ -696,6 +713,7 @@ module.exports = {
   getSitemapHealthReport,
   corePublicPaths,
   marketingUrlset,
+  insightsUrlset,
   serviceUrlset,
   toolsUrlset,
   robotsTxt,
