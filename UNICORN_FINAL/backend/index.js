@@ -20847,6 +20847,19 @@ if (require.main === module) {
     } catch (e) {
       console.warn('[price-autotuner] could not start:', e.message);
     }
+    // Autonomous Synaptic Hyper-Mesh — explicit lifecycle (issue #1240,
+    // Tier-1 criterion 5): a plain require() of the module starts nothing;
+    // the autonomic heartbeat boots only here, in the real server
+    // entrypoint, and stops on graceful shutdown.
+    try {
+      const hyperMeshModule = require('./modules/autonomousSynapticHyperMesh');
+      if (hyperMeshModule && typeof hyperMeshModule.start === 'function') {
+        hyperMeshModule.start();
+        console.log('[hypermesh] Autonomous Synaptic Hyper-Mesh heartbeat started');
+      }
+    } catch (e) {
+      console.warn('[hypermesh] could not start:', e.message);
+    }
     try {
       const omega = require('./modules/omega-ecosystem-os');
       if (omega && typeof omega.start === 'function') {
@@ -21028,6 +21041,10 @@ if (require.main === module) {
   function _gracefulShutdown(signal) {
     if (_drainMode) return; // already draining
     _drainMode = true;
+    try {
+      const hyperMeshModule = require('./modules/autonomousSynapticHyperMesh');
+      if (hyperMeshModule && typeof hyperMeshModule.stop === 'function') hyperMeshModule.stop();
+    } catch (_) { /* isolate */ }
     console.log(`[graceful] ${signal} received → draining (max 30s)`);
     setTimeout(() => {
       try { _httpServer.close(() => {
