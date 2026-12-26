@@ -1845,6 +1845,10 @@ app.get('/api/catalog/diff',   (req, res) => proxyToSite(req, res, '/api/catalog
 app.get('/api/content-autopilot', (req, res) => proxyToSite(req, res, '/api/content-autopilot'));
 app.get('/api/content-autopilot/articles', (req, res) => proxyToSite(req, res, '/api/content-autopilot/articles'));
 app.get(/^\/api\/content-autopilot\/provenance\/[a-zA-Z0-9_-]{3,160}$/, (req, res) => proxyToSite(req, res, req.path));
+// CAPWATCH/1.0 Content Autopilot service surfaces are implemented in
+// src/index.js (site, 3001): status + signed provenance per enrollment.
+app.get('/api/content-autopilot-service/status', (req, res) => proxyToSite(req, res, '/api/content-autopilot-service/status'));
+app.get(/^\/api\/content-autopilot-service\/provenance\/[a-zA-Z0-9_-]{3,160}$/, (req, res) => proxyToSite(req, res, req.path));
 // One catalog truth: prefer site master items; never split-brain vs storefront.
 // API contract bridge: single public source for frontend/backend compatibility.
 app.get('/api/contract', (req, res) => proxyToSite(req, res, '/openapi-public.json'));
