@@ -101,6 +101,7 @@ class AutonomySpine {
     this.decisionLog = [];
     this.counts      = { EXPLORE: 0, EXPLOIT: 0, PROTECT: 0, FREEZE: 0 };
     this._timer      = null;
+    this._bootTimer  = null;
     this._keypair    = null;
     this._running    = false;
   }
@@ -120,15 +121,18 @@ class AutonomySpine {
     this._loadState();
     this._loadOrCreateKeypair();
     // First reading shortly after boot, then steady cadence. unref so we never
-    // hold the event loop open / block a clean shutdown.
-    const t0 = setTimeout(() => this._safeTick(), 8000);
-    if (t0 && t0.unref) t0.unref();
+    // hold the event loop open / block a clean shutdown. The boot timer is
+    // captured on the instance so stop() can cancel it before it fires.
+    this._bootTimer = setTimeout(() => { this._bootTimer = null; this._safeTick(); }, 8000);
+    if (this._bootTimer && this._bootTimer.unref) this._bootTimer.unref();
     this._timer = setInterval(() => this._safeTick(), TICK_MS);
     if (this._timer && this._timer.unref) this._timer.unref();
     console.log(`🧠 AutonomySpine pornit — observe+attest (enforce=${ENFORCE ? 'ON' : 'OFF'}, tick=${TICK_MS}ms)`);
   }
 
   stop() {
+    if (this._bootTimer) clearTimeout(this._bootTimer);
+    this._bootTimer = null;
     if (this._timer) clearInterval(this._timer);
     this._timer = null;
     this._running = false;
@@ -503,9 +507,10 @@ class AutonomySpine {
 }
 
 const spine = new AutonomySpine();
-// Module-level auto-start so the spine begins observing + attesting as soon as
-// the backend requires it (mirrors the pattern of the other autonomous organs).
-spine.start();
+// No module-level auto-start (issue #1241, Tier-1 criterion 5): a plain
+// require() must not start observing + attesting as a load-time side effect.
+// Construction above is side-effect-free; the backend entrypoint calls
+// spine.start() explicitly (and spine.stop() on graceful shutdown).
 
 module.exports = spine;
 module.exports.AutonomySpine = AutonomySpine;
