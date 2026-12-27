@@ -85,3 +85,24 @@ connection/lag event on the production endpoint under kit load):
   `input-required-result-ignore-extra-params`, and one check of
   `server-stateless` (`sep-2575-server-identifies-in-result-meta`).
 - 2025-11-25: `server-sse-multiple-streams` (produced zero checks).
+
+## CI wiring status (2026-12-27)
+
+In this PR: the gate script (`scripts/mcp-conformance-gate.sh`), both
+baselines (`test/conformance/`) and an npm entry point (`test:conformance`)
+are in the repo, and the gate was verified green against production from a
+local run (both versions exit 0 with the baselines).
+
+Parked, with reason: the scheduled GitHub Actions workflow that runs the
+gate weekly cannot be committed by the Muse GitHub App — writing any file
+under `.github/workflows/` returns `403 Resource not accessible by
+integration` (the App lacks the workflows permission). The complete
+workflow YAML is preserved verbatim in
+`test/conformance/mcp-conformance.workflow.yml.txt`; activation is either
+(a) Ionut granting the workflows permission to the Muse GitHub App, or
+(b) anyone with workflow write access committing that file to
+`.github/workflows/mcp-conformance.yml`. Until then the gate runs from
+Finch work sessions via `npm run test:conformance`. This does not change
+any result above: the dated failure list (this report + the baselines) is
+the WP-079 acceptance evidence, and the WP-049 repair backlog is filed as
+a GitHub issue referencing this report.
