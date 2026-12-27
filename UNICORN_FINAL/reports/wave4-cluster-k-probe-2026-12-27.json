@@ -1,0 +1,1011 @@
+{
+  "wave": "Wave 4",
+  "workPlanItem": "WP-012",
+  "issue": "#1327",
+  "cluster": "K",
+  "clusterName": "Cluster K (Connectors, Integrations, APIs, Notifications & Cloud)",
+  "generatedAt": "2026-12-27T10:36:19.264Z",
+  "nodeVersion": "v22.23.5",
+  "nodeModulesPresent": false,
+  "summary": {
+    "totalProbed": 34,
+    "counts": {
+      "passF": 31,
+      "passP": 2,
+      "failF": 1
+    },
+    "unsafeCallsExecuted": 0
+  },
+  "results": [
+    {
+      "index": 1,
+      "module": "aethermail-continuum-os.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 6,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process",
+          "tick"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/aethermail",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/aethermail/state.json",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/aethermail/threads.json"
+        ],
+        "sampleOutput": "{\"ok\":true,\"module\":\"aethermail-continuum-os\",\"protocol\":\"AMC/1.0\",\"invention\":\"Causal email continuum with Intent Lattice, Reply Gravity, Epistle Dials, Deferred Arming\",\"started\""
+      }
+    },
+    {
+      "index": 2,
+      "module": "api-docs.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "extractRoutes"
+        ],
+        "errors": [
+          "docsHtml: routes.map is not a function"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[]"
+      }
+    },
+    {
+      "index": 3,
+      "module": "aws-auto-healer.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"provider\":\"aws\",\"configured\":false,\"healthy\":null,\"note\":\"AWS credentials not set\",\"ts\":\"2026-12-27T10:36:02.549Z\"}"
+      }
+    },
+    {
+      "index": 4,
+      "module": "azure-cost-optimizer.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"provider\":\"azure\",\"configured\":false,\"estimatedSavingsUsdMonth\":0,\"note\":\"Azure credentials not set\",\"ts\":\"2026-12-27T10:36:04.093Z\"}"
+      }
+    },
+    {
+      "index": 5,
+      "module": "cloud-providers.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "awsAutoHeal",
+          "azureSecurityScan"
+        ],
+        "errors": [],
+        "unsafeBlocked": 1,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":false,\"real\":false,\"error\":\"missing_credentials\",\"message\":\"Required: accessKeyId, secretAccessKey, instanceId, region\",\"latencyMs\":0}"
+      }
+    },
+    {
+      "index": 6,
+      "module": "cryptoBridge/index.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "health",
+          "mount"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/crypto-bridge"
+        ],
+        "sampleOutput": "{\"ok\":true,\"service\":\"crypto-bridge\",\"version\":\"1.0.0\",\"services\":8,\"cacheEntries\":0,\"blockedServices\":[],\"ledgerFile\":\"/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/crypto-b"
+      }
+    },
+    {
+      "index": 7,
+      "module": "domainAutomationManager.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process",
+          "init"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"module\":\"domainAutomationManager\",\"name\":\"Domain Automation Manager\",\"domain\":null,\"dns\":\"not_configured\",\"nginx\":\"not_configured\",\"ssl\":\"not_configured\",\"webhook\":\"not_configure"
+      }
+    },
+    {
+      "index": 8,
+      "module": "enterprisePartnership.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "exports_object"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"cache\",\"cacheTTL\",\"partners\",\"requestLog\",\"contractTemplates\"]"
+      }
+    },
+    {
+      "index": 9,
+      "module": "gcp-cost-optimizer.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"provider\":\"gcp\",\"configured\":false,\"estimatedSavingsUsdMonth\":0,\"note\":\"GCP credentials not set\",\"ts\":\"2026-12-27T10:36:08.825Z\"}"
+      }
+    },
+    {
+      "index": 10,
+      "module": "giantIntegrationFabric.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "list",
+          "stats"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"name\":\"giantIntegrationFabric\",\"giants\":20,\"dispatches\":0}"
+      }
+    },
+    {
+      "index": 11,
+      "module": "global-api-gateway.js",
+      "verdict": "FAIL-F",
+      "reason": "intervals_on_require(1)",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [
+          {
+            "ms": 300000,
+            "stack": "at new GlobalApiGateway (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/global-api-gateway.js:53:24)"
+          }
+        ],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"module\":\"GlobalApiGateway\",\"version\":\"1.0.0\",\"totalRequests\":0,\"blockedRequests\":0,\"registeredRoutes\":5,\"activeTenants\":0,\"topTenants\":[],\"topRoutes\":[],\"circuitBreakers\":[],\"sta"
+      }
+    },
+    {
+      "index": 12,
+      "module": "improvements-pack/webhook-idempotency.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data"
+        ],
+        "sampleOutput": "{\"count\":0,\"file\":\"/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/webhook-seen.jsonl\",\"ttlMs\":2592000000}"
+      }
+    },
+    {
+      "index": 13,
+      "module": "integrations/cloud-migration-wrapper.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "init"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"name\":\"cloud-migration-wrapper\",\"startedAt\":null,\"decisions\":0}"
+      }
+    },
+    {
+      "index": 14,
+      "module": "integrations/index.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "init"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/frontier",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/frontier/frontier.key.pem",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/frontier/frontier.key.pub.pem",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/public/docs/semantic",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/public/docs/semantic/index.html",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/generated/evolution",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl"
+        ],
+        "sampleOutput": "[{\"name\":\"auto-doc-semantic\",\"ok\":true},{\"name\":\"ab-test-engine\",\"ok\":true},{\"name\":\"predictive-healing-bridge\",\"ok\":true},{\"name\":\"evolution-executor\",\"ok\":true},{\"name\":\"module-m"
+      }
+    },
+    {
+      "index": 15,
+      "module": "notificationMesh/bridge.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "deliverMail",
+          "adapt"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "null"
+      }
+    },
+    {
+      "index": 16,
+      "module": "notificationMesh/channels/nostr.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "relays",
+          "publicContent"
+        ],
+        "errors": [],
+        "unsafeBlocked": 1,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"wss://relay.damus.io\",\"wss://nos.lol\",\"wss://relay.nostr.band\"]"
+      }
+    },
+    {
+      "index": 17,
+      "module": "notificationMesh/channels/smtp-fallback.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 0,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "exports_object"
+        ],
+        "errors": [],
+        "unsafeBlocked": 1,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"send\"]"
+      }
+    },
+    {
+      "index": 18,
+      "module": "notificationMesh/channels/webpush.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "lookupSubscription"
+        ],
+        "errors": [
+          "loadVapid: Cannot find module 'web-push'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/notificationMesh/channels/webpush.js\n- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/577f2dc9-b10d-4786-a951-342a7d5419ad/scratch/probe_worker.js"
+        ],
+        "unsafeBlocked": 1,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "null"
+      }
+    },
+    {
+      "index": 19,
+      "module": "notificationMesh/channels/websocket.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "ensureServer",
+          "port"
+        ],
+        "errors": [],
+        "unsafeBlocked": 2,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "8081"
+      }
+    },
+    {
+      "index": 20,
+      "module": "notificationMesh/index.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "verify"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"channels_active\":[\"websocket\",\"webpush\",\"nostr\",\"smtp-fallback\"],\"delivered_last_24h\":0,\"failed_last_24h\":0,\"last_5_deliveries\":[],\"smtp\":\"last_fallback\"}"
+      }
+    },
+    {
+      "index": 21,
+      "module": "notificationMesh/receipt.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "saveReceipt",
+          "getReceipt"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdir:/opt/zeusai/state",
+          "/opt/zeusai/state/snm_receipts.jsonl"
+        ],
+        "sampleOutput": "\"bebe4525c65d079f2f336a685a4b3d3bc00e99ce0fa8567649126fef9cc36e7d\""
+      }
+    },
+    {
+      "index": 22,
+      "module": "notificationMesh/routes.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "mount"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"mountedRoutes\":[\"GET /api/snm/pubkey\",\"GET /api/snm/receipt/:hash\",\"GET /api/snm/status\",\"POST /api/snm/verify\"]}"
+      }
+    },
+    {
+      "index": 23,
+      "module": "notificationMesh/signing.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 0,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "signNotification",
+          "verifyNotification"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdir:/opt/zeusai/state",
+          "/opt/zeusai/state/snm_private.key",
+          "/opt/zeusai/state/snm_public.key"
+        ],
+        "sampleOutput": "{\"payload\":{\"dryRun\":true,\"domain\":\"example.com\",\"url\":\"https://example.com\",\"email\":\"probe@example.com\",\"amount\":49,\"currency\":\"USD\",\"id\":\"probe-1\",\"orderId\":\"probe-order-1\",\"serv"
+      }
+    },
+    {
+      "index": 24,
+      "module": "notificationMesh/test.js",
+      "verdict": "PASS-P",
+      "reason": "missing_npm_dep_in_sandbox: ws, ws",
+      "plainRequire": {
+        "ok": false,
+        "requireMs": 1,
+        "error": "MODULE_NOT_FOUND: Cannot find module 'ws'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/notificationMesh/test.js\n- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/577f2dc9-b10d-4786-a951-342a7d5419ad/scratch/probe_worker.js",
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": false,
+        "calls": [],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "ws"
+        ],
+        "redirectedWrites": [],
+        "sampleOutput": null
+      }
+    },
+    {
+      "index": 25,
+      "module": "score/ledgerBridge.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "record"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":false,\"error\":\"missing_id\",\"ledger_id\":null,\"url\":null}"
+      }
+    },
+    {
+      "index": 26,
+      "module": "score/routes.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 7,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "mount"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"mountedRoutes\":[\"POST /api/score\",\"GET /api/score/stats\",\"GET /score\",\"GET /score/leaderboard\",\"GET /score/:slug.json\",\"GET /score/:slug/badge.svg\",\"GET /score/:slug/og.png\",\"GET /score/:slug/upgrade\",\"GET /score/:slug\",\"GET /ledger/:id\"]}"
+      }
+    },
+    {
+      "index": 27,
+      "module": "score/snmBridge.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "notify",
+          "publishNostr"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdir:/opt/zeusai/state",
+          "/opt/zeusai/state/audit-chain.jsonl",
+          "/opt/zeusai/state/snm_private.key",
+          "/opt/zeusai/state/snm_public.key"
+        ],
+        "sampleOutput": "{\"ok\":false,\"reason\":\"not_opted_in\"}"
+      }
+    },
+    {
+      "index": 28,
+      "module": "telegram-credential-continuum.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "isRealSecret",
+          "sanctumFiles"
+        ],
+        "errors": [],
+        "unsafeBlocked": 1,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "true"
+      }
+    },
+    {
+      "index": 29,
+      "module": "telegram-mobdial-os.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 3,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process",
+          "tick"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/telegram/mobdial",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/telegram/mobdial/state.json",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/telegram/mobdial/members.json"
+        ],
+        "sampleOutput": "{\"ok\":true,\"module\":\"telegram-mobdial-os\",\"protocol\":\"MDB/1.0\",\"invention\":\"Membership-Orchestrated Bidirectional Dial\",\"started\":false,\"startedAt\":null,\"disabled\":false,\"swarmScor"
+      }
+    },
+    {
+      "index": 30,
+      "module": "telegram-profit-group-os.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 4,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process",
+          "tick"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"module\":\"telegram-profit-group-os\",\"protocol\":\"TPG/1.1\",\"started\":false,\"startedAt\":null,\"silenced\":false,\"configured\":false,\"tokenArmed\":false,\"groupChatId\":null,\"owne"
+      }
+    },
+    {
+      "index": 31,
+      "module": "telegram-world-spread.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "offerUrl",
+          "shareUrl"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "\"https://zeusai.pro/checkout?serviceId=%5Bobject+Object%5D&utm_source=telegram&utm_medium=channel&utm_campaign=world-spread\""
+      }
+    },
+    {
+      "index": 32,
+      "module": "universal-interchain-nexus.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process",
+          "init"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"name\":\"universal-interchain-nexus\",\"label\":\"Universal Interchain Nexus\",\"category\":\"web3\",\"running\":true,\"healthy\":true,\"paused\":false,\"startedAt\":\"2026-12-27T10:36:17.647Z\",\"inv"
+      }
+    },
+    {
+      "index": 33,
+      "module": "universalAIConnector.js",
+      "verdict": "PASS-P",
+      "reason": "missing_npm_dep_in_sandbox: axios, axios",
+      "plainRequire": {
+        "ok": false,
+        "requireMs": 2,
+        "error": "MODULE_NOT_FOUND: Cannot find module 'axios'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/universalAIConnector.js\n- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/577f2dc9-b10d-4786-a951-342a7d5419ad/scratch/probe_worker.js",
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "getStats"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "axios"
+        ],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"active\":false,\"modelsCount\":0,\"models\":[],\"stats\":{\"totalCalls\":0,\"cacheHits\":0,\"callsByModel\":{},\"errors\":{},\"latencyMs\":{}},\"modelLease\":{\"ok\":true,\"protocol\":\"MLO/1.0\",\"name\":"
+      }
+    },
+    {
+      "index": 34,
+      "module": "zacAlertChannel.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 0,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"discordConfigured\":false,\"telegramConfigured\":false,\"rateWindowMs\":60000,\"maxPerWindow\":30,\"sentInWindow\":0}"
+      }
+    }
+  ]
+}

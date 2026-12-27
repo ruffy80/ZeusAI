@@ -1,0 +1,3319 @@
+{
+  "wave": "Wave 4",
+  "workPlanItem": "WP-012",
+  "issue": "#1327",
+  "cluster": "C",
+  "clusterName": "Cluster C (Commerce, Payments, Billing, Pricing & ZACC)",
+  "generatedAt": "2026-12-27T10:35:41.126Z",
+  "nodeVersion": "v22.23.5",
+  "nodeModulesPresent": false,
+  "summary": {
+    "totalProbed": 111,
+    "counts": {
+      "passF": 90,
+      "passP": 11,
+      "failF": 10
+    },
+    "unsafeCallsExecuted": 0
+  },
+  "results": [
+    {
+      "index": 1,
+      "module": "abandoned-checkout-recovery.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"protocol\":\"ACRE/1.0\",\"zeroSmtpActive\":true,\"metrics\":{\"lastSweepAt\":null,\"sweepsRun\":0,\"stage1Sent\":0,\"stage2Sent\":0,\"skippedNoEmail\":0,\"skippedEmailUnconfigured\":0,\"re"
+      }
+    },
+    {
+      "index": 2,
+      "module": "ai-marketplace.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 0,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "addModule",
+          "getModules"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/ai-marketplace.json"
+        ],
+        "sampleOutput": "[]"
+      }
+    },
+    {
+      "index": 3,
+      "module": "ai-personalized-pricing-auto.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "exports_object"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"cache\",\"cacheTTL\",\"priceCache\",\"metrics\"]"
+      }
+    },
+    {
+      "index": 4,
+      "module": "ai-product-generator.js",
+      "verdict": "FAIL-F",
+      "reason": "intervals_on_require(1)",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 4,
+        "error": null,
+        "intervals": [
+          {
+            "ms": 1500000,
+            "stack": "at init (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/ai-product-generator.js:91:3)"
+          }
+        ],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process",
+          "init"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"name\":\"ai-product-generator\",\"label\":\"AI Product Generator\",\"startedAt\":\"2026-12-27T10:35:08.068Z\",\"processCount\":0,\"lastRun\":null,\"health\":\"good\",\"productsGenerated\":5,\"features"
+      }
+    },
+    {
+      "index": 5,
+      "module": "ai-sales-closer-pro.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 5,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "run"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"name\":\"ai-sales-closer-pro\",\"title\":\"AI Sales Closer Pro\",\"domain\":\"sales-closer\",\"summary\":\"Prioritizes awaiting_payment orders by ICP-fit + value and emits actions.\","
+      }
+    },
+    {
+      "index": 6,
+      "module": "ai-sales-closer.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process",
+          "init"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/money-machine",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/money-machine/sales-leads.jsonl"
+        ],
+        "sampleOutput": "{\"name\":\"ai-sales-closer\",\"label\":\"AI Sales Closer\",\"startedAt\":\"2026-12-27T10:35:09.660Z\",\"processCount\":0,\"lastRun\":null,\"simulated\":false,\"source\":\"sales-leads.jsonl + uaic-rece"
+      }
+    },
+    {
+      "index": 7,
+      "module": "aiNegotiator.js",
+      "verdict": "PASS-P",
+      "reason": "missing_npm_dep_in_sandbox: natural, natural, sentiment",
+      "plainRequire": {
+        "ok": false,
+        "requireMs": 1,
+        "error": "MODULE_NOT_FOUND: Cannot find module 'natural'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/aiNegotiator.js\n- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/577f2dc9-b10d-4786-a951-342a7d5419ad/scratch/probe_worker.js",
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process",
+          "getStats"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "natural",
+          "sentiment"
+        ],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"module\":\"aiNegotiator\",\"name\":\"AI Negotiator\",\"status\":\"active\",\"strategies\":[\"collaborative\",\"competitive\",\"accommodating\",\"compromising\"],\"negotiations\":{\"total\":0,\"active\":0,\""
+      }
+    },
+    {
+      "index": 8,
+      "module": "ai_future_innovations/universalValueLedger.js",
+      "verdict": "FAIL-F",
+      "reason": "functional_error: init: engine.registerHook is not a function",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 0,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": false,
+        "calls": [],
+        "errors": [
+          "init: engine.registerHook is not a function",
+          "init: engine.registerHook is not a function"
+        ],
+        "unsafeBlocked": 1,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": null
+      }
+    },
+    {
+      "index": 9,
+      "module": "autoRevenue.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 4,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "exports_object"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"cache\",\"cacheTTL\",\"revenueStreams\",\"activeDeals\",\"completedTransactions\",\"affiliateNetwork\",\"marketplaceListings\",\"nextDealId\",\"llamaStrategySuggestion\",\"_lastLlamaStrategyCycle\"]"
+      }
+    },
+    {
+      "index": 10,
+      "module": "autonomous-recurring-revenue-engine/index.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 9,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/arre",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/arre",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/arre"
+        ],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "health"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"module\":\"autonomous-recurring-revenue-engine\",\"protocol\":\"ARRE/1.0\",\"startedAt\":\"2026-12-27T10:35:12.880Z\",\"activeDriftWatches\":0,\"enrolledAffiliates\":0,\"banditArmsCoun"
+      }
+    },
+    {
+      "index": 11,
+      "module": "autonomous-treasury-reconciler/index.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 5,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "health"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"module\":\"autonomous-treasury-reconciler\",\"protocol\":\"ATRO/1.0\",\"startedAt\":\"2026-12-27T10:35:12.941Z\",\"totals\":{\"realPaidOrders\":0,\"testOrSmokeOrdersExcluded\":0,\"testRe"
+      }
+    },
+    {
+      "index": 12,
+      "module": "autonomous-wealth-engine.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process",
+          "init"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"name\":\"autonomous-wealth-engine\",\"label\":\"Autonomous Wealth Engine\",\"category\":\"finance\",\"running\":true,\"healthy\":true,\"paused\":false,\"startedAt\":\"2026-12-27T10:35:12.987Z\",\"invo"
+      }
+    },
+    {
+      "index": 13,
+      "module": "autonomousMAdvisor.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "getStats"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"totalTargets\":10,\"analysesCompleted\":0,\"activeNegotiations\":0,\"averageScore\":71.24}"
+      }
+    },
+    {
+      "index": 14,
+      "module": "autonomousMoneyMachine.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/money-machine"
+        ],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"status\":\"foundation-live\",\"modules\":[\"Autonomous Revenue Commander\",\"Offer Factory\",\"Conversion Intelligence Layer\",\"Checkout Recovery Agent\",\"AI SDR Agent\",\"AI Sales C"
+      }
+    },
+    {
+      "index": 15,
+      "module": "billing-engine.js",
+      "verdict": "PASS-P",
+      "reason": "missing_npm_dep_in_sandbox: axios, axios, node-cron, express, better-sqlite3",
+      "plainRequire": {
+        "ok": false,
+        "requireMs": 2,
+        "error": "MODULE_NOT_FOUND: Cannot find module 'axios'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/billing-engine.js\n- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/577f2dc9-b10d-4786-a951-342a7d5419ad/scratch/probe_worker.js",
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "axios",
+          "node-cron",
+          "express",
+          "better-sqlite3"
+        ],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"module\":\"BillingEngine\",\"version\":\"1.0.0\",\"totalSubscriptions\":0,\"byStatus\":{},\"byPlan\":{},\"totalInvoices\":0,\"mrrCents\":0,\"mrrUsd\":\"0.00\",\"uptime\":0}"
+      }
+    },
+    {
+      "index": 16,
+      "module": "billion-revenue-activation-os.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "init"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"protocol\":\"BRAOS/1.0\",\"startedAt\":\"2026-12-27T10:35:14.677Z\",\"aliasesMounted\":false,\"btcAddress\":\"bc1q4f7e66z87mdfj56kz0dj5hvcnpmh0qh4wuv22e\",\"modules\":{\"qpn\":{\"label\":\"Quantum P"
+      }
+    },
+    {
+      "index": 17,
+      "module": "btc-wallet-truth.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "configuredOwnerBtc",
+          "invoiceOwnerBtc"
+        ],
+        "errors": [],
+        "unsafeBlocked": 1,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "null"
+      }
+    },
+    {
+      "index": 18,
+      "module": "btcInvoiceLedger.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getInvoice",
+          "usdToSats"
+        ],
+        "errors": [
+          "getStatus: ENOENT: no such file or directory, scandir '/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/invoices'",
+          "createInvoice: service required",
+          "listInvoices: ENOENT: no such file or directory, scandir '/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/invoices'",
+          "listPending: ENOENT: no such file or directory, scandir '/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/invoices'",
+          "markPaid: Cannot destructure property 'txid' of 'undefined' as it is undefined.",
+          "getStatus: ENOENT: no such file or directory, scandir '/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/invoices'",
+          "getBtcUsdRate: call_timeout"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/invoices"
+        ],
+        "sampleOutput": "null"
+      }
+    },
+    {
+      "index": 19,
+      "module": "btcPaymentVerifier.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 3,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "isEligibleTx",
+          "seenKey"
+        ],
+        "errors": [],
+        "unsafeBlocked": 1,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":false,\"reason\":\"missing_tx\"}"
+      }
+    },
+    {
+      "index": 20,
+      "module": "businessBlueprint.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "exports_object"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"cache\",\"cacheTTL\",\"blueprints\",\"templates\"]"
+      }
+    },
+    {
+      "index": 21,
+      "module": "capital-protection.js",
+      "verdict": "PASS-P",
+      "reason": "missing_npm_dep_in_sandbox: express, express",
+      "plainRequire": {
+        "ok": false,
+        "requireMs": 2,
+        "error": "MODULE_NOT_FOUND: Cannot find module 'express'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/capital-protection.js\n- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/577f2dc9-b10d-4786-a951-342a7d5419ad/scratch/probe_worker.js",
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "express"
+        ],
+        "redirectedWrites": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/capital-protection"
+        ],
+        "sampleOutput": "{\"name\":\"capital-protection\",\"label\":\"Capital Protection Engine\",\"health\":\"good\",\"emergencyMode\":false,\"dailySpend\":0,\"monthlySpend\":0,\"dailyLimit\":500,\"monthlyLimit\":10000,\"dailyR"
+      }
+    },
+    {
+      "index": 22,
+      "module": "closed-loop-commerce-os.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process",
+          "run"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"protocol\":\"CLOS/1.0\",\"invention\":\"Closed-Loop Commerce OS + Forever Yield Continuum\",\"name\":\"closed-loop-commerce-os\",\"horizonYear\":2066,\"scannedAt\":\"2026-12-27T10:35:1"
+      }
+    },
+    {
+      "index": 23,
+      "module": "commerce-bond-loop-os.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "score",
+          "discovery"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"protocol\":\"CBLOS/1.0\",\"name\":\"Commerce Bond Loop OS\",\"running\":false,\"startedAt\":null,\"health\":\"observe\",\"inventsGmv\":false,\"score\":32,\"grade\":\"D\",\"bonded\":false,\"stabl"
+      }
+    },
+    {
+      "index": 24,
+      "module": "commercial-layer.js",
+      "verdict": "FAIL-F",
+      "reason": "intervals_on_require(1)",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 4,
+        "error": null,
+        "intervals": [
+          {
+            "ms": 300000,
+            "stack": "at Object.<anonymous> (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/dynamic-pricing.js:564:21)"
+          }
+        ],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "mount"
+        ],
+        "errors": [
+          "status: Cannot find module 'better-sqlite3'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/commercial-layer.js\n- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/577f2dc9-b10d-4786-a951-342a7d5419ad/scratch/probe_worker.js"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"mountedRoutes\":[\"GET /api/plans\",\"GET /api/bundles\",\"GET /api/ledger/stats\",\"GET /report.json\",\"GET /api/price-lock/:id\",\"GET /api/referral/:code\",\"GET /api/subscription/:email\",\"POST /api/subscribe\",\"POST /api/demo/route\",\"POST /api/bundles/:id/checkout\"]}"
+      }
+    },
+    {
+      "index": 25,
+      "module": "creditSystem.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getUsage",
+          "addUsage"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"userId\":{\"dryRun\":true,\"domain\":\"example.com\",\"url\":\"https://example.com\",\"email\":\"probe@example.com\",\"amount\":49,\"currency\":\"USD\",\"id\":\"probe-1\",\"orderId\":\"probe-order-1\",\"servi"
+      }
+    },
+    {
+      "index": 26,
+      "module": "customer-success-autopilot.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 3,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "run",
+          "tick"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"name\":\"customer-success-autopilot\",\"title\":\"Customer Success Autopilot\",\"domain\":\"customer-success\",\"summary\":\"Health-scores customers, schedules onboarding emails, fla"
+      }
+    },
+    {
+      "index": 27,
+      "module": "customerHealth.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "computeHealthScore",
+          "getBulkHealthScores"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"score\":0,\"risk\":\"unknown\",\"factors\":{}}"
+      }
+    },
+    {
+      "index": 28,
+      "module": "earn-then-lease.js",
+      "verdict": "PASS-P",
+      "reason": "no_safe_callable_or_empty_output",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": false,
+        "calls": [
+          "setProbes",
+          "clearProbes"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": null
+      }
+    },
+    {
+      "index": 29,
+      "module": "enterprise-deal-desk.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 4,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [
+          "run: items_required"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"name\":\"enterprise-deal-desk\",\"title\":\"Enterprise Deal Desk\",\"domain\":\"enterprise-quoting\",\"summary\":\"Builds enterprise quotes (seat-tiered, SLA-uplift) and persists dra"
+      }
+    },
+    {
+      "index": 30,
+      "module": "enterpriseSales.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 0,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "init"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"protocol\":\"ENTERPRISE_SALES/1.0\",\"active\":true,\"leads\":0,\"deals\":0,\"pipelineAcvUsd\":0,\"btcAddress\":\"bc1q4f7e66z87mdfj56kz0dj5hvcnpmh0qh4wuv22e\",\"integrations\":{\"aiNegotiator\":fal"
+      }
+    },
+    {
+      "index": 31,
+      "module": "globalMonetizationMesh.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "summary",
+          "quote"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"name\":\"globalMonetizationMesh\",\"live\":false,\"simulated\":false,\"inventsReach\":false,\"marketplaces\":12,\"listings\":0,\"sales\":0,\"note\":\"listing_readiness_only — sales event"
+      }
+    },
+    {
+      "index": 32,
+      "module": "improvements-pack/revenue-dashboard.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "buildSummary"
+        ],
+        "errors": [
+          "toCsv: Cannot read properties of undefined (reading 'count')"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"generatedAt\":\"2026-12-27T10:35:16.893Z\",\"sinceMs\":0,\"totals\":{\"count\":0,\"totalUsd\":0,\"totalSats\":0},\"byProduct\":[],\"byTenant\":[]}"
+      }
+    },
+    {
+      "index": 33,
+      "module": "innovation/globalTrustLedger.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "verify"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"status\":\"active\",\"trustLedger\":true,\"mode\":\"sha256-hash-chain\",\"entries\":0,\"head\":\"884d94231e9382f601c19ca9fc00f519d6766915bb9fbb79b7cfc991ff7d86a4\",\"integrity\":\"verified\",\"maxEn"
+      }
+    },
+    {
+      "index": 34,
+      "module": "integrations/module-marketplace.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 0,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "init"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl"
+        ],
+        "sampleOutput": "{\"name\":\"module-marketplace\",\"startedAt\":null,\"catalogSize\":0,\"pendingAI\":0}"
+      }
+    },
+    {
+      "index": 35,
+      "module": "investor-engine.js",
+      "verdict": "PASS-P",
+      "reason": "missing_npm_dep_in_sandbox: express, express",
+      "plainRequire": {
+        "ok": false,
+        "requireMs": 1,
+        "error": "MODULE_NOT_FOUND: Cannot find module 'express'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/investor-engine.js\n- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/577f2dc9-b10d-4786-a951-342a7d5419ad/scratch/probe_worker.js",
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "express"
+        ],
+        "redirectedWrites": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/investor-engine"
+        ],
+        "sampleOutput": "{\"name\":\"investor-engine\",\"label\":\"Investor Intelligence Engine\",\"health\":\"good\",\"hasSnapshot\":false,\"latestMRR\":0,\"latestARR\":0,\"seriesAScore\":0,\"churnRate\":0,\"nrr\":0,\"historyMont"
+      }
+    },
+    {
+      "index": 36,
+      "module": "live-pricing-broker.js",
+      "verdict": "FAIL-F",
+      "reason": "intervals_on_require(1)",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 4,
+        "error": null,
+        "intervals": [
+          {
+            "ms": 300000,
+            "stack": "at Object.<anonymous> (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/dynamic-pricing.js:564:21)"
+          }
+        ],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"module\":\"live-pricing-broker\",\"name\":\"Live Pricing Broker\",\"running\":false,\"refreshMs\":5000,\"serviceCount\":0,\"itemCount\":0,\"btcRate\":0,\"btcSource\":\"init\",\"updatedAt\":\"2"
+      }
+    },
+    {
+      "index": 37,
+      "module": "live-service-preview.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "generateLivePreview"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/autonomous-services"
+        ],
+        "sampleOutput": "{\"ok\":false,\"error\":\"service_not_found\",\"requestedId\":\"instant-audit\",\"availableCount\":110,\"sampleIds\":[\"instant-resume-makeover\",\"frontier-carbon-checkout\",\"instant-website-audit\""
+      }
+    },
+    {
+      "index": 38,
+      "module": "maAdvisor.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStats"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"totalTargets\":0,\"totalDeals\":0,\"averageDealValue\":0}"
+      }
+    },
+    {
+      "index": 39,
+      "module": "merchant-trust-standard.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "discovery",
+          "mountRoutes"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/immortality",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/immortality/commerce-pressure.json.tmp",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/immortality/ndk-envelope.json.tmp"
+        ],
+        "sampleOutput": "{\"ok\":true,\"protocol\":\"MTS/1.0\",\"module\":\"merchant-trust-standard\",\"invention\":\"Merchant Trust Standard\",\"commerceReady\":true,\"buyableCount\":49,\"btcSelfServeCount\":40,\"hash\":\"bf448"
+      }
+    },
+    {
+      "index": 40,
+      "module": "money-path-causal-twin.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "tick",
+          "discovery"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/mpct",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/mpct/chain.jsonl"
+        ],
+        "sampleOutput": "{\"ok\":true,\"protocol\":\"MPCT/1.0\",\"name\":\"Money-Path Causal Twin\",\"running\":false,\"startedAt\":null,\"tickCount\":0,\"lastTickAt\":null,\"phase\":\"catalog\",\"phases\":[\"catalog\",\"checkout_cr"
+      }
+    },
+    {
+      "index": 41,
+      "module": "multi-payment-rails.js",
+      "verdict": "PASS-P",
+      "reason": "missing_npm_dep_in_sandbox: express, express",
+      "plainRequire": {
+        "ok": false,
+        "requireMs": 2,
+        "error": "MODULE_NOT_FOUND: Cannot find module 'express'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/multi-payment-rails.js\n- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/577f2dc9-b10d-4786-a951-342a7d5419ad/scratch/probe_worker.js",
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "express"
+        ],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"name\":\"multi-payment-rails\",\"label\":\"Multi-Payment Rails\",\"health\":\"good\",\"supportedRails\":[\"BTC\",\"USDT\",\"ETH\",\"SOL\",\"USDC\",\"Stripe\",\"PayPal\",\"Subscription\"],\"experimentalRails\":"
+      }
+    },
+    {
+      "index": 42,
+      "module": "nowPayments.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"provider\":\"nowpayments\",\"apiKeyConfigured\":false,\"ipnSecretConfigured\":false,\"sandbox\":false,\"productionMode\":false,\"webhookSecurityReady\":false,\"secureByDefault\":false}"
+      }
+    },
+    {
+      "index": 43,
+      "module": "offer-factory.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 5,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [
+          "run: items_required"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"name\":\"offer-factory\",\"title\":\"Offer Factory\",\"domain\":\"high-ticket-offers\",\"summary\":\"Bundles deliverables into discounted offers and persists drafts to the SQLite por"
+      }
+    },
+    {
+      "index": 44,
+      "module": "orderManager.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "list",
+          "init"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"protocol\":\"ORDER_MANAGER/1.0\",\"active\":true,\"orders\":0,\"byStatus\":{},\"realizedGmvUsd\":0,\"btcAddress\":\"bc1q4f7e66z87mdfj56kz0dj5hvcnpmh0qh4wuv22e\"}"
+      }
+    },
+    {
+      "index": 45,
+      "module": "owner-revenue-dashboard.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 4,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "run"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"name\":\"owner-revenue-dashboard\",\"title\":\"Owner Revenue Dashboard\",\"domain\":\"revenue\",\"summary\":\"Real GMV + per-product breakdown direct from SQLite portal. No middleman"
+      }
+    },
+    {
+      "index": 46,
+      "module": "paid-delivery.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "writePaidDelivery",
+          "queueDeliveryEmail"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdir:/opt/zeusai/deliveries",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/deliveries",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/deliveries/probe-1.json"
+        ],
+        "sampleOutput": "{\"ok\":true,\"file\":\"/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/deliveries/probe-1.json\",\"mock\":false}"
+      }
+    },
+    {
+      "index": 47,
+      "module": "paymentGateway.js",
+      "verdict": "FAIL-F",
+      "reason": "functional_error: getStats: Cannot convert object to primitive value",
+      "plainRequire": {
+        "ok": false,
+        "requireMs": 1,
+        "error": "MODULE_NOT_FOUND: Cannot find module 'axios'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/paymentGateway.js\n- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/577f2dc9-b10d-4786-a951-342a7d5419ad/scratch/probe_worker.js",
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": false,
+        "calls": [],
+        "errors": [
+          "getStats: Cannot convert object to primitive value"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "axios",
+          "qrcode",
+          "better-sqlite3"
+        ],
+        "redirectedWrites": [],
+        "sampleOutput": null
+      }
+    },
+    {
+      "index": 48,
+      "module": "paymentSystems.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "exports_object"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"cache\",\"cacheTTL\",\"transactions\",\"merchants\",\"exchangeRates\"]"
+      }
+    },
+    {
+      "index": 49,
+      "module": "pnl-time-machine.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"name\":\"pnl-time-machine\",\"runs\":0,\"lastRunAt\":null,\"baselineMonthlyRevenueUsd\":0,\"baselineBasis\":\"no verified recurring baseline; enter an assumption to model a scenari"
+      }
+    },
+    {
+      "index": 50,
+      "module": "price-autotuner.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"runs\":0,\"lastRunIso\":null,\"services\":0,\"multipliers\":{},\"enabled\":false,\"config\":{\"adjustPct\":0.05,\"floorMult\":0.7,\"ceilMult\":2,\"highConv\":0.06,\"lowConv\":0.01,\"tickMs\":86400000}}"
+      }
+    },
+    {
+      "index": 51,
+      "module": "priceNegotiator.js",
+      "verdict": "FAIL-F",
+      "reason": "intervals_on_require(1)",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [
+          {
+            "ms": 300000,
+            "stack": "at Object.<anonymous> (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/dynamic-pricing.js:564:21)"
+          }
+        ],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getPrice",
+          "getPriceSync"
+        ],
+        "errors": [],
+        "unsafeBlocked": 1,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl"
+        ],
+        "sampleOutput": "{\"ok\":false,\"error\":\"no_catalog_price\",\"productId\":\"[object Object]\",\"serviceId\":\"[object Object]\",\"usd\":34.99,\"btc\":\"0.00045000\",\"btcPayUsd\":31.49,\"listBtc\":\"0.00050000\",\"btcDisco"
+      }
+    },
+    {
+      "index": 52,
+      "module": "product-offerings.js",
+      "verdict": "FAIL-F",
+      "reason": "intervals_on_require(1)",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 6,
+        "error": null,
+        "intervals": [
+          {
+            "ms": 300000,
+            "stack": "at Object.<anonymous> (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/dynamic-pricing.js:564:21)"
+          }
+        ],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "mount"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"mountedRoutes\":[\"GET /ledger.json\",\"GET /api/v1/pubkey\",\"GET /api/v1/products\",\"GET /api/v1/tiers\",\"GET /api/v1/witness/:id\",\"GET /api/v1/verify/:id\",\"GET /api/v1/notify/:id\",\"POST /api-product/signup\",\"POST /api/v1/signup\",\"POST /api/v1/leads\"]}"
+      }
+    },
+    {
+      "index": 53,
+      "module": "productCatalog.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "list",
+          "init"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"protocol\":\"PRODUCT_CATALOG/1.1\",\"active\":true,\"skuCount\":10,\"buyableCount\":7,\"blockedCount\":3,\"monthlySkuFloorUsd\":2397,\"btcAddress\":\"bc1q4f7e66z87mdfj56kz0dj5hvcnpmh0qh4wuv22e\","
+      }
+    },
+    {
+      "index": 54,
+      "module": "profit-attribution.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "new ProfitAttributionService()"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"cache\",\"cacheTTL\",\"events\",\"experiments\",\"userHistory\",\"_baselineCache\"]"
+      }
+    },
+    {
+      "index": 55,
+      "module": "profit-autopilot.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"name\":\"profit-autopilot\",\"lastSyncAt\":null,\"refreshMs\":900000,\"modulesTracked\":0,\"active\":0,\"degraded\":0,\"inactive\":0,\"profitPotentialUsd\":{\"low\":0,\"high\":0},\"profitPot"
+      }
+    },
+    {
+      "index": 56,
+      "module": "profit-control-loop.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 20,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"running\":false,\"cycleCount\":0,\"lastCycleAt\":null,\"uptimeMs\":1,\"avgRecentReward\":0,\"circuitBreaker\":{\"state\":\"CLOSED\",\"consecutiveFailures\":0,\"failureThreshold\":3,\"pauseRemainingM"
+      }
+    },
+    {
+      "index": 57,
+      "module": "profit-optimization-engine.js",
+      "verdict": "PASS-P",
+      "reason": "missing_npm_dep_in_sandbox: express, express",
+      "plainRequire": {
+        "ok": false,
+        "requireMs": 1,
+        "error": "MODULE_NOT_FOUND: Cannot find module 'express'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/profit-optimization-engine.js\n- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/577f2dc9-b10d-4786-a951-342a7d5419ad/scratch/probe_worker.js",
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "express"
+        ],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"name\":\"profit-optimization-engine\",\"health\":\"good\",\"runs\":0,\"lastRun\":null,\"recommendations\":0}"
+      }
+    },
+    {
+      "index": 58,
+      "module": "revenue-autopilot.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 3,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"name\":\"profit-autopilot\",\"lastSyncAt\":null,\"refreshMs\":900000,\"modulesTracked\":0,\"active\":0,\"degraded\":0,\"inactive\":0,\"profitPotentialUsd\":{\"low\":0,\"high\":0},\"profitPot"
+      }
+    },
+    {
+      "index": 59,
+      "module": "revenue-conversion-auto.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "recordPaidEvent",
+          "getMetrics"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/conversion-state.json",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/revenue_events.log"
+        ],
+        "sampleOutput": "{\"success\":true,\"paidEvents\":1,\"totalRevenue\":49,\"conversionRate\":0,\"leads\":0,\"lastReset\":\"2026-07-03T13:19:52.551Z\",\"autoApplyEnabled\":true,\"lastEvent\":\"2026-12-27T10:35:26.052Z\"}"
+      }
+    },
+    {
+      "index": 60,
+      "module": "revenue-flywheel.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"module\":\"revenue-flywheel\",\"running\":false,\"startedAt\":null,\"intervalMinutes\":30,\"cycles\":0,\"momentum\":null,\"lastCycle\":null,\"ledger\":\"/home/antigravity/ruffy80/ZeusAI/UNICORN_FI"
+      }
+    },
+    {
+      "index": 61,
+      "module": "revenueModules.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getTotalRevenue",
+          "getAllStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "0"
+      }
+    },
+    {
+      "index": 62,
+      "module": "safe-catalog-overlay.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"protocol\":\"SCO/1.0\",\"noteCount\":0,\"inventsSku\":false,\"inventsGmv\":false,\"inventsPrice\":false}"
+      }
+    },
+    {
+      "index": 63,
+      "module": "serviceCatalog.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [
+          "list: call_timeout"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"module\":\"serviceCatalog\",\"inProcessSource\":false,\"backendBase\":\"http://127.0.0.1:3000\",\"httpCache\":{\"ageMs\":null,\"ok\":false,\"count\":0,\"error\":null}}"
+      }
+    },
+    {
+      "index": 64,
+      "module": "serviceMarketplace.js",
+      "verdict": "PASS-P",
+      "reason": "missing_npm_dep_in_sandbox: axios, axios, better-sqlite3, express, node-cron, nodemailer, bcryptjs, natural, sentiment, simple-git, chokidar, dotenv, qrcode, @noble/hashes/sha2.js, @noble/hashes/sha3.js, @noble/post-quantum/ml-dsa.js, secrets.js-grempe, jsonwebtoken, ccxt",
+      "plainRequire": {
+        "ok": false,
+        "requireMs": 1,
+        "error": "MODULE_NOT_FOUND: Cannot find module 'axios'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/serviceMarketplace.js\n- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/577f2dc9-b10d-4786-a951-342a7d5419ad/scratch/probe_worker.js",
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "exports_object"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "axios",
+          "better-sqlite3",
+          "express",
+          "node-cron",
+          "nodemailer",
+          "bcryptjs",
+          "natural",
+          "sentiment",
+          "simple-git",
+          "chokidar",
+          "dotenv",
+          "qrcode",
+          "@noble/hashes/sha2.js",
+          "@noble/hashes/sha3.js",
+          "@noble/post-quantum/ml-dsa.js",
+          "secrets.js-grempe",
+          "jsonwebtoken",
+          "ccxt"
+        ],
+        "redirectedWrites": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/acquisition-engine",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/generated/backups",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/ai-cost",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/client-magnet",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/commerce",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/ai-memory",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/agent-intelligence",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/money-machine",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/economy",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/capital-protection",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/cognitive-growth",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/enterprise",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/sovereignty",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/sovereignty/sovereignty-keypair.json",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/innovations-30y",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/innovations-30y/audit",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/investor-engine",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/memory-fabric",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/moat-engine",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/module-ranker",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/snapshots/runtime",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/tax-engine",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/logs",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/unit-economics",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/world-standard/proof-of-outcome-protocol",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/world-standard/agent-capability-exchange",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/world-standard/attention-revenue-continuum",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/world-standard/external-immortality-quorum",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/world-standard/commerce-twin-portable",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/world-standard/delivery-passport-standard",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/world-standard/vertical-outcome-machines",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/world-standard",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backups"
+        ],
+        "sampleOutput": "[\"cache\",\"cacheTTL\",\"services\",\"pricingHistory\",\"marketTrends\",\"discountRate\"]"
+      }
+    },
+    {
+      "index": 65,
+      "module": "sovereignRevenueRouter.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"name\":\"sovereignRevenueRouter\",\"payout\":{\"rail\":\"btc-direct\",\"btcAddress\":\"bc1q4f7e66z87mdfj56kz0dj5hvcnpmh0qh4wuv22e\",\"platformFeePct\":0.15},\"totalEvents\":0,\"grossUsd\""
+      }
+    },
+    {
+      "index": 66,
+      "module": "sovereign_innovations/globalValueLedger.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "getAll"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"status\":\"spec\",\"universal\":true,\"transparent\":true,\"planetary\":true}"
+      }
+    },
+    {
+      "index": 67,
+      "module": "subscription-engine.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "create"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"name\":\"subscription-engine\",\"total\":0,\"active\":0,\"trialing\":0,\"cancelled\":0,\"mrr\":0,\"arr\":0}"
+      }
+    },
+    {
+      "index": 68,
+      "module": "tax-engine.js",
+      "verdict": "PASS-P",
+      "reason": "missing_npm_dep_in_sandbox: express, express",
+      "plainRequire": {
+        "ok": false,
+        "requireMs": 1,
+        "error": "MODULE_NOT_FOUND: Cannot find module 'express'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/tax-engine.js\n- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/577f2dc9-b10d-4786-a951-342a7d5419ad/scratch/probe_worker.js",
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "express"
+        ],
+        "redirectedWrites": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/tax-engine"
+        ],
+        "sampleOutput": "{\"name\":\"tax-engine\",\"label\":\"Global Tax Computation Engine\",\"health\":\"good\",\"supportedCountries\":47,\"usStatesSupported\":29,\"totalRecords\":0,\"monthlyTaxCollected\":0,\"euVatOSSRequir"
+      }
+    },
+    {
+      "index": 69,
+      "module": "tenant-billing.js",
+      "verdict": "FAIL-F",
+      "reason": "intervals_on_require(1)",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 5,
+        "error": null,
+        "intervals": [
+          {
+            "ms": 86400000,
+            "stack": "at new TenantManager (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/tenant-manager.js:647:29)"
+          }
+        ],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"module\":\"TenantBilling\",\"status\":\"active\",\"subscriptions\":{\"total\":0,\"active\":0,\"trial\":0,\"past_due\":0,\"canceled\":0},\"invoices\":{\"total\":0,\"open\":0,\"paid\":0,\"uncollectible\":0},\"p"
+      }
+    },
+    {
+      "index": 70,
+      "module": "unicorn-sovereign-catalog.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "listExpansionProducts",
+          "getById"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[{\"id\":\"unicorn:llms-express\",\"title\":\"Express /llms.txt + AI-Crawler robots.txt Starter Pack (Instant Deploy)\",\"priceUsd\":9,\"tier\":\"express\",\"group\":\"unicorn-growth\",\"summary\":\"Ze"
+      }
+    },
+    {
+      "index": 71,
+      "module": "unicorn-vertical-demand-engine.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"name\":\"unicorn-vertical-demand-engine\",\"inventsDemand\":false,\"verticals\":[{\"id\":\"fintech\",\"inquiries\":0},{\"id\":\"ecommerce\",\"inquiries\":0},{\"id\":\"legaltech\",\"inquiries\":"
+      }
+    },
+    {
+      "index": 72,
+      "module": "unicornEconomy.js",
+      "verdict": "FAIL-F",
+      "reason": "intervals_on_require(1)",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 3,
+        "error": null,
+        "intervals": [
+          {
+            "ms": 60000,
+            "stack": "at start (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/unicornEconomy.js:151:11)"
+          }
+        ],
+        "timeouts": [
+          {
+            "ms": 6000,
+            "stack": "at start (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/unicornEconomy.js:153:3)"
+          }
+        ],
+        "writes": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/economy"
+        ],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"module\":\"unicornEconomy\",\"cycles\":0,\"lastTs\":0,\"pulse\":null}"
+      }
+    },
+    {
+      "index": 73,
+      "module": "unicornTreasury.js",
+      "verdict": "FAIL-F",
+      "reason": "intervals_on_require(2)",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 16,
+        "error": null,
+        "intervals": [
+          {
+            "ms": 300000,
+            "stack": "at Object.<anonymous> (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/dynamic-pricing.js:564:21)"
+          },
+          {
+            "ms": 60000,
+            "stack": "at start (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/unicornTreasury.js:255:14)"
+          }
+        ],
+        "timeouts": [
+          {
+            "ms": 3000,
+            "stack": "at start (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/unicornTreasury.js:257:3)"
+          }
+        ],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"name\":\"unicornTreasury\",\"startedAt\":\"2026-12-27T10:35:30.400Z\",\"cycles\":0,\"totalUsd\":0,\"totalBtc\":0,\"events\":0,\"active\":true,\"composed\":{\"dynamicPricing\":true,\"livePricingBroker\""
+      }
+    },
+    {
+      "index": 74,
+      "module": "unit-economics-engine.js",
+      "verdict": "PASS-P",
+      "reason": "missing_npm_dep_in_sandbox: express, express",
+      "plainRequire": {
+        "ok": false,
+        "requireMs": 2,
+        "error": "MODULE_NOT_FOUND: Cannot find module 'express'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/unit-economics-engine.js\n- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/577f2dc9-b10d-4786-a951-342a7d5419ad/scratch/probe_worker.js",
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "express"
+        ],
+        "redirectedWrites": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/unit-economics"
+        ],
+        "sampleOutput": "{\"name\":\"unit-economics-engine\",\"label\":\"Unit Economics Intelligence\",\"health\":\"good\",\"totalRecords\":0,\"last24h\":{\"label\":\"last_24h\",\"totalTasks\":0,\"totalRevenue\":0,\"totalCost\":0,\""
+      }
+    },
+    {
+      "index": 75,
+      "module": "universalAITrainingMarketplace.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "getStats"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"totalModels\":3,\"availableModels\":3,\"totalPurchases\":0,\"totalRevenue\":0,\"categories\":[\"Finance\",\"Legal\",\"Healthcare\"]}"
+      }
+    },
+    {
+      "index": 76,
+      "module": "universalMarketNexus.js",
+      "verdict": "PASS-P",
+      "reason": "missing_npm_dep_in_sandbox: ccxt, ccxt",
+      "plainRequire": {
+        "ok": false,
+        "requireMs": 1,
+        "error": "MODULE_NOT_FOUND: Cannot find module 'ccxt'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/universalMarketNexus.js\n- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/577f2dc9-b10d-4786-a951-342a7d5419ad/scratch/probe_worker.js",
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "init"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "ccxt"
+        ],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"module\":\"universalMarketNexus\",\"name\":\"Universal Market Nexus\",\"connectedExchanges\":[\"binance\",\"coinbase\",\"kraken\",\"nyse\",\"nasdaq\",\"lse\",\"xetra\",\"comex\",\"forex\"],\"excha"
+      }
+    },
+    {
+      "index": 77,
+      "module": "upsell-engine.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "stats"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"module\":\"upsell-engine\",\"catalogSize\":8,\"usingLiveCatalog\":false,\"categories\":7,\"byCategory\":{\"revenue\":1,\"analytics\":2,\"growth\":1,\"compliance\":1,\"enterprise\":1,\"security\":1,\"ope"
+      }
+    },
+    {
+      "index": 78,
+      "module": "whiteLabelEngine.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getTenantBySubdomain",
+          "getTenantsByOwner"
+        ],
+        "errors": [
+          "createTenant: Cannot destructure property 'name' of 'data' as it is undefined."
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "null"
+      }
+    },
+    {
+      "index": 79,
+      "module": "world-ai-commerce-protocol.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "toWacpCatalog",
+          "buildOrderEnvelope"
+        ],
+        "errors": [
+          "getStatus: ENOENT: no such file or directory, scandir '/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/wacp'",
+          "process: ENOENT: no such file or directory, scandir '/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/wacp'"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/wacp",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/wacp/catalog-example.json",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/wacp/order-envelope-example.json"
+        ],
+        "sampleOutput": "{\"protocol\":\"WACP/1.0\",\"schema\":\"wacp.catalog.v1\",\"exportedAt\":\"2026-12-27T10:35:32.170Z\",\"itemCount\":0,\"items\":[],\"contentHash\":\"e536612fbcfaddb7d58704176e544b363c721bdd53505ed0eb"
+      }
+    },
+    {
+      "index": 80,
+      "module": "world-standard/armed-rails-continuum.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "discovery"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"protocol\":\"ARK/1.0\",\"module\":\"armed-rails-continuum\",\"invention\":\"Armed Rails Continuum\",\"running\":false,\"startedAt\":null,\"readinessScore\":15,\"armedCount\":1,\"totalRails"
+      }
+    },
+    {
+      "index": 81,
+      "module": "world-standard/attention-revenue-continuum.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/world-standard/attention-revenue-continuum"
+        ],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "discovery"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"protocol\":\"ARC/1.0\",\"module\":\"attention-revenue-continuum\",\"invention\":\"Attention→Revenue Continuum\",\"running\":false,\"startedAt\":null,\"counts\":{\"attentionEvents\":0,\"off"
+      }
+    },
+    {
+      "index": 82,
+      "module": "world-standard/commerce-twin-portable.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/world-standard/commerce-twin-portable"
+        ],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "discovery"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"protocol\":\"CTP/1.0\",\"module\":\"commerce-twin-portable\",\"invention\":\"Commerce Twin Portable\",\"running\":false,\"startedAt\":null,\"counts\":{\"twinsIssued\":0,\"twinsStored\":0,\"e"
+      }
+    },
+    {
+      "index": 83,
+      "module": "world-standard/delivery-passport-standard.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/world-standard/delivery-passport-standard"
+        ],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "discovery"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"protocol\":\"DPS/1.0\",\"module\":\"delivery-passport-standard\",\"invention\":\"Delivery Passport Standard\",\"running\":false,\"startedAt\":null,\"counts\":{\"issued\":0,\"verified\":0,\"s"
+      }
+    },
+    {
+      "index": 84,
+      "module": "world-standard/vertical-outcome-machines.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/world-standard/vertical-outcome-machines"
+        ],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "discovery"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"protocol\":\"VOM/1.0\",\"module\":\"vertical-outcome-machines\",\"invention\":\"Vertical Outcome Machines\",\"running\":false,\"startedAt\":null,\"verticals\":[\"seo-agency\",\"local-servi"
+      }
+    },
+    {
+      "index": 85,
+      "module": "zacc/builder.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "new AutoBuilder()",
+          "AutoBuilder.status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"ctx\",\"products\",\"maxProducts\",\"built\"]"
+      }
+    },
+    {
+      "index": 86,
+      "module": "zacc/catalog-curated.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getCuratedCatalog"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[{\"name\":\"Wireless Charging Stand 15W Dual Coil\",\"category\":\"electronics\",\"costUsd\":8.4,\"shippingUsd\":3.2,\"rating\":4.6,\"reviews\":5210,\"image\":\"/api/dropship/cover/wireless-charging"
+      }
+    },
+    {
+      "index": 87,
+      "module": "zacc/cj-api.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "isConfigured",
+          "searchProducts"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "false"
+      }
+    },
+    {
+      "index": 88,
+      "module": "zacc/describe.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "template",
+          "ai"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "\"This product — crafted for performance, longevity and instant payoff. Hand-picked by Zeus Autonomic Commerce Core after scoring across price, demand, and reviews (0 verified, 4.5/"
+      }
+    },
+    {
+      "index": 89,
+      "module": "zacc/fulfillment.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 8,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "new FulfillmentRouter()",
+          "FulfillmentRouter.status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"ctx\",\"orders\",\"pendingOrders\",\"maxOrders\",\"routed\",\"autoFulfilled\",\"manualQueued\",\"errors\"]"
+      }
+    },
+    {
+      "index": 90,
+      "module": "zacc/margin-os.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "shopifyTaxOnSale",
+          "compareToShopify"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"monthlyUsd\":39,\"transactionFeeUsd\":0.3,\"transactionPct\":2.9,\"note\":\"Illustrative Shopify Basic card checkout fees; Zeus settles BTC direct to owner wallet with $0 platform take-r"
+      }
+    },
+    {
+      "index": 91,
+      "module": "zacc/multi.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "new MultiInstanceManager()",
+          "MultiInstanceManager.status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"ctx\",\"niches\"]"
+      }
+    },
+    {
+      "index": 92,
+      "module": "zacc/notify.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "notify",
+          "orderPaid"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"delivered\":false,\"consoleOnly\":true,\"event\":{\"dryRun\":true,\"domain\":\"example.com\",\"url\":\"https://example.com\",\"email\":\"probe@example.com\",\"amount\":49,\"currency\":\"USD\",\""
+      }
+    },
+    {
+      "index": 93,
+      "module": "zacc/orders.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "new OrderStore()",
+          "OrderStore.status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"orders\",\"byToken\",\"byInvoiceId\",\"created\",\"_lastPersistAt\",\"_persistTimer\",\"_file\",\"_persistMinIntervalMs\"]"
+      }
+    },
+    {
+      "index": 94,
+      "module": "zacc/payments.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "exports_object"
+        ],
+        "errors": [],
+        "unsafeBlocked": 1,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"BtcPayments\"]"
+      }
+    },
+    {
+      "index": 95,
+      "module": "zacc/pricing.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "new PricingEngine()",
+          "PricingEngine.status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"ctx\",\"lastRepriceAt\",\"repriceCount\",\"history\",\"maxHistory\"]"
+      }
+    },
+    {
+      "index": 96,
+      "module": "zacc/product-cover.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 0,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "renderCoverSvg",
+          "coverPath"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "\"<?xml version=\\\"1.0\\\" encoding=\\\"UTF-8\\\"?>\\n<svg xmlns=\\\"http://www.w3.org/2000/svg\\\" width=\\\"640\\\" height=\\\"480\\\" viewBox=\\\"0 0 640 480\\\" role=\\\"img\\\" aria-label=\\\"Zeus Dropship\\"
+      }
+    },
+    {
+      "index": 97,
+      "module": "zacc/profit.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "new ProfitMaximizer()",
+          "ProfitMaximizer.status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"ctx\",\"lastRunAt\",\"runs\",\"scored\",\"maxScored\"]"
+      }
+    },
+    {
+      "index": 98,
+      "module": "zacc/publisher.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 8,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "new AutoPublisher()",
+          "AutoPublisher.status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"ctx\",\"published\",\"byId\",\"publishedAt\",\"publishes\",\"lastPublishAt\",\"_sink\"]"
+      }
+    },
+    {
+      "index": 99,
+      "module": "zacc/revenue.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "new RevenueAutopilot()",
+          "RevenueAutopilot.status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"ctx\",\"btcAddress\",\"sales\",\"maxSales\",\"totalUsd\",\"lastReportAt\",\"reportsSent\",\"errors\"]"
+      }
+    },
+    {
+      "index": 100,
+      "module": "zacc/scraper.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 4,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "new GlobalScraper()",
+          "GlobalScraper.status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"ctx\",\"lastScrapeAt\",\"scrapes\",\"products\",\"maxProducts\"]"
+      }
+    },
+    {
+      "index": 101,
+      "module": "zacc/shipping.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "quote"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"shippingUsd\":0,\"etaDays\":\"12-21\",\"zone\":\"WORLD\",\"totalUsd\":0,\"source\":\"heuristic\",\"carrierLive\":false,\"note\":\"Zone heuristic — not a live carrier quote\"}"
+      }
+    },
+    {
+      "index": 102,
+      "module": "zacc/store.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "load",
+          "save"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/zacc-state.json.27930.tmp"
+        ],
+        "sampleOutput": "null"
+      }
+    },
+    {
+      "index": 103,
+      "module": "zacc/suppliers/cj.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "capabilities",
+          "discovery"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"products\":true,\"inventory\":true,\"pricing\":true,\"orders\":true,\"fulfillment\":true,\"tracking\":true,\"returns\":false}"
+      }
+    },
+    {
+      "index": 104,
+      "module": "zacc/suppliers/contract.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "envArmed",
+          "capabilityMatrix"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "false"
+      }
+    },
+    {
+      "index": 105,
+      "module": "zacc/suppliers/index.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 5,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "discovery"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"protocol\":\"USCF/1.0\",\"invention\":\"Universal Supplier Connector Framework\",\"pipelineStages\":[\"products\",\"inventory\",\"pricing\",\"orders\",\"fulfillment\",\"tracking\",\"returns\""
+      }
+    },
+    {
+      "index": 106,
+      "module": "zacc/suppliers/printful.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "capabilities",
+          "discovery"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"products\":true,\"inventory\":true,\"pricing\":true,\"orders\":true,\"fulfillment\":true,\"tracking\":true,\"returns\":false}"
+      }
+    },
+    {
+      "index": 107,
+      "module": "zacc/suppliers/printify.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "capabilities",
+          "discovery"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"products\":true,\"inventory\":true,\"pricing\":true,\"orders\":true,\"fulfillment\":true,\"tracking\":true,\"returns\":false}"
+      }
+    },
+    {
+      "index": 108,
+      "module": "zacc/suppliers/webhook.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "capabilities",
+          "discovery"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"products\":false,\"inventory\":false,\"pricing\":false,\"orders\":true,\"fulfillment\":true,\"tracking\":false,\"returns\":false}"
+      }
+    },
+    {
+      "index": 109,
+      "module": "zacc/util.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 0,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "now",
+          "clamp"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "\"2026-12-27T10:35:39.523Z\""
+      }
+    },
+    {
+      "index": 110,
+      "module": "zacc/world-continuum.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"protocol\":\"WDOS/1.0\",\"invention\":\"world-dropship-continuum\",\"horizonYear\":2066,\"intervalMs\":720000,\"intervalMin\":12,\"regions\":[{\"id\":\"americas\",\"label\":\"Americas\",\"weig"
+      }
+    },
+    {
+      "index": 111,
+      "module": "zacc/world-feeds.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "pullWorldFeeds",
+          "fromDummyJson"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[{\"source\":\"world-fallback\",\"category\":\"electronics\",\"name\":\"Portable Bluetooth Speaker Pro\",\"costUsd\":24.8,\"shippingUsd\":4.2,\"suggestedRetailUsd\":59.9,\"rating\":4.6,\"reviews\":840,\""
+      }
+    }
+  ]
+}
