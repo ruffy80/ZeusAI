@@ -154,6 +154,18 @@ function start() {
   try { console.log('💎 unicornEconomy activat (global profit optimizer overlay)'); } catch (_) {}
 }
 
+function stop() {
+  if (timer) {
+    clearInterval(timer);
+    timer = null;
+  }
+  return { stopped: true };
+}
+
+function isRunning() {
+  return !!timer;
+}
+
 function getStatus() {
   return { module: 'unicornEconomy', cycles: state.cycles, lastTs: state.ts, pulse: state.last };
 }
@@ -161,6 +173,4 @@ function getPulse() { return state.last || computeRecommendation(); }
 function getBus() { return bus; }
 function forceTick() { tick(); return { ok: true, forced: true, ts: state.ts }; }
 
-start();
-
-module.exports = { start, getStatus, getPulse, getBus, forceTick };
+module.exports = { start, stop, isRunning, getStatus, getPulse, getBus, forceTick };
