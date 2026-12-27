@@ -24,6 +24,17 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-27 — agent=antigravity — WP-011 & WP-012: Wave 4 F+C+K canonical prep & isolated Tier-1 probes (212 modules)
+- Task: #1327 · branch `agent/antigravity/wp-011-012-fck-prep-probes`
+- Done: Produced canonical deduplicated F+C+K inventory (`docs/wave4-cluster-f-c-k-prep.md`, separating 212 real dormant modules from 5 F/C/K-targeting aliases and 144 virtual pool-worker shims, ordered by commercial value C → F → K) and probed all 212 modules in isolated Node `v22.23.5` child processes (6s timeout, `DISABLE_SELF_MUTATION=1 SELF_CONSTRUCTION_APPLY=0 NODE_ENV=test ZEUS_AUTONOMY_PAUSED=1`, extended blocklist, `0` unsafe calls, FS writes redirected to `os.tmpdir()`, network mocked). Per-cluster results (`UNICORN_FINAL/reports/wave4-cluster-{c,f,k}-probe-2026-12-27.{md,json}`):
+  - **Cluster C (111):** `90 PASS-F` / `11 PASS-P` / `10 FAIL-F`
+  - **Cluster F (67):** `48 PASS-F` / `8 PASS-P` / `11 FAIL-F`
+  - **Cluster K (34):** `31 PASS-F` / `2 PASS-P` / `1 FAIL-F`
+  - Opened 16 individual repair issues (#1328–#1343) covering all 22 `FAIL-F` defects.
+- Verified live: not a production deploy (report/prep PR awaiting Finch review, CI, and WP-017 re-probe with `node_modules`).
+- Next / handoff: Finch reviews PR, runs WP-017 re-probe with `node_modules` for C/F/K registry promotions, and schedules/assigns #1328–#1343 repairs.
+- Receipt: not yet issued
+
 ## 2026-12-27 — agent=finch — unicornGuardian v2 takeover (#1242) + fresh-base rule for shared files
 - Task: #1242 · PR #1320 (v2 of #1252) · docs PR: this PR
 - Done: Antigravity's claim on #1242 expired 2026-12-27T07:30Z with PR #1252 green on CI but unmergeable (merge conflict vs current main; update-branch failed). Finch took over and recreated the identical guardian lazy-init fix on a fresh branch from current main as PR #1320 (file-equivalence to #1252 verified before pushing: module + test byte-identical; index.js = current main + the same two wiring hunks; package.json = current main test:chain + the guardian test, dropping nothing main had gained). #1252 to be closed as superseded by #1320 once #1320 merges.

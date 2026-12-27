@@ -1,0 +1,2046 @@
+{
+  "wave": "Wave 4",
+  "workPlanItem": "WP-012",
+  "issue": "#1327",
+  "cluster": "F",
+  "clusterName": "Cluster F (Growth, Marketing, SEO, Content, Social & Academy)",
+  "generatedAt": "2026-12-27T10:36:00.921Z",
+  "nodeVersion": "v22.23.5",
+  "nodeModulesPresent": false,
+  "summary": {
+    "totalProbed": 67,
+    "counts": {
+      "passF": 48,
+      "passP": 8,
+      "failF": 11
+    },
+    "unsafeCallsExecuted": 0
+  },
+  "results": [
+    {
+      "index": 1,
+      "module": "academy/certificates.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "issueCertificate",
+          "notarizeTradeThesis"
+        ],
+        "errors": [
+          "getCertificate: Cannot find module 'better-sqlite3'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/academy/certificates.js\n- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/577f2dc9-b10d-4786-a951-342a7d5419ad/scratch/probe_worker.js",
+          "getLeaderboard: Cannot find module 'better-sqlite3'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/academy/certificates.js\n- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/577f2dc9-b10d-4786-a951-342a7d5419ad/scratch/probe_worker.js"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":false,\"error\":\"user_email_campus_and_lesson_required\"}"
+      }
+    },
+    {
+      "index": 2,
+      "module": "academy/index.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 6,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getCampuses",
+          "getCampusById"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[{\"id\":\"crypto-trading-fundamentals\",\"name\":\"Crypto Trading Fundamentals\",\"lessonCount\":10,\"tier\":\"starter\",\"priceUsd\":29,\"deliverable\":\"10 cryptographically signed technical lesso"
+      }
+    },
+    {
+      "index": 3,
+      "module": "academy/lessons.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getCampuses",
+          "getCampusById"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[{\"id\":\"crypto-trading-fundamentals\",\"name\":\"Crypto Trading Fundamentals\",\"lessonCount\":10,\"tier\":\"starter\",\"priceUsd\":29,\"deliverable\":\"10 cryptographically signed technical lesso"
+      }
+    },
+    {
+      "index": 4,
+      "module": "academy/routes.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 7,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "mount"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"mountedRoutes\":[\"ALL /api/academy/sample\",\"GET /api/academy/pricing\",\"POST /api/academy/subscribe\",\"GET /api/academy/evolution\",\"POST /api/academy/evolution/cycle\",\"POST /api/academy/telemetry\",\"POST /api/academy/affiliate/enroll\",\"POST /api/academy/quiz/verify\",\"POST /api/academy/complete\",\"GET /api/academy/certificate/:id\"]}"
+      }
+    },
+    {
+      "index": 5,
+      "module": "academy/signals.js",
+      "verdict": "FAIL-F",
+      "reason": "functional_error: getEducationalSignals: ENOENT: no such file or directory, open '/opt/zeusai/state/snm_private.key'",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": false,
+        "calls": [],
+        "errors": [
+          "getEducationalSignals: ENOENT: no such file or directory, open '/opt/zeusai/state/snm_private.key'"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdir:/opt/zeusai/state",
+          "/opt/zeusai/state/audit-chain.jsonl",
+          "/opt/zeusai/state/snm_private.key",
+          "/opt/zeusai/state/snm_public.key"
+        ],
+        "sampleOutput": null
+      }
+    },
+    {
+      "index": 6,
+      "module": "academy/tutor.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "askAiTutor"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":false,\"error\":\"question_required\"}"
+      }
+    },
+    {
+      "index": 7,
+      "module": "acquisition-engine.js",
+      "verdict": "PASS-P",
+      "reason": "missing_npm_dep_in_sandbox: express, express",
+      "plainRequire": {
+        "ok": false,
+        "requireMs": 2,
+        "error": "MODULE_NOT_FOUND: Cannot find module 'express'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/acquisition-engine.js\n- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/577f2dc9-b10d-4786-a951-342a7d5419ad/scratch/probe_worker.js",
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "express"
+        ],
+        "redirectedWrites": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/acquisition-engine"
+        ],
+        "sampleOutput": "{\"name\":\"acquisition-engine\",\"label\":\"Digital Acquisition Intelligence Engine\",\"health\":\"good\",\"pipelineTargets\":0,\"activeSignals\":0,\"stages\":\"empty\"}"
+      }
+    },
+    {
+      "index": 8,
+      "module": "auto-marketing.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process",
+          "init"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"name\":\"auto-marketing\",\"label\":\"Auto Marketing Engine\",\"category\":\"growth\",\"running\":true,\"healthy\":true,\"paused\":false,\"startedAt\":\"2026-12-27T10:35:42.995Z\",\"invocations\":0,\"su"
+      }
+    },
+    {
+      "index": 9,
+      "module": "auto-trend-analyzer.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process",
+          "analyze"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"name\":\"auto-trend-analyzer\",\"label\":\"Auto Trend Analyzer\",\"category\":\"intelligence\",\"running\":true,\"healthy\":true,\"paused\":false,\"startedAt\":\"2026-12-27T10:35:44.540Z\",\"invocatio"
+      }
+    },
+    {
+      "index": 10,
+      "module": "autoViralGrowth.js",
+      "verdict": "FAIL-F",
+      "reason": "intervals_on_require(1)",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 6,
+        "error": null,
+        "intervals": [
+          {
+            "ms": 20000,
+            "stack": "at AutoViralGrowth.start (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/autoViralGrowth.js:259:21)"
+          }
+        ],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "exports_object"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"cache\",\"cacheTTL\",\"events\",\"referrals\",\"contentQueue\",\"llamaCopy\",\"metrics\",\"config\",\"interval\"]"
+      }
+    },
+    {
+      "index": 11,
+      "module": "brand-spectrum-os.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"protocol\":\"CIC/1.0\",\"module\":\"brand-spectrum-os\",\"invention\":\"brand-spectrum-os\",\"score\":85,\"grade\":\"A\",\"continuumId\":\"volt-aurora\",\"letterformId\":\"blade-condensed-v1\","
+      }
+    },
+    {
+      "index": 12,
+      "module": "conversion-intelligence-layer.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 4,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "run"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"name\":\"conversion-intelligence-layer\",\"title\":\"Conversion Intelligence Layer\",\"domain\":\"conversion\",\"summary\":\"Real-time funnel analyzer over SQLite portal + lead ledge"
+      }
+    },
+    {
+      "index": 13,
+      "module": "conversion-truth-layer.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"module\":\"conversion-truth-layer\",\"sanitizeCalls\":0,\"auditCalls\":0,\"lastSanitizedAt\":null,\"lastViolations\":[],\"paymentConfig\":{\"ethConfigured\":false,\"bankConfigured\":false}}"
+      }
+    },
+    {
+      "index": 14,
+      "module": "expansion-engine.js",
+      "verdict": "PASS-P",
+      "reason": "missing_npm_dep_in_sandbox: express, express",
+      "plainRequire": {
+        "ok": false,
+        "requireMs": 1,
+        "error": "MODULE_NOT_FOUND: Cannot find module 'express'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/expansion-engine.js\n- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/577f2dc9-b10d-4786-a951-342a7d5419ad/scratch/probe_worker.js",
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "express"
+        ],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"name\":\"expansion-engine\",\"label\":\"Global Expansion Engine\",\"health\":\"good\",\"supportedLanguages\":10,\"supportedRegions\":54,\"topOpportunity\":{\"country\":\"IN\",\"score\":95,\"market\":\"Ind"
+      }
+    },
+    {
+      "index": 15,
+      "module": "funnel-intelligence.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "summary"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"module\":\"funnel-intelligence\",\"generatedAt\":\"2026-12-27T10:35:47.815Z\",\"visitors\":{\"today\":0,\"last7d\":0,\"last30d\":0,\"pageViews30d\":0,\"source\":\"funnel-intelligence (dura"
+      }
+    },
+    {
+      "index": 16,
+      "module": "global-referral-loop.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 0,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"module\":\"global-referral-loop\",\"statePath\":\"/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/referrals/state.json\",\"rewardRate\":0.1,\"codes\":0,\"trackedReferrals\":0,\"attributedO"
+      }
+    },
+    {
+      "index": 17,
+      "module": "growth-engine.js",
+      "verdict": "FAIL-F",
+      "reason": "intervals_on_require(3), fs_write_on_require(1)",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 13,
+        "error": null,
+        "intervals": [
+          {
+            "ms": 300000,
+            "stack": "at start (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/unicornSovereignty.js:181:11)"
+          },
+          {
+            "ms": 300000,
+            "stack": "at QuantumIntegrityShield.start (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/quantumIntegrityShield.js:115:5)"
+          },
+          {
+            "ms": 15000,
+            "stack": "at start (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/resource-monitor.js:154:27)"
+          }
+        ],
+        "timeouts": [
+          {
+            "ms": 10000,
+            "stack": "at start (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/unicornSovereignty.js:183:3)"
+          },
+          {
+            "ms": 15000,
+            "stack": "at QuantumIntegrityShield.start (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/quantumIntegrityShield.js:106:5)"
+          }
+        ],
+        "writes": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/sovereignty",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/sovereignty/sovereignty-keypair.json"
+        ],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getRevenueShareOffer",
+          "applyForRevenueShare"
+        ],
+        "errors": [],
+        "unsafeBlocked": 2,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/revenue-share-applications.jsonl"
+        ],
+        "sampleOutput": "{\"ok\":true,\"id\":\"revenue-share\",\"title\":\"Zero-upfront. 30% of new revenue we generate.\",\"subtitle\":\"No card. No subscription. We get paid only when you grow.\",\"pct\":30,\"minMrrUsd\":"
+      }
+    },
+    {
+      "index": 18,
+      "module": "improvements-pack/funnel-tracker.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "summary"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"stages\":[\"view\",\"click\",\"checkout_init\",\"checkout_confirm\",\"paid\"],\"counts\":{\"view\":0,\"click\":0,\"checkout_init\":0,\"checkout_confirm\":0,\"paid\":0},\"conversion\":{\"view_to_click\":0,\""
+      }
+    },
+    {
+      "index": 19,
+      "module": "innovation/neuroUx.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"status\":\"active\",\"neuroAdaptive\":true,\"mode\":\"heuristic-deterministic\",\"signals\":[\"hour\",\"device\",\"returning\",\"reducedMotion\",\"intent\"]}"
+      }
+    },
+    {
+      "index": 20,
+      "module": "lead-intelligence.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "stats"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"module\":\"lead-intelligence\",\"total\":0,\"hot\":0,\"warm\":0,\"cold\":0,\"avgScore\":0,\"qualifiedPct\":0}"
+      }
+    },
+    {
+      "index": 21,
+      "module": "marketAnalytics.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process",
+          "tick"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/market-analytics",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/market-analytics/state.json"
+        ],
+        "sampleOutput": "{\"module\":\"marketAnalytics\",\"name\":\"Market & Demand Analytics\",\"status\":\"active\",\"ticks\":1,\"signals\":1,\"ingests\":26,\"lastIngestAt\":\"2026-11-11T17:09:39.558Z\",\"trackedCategories\":15"
+      }
+    },
+    {
+      "index": 22,
+      "module": "marketing-innovations/admin-toggle.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 0,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"disabled\":false,\"knownFlags\":[\"outbound\",\"aiCopy\",\"mediaForge\",\"scheduler\",\"engagement\",\"experiments\",\"monitor\",\"waitlist\",\"pseo\",\"influencer\",\"abuse\",\"i18n\",\"metrics\",\"dashboard"
+      }
+    },
+    {
+      "index": 23,
+      "module": "marketing-innovations/affiliate-revenue.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "verify"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "null"
+      }
+    },
+    {
+      "index": 24,
+      "module": "marketing-innovations/attribution.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "summary"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"model\":\"time_decay\",\"conversions\":0,\"totalValue\":0,\"channels\":[],\"availableModels\":[\"first_touch\",\"last_touch\",\"linear\",\"time_decay\",\"position\"],\"generatedAt\":\"2026-12-27T10:35:5"
+      }
+    },
+    {
+      "index": 25,
+      "module": "marketing-innovations/bandit-optimizer.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "summary"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"campaign\":\"[object Object]\",\"arms\":[],\"totalImpressions\":0,\"totalClicks\":0,\"totalConversions\":0,\"totalRevenueUsd\":0}"
+      }
+    },
+    {
+      "index": 26,
+      "module": "marketing-innovations/content-multichannel.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "generateMultiChannel",
+          "listChannels"
+        ],
+        "errors": [
+          "generateVariant: unknown_channel: [object Object]"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"topic\":\"Unicorn Automation\",\"requestedChannels\":[\"X\",\"LinkedIn\",\"Reddit\",\"TikTok\",\"YouTube\",\"Instagram\",\"Email\",\"PushNotification\",\"SMS\",\"Facebook\"],\"perChannel\":1,\"variants\":[{\""
+      }
+    },
+    {
+      "index": 27,
+      "module": "marketing-innovations/dashboard.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"disabled\":false}"
+      }
+    },
+    {
+      "index": 28,
+      "module": "marketing-innovations/engagement-bot.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"disabled\":false,\"negThreshold\":-0.3,\"whitelistSize\":0,\"blacklistSize\":0}"
+      }
+    },
+    {
+      "index": 29,
+      "module": "marketing-innovations/growth-experiments.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "status",
+          "list",
+          "create"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"disabled\":false,\"total\":0,\"active\":0}"
+      }
+    },
+    {
+      "index": 30,
+      "module": "marketing-innovations/i18n-amplifier.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"disabled\":false,\"defaultLocale\":\"en\",\"supported\":[\"en\",\"ro\",\"es\",\"fr\",\"de\",\"it\",\"pt\"],\"keys\":7}"
+      }
+    },
+    {
+      "index": 31,
+      "module": "marketing-innovations/index.js",
+      "verdict": "FAIL-F",
+      "reason": "intervals_on_require(3), fs_write_on_require(6)",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 15,
+        "error": null,
+        "intervals": [
+          {
+            "ms": 60000,
+            "stack": "at start (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/marketing-innovations/self-innovation-loop.js:256:12)"
+          },
+          {
+            "ms": 5000,
+            "stack": "at start (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/marketing-innovations/scheduler.js:166:12)"
+          },
+          {
+            "ms": 120000,
+            "stack": "at start (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/marketing-innovations/viral-coefficient-monitor.js:62:12)"
+          }
+        ],
+        "timeouts": [],
+        "writes": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing/innovation-ledger.jsonl",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing/innovation-ledger.jsonl",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing/innovation-ledger.jsonl",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing/innovation-ledger.jsonl",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing/innovation-ledger.jsonl",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing/innovation-ledger.jsonl"
+        ],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"pack\":\"marketing-innovations\",\"version\":\"1.2.0\",\"disabled\":false,\"timestamp\":\"2026-12-27T10:35:51.581Z\",\"channels\":[{\"channel\":\"X\",\"maxChars\":280,\"tone\":\"punchy\",\"hashtagSlots\":3"
+      }
+    },
+    {
+      "index": 32,
+      "module": "marketing-innovations/influencer-crm.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "status",
+          "list"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"disabled\":false,\"total\":0,\"byTier\":{},\"tiers\":[{\"id\":\"bronze\",\"minScore\":0,\"commissionPct\":0.1},{\"id\":\"silver\",\"minScore\":50,\"commissionPct\":0.15},{\"id\":\"gold\",\"minScore\":75,\"com"
+      }
+    },
+    {
+      "index": 33,
+      "module": "marketing-innovations/media-forge.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"disabled\":false,\"cacheDir\":\"/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing/og-cache\",\"cached\":0}"
+      }
+    },
+    {
+      "index": 34,
+      "module": "marketing-innovations/metrics.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"disabled\":false}"
+      }
+    },
+    {
+      "index": 35,
+      "module": "marketing-innovations/outbound-publisher.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"disabled\":false,\"killSwitch\":false,\"live\":false,\"dryRun\":true,\"rateLimitPerMin\":30,\"adapters\":[\"telegram\",\"discord\",\"mastodon\",\"bluesky\",\"x\",\"devto\",\"linkedin\",\"pinterest\",\"gener"
+      }
+    },
+    {
+      "index": 36,
+      "module": "marketing-innovations/outreach-sentiment.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "score"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"score\":0,\"comparative\":0,\"tokens\":2,\"positive\":[],\"negative\":[],\"label\":\"neutral\",\"engine\":\"mini\"}"
+      }
+    },
+    {
+      "index": 37,
+      "module": "marketing-innovations/self-innovation-loop.js",
+      "verdict": "FAIL-F",
+      "reason": "intervals_on_require(1), fs_write_on_require(6)",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 4,
+        "error": null,
+        "intervals": [
+          {
+            "ms": 60000,
+            "stack": "at start (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/marketing-innovations/self-innovation-loop.js:256:12)"
+          }
+        ],
+        "timeouts": [],
+        "writes": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing/innovation-ledger.jsonl",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing/innovation-ledger.jsonl",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing/innovation-ledger.jsonl",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing/innovation-ledger.jsonl",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing/innovation-ledger.jsonl",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing/innovation-ledger.jsonl"
+        ],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "tick"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing/innovation-ledger.jsonl"
+        ],
+        "sampleOutput": "{\"totalStrategies\":6,\"byStatus\":{\"active\":6},\"cyclesRun\":0,\"topPerformers\":[{\"id\":\"STRAT-f4b8bd0c\",\"channel\":\"X\",\"hookStyle\":\"curiosity\",\"ctaStyle\":\"arrow\",\"incentive\":\"btc-cashbac"
+      }
+    },
+    {
+      "index": 38,
+      "module": "marketing-innovations/viral-amplifier.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 3,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"loops\":6,\"amplifications\":0,\"shareBundlesGenerated\":0,\"boost\":{\"factor\":1.2,\"components\":{\"avgHealth\":0.31,\"avgCtr\":0,\"totalShares\":0,\"shareScore\":0,\"recentBoost\":0},\"loops\":6,\"g"
+      }
+    },
+    {
+      "index": 39,
+      "module": "marketing-innovations/viral-coefficient-monitor.js",
+      "verdict": "FAIL-F",
+      "reason": "intervals_on_require(2), fs_write_on_require(6)",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 6,
+        "error": null,
+        "intervals": [
+          {
+            "ms": 60000,
+            "stack": "at start (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/marketing-innovations/self-innovation-loop.js:256:12)"
+          },
+          {
+            "ms": 120000,
+            "stack": "at start (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/marketing-innovations/viral-coefficient-monitor.js:62:12)"
+          }
+        ],
+        "timeouts": [],
+        "writes": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing/innovation-ledger.jsonl",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing/innovation-ledger.jsonl",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing/innovation-ledger.jsonl",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing/innovation-ledger.jsonl",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing/innovation-ledger.jsonl",
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/marketing/innovation-ledger.jsonl"
+        ],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "status",
+          "tick"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"disabled\":false,\"kFloor\":1,\"windowObs\":3,\"samples\":0,\"lastK\":null,\"alerts\":0,\"accelerations\":0,\"timerActive\":true}"
+      }
+    },
+    {
+      "index": 40,
+      "module": "marketing-innovations/viral-feed-sse.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"disabled\":false,\"subscribers\":0}"
+      }
+    },
+    {
+      "index": 41,
+      "module": "marketing-innovations/waitlist-mechanic.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "summary"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"disabled\":false,\"total\":0,\"referralJumpSlots\":5,\"capacity\":100000,\"topReferrals\":[]}"
+      }
+    },
+    {
+      "index": 42,
+      "module": "moat-engine.js",
+      "verdict": "PASS-P",
+      "reason": "missing_npm_dep_in_sandbox: express, express",
+      "plainRequire": {
+        "ok": false,
+        "requireMs": 1,
+        "error": "MODULE_NOT_FOUND: Cannot find module 'express'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/moat-engine.js\n- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/577f2dc9-b10d-4786-a951-342a7d5419ad/scratch/probe_worker.js",
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "express"
+        ],
+        "redirectedWrites": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/moat-engine"
+        ],
+        "sampleOutput": "{\"name\":\"moat-engine\",\"label\":\"Competitive Moat Engine\",\"health\":\"good\",\"overallScore\":80.3,\"avgScore\":75.5,\"grade\":\"B\",\"assessment\":\"Good moat — competitors face meaningful barrie"
+      }
+    },
+    {
+      "index": 43,
+      "module": "opportunityRadar.js",
+      "verdict": "PASS-P",
+      "reason": "missing_npm_dep_in_sandbox: axios, axios",
+      "plainRequire": {
+        "ok": false,
+        "requireMs": 1,
+        "error": "MODULE_NOT_FOUND: Cannot find module 'axios'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/opportunityRadar.js\n- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/577f2dc9-b10d-4786-a951-342a7d5419ad/scratch/probe_worker.js",
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStats"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "axios"
+        ],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"lastScan\":null,\"totalOpportunities\":0,\"unreadAlerts\":0,\"topOpportunities\":[],\"sources\":[\"trending_github\",\"startup_grants\",\"government_programs\",\"industry_events\",\"funding_rounds"
+      }
+    },
+    {
+      "index": 44,
+      "module": "predictive-market-intelligence.js",
+      "verdict": "FAIL-F",
+      "reason": "intervals_on_require(1)",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 3,
+        "error": null,
+        "intervals": [
+          {
+            "ms": 900000,
+            "stack": "at init (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/predictive-market-intelligence.js:63:3)"
+          }
+        ],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process",
+          "init"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"name\":\"predictive-market-intelligence\",\"label\":\"Predictive Market Intelligence\",\"startedAt\":\"2026-12-27T10:35:52.189Z\",\"processCount\":0,\"lastRun\":null,\"health\":\"good\",\"prediction"
+      }
+    },
+    {
+      "index": 45,
+      "module": "referralEngine.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "createReferral",
+          "getReferralByCode"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"id\":\"756cebb05bee968e\",\"referrerId\":{\"dryRun\":true,\"domain\":\"example.com\",\"url\":\"https://example.com\",\"email\":\"probe@example.com\",\"amount\":49,\"currency\":\"USD\",\"id\":\"probe-1\",\"ord"
+      }
+    },
+    {
+      "index": 46,
+      "module": "retention-engine.js",
+      "verdict": "PASS-P",
+      "reason": "missing_npm_dep_in_sandbox: express, express",
+      "plainRequire": {
+        "ok": false,
+        "requireMs": 1,
+        "error": "MODULE_NOT_FOUND: Cannot find module 'express'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/retention-engine.js\n- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/577f2dc9-b10d-4786-a951-342a7d5419ad/scratch/probe_worker.js",
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "analyze"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "express"
+        ],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"name\":\"retention-engine\",\"health\":\"good\",\"analyses\":0,\"lastAt\":null,\"cohortSize\":0}"
+      }
+    },
+    {
+      "index": 47,
+      "module": "search-console-bridge.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"protocol\":\"SEBP/1.0\",\"module\":\"search-console-bridge\",\"disabled\":false,\"host\":\"zeusai.pro\",\"siteUrl\":\"https://zeusai.pro/\",\"sitemap\":\"https://zeusai.pro/sitemap.xml\",\"searchConso"
+      }
+    },
+    {
+      "index": 48,
+      "module": "sentiment-analysis-engine.js",
+      "verdict": "FAIL-F",
+      "reason": "intervals_on_require(1)",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 3,
+        "error": null,
+        "intervals": [
+          {
+            "ms": 720000,
+            "stack": "at init (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/sentiment-analysis-engine.js:91:3)"
+          }
+        ],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process",
+          "init"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"name\":\"sentiment-analysis-engine\",\"label\":\"Sentiment Analysis Engine\",\"startedAt\":\"2026-12-27T10:35:53.871Z\",\"processCount\":0,\"lastRun\":null,\"health\":\"good\",\"overallSentiment\":\"n"
+      }
+    },
+    {
+      "index": 49,
+      "module": "site-creator.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process",
+          "init"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"name\":\"site-creator\",\"label\":\"Site Creator Engine\",\"category\":\"product\",\"running\":true,\"healthy\":true,\"paused\":false,\"startedAt\":\"2026-12-27T10:35:55.421Z\",\"invocations\":0,\"succe"
+      }
+    },
+    {
+      "index": 50,
+      "module": "social-gravity-os.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "discovery"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"protocol\":\"SGP/1.0\",\"name\":\"social-gravity-os\",\"running\":false,\"startedAt\":null,\"health\":\"observe\",\"inventsHumans\":false,\"inventsVisitors\":false,\"inventsGmv\":false,\"inv"
+      }
+    },
+    {
+      "index": 51,
+      "module": "social-orchestrator/dashboard.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "renderAdminSocialNetwork"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "\"<!doctype html><html lang=\\\"en\\\"><head><meta charset=\\\"utf-8\\\"/><meta name=\\\"viewport\\\" content=\\\"width=device-width,initial-scale=1\\\"/><title>Admin · ZeusAI Social</title><style>"
+      }
+    },
+    {
+      "index": 52,
+      "module": "social-orchestrator/feature-parity.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "new().getStatus",
+          "new().validate"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"ts\":\"2026-12-27T10:35:57.058Z\",\"featureMetrics\":{\"parityFeatures\":48,\"novelFeatures\":27,\"totalFeatures\":76,\"parityPct\":63,\"competitiveAdvantage\":27},\"categories\":10,\"va"
+      }
+    },
+    {
+      "index": 53,
+      "module": "social-orchestrator/global-presence.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "new().getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"ts\":\"2026-12-27T10:35:57.106Z\",\"activeRegions\":8,\"avgLatencyMs\":0,\"regionStatus\":{\"us-east\":{\"latency\":15,\"endpoint\":\"https://api-us-e.zeusai.pro\",\"users\":0,\"active\":tr"
+      }
+    },
+    {
+      "index": 54,
+      "module": "social-orchestrator/novel-innovations.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "new().getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"totalRuns\":0,\"totalApproved\":0,\"launched\":[],\"lastRun\":null}"
+      }
+    },
+    {
+      "index": 55,
+      "module": "social-orchestrator/service-broadcast.js",
+      "verdict": "FAIL-F",
+      "reason": "fs_write_on_require(1)",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 5,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/zeusai-social",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/zeusai-social/surface.json"
+        ],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "broadcastShelf",
+          "worldChannels"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/zeusai-social",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/zeusai-social/surface.json"
+        ],
+        "sampleOutput": "{\"ok\":true,\"authorId\":\"zid_unicorn_official\",\"published\":78,\"already\":0,\"count\":78,\"items\":[{\"id\":\"instant-resume-makeover\",\"title\":\"ATS-Optimized Resume & LinkedIn Profile Makeove"
+      }
+    },
+    {
+      "index": 56,
+      "module": "social-orchestrator/service.js",
+      "verdict": "PASS-P",
+      "reason": "missing_npm_dep_in_sandbox: dotenv, dotenv, node-cron, dockerode, axios",
+      "plainRequire": {
+        "ok": false,
+        "requireMs": 1,
+        "error": "MODULE_NOT_FOUND: Cannot find module 'dotenv'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/social-orchestrator/service.js\n- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/577f2dc9-b10d-4786-a951-342a7d5419ad/scratch/probe_worker.js",
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "run"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "dotenv",
+          "node-cron",
+          "dockerode",
+          "axios"
+        ],
+        "redirectedWrites": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/zeusai-social",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/zeusai-social/surface.json"
+        ],
+        "sampleOutput": "{\"name\":\"service\",\"health\":\"good\",\"started\":false,\"stats\":{\"invocations\":0,\"successes\":0,\"failures\":0,\"lastRun\":null,\"lastError\":null}}"
+      }
+    },
+    {
+      "index": 57,
+      "module": "social-orchestrator/social-surface.js",
+      "verdict": "FAIL-F",
+      "reason": "fs_write_on_require(1)",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 3,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/zeusai-social",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/zeusai-social/surface.json"
+        ],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "new SocialSurface()",
+          "stripTheaterPersonas"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdir:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/zeusai-social",
+          "/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/zeusai-social/surface.json"
+        ],
+        "sampleOutput": "[\"state\"]"
+      }
+    },
+    {
+      "index": 58,
+      "module": "social-orchestrator/viral-engine.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 0,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "new().getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"totalRuns\":0,\"lastRunAt\":null,\"lastRun\":null,\"maxPostsPerRun\":3,\"creatorFirstWeight\":0.65,\"manipulationThreshold\":0.75}"
+      }
+    },
+    {
+      "index": 59,
+      "module": "social-orchestrator/world-standard.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "status",
+          "list"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"protocol\":\"zeusai-world-standard-v1\",\"inventionsLive\":12,\"counts\":{\"attentionAccounts\":0,\"bonds\":0,\"consentEdges\":0,\"federationPins\":0,\"reputationProfiles\":0,\"splits\":0"
+      }
+    },
+    {
+      "index": 60,
+      "module": "socialMediaViralizer.js",
+      "verdict": "PASS-P",
+      "reason": "missing_npm_dep_in_sandbox: axios, axios, node-cron",
+      "plainRequire": {
+        "ok": false,
+        "requireMs": 2,
+        "error": "MODULE_NOT_FOUND: Cannot find module 'axios'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/socialMediaViralizer.js\n- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/577f2dc9-b10d-4786-a951-342a7d5419ad/scratch/probe_worker.js",
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStats",
+          "init"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "axios",
+          "node-cron"
+        ],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"totalPosts\":0,\"postsLast24h\":0,\"costTracking\":{\"total\":0,\"free\":true},\"lastPost\":null}"
+      }
+    },
+    {
+      "index": 61,
+      "module": "traffic-engine.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"module\":\"traffic-engine\",\"running\":false,\"startedAt\":null,\"lastRunAt\":null,\"runs\":0,\"intervalMinutes\":360,\"host\":\"zeusai.pro\",\"indexNowKeyLocation\":\"https://zeusai.pro/0cb9d07dd2"
+      }
+    },
+    {
+      "index": 62,
+      "module": "ui-auto-builder.js",
+      "verdict": "PASS-P",
+      "reason": "missing_npm_dep_in_sandbox: express, express",
+      "plainRequire": {
+        "ok": false,
+        "requireMs": 2,
+        "error": "MODULE_NOT_FOUND: Cannot find module 'express'\nRequire stack:\n- /home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/ui-auto-builder.js\n- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/577f2dc9-b10d-4786-a951-342a7d5419ad/scratch/probe_worker.js",
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "express"
+        ],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"name\":\"ui-auto-builder\",\"label\":\"UI Auto-Builder (GODMODE)\",\"health\":\"good\",\"running\":false,\"startedAt\":null,\"buildInProgress\":false,\"buildCount\":0,\"rebuildCount\":0,\"rollbackCoun"
+      }
+    },
+    {
+      "index": 63,
+      "module": "unicornGrowth.js",
+      "verdict": "FAIL-F",
+      "reason": "intervals_on_require(2)",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 15,
+        "error": null,
+        "intervals": [
+          {
+            "ms": 20000,
+            "stack": "at AutoViralGrowth.start (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/autoViralGrowth.js:259:21)"
+          },
+          {
+            "ms": 60000,
+            "stack": "at start (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/unicornGrowth.js:209:14)"
+          }
+        ],
+        "timeouts": [
+          {
+            "ms": 4000,
+            "stack": "at start (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/unicornGrowth.js:211:3)"
+          }
+        ],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"name\":\"unicornGrowth\",\"startedAt\":\"2026-12-27T10:36:00.733Z\",\"cycles\":0,\"campaigns\":0,\"pagesGenerated\":0,\"viralEvents\":0,\"active\":true,\"composed\":{\"autoMarketing\":true,\"autoTrend"
+      }
+    },
+    {
+      "index": 64,
+      "module": "vertical-growth-page-engine.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "run"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"name\":\"vertical-growth-page-engine\",\"title\":\"Vertical Growth Page Engine\",\"domain\":\"growth\",\"summary\":\"Renders conversion pages per vertical with ROI calculator, lead c"
+      }
+    },
+    {
+      "index": 65,
+      "module": "viral-unification-os.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "discovery"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"protocol\":\"VUK/1.0\",\"name\":\"viral-unification-os\",\"running\":false,\"startedAt\":null,\"health\":\"observe\",\"inventsHumans\":false,\"inventsVisitors\":false,\"inventsGmv\":false,\""
+      }
+    },
+    {
+      "index": 66,
+      "module": "visible-social-os.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "discovery"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"protocol\":\"VSP/1.0\",\"name\":\"visible-social-os\",\"running\":false,\"startedAt\":null,\"health\":\"observe\",\"inventsHumans\":false,\"inventsReach\":false,\"inventsPosts\":false,\"gaze"
+      }
+    },
+    {
+      "index": 67,
+      "module": "world-index-500-seeds.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "exports_object"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"EXPANDED_SEED_DOMAINS\",\"EXPANDED_BATTLE_PAIRS\"]"
+      }
+    }
+  ]
+}
