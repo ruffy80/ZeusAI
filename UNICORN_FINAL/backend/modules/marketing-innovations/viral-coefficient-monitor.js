@@ -78,6 +78,7 @@ function status() {
 }
 function _resetForTests() { _samples.length = 0; _alerts = 0; _accelerations = 0; stop(); }
 
-if (!DISABLED) start();
+// Lazy-init (Wave 4 Cluster F, #1338): no auto-start on require(); the
+// monitor timer is armed only via explicit start() and cleared by stop().
 
 module.exports = { tick, sampleNow, evaluate, start, stop, status, getStatus: status, _resetForTests };

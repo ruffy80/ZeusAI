@@ -98,6 +98,7 @@ function addStrategy(opts) {
  * obs = {kFactor?, ctr?, revenueUsd?, shares?}
  */
 function observe(strategyId, obs) {
+  _seedInitialStrategies();
   const s = _strategies.get(String(strategyId));
   if (!s) return { ok: false, error: 'unknown_strategy' };
   const record = {
@@ -170,6 +171,7 @@ function _mutate(parent) {
  *  - Spawn N new candidate strategies from the top performers (default 3).
  */
 function tick(opts) {
+  _seedInitialStrategies();
   const o = opts || {};
   const spawn = Math.max(1, Math.min(20, Number(o.spawn) || 3));
   const all = Array.from(_strategies.values());
@@ -213,6 +215,7 @@ function tick(opts) {
 }
 
 function listStrategies(opts) {
+  _seedInitialStrategies();
   const o = opts || {};
   const status = o.status ? String(o.status) : null;
   const limit = Math.max(1, Math.min(500, Number(o.limit) || 100));
@@ -227,6 +230,7 @@ function listStrategies(opts) {
 }
 
 function getStatus() {
+  _seedInitialStrategies();
   const all = Array.from(_strategies.values());
   const byStatus = all.reduce((acc, s) => { acc[s.status] = (acc[s.status] || 0) + 1; return acc; }, {});
   const top = all.slice().sort((a, b) => b.score - a.score).slice(0, 3).map((s) => ({
@@ -250,6 +254,7 @@ let _intervalMs = 0;
 
 function start(opts) {
   if (process.env.MARKETING_INNOVATION_LOOP_DISABLED === '1') return false;
+  _seedInitialStrategies();
   stop();
   const cfg = Math.max(5_000, parseInt((opts && opts.intervalMs) || process.env.MARKETING_INNOVATION_CYCLE_MS || '60000', 10));
   _intervalMs = cfg;
@@ -270,9 +275,10 @@ function _resetForTests() {
   _seedInitialStrategies();
 }
 
-// Initial seed + auto-start.
-_seedInitialStrategies();
-start();
+// Lazy-init (Wave 4 Cluster F, #1338): no seeding (which writes the
+// innovation ledger) and no timer on require(). Seeding happens on first
+// public use or via explicit start(); the cycle timer is armed only by
+// start() and cleared by stop().
 
 // Best-effort cleanup on process exit so the final cycle ledger entry is flushed.
 function _onExit() { try { stop(); } catch (_) {} }
