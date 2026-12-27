@@ -82,13 +82,24 @@ function _generateFeature(input = {}) {
   };
 }
 
+let _timer = null;
+
 function init() {
   _state.startedAt = new Date().toISOString();
   // Pre-generate initial catalog
   for (let i = 0; i < 5; i++) _state.catalog.push(_generateProduct());
   for (let i = 0; i < 8; i++) _state.featureBacklog.push(_generateFeature());
-  // Auto-generate new product ideas every 25 minutes
-  setInterval(() => {
+  console.log('🚀 AI Product Generator activat.');
+}
+
+// ── Lifecycle (issue #1328) ──────────────────────────────────────────────────
+// The 25-minute auto-generation interval is armed only by an explicit
+// start(); plain require() must not start any timer. The timer is stored,
+// unref()'d, and stop() clears it. Both are idempotent.
+function start() {
+  if (_timer) return { started: false, alreadyRunning: true };
+  if (!_state.startedAt) init();
+  _timer = setInterval(() => {
     const prod = _generateProduct();
     _state.catalog.unshift(prod);
     if (_state.catalog.length > 100) _state.catalog.pop();
@@ -97,7 +108,20 @@ function init() {
     if (_state.featureBacklog.length > 200) _state.featureBacklog.pop();
     _state.lastRun = new Date().toISOString();
   }, 25 * 60 * 1000);
-  console.log('🚀 AI Product Generator activat.');
+  if (_timer && typeof _timer.unref === 'function') _timer.unref();
+  return { started: true };
+}
+
+function stop() {
+  if (_timer) {
+    clearInterval(_timer);
+    _timer = null;
+  }
+  return { stopped: true };
+}
+
+function isRunning() {
+  return !!_timer;
 }
 
 async function process(input = {}) {
@@ -132,6 +156,4 @@ function getStatus() {
   };
 }
 
-init();
-
-module.exports = { process, getStatus, init, name: 'ai-product-generator' };
+module.exports = { process, getStatus, init, start, stop, isRunning, name: 'ai-product-generator' };
