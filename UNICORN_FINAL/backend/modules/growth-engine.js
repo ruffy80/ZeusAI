@@ -70,17 +70,24 @@ const crypto = require('crypto');
 // ── Soft deps — every require is wrapped in try/catch because growth
 // engine must NEVER break the boot path. Better to ship a homepage
 // without proof than to take the whole backend down.
+// Lazy-loaded soft deps (Wave 4 Cluster F, #1337): these subsystems arm
+// timers and write key/state files at their own module load
+// (unicornSovereignty, quantumIntegrityShield, resource-monitor), so they
+// must NOT be required at growth-engine load time. They are loaded once,
+// on first actual use, via _ensureDeps().
 let unicornSovereignty = null;
-try { unicornSovereignty = require('./unicornSovereignty'); } catch (_) {}
-
 let quantumIntegrityShield = null;
-try { quantumIntegrityShield = require('./quantumIntegrityShield'); } catch (_) {}
-
 let revenueAutopilot = null;
-try { revenueAutopilot = require('./revenue-autopilot'); } catch (_) {}
-
 let resourceMonitor = null;
-try { resourceMonitor = require('./resource-monitor'); } catch (_) {}
+let _depsLoaded = false;
+function _ensureDeps() {
+  if (_depsLoaded) return;
+  _depsLoaded = true;
+  try { unicornSovereignty = require('./unicornSovereignty'); } catch (_) {}
+  try { quantumIntegrityShield = require('./quantumIntegrityShield'); } catch (_) {}
+  try { revenueAutopilot = require('./revenue-autopilot'); } catch (_) {}
+  try { resourceMonitor = require('./resource-monitor'); } catch (_) {}
+}
 
 const DATA_DIR = path.join(__dirname, '..', '..', 'data');
 const SOVEREIGNTY_DIR = path.join(DATA_DIR, 'sovereignty');
@@ -193,6 +200,7 @@ const _revenueShareApplications = []; // in-memory ledger; mirrored to disk belo
 const REVENUE_SHARE_PATH = path.join(DATA_DIR, 'revenue-share-applications.jsonl');
 
 function applyForRevenueShare(payload) {
+  _ensureDeps();
   const p = payload || {};
   const email = String(p.email || '').trim().toLowerCase();
   const company = String(p.company || '').trim().slice(0, 200);
@@ -255,6 +263,7 @@ function applyForRevenueShare(payload) {
 // =====================================================================
 
 function attestInnovation(innovation) {
+  _ensureDeps();
   if (!innovation || typeof innovation !== 'object') {
     return { ok: false, error: 'invalid_innovation' };
   }
@@ -328,6 +337,7 @@ function _safeReadJsonl(file, lastN) {
 }
 
 function buildProofPayload() {
+  _ensureDeps();
   const now = new Date();
   const att = _safeReadJsonl(ATTESTATIONS_PATH, 10);
   const innov = listInnovationAttestations(10);
