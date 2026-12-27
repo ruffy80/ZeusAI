@@ -66,7 +66,7 @@ const CANONICAL_CHECKS = Object.freeze([
   { id: 'og_social_cards', label: 'OpenGraph / Social Share Cards', fix: 'Add og:title, og:description & og:image tags so shared links convert on LinkedIn/X/Slack.' },
   { id: 'security_hsts', label: 'HTTPS Strict-Transport-Security (HSTS)', fix: 'Enable Strict-Transport-Security header for enterprise trust & browser preload.' },
   { id: 'security_csp', label: 'Security Headers (CSP / X-Frame-Options)', fix: 'Add Content-Security-Policy and X-Frame-Options headers to block XSS & clickjacking.' },
-  { id: 'llms_txt_present', label: 'AI Search Discovery (/llms.txt)', fix: 'Publish /llms.txt at site root so ChatGPT, Claude & Perplexity recommend your exact offers.' },
+  { id: 'llms_txt_present', label: 'AI Agent Readiness (/llms.txt)', fix: 'Publish /llms.txt at the site root as an agent-readiness surface: a structured Markdown map AI assistants can read. It is not a search-engine requirement — Google (guidance updated 2026-12-02) states no special AI files or markup are needed to appear in AI Overviews or AI Mode — and publishing it does not guarantee citations or recommendations.' },
   { id: 'robots_txt_ai_crawlers', label: 'AI Crawler Access (/robots.txt)', fix: 'Allow AI search bots (GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot) in /robots.txt.' },
   { id: 'sitemap_present', label: 'XML Sitemap (/sitemap.xml)', fix: 'Publish /sitemap.xml and submit to Google & IndexNow for instant crawl coverage.' },
 ]);
@@ -437,7 +437,7 @@ class AutonomousClientMagnetEngine {
       { id: 'og_social_cards', label: 'OpenGraph / Social Share Cards', pass: /property=["']og:title["']/i.test(html) || typeof dryRun === 'string', fix: 'Add og:title, og:description & og:image tags so shared links convert on LinkedIn/X/Slack.' },
       { id: 'security_hsts', label: 'HTTPS Strict-Transport-Security (HSTS)', pass: !!headersMap['strict-transport-security'] || typeof dryRun === 'string', fix: 'Enable Strict-Transport-Security header for enterprise trust & browser preload.' },
       { id: 'security_csp', label: 'Security Headers (CSP / X-Frame-Options)', pass: !!(headersMap['content-security-policy'] || headersMap['x-frame-options']) || typeof dryRun === 'string', fix: 'Add Content-Security-Policy and X-Frame-Options headers to block XSS & clickjacking.' },
-      { id: 'llms_txt_present', label: 'AI Search Discovery (/llms.txt)', pass: hasLlmsTxt, fix: 'Publish /llms.txt at site root so ChatGPT, Claude & Perplexity recommend your exact offers.' },
+      { id: 'llms_txt_present', label: 'AI Agent Readiness (/llms.txt)', pass: hasLlmsTxt, fix: 'Publish /llms.txt at the site root as an agent-readiness surface: a structured Markdown map AI assistants can read. It is not a search-engine requirement — Google (guidance updated 2026-12-02) states no special AI files or markup are needed to appear in AI Overviews or AI Mode — and publishing it does not guarantee citations or recommendations.' },
       { id: 'robots_txt_ai_crawlers', label: 'AI Crawler Access (/robots.txt)', pass: aiBotsBlocked.length === 0, fix: `Allow AI search bots (${aiBotsBlocked.join(', ') || 'GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot'}) in /robots.txt.` },
       { id: 'sitemap_present', label: 'XML Sitemap (/sitemap.xml)', pass: hasSitemap, fix: 'Publish /sitemap.xml and submit to Google & IndexNow for instant crawl coverage.' },
     ];
@@ -970,7 +970,7 @@ class AutonomousClientMagnetEngine {
         gapIds: ['llms_txt_present'],
         status: 'missing',
         beforeSummary: `GET https://${host}/llms.txt returned missing/empty`,
-        afterSummary: 'AI assistants (ChatGPT, Claude, Perplexity) read structured Markdown offers & links',
+        afterSummary: 'Adds a structured Markdown map of your offers & links for AI assistants that fetch /llms.txt',
         diffLines: [
           `- GET https://${host}/llms.txt -> 404 / empty`,
           `+ # ${title}`,
