@@ -403,7 +403,7 @@ function agencyBundle(serviceId, lines, receipt, opts) {
 
 const FIX_FILES = [
   {
-    key: 'llms', gapRe: /llms/i, title: '/llms.txt — AI-search discovery file',
+    key: 'llms', gapRe: /llms/i, title: '/llms.txt — AI agent-readiness file',
     file: (host) => [
       '```markdown',
       '# ' + host,
@@ -632,7 +632,7 @@ function citationReport(serviceId, lines, receipt, opts) {
   else out.push('No tracked queries were on the order. Reply to the delivery email with up to ' + tier.queries + ' queries/topics; until then only the measured signals below are reported.');
   out.push(
     '',
-    'Citation honesty: whether an AI engine actually cites you for a query is **not measured** by this monitor and is never fabricated. What is measured weekly is the machine-readable readiness that gates citation: crawler access per engine, /llms.txt, JSON-LD, and the 12-check audit score — for you and each competitor, from dated scans.',
+    'Citation honesty: whether an AI engine actually cites you for a query is **not measured** by this monitor and is never fabricated. What is measured weekly is the machine-readable readiness signals: crawler access per engine, /llms.txt, JSON-LD, and the 12-check audit score (the presence of these signals does not guarantee citation) — for you and each competitor, from dated scans.',
     '',
     '## Four-engine xray — ' + domain,
     '',
