@@ -238,7 +238,24 @@ function _seed() {
 class SocialSurface {
   constructor() {
     this.state = null;
+    // Lazy persistence (Wave 4 Cluster F, #1341): construction/_load must
+    // not write surface.json on require(). Seeding/cleanup only mark the
+    // state dirty; the write happens on explicit init()/save() or on the
+    // first state-changing operation (which already calls _save()).
+    this._dirty = false;
     this._load();
+  }
+
+  /** Explicitly materialize the current state to disk. */
+  init() {
+    this._save();
+    return this;
+  }
+
+  /** Public alias for the internal persistence path. */
+  save() {
+    this._save();
+    return this;
   }
 
   _load() {
@@ -249,9 +266,9 @@ class SocialSurface {
     } catch (_) { /* seed */ }
     if (!this.state || !Array.isArray(this.state.posts) || !Array.isArray(this.state.users)) {
       this.state = _seed();
-      this._save();
+      this._dirty = true;
     }
-    if (_stripTheaterPersonas(this.state)) this._save();
+    if (_stripTheaterPersonas(this.state)) this._dirty = true;
     if (!this.state.session) {
       this.state.session = { startedAt: Date.now(), views: 0, wellbeingScore: 100, intent: 'discover' };
     }
@@ -267,6 +284,7 @@ class SocialSurface {
     try {
       fs.mkdirSync(DATA_DIR, { recursive: true });
       fs.writeFileSync(DATA_FILE, JSON.stringify(this.state, null, 2));
+      this._dirty = false;
     } catch (_) { /* fail-soft */ }
   }
 
