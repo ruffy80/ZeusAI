@@ -559,10 +559,27 @@ function getMarketConditions() {
   };
 }
 
-// Update demand factor every 5 minutes. unref so a checkout proof that
-// loads this module cannot pin a one-shot test process open.
-const demandTimer = setInterval(updateDemandFactor, 5 * 60 * 1000);
-if (demandTimer && typeof demandTimer.unref === 'function') demandTimer.unref();
+// Update demand factor every 5 minutes — but only from an explicit
+// start() (issue #1330): plain require() must not arm any timer. The timer
+// is stored in module state, unref()'d so it never pins a one-shot process
+// open, and stop() clears it. Both are idempotent.
+let demandTimer = null;
+function start() {
+  if (demandTimer) return { started: false, alreadyRunning: true };
+  demandTimer = setInterval(updateDemandFactor, 5 * 60 * 1000);
+  if (demandTimer && typeof demandTimer.unref === 'function') demandTimer.unref();
+  return { started: true };
+}
+function stop() {
+  if (demandTimer) {
+    clearInterval(demandTimer);
+    demandTimer = null;
+  }
+  return { stopped: true };
+}
+function isRunning() {
+  return !!demandTimer;
+}
 updateDemandFactor(); // initial call
 
 // Health snapshot: expose fallback usage and unregistered IDs
@@ -575,4 +592,4 @@ function getFallbackStatus() {
   };
 }
 
-module.exports = { getPrice, _couponMultiplier, getAllPrices, activateSurge, setDiscount, getMarketConditions, BASE_PRICES, PINNED_BASE_PRICES, ALLOWED_SURGE_DURATIONS_MS, registerService, registerServices, hasService, getFallbackStatus };
+module.exports = { getPrice, _couponMultiplier, getAllPrices, activateSurge, setDiscount, getMarketConditions, BASE_PRICES, PINNED_BASE_PRICES, ALLOWED_SURGE_DURATIONS_MS, registerService, registerServices, hasService, getFallbackStatus, start, stop, isRunning };
