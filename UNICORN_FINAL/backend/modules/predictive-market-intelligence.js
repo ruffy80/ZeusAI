@@ -53,19 +53,40 @@ function _generatePrediction() {
   };
 }
 
+let _timer = null;
+
+// Seed state only — no timer. Safe to call explicitly; idempotent.
 function init() {
+  if (_state.startedAt) return;
   _state.startedAt = new Date().toISOString();
   // Generate initial predictions
   for (let i = 0; i < 5; i++) {
     _state.predictions.push(_generatePrediction());
   }
+  console.log('📈 Predictive Market Intelligence activat.');
+}
+
+// Lazy-init (Wave 4 Cluster F, #1339): the 15-minute refresh timer is
+// armed only via explicit start(), never on require().
+function start() {
+  if (_timer) return module.exports; // idempotent
+  init();
   // Refresh predictions every 15 minutes
-  setInterval(() => {
+  _timer = setInterval(() => {
     _state.predictions.unshift(_generatePrediction());
     if (_state.predictions.length > 50) _state.predictions.pop();
     _state.lastRun = new Date().toISOString();
   }, 15 * 60 * 1000);
-  console.log('📈 Predictive Market Intelligence activat.');
+  if (_timer && typeof _timer.unref === 'function') _timer.unref();
+  return module.exports;
+}
+
+function stop() {
+  if (_timer) {
+    clearInterval(_timer);
+    _timer = null;
+  }
+  return module.exports;
 }
 
 async function process(input = {}) {
@@ -99,6 +120,4 @@ function getPredictions(limit = 10) {
   return _state.predictions.slice(0, limit);
 }
 
-init();
-
-module.exports = { process, getStatus, init, getPredictions, name: 'predictive-market-intelligence' };
+module.exports = { process, getStatus, init, start, stop, getPredictions, name: 'predictive-market-intelligence' };
