@@ -1,0 +1,78 @@
+# MCP conformance baseline — https://zeusai.pro/api/mcp @ spec 2026-07-28
+# WP-079 (2026-12-27). Measured with the official kit
+# @modelcontextprotocol/conformance@0.2.0 against production on 2026-12-27:
+# three full runs; runs 1 and 3 produced IDENTICAL per-check failure sets
+# (the deterministic set below). The current endpoint still answers
+# protocol 2025-03-26, so most entries are the known WP-049 migration gap.
+# Gate semantics (kit): an unlisted failure fails CI (regression); a listed
+# check that starts passing also fails CI (stale baseline) — remove the
+# entry in the same PR that fixes it. Never add an entry without a dated
+# report in UNICORN_FINAL/reports/ and a repair issue.
+server:
+  - caching:sep-2549-cache-scope-valid
+  - caching:sep-2549-prompts-list-caching-hints
+  - caching:sep-2549-resources-list-caching-hints
+  - caching:sep-2549-resources-read-caching-hints
+  - caching:sep-2549-resources-templates-list-caching-hints
+  - caching:sep-2549-tools-list-caching-hints
+  - caching:sep-2549-ttl-non-negative
+  - caching:wire-schema-valid
+  - completion-complete:completion-complete
+  - dns-rebinding-protection:localhost-host-rebinding-rejected
+  - dns-rebinding-protection:localhost-host-valid-accepted
+  - input-required-result-basic-elicitation:sep-2322-elicitation-incomplete
+  - input-required-result-basic-list-roots:sep-2322-list-roots-incomplete
+  - input-required-result-basic-sampling:sep-2322-sampling-incomplete
+  - input-required-result-capability-check:sep-2322-respect-client-capabilities
+  - input-required-result-multi-round:sep-2322-multi-round-r1
+  - input-required-result-multiple-input-requests:sep-2322-multiple-inputs-incomplete
+  - input-required-result-non-tool-request:sep-2322-non-tool-incomplete
+  - input-required-result-request-state:sep-2322-request-state-incomplete
+  - input-required-result-result-type:sep-2322-result-type-included
+  - input-required-result-tampered-state:sep-2322-reject-tampered-state
+  - input-required-result-unsupported-methods:wire-schema-valid
+  - prompts-get-embedded-resource:prompts-get-embedded-resource
+  - prompts-get-simple:prompts-get-simple
+  - prompts-get-with-args:prompts-get-with-args
+  - prompts-get-with-image:prompts-get-with-image
+  - prompts-list:wire-schema-valid
+  - resources-list:wire-schema-valid
+  - resources-read-binary:resources-read-binary
+  - resources-read-text:resources-read-text
+  - resources-templates-read:resources-templates-read
+  - server-stateless:sep-2575-discover-capabilities-match-handlers
+  - server-stateless:sep-2575-http-server-header-mismatch-400
+  - server-stateless:sep-2575-http-server-meta-invalid-400
+  - server-stateless:sep-2575-http-server-method-not-found-404
+  - server-stateless:sep-2575-http-server-method-not-found-404-initialize
+  - server-stateless:sep-2575-http-server-method-not-found-404-logging-setlevel
+  - server-stateless:sep-2575-http-server-method-not-found-404-ping
+  - server-stateless:sep-2575-http-server-method-not-found-404-resources-subscribe
+  - server-stateless:sep-2575-http-server-method-not-found-404-resources-unsubscribe
+  - server-stateless:sep-2575-http-server-no-independent-requests-on-stream
+  - server-stateless:sep-2575-http-server-unsupported-version-400
+  - server-stateless:sep-2575-missing-capability-http-400
+  - server-stateless:sep-2575-request-meta-client-info-optional
+  - server-stateless:sep-2575-request-meta-invalid-missing-client-capabilities
+  - server-stateless:sep-2575-request-meta-invalid-missing-meta
+  - server-stateless:sep-2575-request-meta-invalid-missing-protocol-version
+  - server-stateless:sep-2575-server-declares-prompts-in-discover
+  - server-stateless:sep-2575-server-honors-notification-filter
+  - server-stateless:sep-2575-server-implements-discover
+  - server-stateless:sep-2575-server-no-log-without-loglevel
+  - server-stateless:sep-2575-server-rejects-undeclared-capability
+  - server-stateless:sep-2575-server-sends-subscription-ack
+  - server-stateless:sep-2575-server-tags-subscription-id
+  - server-stateless:sep-2575-server-unsupported-version-error
+  - tools-call-audio:tools-call-audio
+  - tools-call-embedded-resource:tools-call-embedded-resource
+  - tools-call-error:tools-call-error
+  - tools-call-image:tools-call-image
+  - tools-call-mixed-content:tools-call-mixed-content
+  - tools-call-simple-text:tools-call-simple-text
+  - tools-call-with-progress:tools-call-with-progress
+  - tools-list:wire-schema-valid
+  - server-stateless:sep-2575-server-identifies-in-result-meta  # TRANSIENT: per-check, transient in run 2
+  - sep-2164-resource-not-found  # TRANSIENT: whole scenario: passed runs 1+3, failed at scenario level in run 2 (transient)
+  - input-required-result-missing-input-response  # TRANSIENT: whole scenario: passed runs 1+3, failed at scenario level in run 2 (transient)
+  - input-required-result-ignore-extra-params  # TRANSIENT: whole scenario: passed runs 1+3, failed at scenario level in run 2 (transient)
