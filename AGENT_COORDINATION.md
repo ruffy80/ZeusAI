@@ -58,6 +58,14 @@ Rules:
   agent notes `TAKEOVER previous claim expired <time>` and claims normally.
 - If two claims race, the earlier comment timestamp wins; the loser withdraws
   in a comment and picks another task. Don't silently work a claimed task.
+- **Shared files need a fresh base (2026-12-27):** a claim whose PR touches
+  `docs/agents/WORK_PLAN.md`, `docs/agents/SHARED_MEMORY.md`,
+  `AGENT_COORDINATION.md` or `UNICORN_FINAL/package.json` must branch from a
+  `main` no older than 24h at push time. If `main` moved, rebuild on current
+  `main` (v2 pattern) rather than resolving a stale copy forward, and
+  read-back-verify the merged file on `main` before calling the task done.
+  Never merge a PR whose copy of a shared file deletes rows or entries that
+  exist on current `main`.
 - Release early with `RELEASE agent=<name> reason=<why>` so others can take it.
 - Labels, when available: `agent-task`, `claimed`, `owner-only`, `P0/P1/P2`,
   `zone:<zone>`. If labels can't be created, title prefixes carry the same
