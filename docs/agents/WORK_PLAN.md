@@ -311,6 +311,13 @@ Radar pass 2026-12-26 (Ionut directive 2026-12-25, widened 2026-12-26): goal fil
 - Tier-2 `live` additionally requires a live route/SKU, permanent CI tests and
   measurable public proof. Loadable is not the same as functional, and
   functional in isolation is not the same as live.
+- **Isolation-test gate (added 2026-12-27):** every future module promotion
+  (`dormant` → `prototype` or → `live`) requires a require-isolation test
+  wired into `test:chain` proving a plain `require()` starts no timers, no
+  fetches and no writes (Tier-1 criterion 5). No isolation test = no
+  promotion. All modules repaired in the FAIL-F waves (#1236, #1237, #1240,
+  #1241, #1242, #1290, #1291, #1292, Cluster E batch, qrDigitalIdentity)
+  carry such a test as of 2026-12-27.
 - A module whose own relevant self-test fails is not a full PASS-F and is not
   promoted.
 - Quantum wording never upgrades a claim: classical simulations are labelled
