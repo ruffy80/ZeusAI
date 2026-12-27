@@ -90,6 +90,19 @@ states, not completion.
   still mandatory before work starts.
 - Two agents never edit the same file under parallel claims. Cross-zone work
   names every zone in the claim and receives review from the affected lane.
+- **Fresh-base rule for shared files (added 2026-12-27, Ionut directive —
+  prevention after the #1275/#1298 silent-revert incidents and the
+  #1252/#1307 stale-branch conflicts):** any PR that touches
+  `docs/agents/WORK_PLAN.md`, `docs/agents/SHARED_MEMORY.md`,
+  `AGENT_COORDINATION.md` or `UNICORN_FINAL/package.json` must be branched
+  from a `main` no older than 24 hours at push time. If `main` has moved
+  since branching, rebuild the change on current `main` (the v2 pattern:
+  fresh branch, same change, e.g. #1307 → #1312, #1252 → #1320) instead of
+  resolving a stale copy forward. After merge, the author read-back-verifies
+  the merged file on `main` (queue rows, memory entries and `test:chain`
+  contents intact) before the item is called done. A PR whose copy of a
+  shared file would delete queue rows or entries present on current `main`
+  is never merged — it is rebuilt.
 
 ---
 
