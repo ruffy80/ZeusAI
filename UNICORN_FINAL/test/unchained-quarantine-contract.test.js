@@ -96,4 +96,12 @@ check('quarantine entries exist, are unchained, and carry a reason', () => {
   }
 });
 
+check('every chained test file exists on disk', () => {
+  // Reverse gap of the checks above: a suite wired into test:chain and later
+  // deleted or renamed must fail here with a precise message, not surface as
+  // an opaque mid-chain ENOENT (or be silently dropped by an extractor edit).
+  const missing = [...chain].filter((f) => !fs.existsSync(path.join(ROOT, f)));
+  assert.deepEqual(missing, [], `test:chain references missing files: ${missing.join(', ')}`);
+});
+
 console.log(`\nunchained-quarantine-contract: ${passed} checks passed (${chain.size} chained, ${Object.keys(QUARANTINE).length} quarantined)\n`);
