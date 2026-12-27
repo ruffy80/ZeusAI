@@ -50,9 +50,33 @@ class GlobalApiGateway extends EventEmitter {
     this.defaultWindowMs = 60 * 1000; // 1 min
     this.circuitOpenDurationMs = 30 * 1000;
     this.circuitFailThreshold = 5;
+    // No timer is armed on construction/require (issue #1343): the periodic
+    // cleanup of expired rate-limit windows starts only via explicit start().
+    this._cleanTimer = null;
+    this._registerDefaultRoutes();
+  }
+
+  // ── Lifecycle ─────────────────────────────────────────────────────────────
+  // Explicit start()/stop() for the periodic cleanup timer. The timer is
+  // stored on the instance and unref()'d, so it never holds the event loop;
+  // stop() clears it. Both are idempotent.
+  start() {
+    if (this._cleanTimer) return { started: false, alreadyRunning: true };
     this._cleanTimer = setInterval(() => this._cleanExpiredWindows(), 5 * 60 * 1000);
     this._cleanTimer.unref?.();
-    this._registerDefaultRoutes();
+    return { started: true };
+  }
+
+  stop() {
+    if (this._cleanTimer) {
+      clearInterval(this._cleanTimer);
+      this._cleanTimer = null;
+    }
+    return { stopped: true };
+  }
+
+  isRunning() {
+    return !!this._cleanTimer;
   }
 
   // ── Register a virtual route ──────────────────────────────────────────────
