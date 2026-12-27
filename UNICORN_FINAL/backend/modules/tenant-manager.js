@@ -644,8 +644,32 @@ class TenantManager extends EventEmitter {
     this.cache = new Map();
     this.cacheTTL = 60000;
     this.startTime = Date.now();
+    // No timer is armed on construction/require (issue #1332): the daily
+    // usage-reset interval starts only via explicit start().
+    this._usageResetTimer = null;
+  }
+
+  // ── Lifecycle ────────────────────────────────────────────────────────────
+  // Explicit start()/stop() for the daily usage-reset timer. The timer is
+  // stored on the instance and unref()'d, so it never holds the event loop;
+  // stop() clears it. Both are idempotent.
+  start() {
+    if (this._usageResetTimer) return { started: false, alreadyRunning: true };
     this._usageResetTimer = setInterval(() => this._resetDailyUsage(), 24 * 60 * 60 * 1000);
     this._usageResetTimer.unref?.();
+    return { started: true };
+  }
+
+  stop() {
+    if (this._usageResetTimer) {
+      clearInterval(this._usageResetTimer);
+      this._usageResetTimer = null;
+    }
+    return { stopped: true };
+  }
+
+  isRunning() {
+    return !!this._usageResetTimer;
   }
 
   // ── Create tenant ──────────────────────────────────────────────────────────
