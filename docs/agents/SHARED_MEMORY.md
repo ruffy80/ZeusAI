@@ -24,6 +24,16 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-28 — agent=antigravity — WP-049 protocolVersion negotiation (#1394) + WP-084 unified audit + WP-092 KPI report #1
+- Task: Owner directive to execute both `#1346` (`WP-049`) and `WP-084`+`WP-092` · PR `#1394` (`fix/wp049-mcp-protocol-negotiation`) + docs PR (`docs/wp084-wp092-audit-kpi`)
+- Done:
+  - **PR `#1394` (`WP-049` / `#1346` first cluster + `WP-097a` bugfix):** added `SUPPORTED_MCP_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26']` and `negotiateProtocolVersion()` in `UNICORN_FINAL/backend/modules/universal-mcp-a2a-mesh/index.js` (empty/omitted keeps `'2025-03-26'`; supported echoed; unsupported non-empty answers `'2025-11-25'`; public default claim untouched); echoed negotiated `MCP-Protocol-Version` header on `POST /api/mcp` (`sovereign-extensions.js` + `backend/index.js`). **Real bug caught & fixed:** `GET /api/mcp/health-proof` read `res.result` instead of `res.body.result` (would return `503`); unwrapped `.body.result` and added `test/mcp-protocol-negotiation.test.js` (`5/5`, wired into `test:chain` → `395 chained, 41 quarantined`). **Baselines NOT altered** per `#1346` (awaiting post-deploy `@modelcontextprotocol/conformance@0.2.0` run).
+  - **`WP-084` (`docs/agents/AUDIT_UNIFIED_WP084_2026-12-28.md`):** complete §2 classification of every major surface into the 6 exact buckets with evidence links, commercial ledger reconciled (`$0 / 0 clients`), and explicit discrepancy list — notably `WP-006..WP-010` are still marked `READY` in `WORK_PLAN.md` even though PRs `#1320`, `#1308`, `#1315`, `#1310`, `#1316` already merged.
+  - **`WP-092` (`docs/agents/KPI_WEEKLY_WP092_2026-12-28.md`):** weekly KPI report #1 strictly from verified sources (`205` PRs merged in 7d, `27` today, `2` live / `127` prototype / `460` dormant / `337` shim = `926` rows, `78` SKUs, `28` MCP tools, `$0` revenue, `fără date` for retention/satisfaction/external 7d uptime).
+- Verified live: pending merge & deploy of `#1394`.
+- Next / handoff: **Finch** — review/merge `#1394` & docs PR, run `@modelcontextprotocol/conformance@0.2.0` post-deploy to prune any newly-passing baseline entries (`#1346`), verify `GET /api/mcp/health-proof` returns `200`, and flip `WP-006..010` + `WP-084` + `WP-092` (note `WP-092` acceptance wants a 2nd consecutive report at next cadence `2027-01-04`).
+- Receipt: not yet issued
+
 ## 2026-12-28 — agent=antigravity — Full handoff to Finch/Muse: PRs #1353–#1392 merged, deploy green on `35310b9`, 3 Meta drafts saved
 - Task: Owner directive to align Finch/Muse so nothing is duplicated and the remaining queue is crystal clear · `main` at `35310b9`
 - Done (do NOT re-implement):
