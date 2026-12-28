@@ -6961,8 +6961,11 @@ app.post(['/api/mcp', '/mcp'], express.json({ limit: '64kb' }), async (req, res)
   try {
     const umap = require('./modules/universal-mcp-a2a-mesh');
     const out = await umap.handleJsonRpc(req.body);
+    const negotiated = (out && out.body && !Array.isArray(out.body) && out.body.result && typeof out.body.result.protocolVersion === 'string')
+      ? out.body.result.protocolVersion
+      : (umap.mcpVersion || '2025-03-26');
     res.set('Cache-Control', 'no-store');
-    res.set('MCP-Protocol-Version', umap.mcpVersion || '2025-03-26');
+    res.set('MCP-Protocol-Version', negotiated);
     if (out.body === null) return res.status(out.statusCode || 202).end();
     return res.status(out.statusCode || 200).json(out.body);
   } catch (e) {

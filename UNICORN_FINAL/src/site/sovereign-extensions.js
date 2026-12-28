@@ -1385,10 +1385,13 @@ async function handle(req, res, ctx) {
         const parsed = raw ? JSON.parse(raw) : {};
         const umap = require('../../backend/modules/universal-mcp-a2a-mesh');
         const out = await umap.handleJsonRpc(parsed);
+        const negotiated = (out && out.body && !Array.isArray(out.body) && out.body.result && typeof out.body.result.protocolVersion === 'string')
+          ? out.body.result.protocolVersion
+          : (umap.mcpVersion || '2025-03-26');
         const headers = {
           'Content-Type': 'application/json; charset=utf-8',
           'Cache-Control': 'no-store',
-          'MCP-Protocol-Version': umap.mcpVersion || '2025-03-26',
+          'MCP-Protocol-Version': negotiated,
         };
         if (out.body === null) {
           res.writeHead(out.statusCode || 202, headers);
@@ -1446,9 +1449,12 @@ async function handle(req, res, ctx) {
       umap.handleJsonRpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' }),
       umap.handleJsonRpc({ jsonrpc: '2.0', id: 3, method: 'resources/list' }),
     ]).then(([pingRes, toolsRes, resRes]) => {
-      const toolCount = toolsRes && toolsRes.result && Array.isArray(toolsRes.result.tools) ? toolsRes.result.tools.length : 0;
-      const resourceCount = resRes && resRes.result && Array.isArray(resRes.result.resources) ? resRes.result.resources.length : 0;
-      const pingOk = Boolean(pingRes && pingRes.result && pingRes.result.ok === true);
+      const pingResult = pingRes && pingRes.body && pingRes.body.result;
+      const toolsResult = toolsRes && toolsRes.body && toolsRes.body.result;
+      const resResult = resRes && resRes.body && resRes.body.result;
+      const toolCount = toolsResult && Array.isArray(toolsResult.tools) ? toolsResult.tools.length : 0;
+      const resourceCount = resResult && Array.isArray(resResult.resources) ? resResult.resources.length : 0;
+      const pingOk = Boolean(pingResult && pingResult.ok === true);
       const ok = pingOk && toolCount > 0 && resourceCount > 0;
       const payload = {
         ok,
