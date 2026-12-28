@@ -7011,6 +7011,39 @@ app.post('/api/audit/agent-simulation', express.json({ limit: '512kb' }), (req, 
   }
 });
 
+// PGM/1.0 — Precision Go-To-Market & Signal-to-SKU Router (78/78 live shelf SKUs; pure/no outbound sends).
+app.get('/api/gtm/catalog-matrix', (_req, res) => {
+  try {
+    const gtm = require('./lib/gtm-precision-router');
+    res.set('Cache-Control', 'public, max-age=300');
+    res.json(gtm.getCatalogMatrix());
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
+app.get('/api/gtm/product/:serviceId', (req, res) => {
+  try {
+    const gtm = require('./lib/gtm-precision-router');
+    const out = gtm.getProductGtm(req.params.serviceId);
+    if (!out) return res.status(404).json({ ok: false, error: 'service_not_found' });
+    res.set('Cache-Control', 'public, max-age=300');
+    return res.json(out);
+  } catch (e) {
+    return res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
+app.post('/api/gtm/match', express.json({ limit: '64kb' }), (req, res) => {
+  try {
+    const gtm = require('./lib/gtm-precision-router');
+    res.set('Cache-Control', 'no-store');
+    res.json(gtm.matchBuyerToProducts(req.body && typeof req.body === 'object' ? req.body : {}));
+  } catch (e) {
+    res.status(400).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
 app.get(['/.well-known/agent.json', '/.well-known/agent-card.json'], (req, res) => {
   try {
     const umap = require('./modules/universal-mcp-a2a-mesh');
