@@ -40,21 +40,51 @@ const MAIN_INTERVAL = 60000; // 60s
 
 const treasuryBus = new EventEmitter();
 
+// ---- Composed engines (lazy-loaded on first use to avoid require-time side effects) ----
+// Eagerly requiring serviceMarketplace walks backend/modules/*.js and arms timers on load.
+const SUBMODULES = {
+  dynamicPricing:     'dynamic-pricing',
+  livePricingBroker:  'live-pricing-broker',
+  btcInvoiceLedger:   'btcInvoiceLedger',
+  btcPaymentVerifier: 'btcPaymentVerifier',
+  paymentGateway:     'paymentGateway',
+  nowPayments:        'nowPayments',
+  aiMarketplace:      'ai-marketplace',
+  serviceMarketplace: 'serviceMarketplace',
+  ownerRevenueDash:   'owner-revenue-dashboard',
+  checkoutRecovery:   'checkout-recovery-agent',
+};
+const REEXPORT_KEYS = [
+  'dynamicPricing',
+  'livePricingBroker',
+  'btcInvoiceLedger',
+  'btcPaymentVerifier',
+  'paymentGateway',
+  'nowPayments',
+  'aiMarketplace',
+  'serviceMarketplace',
+];
+const loadedSubmodules = Object.create(null);
+
 function safeRequire(name) {
   try { return require('./' + name); } catch (_) { return null; }
 }
 
-// ---- Composed engines (live modules kept as authoritative implementation) ----
-const dynamicPricing      = safeRequire('dynamic-pricing');
-const livePricingBroker   = safeRequire('live-pricing-broker');
-const btcInvoiceLedger    = safeRequire('btcInvoiceLedger');
-const btcPaymentVerifier  = safeRequire('btcPaymentVerifier');
-const paymentGateway      = safeRequire('paymentGateway');
-const nowPayments         = safeRequire('nowPayments');
-const aiMarketplace       = safeRequire('ai-marketplace');
-const serviceMarketplace  = safeRequire('serviceMarketplace');
-const ownerRevenueDash    = safeRequire('owner-revenue-dashboard');
-const checkoutRecovery    = safeRequire('checkout-recovery-agent');
+function getSubmodule(key) {
+  if (Object.prototype.hasOwnProperty.call(loadedSubmodules, key)) {
+    return loadedSubmodules[key];
+  }
+  const name = SUBMODULES[key];
+  if (!name) return null;
+  loadedSubmodules[key] = safeRequire(name);
+  return loadedSubmodules[key];
+}
+
+function peekSubmodule(key) {
+  return Object.prototype.hasOwnProperty.call(loadedSubmodules, key)
+    ? loadedSubmodules[key]
+    : null;
+}
 
 // ---- State ----
 const state = {
@@ -119,15 +149,16 @@ const paymentRouter = {
     return {
       name: 'paymentRouter',
       gateways: {
-        paymentGateway: !!paymentGateway,
-        nowPayments: !!nowPayments,
-        btcInvoiceLedger: !!btcInvoiceLedger,
-        btcPaymentVerifier: !!btcPaymentVerifier,
+        paymentGateway: !!peekSubmodule('paymentGateway'),
+        nowPayments: !!peekSubmodule('nowPayments'),
+        btcInvoiceLedger: !!peekSubmodule('btcInvoiceLedger'),
+        btcPaymentVerifier: !!peekSubmodule('btcPaymentVerifier'),
       },
     };
   },
   async route(intent) {
     // sovereign default: BTC self-custody
+    const btcInvoiceLedger = getSubmodule('btcInvoiceLedger');
     if (intent && intent.preferBTC !== false && btcInvoiceLedger && typeof btcInvoiceLedger.createInvoice === 'function') {
       try {
         const inv = await btcInvoiceLedger.createInvoice(intent);
@@ -135,6 +166,7 @@ const paymentRouter = {
         return { ok: true, channel: 'btc', invoice: inv };
       } catch (e) { /* fall through */ }
     }
+    const paymentGateway = getSubmodule('paymentGateway');
     if (paymentGateway && typeof paymentGateway.charge === 'function') {
       try {
         const r = await paymentGateway.charge(intent);
@@ -150,12 +182,13 @@ const pricingMesh = {
   getStatus() {
     return {
       name: 'pricingMesh',
-      dynamicPricing: !!dynamicPricing,
-      livePricingBroker: !!livePricingBroker,
+      dynamicPricing: !!peekSubmodule('dynamicPricing'),
+      livePricingBroker: !!peekSubmodule('livePricingBroker'),
     };
   },
   resolve(serviceId, ctx = {}) {
     try {
+      const dynamicPricing = getSubmodule('dynamicPricing');
       if (dynamicPricing && typeof dynamicPricing.resolvePrice === 'function') {
         return dynamicPricing.resolvePrice(serviceId, ctx);
       }
@@ -167,6 +200,7 @@ const pricingMesh = {
   },
   snapshot() {
     try {
+      const livePricingBroker = getSubmodule('livePricingBroker');
       if (livePricingBroker && typeof livePricingBroker.snapshot === 'function') return livePricingBroker.snapshot();
     } catch (_) { /* silent */ }
     return { items: [], at: new Date().toISOString() };
@@ -178,13 +212,14 @@ const marketplaceHub = {
   getStatus() {
     return {
       name: 'marketplaceHub',
-      aiMarketplace: !!aiMarketplace,
-      serviceMarketplace: !!serviceMarketplace,
+      aiMarketplace: !!peekSubmodule('aiMarketplace'),
+      serviceMarketplace: !!peekSubmodule('serviceMarketplace'),
     };
   },
   listOffers() {
     const offers = [];
     try {
+      const serviceMarketplace = getSubmodule('serviceMarketplace');
       if (serviceMarketplace && typeof serviceMarketplace.list === 'function') {
         offers.push(...(serviceMarketplace.list() || []));
       }
@@ -225,6 +260,7 @@ const referralEngine = {
 // ---- Sub-component: ownerDashboard ----
 const ownerDashboard = {
   getStatus() {
+    const ownerRevenueDash = peekSubmodule('ownerRevenueDash');
     if (ownerRevenueDash && typeof ownerRevenueDash.getStatus === 'function') {
       try { return ownerRevenueDash.getStatus(); } catch (_) { /* silent */ }
     }
@@ -235,6 +271,7 @@ const ownerDashboard = {
 // ---- Sub-component: checkoutRecovery (already exists) ----
 const checkoutRecoveryFacade = {
   getStatus() {
+    const checkoutRecovery = peekSubmodule('checkoutRecovery');
     if (checkoutRecovery && typeof checkoutRecovery.getStatus === 'function') {
       try { return checkoutRecovery.getStatus(); } catch (_) { /* silent */ }
     }
@@ -249,18 +286,24 @@ function tick() {
 }
 
 let interval = null;
+let bootTimer = null;
 function start() {
   if (interval) return { started: false, alreadyRunning: true };
   ensureLedger();
   interval = setInterval(tick, MAIN_INTERVAL);
   if (interval && typeof interval.unref === 'function') interval.unref();
-  setTimeout(tick, 3000).unref?.();
+  bootTimer = setTimeout(tick, 3000);
+  if (bootTimer && typeof bootTimer.unref === 'function') bootTimer.unref();
   return { started: true };
 }
 function stop() {
   if (interval) {
     clearInterval(interval);
     interval = null;
+  }
+  if (bootTimer) {
+    clearTimeout(bootTimer);
+    bootTimer = null;
   }
   return { stopped: true };
 }
@@ -279,21 +322,21 @@ function getStatus() {
     events: state.events,
     active: state.active,
     composed: {
-      dynamicPricing: !!dynamicPricing,
-      livePricingBroker: !!livePricingBroker,
-      btcInvoiceLedger: !!btcInvoiceLedger,
-      btcPaymentVerifier: !!btcPaymentVerifier,
-      paymentGateway: !!paymentGateway,
-      nowPayments: !!nowPayments,
-      aiMarketplace: !!aiMarketplace,
-      serviceMarketplace: !!serviceMarketplace,
-      ownerRevenueDash: !!ownerRevenueDash,
-      checkoutRecovery: !!checkoutRecovery,
+      dynamicPricing: !!peekSubmodule('dynamicPricing'),
+      livePricingBroker: !!peekSubmodule('livePricingBroker'),
+      btcInvoiceLedger: !!peekSubmodule('btcInvoiceLedger'),
+      btcPaymentVerifier: !!peekSubmodule('btcPaymentVerifier'),
+      paymentGateway: !!peekSubmodule('paymentGateway'),
+      nowPayments: !!peekSubmodule('nowPayments'),
+      aiMarketplace: !!peekSubmodule('aiMarketplace'),
+      serviceMarketplace: !!peekSubmodule('serviceMarketplace'),
+      ownerRevenueDash: !!peekSubmodule('ownerRevenueDash'),
+      checkoutRecovery: !!peekSubmodule('checkoutRecovery'),
     },
   };
 }
 
-module.exports = {
+const exported = {
   // Public
   getStatus,
   start,
@@ -311,13 +354,17 @@ module.exports = {
   referralEngine,
   ownerDashboard,
   checkoutRecovery: checkoutRecoveryFacade,
-  // Re-exports for compat
-  dynamicPricing,
-  livePricingBroker,
-  btcInvoiceLedger,
-  btcPaymentVerifier,
-  paymentGateway,
-  nowPayments,
-  aiMarketplace,
-  serviceMarketplace,
 };
+
+// Lazy re-exports for compat: preserve property names without eager require() on load.
+for (const key of REEXPORT_KEYS) {
+  Object.defineProperty(exported, key, {
+    enumerable: true,
+    configurable: true,
+    get() {
+      return getSubmodule(key);
+    },
+  });
+}
+
+module.exports = exported;
