@@ -24,6 +24,17 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-28 — agent=antigravity — WP-048 RFC 8785 EdDSA JWS Agent Card signing + Team Handoff Board (anti-duplicate PR guard)
+- Task: WP-048 (unblocked by WP-069 PR #1388) + multi-agent coordination upgrade (`antigravity` · `finch/muse` · `codex` · `owner`) · branch `feat/wp048-jws-and-team-bus`
+- Done:
+  - `UNICORN_FINAL/backend/lib/jws-card-signer.js` (`WP-048`, pure under `backend/lib/`, zero side effects on require, 926-row census untouched): strict RFC 8785 JCS serializer + Ed25519 JWS (`EdDSA`) signer/verifier matching A2A v1.0 `AgentCardSignature` (`protected`, `signature`, `header`). Read paths (`GET /a2a`, `GET /.well-known/agent-card.json`, `GET /.well-known/agent.json`) attach `signatures: [sig]` only when the witness keypair already exists on disk (never auto-creates keys on GET). Added `GET/POST /witness/agent-card/verify` in `sovereign-extensions.js`.
+  - `UNICORN_FINAL/backend/lib/agent-pr-guard.js` + `.github/workflows/agent-handoff-board.yml`: read-only Team Handoff Board (`contents/pull-requests/issues: read`) publishing relevant lanes and open-PR file overlaps into `$GITHUB_STEP_SUMMARY` to prevent duplicate PRs (like `#1382`).
+  - Updated `UNICORN_FINAL/src/commerce/agent-coordination.js` and `docs/agents/agent-coordination.json` additively with `teamLanes` (`antigravity`, `finch`, `codex`) and live endpoints (`agentCardVerify`, `agentSimulation`, `gtmCatalogMatrix`, `gtmMatch`, `mcpServerCard`).
+  - Wired `test/jws-card-signer.test.js` and `test/agent-pr-guard.test.js` into `test:chain` (`392 chained, 41 quarantined`).
+- Verified live: pending PR merge & deploy. Note: `deploy.yml` push/dispatch runs on `1952db8` remain `action_required` (0 jobs) until owner reviews the GitHub Actions UI banner on run `52309817223` (`drastic-verify.yml` `52311701739` passed 12/12 on `1952db8`).
+- Next / handoff: **Finch/Muse** — consume `/.well-known/agent-coordination.json` (`teamLanes`), verify live JWS signature via `POST /witness/agent-card/verify`, advance `#1346` (`WP-049` MCP conformance baselines), `witness/index.js` promotion, and outreach/listings (`#1089`/`#1093`/`#1094`). **Codex** — convert remaining PASS-F modules into permanent isolation tests. **Ionut** — check `action_required` banner on `deploy.yml` run `52309817223`, `#1092`, and `WP-062`.
+- Receipt: not yet issued
+
 ## 2026-12-28 — agent=antigravity — Sensitive-path gate SWISS/1.2, deploy.yml smoke fix & WP-069 A2A v1.0 dual-stack
 - Task: Resolve 3 deploy warnings + masked smoke exit + WP-069 (A2A 1.0 dual-stack) + WP-021 MCP atlas count drift · branch `fix/sensitive-path-gate-and-upgrades`
 - Done:
