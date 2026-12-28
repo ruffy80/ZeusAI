@@ -73,7 +73,10 @@ class GlobalFailover extends EventEmitter {
   }
 
   stop() {
-    if (this._healthCheckInterval) clearInterval(this._healthCheckInterval);
+    if (this._healthCheckInterval) {
+      clearInterval(this._healthCheckInterval);
+      this._healthCheckInterval = null;
+    }
     this.active = false;
   }
 
@@ -259,6 +262,6 @@ class GlobalFailover extends EventEmitter {
 }
 
 const instance = new GlobalFailover();
-instance.start();
+// Lazy-init (#1369): call instance.start() explicitly from the backend entrypoint, never on require().
 module.exports = instance;
 module.exports.GlobalFailover = GlobalFailover;

@@ -21,12 +21,32 @@ const ENERGY_PRICES = {
   LATAM: { basePrice: 55.00, unit: 'MWh', currency: 'USD', types: ['hydro', 'solar', 'wind', 'gas'] },
 };
 
-// Simulate price fluctuation every 30 seconds.
-// The interval reference is exported so callers can stop it if needed (e.g. in tests).
+// Simulate price fluctuation every 30 seconds (armed only via explicit start()).
 let priceVolatility = 0;
-const _priceUpdateInterval = setInterval(() => {
-  priceVolatility = (Math.random() - 0.5) * 10;
-}, 30000);
+let _priceUpdateInterval = null;
+
+function startPriceFeed(intervalMs = 30000) {
+  if (_priceUpdateInterval) return { started: false, alreadyRunning: true };
+  _priceUpdateInterval = setInterval(() => {
+    priceVolatility = (Math.random() - 0.5) * 10;
+  }, intervalMs);
+  if (_priceUpdateInterval && typeof _priceUpdateInterval.unref === 'function') {
+    _priceUpdateInterval.unref();
+  }
+  return { started: true };
+}
+
+function stopPriceFeed() {
+  if (_priceUpdateInterval) {
+    clearInterval(_priceUpdateInterval);
+    _priceUpdateInterval = null;
+  }
+  return { stopped: true };
+}
+
+function isPriceFeedRunning() {
+  return !!_priceUpdateInterval;
+}
 
 const energyTrades = new Map();
 
@@ -156,4 +176,7 @@ instance.getStatus = function() {
 };
 // Alias for orchestrator
 instance.statusFn = instance.getStatus;
+instance.start = startPriceFeed;
+instance.stop = stopPriceFeed;
+instance.isRunning = isPriceFeedRunning;
 module.exports = instance;

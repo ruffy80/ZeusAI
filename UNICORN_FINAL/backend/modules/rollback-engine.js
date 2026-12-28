@@ -13,11 +13,15 @@ const path = require('path');
 const express = require('express');
 
 const SNAP_DIR = path.join(__dirname, '../../snapshots/runtime');
-try { fs.mkdirSync(SNAP_DIR, { recursive: true }); } catch (_) {}
+
+function ensureSnapDir() {
+  try { fs.mkdirSync(SNAP_DIR, { recursive: true }); } catch (_) {}
+}
 
 const state = { restores: 0, snapshots: 0, lastSnapshot: null, lastRestore: null };
 
 function createSnapshot({ name = 'snapshot', payload = {} } = {}) {
+  ensureSnapDir();
   const id = `${Date.now()}_${String(name).replace(/[^a-z0-9_-]/gi,'_')}`;
   const file = path.join(SNAP_DIR, `${id}.json`);
   const data = { id, ts: new Date().toISOString(), name, payload };
@@ -28,6 +32,7 @@ function createSnapshot({ name = 'snapshot', payload = {} } = {}) {
 }
 
 function listSnapshots(limit = 100) {
+  if (!fs.existsSync(SNAP_DIR)) return [];
   const files = fs.readdirSync(SNAP_DIR).filter(f => f.endsWith('.json')).sort().reverse().slice(0, limit);
   return files.map(f => {
     try { return JSON.parse(fs.readFileSync(path.join(SNAP_DIR, f), 'utf8')); } catch (_) { return null; }
