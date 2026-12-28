@@ -142,6 +142,40 @@ function priceLadderHtml() {
     + '<span>· Bitcoin −10% · PayPal / card / NOWPayments · fix-or-refund within 14 days</span></p>';
 }
 
+// WP-072: honest, dated comparison against verified measurement-only trackers
+// (prices checked 2026-12-26 in docs/agents/WORK_PLAN.md §3G). Zero invented
+// numbers and explicit "citations: not measured" disclosure until WP-067 opens.
+function monitorComparisonHtml() {
+  return '<section id="monitorCompareWp072" data-wp="WP-072" aria-label="Monitor comparison" style="margin:24px auto;max-width:1180px;padding:18px 20px;border:1px solid rgba(92,255,192,.28);border-radius:16px;background:rgba(7,13,29,.92);color:#e2ecff">'
+    + '<p style="margin:0;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#5cffc0">WP-072 · Honest comparison · competitor prices checked 2026-12-26</p>'
+    + '<h2 style="margin:6px 0 10px;font-size:22px;color:#fff">The $49/mo monitor that pairs drift checks with the fix path</h2>'
+    + '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13.5px;text-align:left">'
+    + '<thead><tr style="border-bottom:1px solid rgba(148,163,184,.35);color:#fff">'
+    + '<th style="padding:8px">Product</th><th style="padding:8px">Entry price</th><th style="padding:8px">Primary scope</th><th style="padding:8px">Fix files &amp; signed Proof-of-Fix</th></tr></thead><tbody>'
+    + '<tr style="border-bottom:1px solid rgba(92,255,192,.25);background:rgba(0,255,163,.06)"><td style="padding:8px"><b>ZeusAI Monthly Monitor</b></td><td style="padding:8px"><b>$49/mo</b> per domain (−10% BTC)</td><td style="padding:8px">Readiness drift + security headers (<i>citations: not measured yet</i>)</td><td style="padding:8px">Included fix path ($19 Fix Pack / $299 DFY) + Ed25519 receipt</td></tr>'
+    + '<tr style="border-bottom:1px solid rgba(148,163,184,.2)"><td style="padding:8px">SE Visible Basic</td><td style="padding:8px">$89/mo</td><td style="padding:8px">Measurement-only tracker</td><td style="padding:8px">Not included</td></tr>'
+    + '<tr style="border-bottom:1px solid rgba(148,163,184,.2)"><td style="padding:8px">Peec Starter</td><td style="padding:8px">$95/mo</td><td style="padding:8px">Measurement-only tracker</td><td style="padding:8px">Not included</td></tr>'
+    + '<tr style="border-bottom:1px solid rgba(148,163,184,.2)"><td style="padding:8px">Semrush AI Toolkit</td><td style="padding:8px">$99/mo per domain (25 prompts)</td><td style="padding:8px">Measurement-only add-on</td><td style="padding:8px">Not included</td></tr>'
+    + '<tr><td style="padding:8px">Similarweb AEO</td><td style="padding:8px">$99–$129/mo</td><td style="padding:8px">Measurement-only tracker</td><td style="padding:8px">Not included</td></tr>'
+    + '</tbody></table></div>'
+    + '<p style="margin:10px 0 0;font-size:12.5px;color:#b9c9ee">Honesty note: third-party prices are public snapshots checked 2026-12-26 and may change. ZeusAI measures technical readiness and header/schema flips; it does <b>not</b> guarantee search-engine citations or rankings. '
+    + '<a href="/services/instant-website-audit-monitor" style="color:#5cffc0">Start Monthly Monitor ($49/mo) →</a> · '
+    + '<a href="/services/instant-website-audit" style="color:#fff">Or begin with the $49 Audit</a></p></section>';
+}
+
+// WP-095: free scans are commoditised; differentiate paid steps on deployable
+// fix files + re-scan + Ed25519 Signed Proof-of-Fix (plus agency/retainer tiers).
+function freeFunnelDiffStripHtml() {
+  return '<aside id="freeFunnelDiffWp095" data-wp="WP-095" aria-label="Why pay after a free scan" style="margin:18px auto 0;max-width:1180px;padding:14px 18px;border:1px solid rgba(255,224,138,.32);border-radius:14px;background:rgba(15,23,42,.92);color:#e2ecff;font-size:13.5px;line-height:1.55">'
+    + '<strong style="color:#ffe08a">The scan is free everywhere. You pay for the fix and signed proof.</strong> '
+    + 'Every paid rung delivers concrete artefacts — <a href="/checkout/?plan=unicorn%3Allms-express" style="color:#fff">$9 Express</a>, '
+    + '<a href="/services#bundles" style="color:#fff">$19 Fix Pack</a>, '
+    + '<a href="/services/instant-website-audit" style="color:#fff">$49 Full Audit</a>, or '
+    + '<a href="/services#bundles" style="color:#fff">$299 DFY Starter</a> — followed by a re-scan and an Ed25519-verifiable Proof-of-Fix receipt (does not guarantee AI citations). '
+    + 'For agencies and multi-domain teams: <a href="/services#bundles" style="color:#5cffc0">White-label retainers $149–$499/mo</a> or '
+    + '<a href="/enterprise-pilot" style="color:#5cffc0">$2,500 Enterprise pilot</a>.</aside>';
+}
+
 function powerAtlasHtml(count) {
   const services = Number.isFinite(count) && count > 0 ? String(count) : '77';
   const card = (href, tag, title, body, price) =>
@@ -364,6 +398,18 @@ function transformHtml(html, opts) {
       + '<style>.zpa-ladder{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:#e2ecff}.zpa-ladder a{color:#fff;text-decoration:underline;text-underline-offset:3px}.zpa-ladder i{font-style:normal;color:#5cffc0;font-weight:800}</style>'
       + priceLadderHtml() + '</section>';
     out = /<main[^>]*>/i.test(out) ? out.replace(/<main[^>]*>/i, (m) => m + ladder) : out.replace(/<body([^>]*)>/i, '<body$1>' + ladder);
+  }
+
+  // WP-072: honest dated Monitor comparison on /pricing and the Monitor SKU page.
+  if ((route === '/pricing' || route === '/services/instant-website-audit-monitor') && !out.includes('id="monitorCompareWp072"')) {
+    const cmp = monitorComparisonHtml();
+    out = /<\/main>/i.test(out) ? out.replace(/<\/main>/i, cmp + '</main>') : out.replace(/<\/body>/i, cmp + '</body>');
+  }
+
+  // WP-095: differentiate free scan -> paid Fix + Signed Proof.
+  if ((route === '/tools/ai-readiness-audit' || route === '/services/instant-website-audit') && !out.includes('id="freeFunnelDiffWp095"')) {
+    const diffStrip = freeFunnelDiffStripHtml();
+    out = /<\/main>/i.test(out) ? out.replace(/<\/main>/i, diffStrip + '</main>') : out.replace(/<\/body>/i, diffStrip + '</body>');
   }
 
   // Lazy below-fold images; hero (fetchpriority=high) stays eager.
