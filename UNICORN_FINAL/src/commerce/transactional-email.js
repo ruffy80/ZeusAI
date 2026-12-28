@@ -455,21 +455,50 @@ function _readQueue() {
   const q = _readJson(_queueFile(), []);
   return Array.isArray(q) ? q : [];
 }
+const NON_TX_QUEUE_TTL_MS = 24 * 60 * 60 * 1000;
+const NON_TX_QUEUE_MAX_ATTEMPTS = 3;
+const TX_QUEUE_MAX_ATTEMPTS = 12;
+const NON_TX_QUEUE_MAX_ITEMS = 50;
+const QUEUE_MAX_ITEMS = 500;
+
+function _pruneQueue(q, nowMs = Date.now()) {
+  const tx = [];
+  const nonTx = [];
+  for (const item of Array.isArray(q) ? q : []) {
+    if (!item || typeof item !== 'object') continue;
+    const cat = classifyEmail(item);
+    const attempts = Number(item.attempts || 0);
+    if (cat === 'transactional') {
+      if (attempts < TX_QUEUE_MAX_ATTEMPTS) tx.push(item);
+      continue;
+    }
+    const qMs = Date.parse(item.queuedAt || '');
+    const expired = Number.isFinite(qMs) && (nowMs - qMs) > NON_TX_QUEUE_TTL_MS;
+    if (!expired && attempts < NON_TX_QUEUE_MAX_ATTEMPTS) {
+      nonTx.push(item);
+    }
+  }
+  const boundedNonTx = nonTx.slice(-NON_TX_QUEUE_MAX_ITEMS);
+  const combined = [...tx, ...boundedNonTx];
+  return combined.length > QUEUE_MAX_ITEMS
+    ? [...tx.slice(-(QUEUE_MAX_ITEMS - boundedNonTx.length)), ...boundedNonTx]
+    : combined;
+}
 function _enqueueRetry(entry) {
   return _withQuotaLock(() => {
-  const q = _readQueue();
-  const key = [entry.category, String(entry.to || '').toLowerCase(), String(entry.subject || '')].join('|');
-  const dup = q.find((i) => [i.category, String(i.to || '').toLowerCase(), String(i.subject || '')].join('|') === key);
-  if (dup) return dup;
-  const item = {
-    id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random(),
-    queuedAt: new Date().toISOString(),
-    attempts: 0,
-    ...entry,
-  };
-  q.push(item);
-  _writeJson0600(_queueFile(), q.slice(-500));
-  return item;
+    const q = _pruneQueue(_readQueue());
+    const key = [entry.category, String(entry.to || '').toLowerCase(), String(entry.subject || '')].join('|');
+    const dup = q.find((i) => [i.category, String(i.to || '').toLowerCase(), String(i.subject || '')].join('|') === key);
+    if (dup) return dup;
+    const item = {
+      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random(),
+      queuedAt: new Date().toISOString(),
+      attempts: 0,
+      ...entry,
+    };
+    q.push(item);
+    _writeJson0600(_queueFile(), _pruneQueue(q));
+    return item;
   });
 }
 // Returns null when Resend may be used, otherwise a quota-block descriptor.
@@ -491,8 +520,14 @@ function _resendQuotaBlock(category) {
 let _drainingQueue = false;
 async function processEmailRetryQueue() {
   if (_drainingQueue) return { ok: true, skipped: 'already_draining' };
-  const q = _readQueue();
-  if (!q.length) return { ok: true, sent: 0, remaining: 0 };
+  const raw = _readQueue();
+  if (!raw.length) return { ok: true, sent: 0, remaining: 0, pruned: 0 };
+  const q = _pruneQueue(raw);
+  const pruned = Math.max(0, raw.length - q.length);
+  if (!q.length) {
+    _writeJson0600(_queueFile(), []);
+    return { ok: true, sent: 0, remaining: 0, pruned };
+  }
   _drainingQueue = true;
   let sent = 0;
   const keep = [];
@@ -510,9 +545,9 @@ async function processEmailRetryQueue() {
       if (r && r.ok) { sent += 1; continue; }
       keep.push({ ...item, attempts: (item.attempts || 0) + 1, lastError: (r && (r.error || r.reason)) || 'send_failed' });
     }
-    _writeJson0600(_queueFile(), keep);
+    _writeJson0600(_queueFile(), _pruneQueue(keep));
   } finally { _drainingQueue = false; }
-  return { ok: true, sent, remaining: keep.length };
+  return { ok: true, sent, remaining: _pruneQueue(keep).length, pruned };
 }
 
 async function sendViaResend({ to, subject, text, html, headers, category }) {

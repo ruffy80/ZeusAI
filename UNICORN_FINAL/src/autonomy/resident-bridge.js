@@ -452,11 +452,17 @@ function createBridge(opts) {
       try {
         const hb = (await fetchJson('/api/autonomy/heartbeat')).json;
         const hbMs = hb ? entryTimeMs(hb) : null;
-        if (hbMs && now() - hbMs > 30 * 60 * 1000) {
+        // publicHeartbeat() caches its signed attestation for 3600s (1h), so a
+        // 30-minute cutoff false-positives for ~30m of every hour. Use 90m
+        // (cache window + 30m grace) to flag genuinely stuck heartbeats only.
+        const staleMs = Number(env.BRIDGE_HEARTBEAT_STALE_MS) > 0
+          ? Number(env.BRIDGE_HEARTBEAT_STALE_MS)
+          : 90 * 60 * 1000;
+        if (hbMs && now() - hbMs > staleMs) {
           emit('heartbeat_stale', {
             source: 'bridge', type: 'heartbeat_stale', severity: 'high',
-            summary: 'Autonomy heartbeat is stale (>30 min).',
-            evidence: { heartbeatAt: new Date(hbMs).toISOString() },
+            summary: 'Autonomy heartbeat is stale (>' + Math.round(staleMs / 60000) + ' min).',
+            evidence: { heartbeatAt: new Date(hbMs).toISOString(), staleThresholdMs: staleMs },
           });
         }
       } catch (_) { /* optional endpoint */ }
