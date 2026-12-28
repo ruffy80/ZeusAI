@@ -162,6 +162,22 @@ async function main() {
     });
   });
 
+  await check('is_https_upgrade_redirect distinguishes port-80 HTTPS upgrades from real exposures', () => {
+    const src = fs.readFileSync(SCRIPT, 'utf8');
+    assert.ok(src.includes('is_https_upgrade_redirect'), 'helper missing');
+    assert.ok(src.includes('%{redirect_url}'), 'ssh_probe must capture redirect_url');
+    const fnMatch = src.match(/is_https_upgrade_redirect\(\) \{[\s\S]*?\n\}/);
+    assert.ok(fnMatch, 'function body must exist');
+    const probe = spawnSync('bash', ['-c', `${fnMatch[0]}
+is_https_upgrade_redirect 301 "https://zeusai.pro/.env" "/.env" || exit 11
+is_https_upgrade_redirect 308 "https://www.zeusai.pro/.git/config" "/.git/config" || exit 12
+if is_https_upgrade_redirect 302 "https://evil.example/.env" "/.env"; then exit 13; fi
+if is_https_upgrade_redirect 301 "https://zeusai.pro/login" "/.env"; then exit 14; fi
+if is_https_upgrade_redirect 200 "https://zeusai.pro/.env" "/.env"; then exit 15; fi
+`], { encoding: 'utf8' });
+    assert.equal(probe.status, 0, probe.stdout + probe.stderr);
+  });
+
   console.log(`\n✅ sensitive-path-gate: ${passed} tests passed`);
   process.exit(0);
 }

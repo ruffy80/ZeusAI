@@ -90,30 +90,47 @@ probe_with_retry() {
   printf '000||%s\n' "${rc:-28}"
 }
 
+is_https_upgrade_redirect() {
+  local code="$1"
+  local redir="$2"
+  local path="$3"
+  case "$code" in
+    301|302|307|308) ;;
+    *) return 1 ;;
+  esac
+  # Pure HTTP->HTTPS upgrade on the canonical domain for the same path.
+  [ "$redir" = "https://zeusai.pro${path}" ] \
+    || [ "$redir" = "https://www.zeusai.pro${path}" ]
+}
+
 ssh_probe() {
   local path="$1"
   [ -n "$HETZNER_HOST" ] || return 1
   local out
   out="$(ssh -o StrictHostKeyChecking=no -o ConnectTimeout=10 -o BatchMode=yes \
     root@"$HETZNER_HOST" \
-    "rc=0; c=\$(curl --path-as-is -sS -o /dev/null -m 8 -w '%{http_code}' \
+    "rc=0; m=\$(curl --path-as-is -sS -o /dev/null -m 8 -w '%{http_code}|%{redirect_url}' \
       -H 'Host: zeusai.pro' --resolve zeusai.pro:443:127.0.0.1 \
       'https://zeusai.pro${path}' 2>/dev/null) || rc=\$?; \
+      c=\"\${m%%|*}\"; r=\"\${m#*|}\"; \
       if [ \"\$rc\" = '0' ] || [ \"\$rc\" = '52' ] || [ \"\$rc\" = '56' ]; then \
-        printf '%s|%s' \"\${c:-000}\" \"\$rc\"; \
+        printf '%s|%s|%s' \"\${c:-000}\" \"\$rc\" \"\${r}\"; \
       else \
-        rc2=0; c2=\$(curl --path-as-is -sS -o /dev/null -m 8 -w '%{http_code}' \
+        rc2=0; m2=\$(curl --path-as-is -sS -o /dev/null -m 8 -w '%{http_code}|%{redirect_url}' \
           -H 'Host: zeusai.pro' 'http://127.0.0.1${path}' 2>/dev/null) || rc2=\$?; \
-        printf '%s|%s' \"\${c2:-000}\" \"\$rc2\"; \
+        c2=\"\${m2%%|*}\"; r2=\"\${m2#*|}\"; \
+        printf '%s|%s|%s' \"\${c2:-000}\" \"\$rc2\" \"\${r2}\"; \
       fi" 2>/dev/null || true)"
-  local code rc
+  local code rc redir rest
   code="${out%%|*}"
-  rc="${out#*|}"
+  rest="${out#*|}"
+  rc="${rest%%|*}"
+  redir="${rest#*|}"
   code="$(printf '%s' "$code" | tr -dc '0-9' | head -c 3)"
   rc="$(printf '%s' "$rc" | tr -dc '0-9' | head -c 3)"
   [ -n "$code" ] || code=000
   [ -n "$rc" ] || rc=28
-  printf '%s|%s' "$code" "$rc"
+  printf '%s|%s|%s' "$code" "$rc" "$redir"
 }
 
 body_looks_sensitive() {
@@ -142,10 +159,12 @@ for path in "${PATHS[@]}"; do
 
   if [ "$status" = "000" ]; then
     if [ -n "$HETZNER_HOST" ]; then
-      ssh_meta="$(ssh_probe "$path" 2>/dev/null || echo '000|28')"
+      ssh_meta="$(ssh_probe "$path" 2>/dev/null || echo '000|28|')"
       ssh_code="${ssh_meta%%|*}"
-      ssh_rc="${ssh_meta#*|}"
-      echo "[sensitive-path] ${path} SSH fallback -> ${ssh_code} (rc=${ssh_rc})"
+      ssh_rest="${ssh_meta#*|}"
+      ssh_rc="${ssh_rest%%|*}"
+      ssh_redir="${ssh_rest#*|}"
+      echo "[sensitive-path] ${path} SSH fallback -> ${ssh_code} (rc=${ssh_rc}${ssh_redir:+ redir=${ssh_redir}})"
       if [ "$ssh_code" = "404" ] || [ "$ssh_code" = "403" ] || [ "$ssh_code" = "401" ]; then
         echo "[sensitive-path] ${path} blocked on origin (${ssh_code})"
         continue
@@ -155,8 +174,13 @@ for path in "${PATHS[@]}"; do
         dropped=$((dropped + 1))
         continue
       fi
+      if is_https_upgrade_redirect "$ssh_code" "$ssh_redir" "$path"; then
+        echo "::warning::${path} origin returned pure HTTP->HTTPS upgrade (${ssh_code} -> ${ssh_redir}) — inconclusive, not treating as secret exposure"
+        inconclusive=$((inconclusive + 1))
+        continue
+      fi
       if [[ "$ssh_code" =~ ^2 ]] || [[ "$ssh_code" =~ ^3 ]]; then
-        echo "::error::Sensitive path exposed (SSH confirmed ${ssh_code}): ${path}"
+        echo "::error::Sensitive path exposed (SSH confirmed ${ssh_code}${ssh_redir:+ -> ${ssh_redir}}): ${path}"
         failed=1
         continue
       fi
