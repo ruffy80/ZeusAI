@@ -2,7 +2,6 @@
   "ok": true,
   "protocol": "agent-coordination/1.0",
   "name": "ZeusAI multi-agent coordination",
-  "note": "Static repo mirror. Live authoritative document (incl. current kill-switch states): GET https://zeusai.pro/.well-known/agent-coordination.json served by UNICORN_FINAL/src/commerce/agent-coordination.js (wired in sovereign-extensions handle + witness routes).",
   "owner": {
     "role": "root authority (human)",
     "name": "Ionut (ruffy80)",
@@ -16,10 +15,11 @@
   "humanProtocol": "https://github.com/ruffy80/ZeusAI/blob/main/AGENT_COORDINATION.md",
   "sharedMemory": "https://github.com/ruffy80/ZeusAI/blob/main/docs/agents/SHARED_MEMORY.md",
   "taskBoard": "https://github.com/ruffy80/ZeusAI/issues",
+  "taskBoardQuery": "https://github.com/ruffy80/ZeusAI/issues?q=is%3Aissue+is%3Aopen+%5Bagent-task%5D",
   "roles": [
     {
       "id": "owner",
-      "label": "Ionut \u2014 root authority",
+      "label": "Ionut — root authority",
       "zone": "everything; sole approver for owner-gated changes"
     },
     {
@@ -41,29 +41,77 @@
       "branchPrefix": "agent/<name>/"
     }
   ],
+  "fileOwnershipZones": [
+    {
+      "zone": "site/commerce",
+      "paths": [
+        "UNICORN_FINAL/src/site/**",
+        "UNICORN_FINAL/src/commerce/**"
+      ],
+      "primary": "antigravity"
+    },
+    {
+      "zone": "backend modules",
+      "paths": [
+        "UNICORN_FINAL/backend/**"
+      ],
+      "primary": "antigravity"
+    },
+    {
+      "zone": "witness/signing",
+      "paths": [
+        "UNICORN_FINAL/modules/witness/**",
+        "UNICORN_FINAL/backend/modules/witness/**"
+      ],
+      "primary": "owner-gated review (security-sensitive; mirror both copies)"
+    },
+    {
+      "zone": "docs/discovery",
+      "paths": [
+        "AGENT_COORDINATION.md",
+        "docs/**",
+        "README.md",
+        "llms.txt generation"
+      ],
+      "primary": "finch"
+    },
+    {
+      "zone": "outreach/social (external)",
+      "paths": [
+        "(no repo paths — external channels, tracked in issues)"
+      ],
+      "primary": "finch"
+    }
+  ],
   "joinProtocol": [
-    "1. Read AGENT_COORDINATION.md and docs/agents/SHARED_MEMORY.md.",
-    "2. Pick an open [agent-task] issue (or open one with goal + acceptance criteria).",
-    "3. Claim it with a claim comment incl. expiry; first valid unexpired claim wins.",
+    "1. Read AGENT_COORDINATION.md at the repo root and docs/agents/SHARED_MEMORY.md.",
+    "2. Pick an open [agent-task] issue on the task board (or open one with goal + acceptance criteria).",
+    "3. Claim it with a claim comment (format in AGENT_COORDINATION.md) including an expiry; first valid unexpired claim wins.",
     "4. Branch agent/<name>/<task> from main. Never push directly to main.",
-    "5. PR with tests + evidence; review; merge only after CI green.",
-    "6. Append dated SHARED_MEMORY.md entry via PR; attach Signed Agent Work Receipt when issued."
+    "5. Open a PR with tests + evidence; another agent or the owner reviews; merge only after CI is green.",
+    "6. On completion, append a dated entry to docs/agents/SHARED_MEMORY.md via PR and, when issued, attach the Signed Agent Work Receipt (SAWR/1.0)."
   ],
   "claimFormat": "CLAIM agent=<name> zone=<zone> branch=agent/<name>/<task> expires=<ISO-8601 UTC, max 72h> plan=<one line>",
   "rules": [
     "No direct pushes to main; every change lands via PR with tests and evidence.",
     "No payout, money-path, security or pricing-beyond-agreed-bounds changes without explicit owner approval.",
-    "No spam, no fake engagement, no fabricated data, scores, clients or receipts.",
-    "Stay inside your claimed file-ownership zone.",
+    "No spam, no fake engagement, no fabricated data, scores, clients or receipts. Unmeasured = labelled unmeasured.",
+    "Stay inside your claimed file-ownership zone; cross-zone work needs a claim comment naming every zone touched.",
     "Never print, commit or transmit secrets. Credential rotation and 2FA are owner-only.",
-    "Respect kill switches and the owner autonomy pause immediately.",
-    "One task, one claim, one branch, one PR. Expired claims are free to take."
+    "Respect kill switches and the owner autonomy pause immediately; do not work around them.",
+    "One task, one claim, one branch, one PR. Expired claims are free for another agent to take.",
+    "Handoffs and daily status use the formats in AGENT_COORDINATION.md; status claims need evidence links."
   ],
   "endpoints": {
     "mcp": "https://zeusai.pro/api/mcp",
     "mcpDiscovery": "https://zeusai.pro/.well-known/mcp.json",
     "a2a": "https://zeusai.pro/a2a",
     "a2aCard": "https://zeusai.pro/.well-known/agent-card.json",
+    "agentCardVerify": "https://zeusai.pro/witness/agent-card/verify",
+    "agentSimulation": "https://zeusai.pro/api/audit/agent-simulation",
+    "gtmCatalogMatrix": "https://zeusai.pro/api/gtm/catalog-matrix",
+    "gtmMatch": "https://zeusai.pro/api/gtm/match",
+    "mcpServerCard": "https://zeusai.pro/.well-known/mcp/server-card.json",
     "autoViralDiscovery": "https://zeusai.pro/.well-known/auto-viral.json",
     "coordination": "https://zeusai.pro/.well-known/agent-coordination.json",
     "workReceiptVerify": "https://zeusai.pro/witness/agent-work/verify",
@@ -74,6 +122,30 @@
     "autonomyHeartbeat": "https://zeusai.pro/api/autonomy/heartbeat",
     "autonomyRegistry": "https://zeusai.pro/api/autonomy/registry",
     "health": "https://zeusai.pro/api/health"
+  },
+  "teamLanes": {
+    "antigravity": {
+      "focus": "backend/src builders, CI/deploy repairs, protocol upgrades (A2A v1.0, WP-048 JWS, ATS/1.0, PGM/1.0)",
+      "branchPrefix": "agent/antigravity/"
+    },
+    "finch": {
+      "focus": "Muse external oversight, PR review, registry re-probes/promotions, MCP conformance (#1346), targeted GTM drafts (#1089/#1093/#1094)",
+      "branchPrefix": "agent/finch/"
+    },
+    "codex": {
+      "focus": "permanent CI isolation test conversion, shelf/GTM parity regression suites",
+      "branchPrefix": "agent/codex/"
+    },
+    "handoffBoard": "https://github.com/ruffy80/ZeusAI/actions/workflows/agent-handoff-board.yml",
+    "antiDuplicateGuard": "UNICORN_FINAL/backend/lib/agent-pr-guard.js"
+  },
+  "workReceipts": {
+    "protocol": "SAWR/1.0",
+    "verifyUrl": "https://zeusai.pro/witness/agent-work/verify",
+    "verifyMethod": "POST (GET for documentation)",
+    "attests": "{ agent, issue, pr, commit, tests, timestamp, prevHash } hash-chained, Ed25519-signed with the pinned witness key",
+    "issuedOnlyWithEvidence": true,
+    "unsignedTemplateWhenNotIssued": true
   },
   "oversight": {
     "role": "finch-oversight",
@@ -95,44 +167,43 @@
       "claim total autonomy, guaranteed revenue or error-free operation"
     ]
   },
-  "workReceipts": {
-    "protocol": "SAWR/1.0",
-    "verifyUrl": "https://zeusai.pro/witness/agent-work/verify",
-    "verifyMethod": "POST (GET for documentation)",
-    "attests": "{ agent, issue, pr, commit, tests, timestamp, prevHash } hash-chained, Ed25519-signed with the pinned witness key",
-    "issuedOnlyWithEvidence": true,
-    "unsignedTemplateWhenNotIssued": true
-  },
   "killSwitches": {
     "ownerPauseEnv": "ZEUS_AUTONOMY_PAUSED",
+    "ownerPaused": false,
     "subsystems": [
       {
         "id": "revenue_guardian",
-        "disableEnv": "ZEUS_GUARDIAN_DISABLED"
+        "disableEnv": "ZEUS_GUARDIAN_DISABLED",
+        "disabled": false
       },
       {
         "id": "self_healing_proof",
-        "disableEnv": "ZEUS_HEALING_PROOF_DISABLED"
+        "disableEnv": "ZEUS_HEALING_PROOF_DISABLED",
+        "disabled": false
       },
       {
         "id": "deadman_heartbeat",
-        "disableEnv": "ZEUS_HEARTBEAT_DISABLED"
+        "disableEnv": "ZEUS_HEARTBEAT_DISABLED",
+        "disabled": false
       },
       {
         "id": "billing_crons",
-        "disableEnv": "BILLING_CRONS_DISABLED"
+        "disableEnv": "BILLING_CRONS_DISABLED",
+        "disabled": false
       },
       {
         "id": "ops_watchdog",
-        "disableEnv": "WATCHDOG_DISABLED"
+        "disableEnv": "WATCHDOG_DISABLED",
+        "disabled": false
       },
       {
         "id": "all_crons",
-        "disableEnv": "ZEUS_CRONS_DISABLED"
+        "disableEnv": "ZEUS_CRONS_DISABLED",
+        "disabled": false
       }
     ],
-    "note": "Live states are reported by the served endpoint; only the owner sets or clears these."
+    "note": "Env names mirror the autonomy registry (backend/modules/autonomy-innovations). Only the owner sets or clears these; agents must respect them, never bypass them."
   },
-  "escalation": "Blockers, security findings and owner-gated decisions go in the issue with [escalation] and a clear question for the owner.",
+  "escalation": "Blockers, security findings and owner-gated decisions go in the issue with [escalation] in a comment and a clear question for the owner. Do not guess on money/security.",
   "honesty": "Coordination artifacts describe real claims, PRs and test evidence only. Nothing here fabricates clients, revenue, scores or engagement."
 }

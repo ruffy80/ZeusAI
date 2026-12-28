@@ -1454,7 +1454,8 @@ async function handle(req, res, ctx) {
 
   if (urlPath === '/a2a' && req.method === 'GET') {
     const umap = require('../../backend/modules/universal-mcp-a2a-mesh');
-    const body = JSON.stringify(umap.getAgentCard(), null, 2);
+    const jwsSigner = require('../../backend/lib/jws-card-signer');
+    const body = JSON.stringify(jwsSigner.withCardSignature(umap.getAgentCard()), null, 2);
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'Access-Control-Allow-Origin': '*' });
     res.end(body);
     recordMetric(urlPath, 200, body.length);
@@ -1516,10 +1517,49 @@ async function handle(req, res, ctx) {
 
   if (urlPath === '/.well-known/agent.json' || urlPath === '/.well-known/agent-card.json') {
     const umap = require('../../backend/modules/universal-mcp-a2a-mesh');
-    const body = JSON.stringify(umap.getAgentCard(), null, 2);
-    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+    const jwsSigner = require('../../backend/lib/jws-card-signer');
+    const body = JSON.stringify(jwsSigner.withCardSignature(umap.getAgentCard()), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'Access-Control-Allow-Origin': '*' });
     res.end(body);
     recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/witness/agent-card/verify' && (req.method === 'GET' || req.method === 'HEAD')) {
+    const jwsSigner = require('../../backend/lib/jws-card-signer');
+    const body = JSON.stringify(jwsSigner.verifyDocs(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'Access-Control-Allow-Origin': '*' });
+    res.end(req.method === 'HEAD' ? '' : body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/witness/agent-card/verify' && req.method === 'POST') {
+    const jwsSigner = require('../../backend/lib/jws-card-signer');
+    const signer = require('../../modules/witness/signer');
+    let raw = '';
+    let tooLarge = false;
+    req.on('data', (chunk) => {
+      if (tooLarge) return;
+      raw += chunk;
+      if (raw.length > 65536) { tooLarge = true; raw = ''; }
+    });
+    req.on('end', () => {
+      const reply = (code, obj) => {
+        const body = JSON.stringify(obj);
+        res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
+        res.end(body);
+        recordMetric(urlPath, code, body.length);
+      };
+      if (tooLarge) return reply(413, { ok: false, reason: 'payload_too_large' });
+      let parsed;
+      try { parsed = raw ? JSON.parse(raw) : {}; } catch (_) { return reply(400, { ok: false, reason: 'invalid_json' }); }
+      const card = parsed && parsed.card ? parsed.card : parsed;
+      const sig = (parsed && parsed.signature) || (card && Array.isArray(card.signatures) ? card.signatures[0] : null);
+      let keys = [];
+      try { keys = signer.trustedPublicKeys(); } catch (_) { keys = []; }
+      return reply(200, jwsSigner.verifyCardJws(card, sig, keys));
+    });
     return true;
   }
 
