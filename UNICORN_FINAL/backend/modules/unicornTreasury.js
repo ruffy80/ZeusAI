@@ -250,13 +250,23 @@ function tick() {
 
 let interval = null;
 function start() {
-  if (interval) return;
+  if (interval) return { started: false, alreadyRunning: true };
   ensureLedger();
   interval = setInterval(tick, MAIN_INTERVAL);
   if (interval && typeof interval.unref === 'function') interval.unref();
   setTimeout(tick, 3000).unref?.();
+  return { started: true };
 }
-start();
+function stop() {
+  if (interval) {
+    clearInterval(interval);
+    interval = null;
+  }
+  return { stopped: true };
+}
+function isRunning() {
+  return !!interval;
+}
 
 // ---- Public API ----
 function getStatus() {
@@ -287,6 +297,8 @@ module.exports = {
   // Public
   getStatus,
   start,
+  stop,
+  isRunning,
   // Mesh
   getBus: () => treasuryBus,
   // Sub-components
