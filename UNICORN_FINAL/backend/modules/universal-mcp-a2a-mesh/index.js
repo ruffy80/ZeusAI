@@ -10,6 +10,15 @@
 
 const PROTOCOL = 'UMAP/1.0';
 const MCP_VERSION = '2025-03-26';
+// WP-049 (#1346): negotiate requested protocolVersion on initialize while keeping
+// the public default MCP_VERSION claim unchanged until un-baselined conformance passes.
+const SUPPORTED_MCP_VERSIONS = Object.freeze(['2025-11-25', '2025-06-18', '2025-03-26']);
+function negotiateProtocolVersion(requested) {
+  if (typeof requested !== 'string' || !requested.trim()) return MCP_VERSION;
+  const trimmed = requested.trim();
+  if (SUPPORTED_MCP_VERSIONS.includes(trimmed)) return trimmed;
+  return SUPPORTED_MCP_VERSIONS[0];
+}
 const SERVER_VERSION = '1.2.2'; // single version for initialize/agent.json/mcp.json/server-card/OpenAPI info
 const DOMAIN = (process.env.PUBLIC_APP_URL || 'https://zeusai.pro')
   .replace(/^['"]|['"]$/g, '')
@@ -684,6 +693,8 @@ class UniversalMcpA2aMesh {
   constructor() {
     this.protocol = PROTOCOL;
     this.mcpVersion = MCP_VERSION;
+    this.supportedProtocolVersions = SUPPORTED_MCP_VERSIONS;
+    this.negotiateProtocolVersion = negotiateProtocolVersion;
     this.startedAt = new Date().toISOString();
     this.totalRpcCalls = 0;
     this.totalToolCalls = 0;
@@ -1208,7 +1219,7 @@ class UniversalMcpA2aMesh {
       let result;
       if (method === 'initialize') {
         result = {
-          protocolVersion: MCP_VERSION,
+          protocolVersion: negotiateProtocolVersion(params.protocolVersion),
           capabilities: {
             tools: { listChanged: false },
             resources: { subscribe: false, listChanged: false },
