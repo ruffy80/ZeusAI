@@ -6987,7 +6987,7 @@ app.get(['/api/mcp/status', '/api/umap/status'], (req, res) => {
 // WP-046 — ATS/1.0 deterministic agent-task simulation (inline fixtures only; zero outbound fetches).
 app.get('/api/audit/agent-simulation/status', (_req, res) => {
   try {
-    const ats = require('./modules/agent-task-simulation');
+    const ats = require('./lib/agent-task-simulation');
     res.set('Cache-Control', 'no-store');
     res.json(ats.getStatus());
   } catch (e) {
@@ -6997,7 +6997,7 @@ app.get('/api/audit/agent-simulation/status', (_req, res) => {
 
 app.post('/api/audit/agent-simulation', express.json({ limit: '512kb' }), (req, res) => {
   try {
-    const ats = require('./modules/agent-task-simulation');
+    const ats = require('./lib/agent-task-simulation');
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     res.set('Cache-Control', 'no-store');
     res.json(ats.simulateAgentTasks({

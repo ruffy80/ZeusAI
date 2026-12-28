@@ -11,7 +11,7 @@
 const assert = require('assert');
 const path = require('path');
 
-const MODULE_PATH = path.resolve(__dirname, '../backend/modules/agent-task-simulation.js');
+const MODULE_PATH = path.resolve(__dirname, '../backend/lib/agent-task-simulation.js');
 const intervals = [];
 const timeouts = [];
 const origSetInterval = global.setInterval;
