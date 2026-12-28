@@ -17,7 +17,7 @@ function testEmptyState() {
   const list = contracts.listWitnesses();
   const html = renderHTML(list);
   const honest = list.length === 0
-    && html.includes('0 contracts signed. This page will populate only when Search Console returns real query rows. No data is fabricated.')
+    && html.includes('0 signed records stored yet. Every Academy certificate, pre-trade thesis notary, proof-of-execution credential, and verifiable delivery appears here automatically once issued.')
     && html.includes(publicKeyBase64());
   console.log(honest ? 'EMPTY_OK count=0' : 'EMPTY_FAIL count=' + list.length);
   if (previous == null) delete process.env.WITNESS_DB;
