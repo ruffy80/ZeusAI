@@ -1,0 +1,661 @@
+{
+  "wave": "Wave 5",
+  "workPlanItem": "WP-014",
+  "issue": "#1366",
+  "cluster": "I",
+  "clusterName": "Cluster I (Tenants, Enterprise, Foundation & Platform Ops)",
+  "generatedAt": "2026-12-28T07:15:07.423Z",
+  "nodeVersion": "v22.23.5",
+  "nodeModulesPresent": false,
+  "summary": {
+    "totalProbed": 18,
+    "counts": {
+      "passF": 16,
+      "passP": 0,
+      "failF": 2
+    },
+    "unsafeCallsExecuted": 0
+  },
+  "results": [
+    {
+      "index": 1,
+      "module": "admin-panel.js",
+      "verdict": "FAIL-F",
+      "reason": "intervals_on_require(3)",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 21,
+        "error": null,
+        "intervals": [
+          {
+            "ms": 3600000,
+            "stack": "at global.setInterval ([eval]:54:17) | at new BillingEngine (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/billing-engine.js:1204:26) | at Object.<anonymous> (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/billing-engine.js:1412:18) | at Module._compile (node:internal/modules/cjs/loader:1781:14)"
+          },
+          {
+            "ms": 15000,
+            "stack": "at global.setInterval ([eval]:54:17) | at OrchestratorV4.start (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/orchestrator-v4.js:1199:25) | at Object.<anonymous> (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/orchestrator-v4.js:1252:16) | at Module._compile (node:internal/modules/cjs/loader:1781:14)"
+          },
+          {
+            "ms": 30000,
+            "stack": "at global.setInterval ([eval]:54:17) | at start (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/unicornSelfHealer.js:409:17) | at Object.<anonymous> (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/unicornSelfHealer.js:424:3) | at Module._compile (node:internal/modules/cjs/loader:1781:14)"
+          }
+        ],
+        "timeouts": [
+          {
+            "ms": 1000,
+            "stack": "at global.setTimeout ([eval]:63:17) | at start (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/unicornSelfHealer.js:410:3) | at Object.<anonymous> (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/unicornSelfHealer.js:424:3) | at Module._compile (node:internal/modules/cjs/loader:1781:14)"
+          }
+        ],
+        "writes": [
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/generated/backups"
+        ],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "exports_object"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "express",
+          "better-sqlite3",
+          "axios",
+          "node-cron",
+          "express",
+          "node-cron",
+          "express",
+          "express",
+          "node-cron",
+          "axios"
+        ],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"createExpressRouter\",\"createProvisioningRouter\",\"_pushWebhookLog\",\"_addAlert\",\"__defineGetter__\",\"__defineSetter__\",\"hasOwnProperty\",\"__lookupGetter__\",\"__lookupSetter__\",\"isPrototypeOf\"]"
+      }
+    },
+    {
+      "index": 2,
+      "module": "capabilityTokens.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "listActors"
+        ],
+        "errors": [],
+        "unsafeBlocked": 1,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[{\"tokenId\":\"cap_x55wm15emy6xzuhi\",\"actor\":\"bootstrap\",\"scopes\":[\"read\",\"write\"],\"issuedAt\":\"2026-12-28T07:15:06.390Z\",\"revoked\":false}]"
+      }
+    },
+    {
+      "index": 3,
+      "module": "enterprise-standard-os.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/ai-cost"
+        ],
+        "sampleOutput": "{\"ok\":true,\"protocol\":\"ESOS/1.0\",\"name\":\"enterprise-standard-os\",\"score\":100,\"grade\":\"A+\",\"pillars\":[{\"id\":\"money_integrity\",\"ok\":true,\"detail\":\"Money-path verifier shipped (require-able) — live verification at /api/comm"
+      }
+    },
+    {
+      "index": 4,
+      "module": "executiveDashboard.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 5,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStats"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"revenue\":{\"daily\":[],\"weekly\":[],\"monthly\":[],\"total\":0,\"btc\":0},\"modules\":{\"total\":0,\"autoCreated\":0,\"inDevelopment\":0},\"innovations\":[],\"growth\":{\"users\":0,\"traffic\":0,\"apiCalls\":0,\"conversions\":0},\"health\":{\"uptime\""
+      }
+    },
+    {
+      "index": 5,
+      "module": "iak/request-clock.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"id\":\"RCLK/1.0\",\"orchestrator\":\"IAK/1.1\",\"beats\":[\"hear\",\"match\",\"deliver\",\"price\",\"gate\",\"close\"],\"last\":null,\"inventsMargin\":false,\"externalModel\":false,\"applied\":false}"
+      }
+    },
+    {
+      "index": 6,
+      "module": "iak/universal-module-atlas.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "exports_object"
+        ],
+        "errors": [],
+        "unsafeBlocked": 1,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"PROTOCOL\",\"getUniversalAtlas\",\"searchModules\",\"inspectModule\",\"classifyOrgan\",\"clearCache\",\"__defineGetter__\",\"__defineSetter__\",\"hasOwnProperty\",\"__lookupGetter__\"]"
+      }
+    },
+    {
+      "index": 7,
+      "module": "improvements-pack/tenant-key-rotation.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "listScheduledRevocations"
+        ],
+        "errors": [],
+        "unsafeBlocked": 2,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[]"
+      }
+    },
+    {
+      "index": 8,
+      "module": "live-action-receipts.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "snapshot"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/wacp",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/innovations/shipped",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/wacp"
+        ],
+        "sampleOutput": "{\"ok\":true,\"protocol\":\"LAR/1.0\",\"generatedAt\":\"2026-12-28T07:15:06.688Z\",\"inventsGmv\":false,\"inventsReach\":false,\"inventsPosts\":false,\"inventsHumans\":false,\"whyYouSeeNothing\":[\"Facebook/X/Instagram/TikTok stay dark witho"
+      }
+    },
+    {
+      "index": 9,
+      "module": "live-honesty-os.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process",
+          "tick"
+        ],
+        "errors": [],
+        "unsafeBlocked": 1,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome",
+          "appendFileSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/genome/events.jsonl"
+        ],
+        "sampleOutput": "{\"ok\":true,\"protocol\":\"LHOS/1.0\",\"name\":\"live-honesty-os\",\"module\":\"live-honesty-os\",\"invention\":\"Live Honesty Operating System\",\"enabled\":true,\"armed\":false,\"startedAt\":null,\"ticks\":0,\"lastTickAt\":null,\"overall\":\"operat"
+      }
+    },
+    {
+      "index": 10,
+      "module": "mission-control.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getSnapshot"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/autonomous-services",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/client-magnet",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/client-magnet",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/client-magnet",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/client-magnet",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/client-magnet",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/client-magnet",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/client-magnet",
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/client-magnet"
+        ],
+        "sampleOutput": "{\"ok\":true,\"protocol\":\"MC/1.0\",\"generatedAt\":\"2026-12-28T07:15:07.019Z\",\"revenue\":{\"totalOrders\":0,\"paidCount\":0,\"pendingCount\":0,\"revokedCount\":0,\"usdToday\":0,\"usd7d\":0,\"usd30d\":0,\"usdAllTime\":0,\"byRail\":{\"btc\":0,\"paypa"
+      }
+    },
+    {
+      "index": 11,
+      "module": "native-capability-desk.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 1,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"protocol\":\"NCD/1.0\",\"orchestrator\":\"integrated-autonomy-kernel\",\"organs\":[\"demand\",\"factory\",\"verifier\",\"revenue\",\"governance\"],\"externalModel\":false,\"applied\":false,\"recent\":[],\"isolated\":\"port 3100, deploy-"
+      }
+    },
+    {
+      "index": 12,
+      "module": "platform-foundation.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"protocol\":\"PFOS/1.0\",\"name\":\"platform-foundation-os\",\"pillars\":[{\"id\":\"mutator_safety\",\"ok\":true,\"detail\":\"File mutators refused (DISABLE_SELF_MUTATION=1 or ENABLE_FILE_MUTATORS unset).\"},{\"id\":\"health_hygien"
+      }
+    },
+    {
+      "index": 13,
+      "module": "pre-keys-activation.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 0,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "discovery"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/wacp"
+        ],
+        "sampleOutput": "{\"ok\":true,\"module\":\"pre-keys-activation\",\"protocol\":\"PKA/1.0\",\"generatedAt\":\"2026-12-28T07:15:07.171Z\",\"moneyRails\":{\"primary\":[\"btc\",\"paypal\",\"nowpayments\"],\"stripeRequired\":false,\"ready\":false},\"summary\":\"3/7 agent ra"
+      }
+    },
+    {
+      "index": 14,
+      "module": "provisioning-engine.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 1,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"module\":\"ProvisioningEngine\",\"version\":\"1.0.0\",\"totalJobs\":0,\"byStatus\":{},\"tenantsProvisioned\":0,\"uptime\":0}"
+      }
+    },
+    {
+      "index": 15,
+      "module": "tenant-engine.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 3,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "exports_object"
+        ],
+        "errors": [],
+        "unsafeBlocked": 4,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"init\",\"emitter\",\"createTenant\",\"updateTenant\",\"suspendTenant\",\"activateTenant\",\"deleteTenant\",\"getTenant\",\"getTenantBySlug\",\"getTenantByDomain\"]"
+      }
+    },
+    {
+      "index": 16,
+      "module": "tenant-gateway.js",
+      "verdict": "FAIL-F",
+      "reason": "intervals_on_require(1)",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 10,
+        "error": null,
+        "intervals": [
+          {
+            "ms": 300000,
+            "stack": "at global.setInterval ([eval]:54:17) | at Object.<anonymous> (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/tenant-gateway.js:421:1) | at Module._compile (node:internal/modules/cjs/loader:1781:14) | at Object..js (node:internal/modules/cjs/loader:1913:10)"
+          }
+        ],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "better-sqlite3",
+          "jsonwebtoken"
+        ],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"module\":\"TenantGateway\",\"status\":\"active\",\"activeWindows\":0}"
+      }
+    },
+    {
+      "index": 17,
+      "module": "tenant-manager.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 3,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 4,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"module\":\"TenantManager\",\"version\":\"2.0.0\",\"total\":0,\"byStatus\":{},\"byPlan\":{},\"plans\":[\"free\",\"starter\",\"pro\",\"enterprise\"],\"uptime\":0}"
+      }
+    },
+    {
+      "index": 18,
+      "module": "tenant-provisioning.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 4,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "listProvisions"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"module\":\"TenantProvisioning\",\"status\":\"active\",\"queued\":0,\"in_progress\":0,\"completed\":0,\"failed\":0,\"totalProvisions\":0}"
+      }
+    }
+  ]
+}

@@ -1,0 +1,414 @@
+{
+  "wave": "Wave 5",
+  "workPlanItem": "WP-014",
+  "issue": "#1366",
+  "cluster": "J",
+  "clusterName": "Cluster J (Legal, Governance & Industry Verticals)",
+  "generatedAt": "2026-12-28T07:15:10.021Z",
+  "nodeVersion": "v22.23.5",
+  "nodeModulesPresent": false,
+  "summary": {
+    "totalProbed": 14,
+    "counts": {
+      "passF": 12,
+      "passP": 1,
+      "failF": 1
+    },
+    "unsafeCallsExecuted": 0
+  },
+  "results": [
+    {
+      "index": 1,
+      "module": "aiWorkforce.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStats"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"totalAgents\":0,\"totalJobs\":0,\"activeHirings\":0,\"averageAgentRating\":0}"
+      }
+    },
+    {
+      "index": 2,
+      "module": "autonomousLegalEntity.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 0,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"module\":\"autonomousLegalEntity\",\"name\":\"Autonomous Legal Entity\",\"running\":true,\"health\":\"ok\",\"registrationCount\":0,\"supportedCountries\":[{\"code\":\"RO\",\"name\":\"Romania\",\"currency\":\"RON\",\"entityTypes\":[\"LLC\",\"S"
+      }
+    },
+    {
+      "index": 3,
+      "module": "aviationModule.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 0,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "exports_object"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"cache\",\"cacheTTL\",\"airlines\",\"routes\",\"fleet\",\"optimizeRoutes\",\"predictiveMaintenance\",\"optimizeTicketPrices\"]"
+      }
+    },
+    {
+      "index": 4,
+      "module": "carbonExchange.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 1,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"module\":\"carbonExchange\",\"name\":\"Carbon Credit Exchange\",\"running\":true,\"health\":\"ok\",\"transactionsCount\":0,\"activeOrders\":0,\"timestamp\":\"2026-12-28T07:15:09.516Z\"}"
+      }
+    },
+    {
+      "index": 5,
+      "module": "energyGrid.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStats"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"producers\":0,\"consumers\":0,\"totalCapacity\":0,\"totalDemand\":0,\"utilizationRate\":0,\"totalTraded\":0,\"totalRevenue\":0}"
+      }
+    },
+    {
+      "index": 6,
+      "module": "energyTrading.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process"
+        ],
+        "errors": [],
+        "unsafeBlocked": 1,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"name\":\"energyTrading\",\"health\":\"good\",\"clears\":0,\"uptime\":0.036336267}"
+      }
+    },
+    {
+      "index": 7,
+      "module": "globalEnergyCarbonTrader.js",
+      "verdict": "FAIL-F",
+      "reason": "intervals_on_require(1)",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [
+          {
+            "ms": 30000,
+            "stack": "at global.setInterval ([eval]:54:17) | at Object.<anonymous> (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/globalEnergyCarbonTrader.js:27:30) | at Module._compile (node:internal/modules/cjs/loader:1781:14) | at Object..js (node:internal/modules/cjs/loader:1913:10)"
+          }
+        ],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"module\":\"globalEnergyCarbonTrader\",\"portfolioCount\":0,\"energyTrades\":0,\"supportedRegions\":[{\"code\":\"EU\",\"currency\":\"EUR\",\"unit\":\"MWh\",\"energyTypes\":[\"solar\",\"wind\",\"hydro\",\"nuclear\",\"gas\"]},{\"code\":\"US\",\"curr"
+      }
+    },
+    {
+      "index": 8,
+      "module": "governmentModule.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "exports_object"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"cache\",\"cacheTTL\",\"complianceFrameworks\",\"generateRemediation\",\"checkGovCompliance\",\"digitalizeService\",\"analyzePolicy\"]"
+      }
+    },
+    {
+      "index": 9,
+      "module": "healthcareAI.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 0,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"name\":\"healthcareAI\",\"health\":\"good\",\"assessments\":0,\"uptime\":0.034815208}"
+      }
+    },
+    {
+      "index": 10,
+      "module": "industryOS.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "list"
+        ],
+        "errors": [],
+        "unsafeBlocked": 2,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"name\":\"industryOS\",\"verticals\":10,\"activated\":0,\"projectedAnnualUsd\":575000000}"
+      }
+    },
+    {
+      "index": 11,
+      "module": "legalContract.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 0,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStats"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"totalGeneratedTypes\":5,\"totalAnalyzed\":0,\"averageRiskLevel\":\"medium\"}"
+      }
+    },
+    {
+      "index": 12,
+      "module": "legalFortress.js",
+      "verdict": "PASS-P",
+      "reason": "missing_npm_dep_in_sandbox: axios, node-cron, nodemailer, qrcode, better-sqlite3",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 5,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 4,
+        "stubbedModules": [
+          "axios",
+          "node-cron",
+          "nodemailer",
+          "axios",
+          "qrcode",
+          "better-sqlite3"
+        ],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"module\":\"legalFortress\",\"honesty\":{\"osimFilingIsLocalRecordOnly\":true},\"timestamp\":\"2026-12-28T07:15:09.915Z\",\"owner\":{\"name\":\"Vladoi Ionut\",\"email\":\"vladoi_ionut@yahoo.com\",\"btcAddress\":\"bc1q4f7e66z87mdfj56k"
+      }
+    },
+    {
+      "index": 13,
+      "module": "riskAnalyzer.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStats"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"totalAnalyses\":0,\"highRiskCount\":0,\"averageRiskScore\":0,\"lastAnalysis\":null}"
+      }
+    },
+    {
+      "index": 14,
+      "module": "telecomModule.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "exports_object"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"cache\",\"cacheTTL\",\"networks\",\"optimize5GNetwork\",\"predictFailures\",\"findBillingDiscrepancies\",\"revenueAssurance\"]"
+      }
+    }
+  ]
+}

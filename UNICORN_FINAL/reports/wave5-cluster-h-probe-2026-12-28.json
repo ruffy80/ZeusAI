@@ -1,0 +1,1076 @@
+{
+  "wave": "Wave 5",
+  "workPlanItem": "WP-014",
+  "issue": "#1366",
+  "cluster": "H",
+  "clusterName": "Cluster H (Infrastructure, Deploy, Runtime Resilience & Observability)",
+  "generatedAt": "2026-12-28T07:15:09.316Z",
+  "nodeVersion": "v22.23.5",
+  "nodeModulesPresent": false,
+  "summary": {
+    "totalProbed": 37,
+    "counts": {
+      "passF": 30,
+      "passP": 2,
+      "failF": 5
+    },
+    "unsafeCallsExecuted": 0
+  },
+  "results": [
+    {
+      "index": 1,
+      "module": "ModuleLoader.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 0,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "getAvailableModules"
+        ],
+        "errors": [],
+        "unsafeBlocked": 1,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"loaded\":[],\"failed\":{},\"available\":[\"AGISelf-EvolutionEngine\",\"AdaptiveModule01\",\"AdaptiveModule02\",\"AdaptiveModule03\",\"AdaptiveModule04\",\"AdaptiveModule05\",\"AdaptiveModule06\",\"AdaptiveModule07\",\"AdaptiveModule08\",\"Ada"
+      }
+    },
+    {
+      "index": 2,
+      "module": "auto-restart.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "run"
+        ],
+        "errors": [],
+        "unsafeBlocked": 3,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"name\":\"auto-restart\",\"label\":\"Auto-Restart Engine\",\"startedAt\":null,\"restartCount\":0,\"failCount\":0,\"lastRestart\":null,\"lastError\":null,\"health\":\"good\",\"probe\":\"idle\",\"unseen\":[],\"restartLog\":[],\"running\":false,\"interva"
+      }
+    },
+    {
+      "index": 3,
+      "module": "autoDeploy.js",
+      "verdict": "PASS-P",
+      "reason": "missing_npm_dep_in_sandbox: simple-git, chokidar, dotenv",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "simple-git",
+          "chokidar",
+          "dotenv"
+        ],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"module\":\"autoDeploy\",\"name\":\"Auto-Deploy\",\"status\":\"active\",\"autoDeployEnabled\":false,\"updatedAt\":\"2026-12-28T07:15:07.569Z\"}"
+      }
+    },
+    {
+      "index": 4,
+      "module": "canary-controller.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "evaluate"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"status\":\"active\",\"logLength\":0,\"lastDecision\":null,\"time\":\"2026-12-28T07:15:07.618Z\"}"
+      }
+    },
+    {
+      "index": 5,
+      "module": "circuit-breaker.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"state\":\"CLOSED\",\"consecutiveFailures\":0,\"failureThreshold\":3,\"pauseRemainingMs\":0,\"pauseRemainingMin\":0,\"openedAt\":null,\"recentHistory\":[]}"
+      }
+    },
+    {
+      "index": 6,
+      "module": "configurationManager.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 11,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 2,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"initialized\":true,\"keysLoaded\":28,\"encryptedFileExists\":false,\"domain\":\"zeusai.pro\",\"hasBtcWallet\":true,\"hasAdminSecret\":true}"
+      }
+    },
+    {
+      "index": 7,
+      "module": "crash-notifier.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"name\":\"crash-notifier\",\"enabled\":false,\"notificationsSent\":0,\"throttled\":0,\"recentErrors\":[],\"target\":\"none\"}"
+      }
+    },
+    {
+      "index": 8,
+      "module": "deepseek-governor.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 1,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"allowedActions\":[\"none\",\"read_status\",\"read_file\",\"write_file\",\"create_file\",\"move_file\",\"delete_file\",\"execute_safe_script\",\"prices_sync\",\"checkout_fix\",\"run_test\",\"restart_service\",\"git_commit\",\"deploy\",\"gi"
+      }
+    },
+    {
+      "index": 9,
+      "module": "disaster-recovery.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 5,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process"
+        ],
+        "errors": [],
+        "unsafeBlocked": 6,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"name\":\"disaster-recovery\",\"label\":\"Disaster Recovery Autopilot\",\"startedAt\":\"2026-12-28T07:15:07.886Z\",\"cronArmed\":false,\"intervalMs\":86400000,\"backend\":\"local\",\"bucket\":null,\"region\":\"us-east-1\",\"localDir\":\"/home/anti"
+      }
+    },
+    {
+      "index": 10,
+      "module": "forward-only-safety.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 3,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 2,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"name\":\"forward-only-safety\",\"label\":\"Forward-Only Safety Framework\",\"startedAt\":\"2026-12-28T07:15:07.935Z\",\"mode\":\"forward-only\",\"health\":\"good\",\"enforced\":true,\"rules\":{\"allowApprovedMutations\":true,\"blockForbiddenMut"
+      }
+    },
+    {
+      "index": 11,
+      "module": "global-failover.js",
+      "verdict": "FAIL-F",
+      "reason": "intervals_on_require(1)",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [
+          {
+            "ms": 30000,
+            "stack": "at global.setInterval ([eval]:54:17) | at GlobalFailover.start (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/global-failover.js:70:33) | at Object.<anonymous> (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/global-failover.js:262:10) | at Module._compile (node:internal/modules/cjs/loader:1781:14)"
+          }
+        ],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 2,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"module\":\"GlobalFailover\",\"version\":\"1.0.0\",\"active\":true,\"primaryRegion\":\"us-east\",\"regions\":{\"us-east\":{\"status\":\"healthy\",\"failures\":0,\"lastCheck\":null,\"latencyMs\":0,\"weight\":100,\"label\":\"US East (Virginia)\",\"priorit"
+      }
+    },
+    {
+      "index": 12,
+      "module": "global-load-balancer.js",
+      "verdict": "FAIL-F",
+      "reason": "intervals_on_require(1)",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 4,
+        "error": null,
+        "intervals": [
+          {
+            "ms": 30000,
+            "stack": "at global.setInterval ([eval]:54:17) | at GlobalLoadBalancer.start (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/global-load-balancer.js:274:24) | at Object.<anonymous> (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/global-load-balancer.js:309:10) | at Module._compile (node:internal/modules/cjs/loader:1781:14)"
+          }
+        ],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "listRegions"
+        ],
+        "errors": [],
+        "unsafeBlocked": 3,
+        "stubbedModules": [
+          "axios"
+        ],
+        "redirectedWrites": [],
+        "sampleOutput": "[{\"name\":\"local\",\"url\":\"http://127.0.0.1:3000\",\"weight\":1,\"region\":\"local\",\"metadata\":{},\"status\":\"unknown\",\"failCount\":0,\"successCount\":0,\"latencyMs\":0,\"lastProbed\":null,\"circuitOpenAt\":null,\"trafficWeight\":1}]"
+      }
+    },
+    {
+      "index": 13,
+      "module": "improvements-pack/index.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 5,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "handle"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "false"
+      }
+    },
+    {
+      "index": 14,
+      "module": "improvements-pack/internal-health.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "buildHealth"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data"
+        ],
+        "sampleOutput": "{\"ok\":true,\"generatedAt\":\"2026-12-28T07:15:08.127Z\",\"uptimeSeconds\":0,\"memory\":{\"rssMb\":29,\"heapUsedMb\":5},\"nodeVersion\":\"v22.23.5\",\"pid\":9124,\"pillars\":{\"innov50y\":{\"audit\":{\"treeSize\":0,\"lastHash\":\"00000000000000000000"
+      }
+    },
+    {
+      "index": 15,
+      "module": "improvements-pack/rate-limit-ip.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "exports_object"
+        ],
+        "errors": [],
+        "unsafeBlocked": 1,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"buildIpLimiter\",\"_resetForTests\",\"__defineGetter__\",\"__defineSetter__\",\"hasOwnProperty\",\"__lookupGetter__\",\"__lookupSetter__\",\"isPrototypeOf\",\"propertyIsEnumerable\",\"toString\"]"
+      }
+    },
+    {
+      "index": 16,
+      "module": "improvements-pack/snapshot-cache.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "exports_object"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"createSnapshotCache\",\"__defineGetter__\",\"__defineSetter__\",\"hasOwnProperty\",\"__lookupGetter__\",\"__lookupSetter__\",\"isPrototypeOf\",\"propertyIsEnumerable\",\"toString\",\"valueOf\"]"
+      }
+    },
+    {
+      "index": 17,
+      "module": "innovations-50y/crypto-agility.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"defaultAlg\":\"ed25519\",\"supported\":{\"ed25519\":true,\"hmac-sha512\":true,\"ml-dsa-65\":false},\"standardsRef\":[\"NIST-FIPS-186-5\",\"NIST-FIPS-198-1\",\"NIST-FIPS-204\"]}"
+      }
+    },
+    {
+      "index": 18,
+      "module": "innovations-50y/did-web.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 0,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "status",
+          "buildDidDocument"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"didMethod\":\"web\",\"keyAlg\":\"Ed25519\",\"keySource\":\"ephemeral\",\"standardsRef\":[\"W3C-DID-Core-1.0\",\"W3C-VC-Data-Model-2.0\"]}"
+      }
+    },
+    {
+      "index": 19,
+      "module": "innovations-50y/index.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 9,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "handle"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "false"
+      }
+    },
+    {
+      "index": 20,
+      "module": "innovations-50y/manifest-merkle.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "status"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"file\":\"/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/.manifest/root.json\",\"persisted\":false,\"root\":null,\"leafCount\":null,\"generatedAt\":null,\"standardsRef\":[\"NIST-FIPS-180-4\",\"RFC-6962\"]}"
+      }
+    },
+    {
+      "index": 21,
+      "module": "innovations-50y/otel-tracer.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "status",
+          "recent"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"serviceName\":\"unicorn-final\",\"serviceVersion\":\"1.2.2\",\"exporter\":{\"type\":\"in-memory-only\"},\"bufferedSpans\":0,\"bufferLimit\":1024,\"standardsRef\":[\"W3C-TraceContext-1.0\",\"OTLP-1.0.0\",\"CNCF-OpenTelemetry\"]}"
+      }
+    },
+    {
+      "index": 22,
+      "module": "innovations-50y/sbom-cyclonedx.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "buildSbom"
+        ],
+        "errors": [
+          "digest: The \"data\" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received undefined"
+        ],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"bomFormat\":\"CycloneDX\",\"components\":[{\"bom-ref\":\"pkg:npm/%40aws-crypto/crc32@5.2.0\",\"hashes\":[{\"alg\":\"SHA-512\",\"content\":\"9cb6c25aa40d8148b0c2d16c7a7d4077302dbee2d1b104bcad880cbb10ab74a7fd90eb2c6a618bb8fc324d8f70c986e5"
+      }
+    },
+    {
+      "index": 23,
+      "module": "merkle-anchor.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "latest"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[{\"ts\":\"2026-12-28T07:15:08.615Z\",\"payload\":{\"type\":\"bootstrap\"},\"hash\":\"49224d7dbb938b93ac3389ecb8d90fbbca2dedc99d94c5481ce17f5608426d30\"}]"
+      }
+    },
+    {
+      "index": 24,
+      "module": "module-performance-ranker.js",
+      "verdict": "FAIL-F",
+      "reason": "intervals_on_require(1)",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 3,
+        "error": null,
+        "intervals": [
+          {
+            "ms": 300000,
+            "stack": "at global.setInterval ([eval]:54:17) | at Object.<anonymous> (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/module-performance-ranker.js:234:1) | at Module._compile (node:internal/modules/cjs/loader:1781:14) | at Object..js (node:internal/modules/cjs/loader:1913:10)"
+          }
+        ],
+        "timeouts": [],
+        "writes": [
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/data/module-ranker"
+        ],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "express"
+        ],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"name\":\"module-performance-ranker\",\"label\":\"Module Performance Ranker\",\"health\":\"good\",\"trackedModules\":0,\"trackedAgents\":0,\"trackedVerticals\":0,\"topModule\":null,\"topAgent\":null}"
+      }
+    },
+    {
+      "index": 25,
+      "module": "mutation-sandbox.js",
+      "verdict": "PASS-P",
+      "reason": "missing_npm_dep_in_sandbox: express",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 1,
+        "stubbedModules": [
+          "express"
+        ],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"name\":\"mutation-sandbox\",\"health\":\"good\",\"runs\":0,\"blocked\":0,\"passed\":0,\"failed\":0,\"lastRun\":null}"
+      }
+    },
+    {
+      "index": 26,
+      "module": "never-down-kernel.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process"
+        ],
+        "errors": [],
+        "unsafeBlocked": 2,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"name\":\"never-down-kernel\",\"protocol\":\"NDK/1.0\",\"neverKill\":true,\"health\":\"good\",\"reasons\":[],\"lagMs\":0,\"lagP95Ms\":0,\"lagWarnMs\":400,\"lagFailMs\":3000,\"healerFailSamples\":3,\"bootGraceMs\":90000,\"diskUsedPct\":0,\""
+      }
+    },
+    {
+      "index": 27,
+      "module": "observability.js",
+      "verdict": "FAIL-F",
+      "reason": "intervals_on_require(1)",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [
+          {
+            "ms": 120000,
+            "stack": "at global.setInterval ([eval]:54:17) | at Object.<anonymous> (/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/backend/modules/observability.js:56:1) | at Module._compile (node:internal/modules/cjs/loader:1781:14) | at Object..js (node:internal/modules/cjs/loader:1913:10)"
+          }
+        ],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getMetrics"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [
+          "nodemailer"
+        ],
+        "redirectedWrites": [],
+        "sampleOutput": "[]"
+      }
+    },
+    {
+      "index": 28,
+      "module": "oob-deploy.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "isEnabled"
+        ],
+        "errors": [],
+        "unsafeBlocked": 1,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "false"
+      }
+    },
+    {
+      "index": 29,
+      "module": "polish-pack/index.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "handle"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "false"
+      }
+    },
+    {
+      "index": 30,
+      "module": "predictive-scaler.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "exports_object"
+        ],
+        "errors": [],
+        "unsafeBlocked": 1,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[\"autoScale\",\"__defineGetter__\",\"__defineSetter__\",\"hasOwnProperty\",\"__lookupGetter__\",\"__lookupSetter__\",\"isPrototypeOf\",\"propertyIsEnumerable\",\"toString\",\"valueOf\"]"
+      }
+    },
+    {
+      "index": 31,
+      "module": "quarantineBuffer.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "stats",
+          "list"
+        ],
+        "errors": [],
+        "unsafeBlocked": 2,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"total\":0,\"pending\":0,\"vetoed\":0,\"promoted\":0}"
+      }
+    },
+    {
+      "index": 32,
+      "module": "rollback-engine.js",
+      "verdict": "FAIL-F",
+      "reason": "fs_writes_on_require(1): mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/snapshots/runtime",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [
+          "mkdirSync:/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/snapshots/runtime"
+        ],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus"
+        ],
+        "errors": [
+          "listSnapshots: ENOENT: no such file or directory, scandir '/home/antigravity/ruffy80/ZeusAI/UNICORN_FINAL/snapshots/runtime'"
+        ],
+        "unsafeBlocked": 1,
+        "stubbedModules": [
+          "express"
+        ],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"name\":\"rollback-engine\",\"health\":\"good\",\"restores\":0,\"snapshots\":0,\"lastSnapshot\":null,\"lastRestore\":null}"
+      }
+    },
+    {
+      "index": 33,
+      "module": "route-cache.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStats",
+          "getCacheStatus"
+        ],
+        "errors": [],
+        "unsafeBlocked": 1,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"profiler\":{\"trackedRoutes\":0,\"top5Slowest\":[]},\"cache\":{\"size\":0,\"maxSize\":500,\"hits\":0,\"misses\":0,\"hitRate\":\"0%\",\"cachedKeys\":[],\"defaultTtlMs\":60000},\"timestamp\":\"2026-12-28T07:15:09.096Z\"}"
+      }
+    },
+    {
+      "index": 34,
+      "module": "safe-apply-os.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process"
+        ],
+        "errors": [],
+        "unsafeBlocked": 2,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"protocol\":\"SAOS/1.0\",\"name\":\"safe-apply-os\",\"module\":\"safe-apply-os\",\"invention\":\"Safe Apply Continuum\",\"enabled\":true,\"applied\":0,\"rolledBack\":0,\"skipped\":0,\"proposedPatches\":0,\"last\":null,\"lastError\":null,\""
+      }
+    },
+    {
+      "index": 35,
+      "module": "self-documenter.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getStatus",
+          "process"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"name\":\"self-documenter\",\"label\":\"Self-Documenter Engine\",\"category\":\"autonomy\",\"running\":true,\"healthy\":true,\"paused\":false,\"startedAt\":\"2026-12-28T07:15:09.194Z\",\"invocations\":0,\"success\":0,\"fail\":0,\"rejected\":0,\"erro"
+      }
+    },
+    {
+      "index": 36,
+      "module": "shadow-tester.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 2,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "getMetrics"
+        ],
+        "errors": [],
+        "unsafeBlocked": 1,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "{\"ok\":true,\"health\":\"ok\",\"module\":\"shadowTester\",\"total\":0,\"shadow\":0,\"abTest\":0,\"promoted\":0,\"rejected\":0,\"readyForAB\":0}"
+      }
+    },
+    {
+      "index": 37,
+      "module": "validate_manifests.js",
+      "verdict": "PASS-F",
+      "reason": "clean_require_and_functional",
+      "plainRequire": {
+        "ok": true,
+        "requireMs": 1,
+        "error": null,
+        "intervals": [],
+        "timeouts": [],
+        "writes": [],
+        "netAttempts": [],
+        "servers": []
+      },
+      "functionalProbe": {
+        "ok": true,
+        "calls": [
+          "validateAllManifests"
+        ],
+        "errors": [],
+        "unsafeBlocked": 0,
+        "stubbedModules": [],
+        "redirectedWrites": [],
+        "sampleOutput": "[{\"module\":\"adi-core\",\"version\":\"1.0.0\",\"capabilitiesCount\":4,\"dependenciesCount\":0,\"valid\":true,\"reasons\":[]},{\"module\":\"autonomous-client-magnet\",\"version\":\"1.0.0\",\"capabilitiesCount\":4,\"dependenciesCount\":4,\"valid\":tr"
+      }
+    }
+  ]
+}
