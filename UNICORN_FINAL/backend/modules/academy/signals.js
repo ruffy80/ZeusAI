@@ -48,7 +48,17 @@ function getEducationalSignals({ btcUsdRate = null } = {}) {
     disclaimer: LEGAL_DISCLAIMER,
     signal_count: signals.length,
   };
-  const signed = signContract(payload);
+  // Graceful degradation (Wave 4 Cluster F, #1335): when the witness
+  // signing key is unavailable (e.g. snm_private.key missing and the state
+  // dir cannot be created/read), return the signals unsigned with an
+  // explicit unavailable witness instead of throwing ENOENT.
+  let signed = null;
+  let signingError = null;
+  try {
+    signed = signContract(payload);
+  } catch (err) {
+    signingError = err;
+  }
 
   return {
     ok: true,
@@ -56,13 +66,24 @@ function getEducationalSignals({ btcUsdRate = null } = {}) {
     disclaimer: LEGAL_DISCLAIMER,
     generated_at: generatedAt,
     signals,
-    witness: {
-      payload: signed.payload,
-      signature: signed.signature,
-      pubkey: signed.pubkey,
-      signed_at: signed.signed_at,
-      verified: verifyContract(signed),
-    },
+    witness: signed
+      ? {
+        payload: signed.payload,
+        signature: signed.signature,
+        pubkey: signed.pubkey,
+        signed_at: signed.signed_at,
+        verified: verifyContract(signed),
+      }
+      : {
+        payload,
+        signature: null,
+        pubkey: null,
+        signed_at: null,
+        verified: false,
+        signed: false,
+        unavailable: true,
+        reason: (signingError && signingError.code) || 'signing_unavailable',
+      },
   };
 }
 
