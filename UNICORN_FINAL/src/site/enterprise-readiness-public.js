@@ -63,6 +63,18 @@ function report() {
       { tier: 'B', channel: 'Agency networks / regional subsidiaries pilot', status: 'after_3_case_studies' },
       { tier: 'C', channel: 'Direct large-enterprise contract', status: 'after_entity_references_and_pilot' },
     ],
+    marketplaceStatuses: [
+      { ecosystem: 'Docker MCP Catalog', status: 'prepared_browser_pr_step', detail: 'Entry files ready; upstream fork+PR blocked via integration connector (403).' },
+      { ecosystem: 'OpenAI ChatGPT Plugin Directory', status: 'open_owner_browser_step', detail: 'Free/read v1 only; individual identity verification accepted.' },
+      { ecosystem: 'ChatGPT Custom GPT (GPT Store)', status: 'schema_live_owner_browser_step', detail: 'Minimal read-only schema live at /openapi-gpt.json; domain verification by owner.' },
+      { ecosystem: 'AWS Marketplace (Free SaaS)', status: 'open_owner_account_plus_build', detail: 'Individual seller accepted for free SaaS; requires fulfillment endpoint build.' },
+      { ecosystem: 'AWS Marketplace (Paid / AI Agents / APN)', status: 'gated_on_entity_and_vat', detail: 'Requires business verification / VAT registration.' },
+      { ecosystem: 'Google Cloud Marketplace + Partner Network', status: 'gated_on_entity_and_gcp_hosting', detail: 'Requires incorporated org and primary GCP hosting (currently on Hetzner).' },
+      { ecosystem: 'Microsoft Marketplace (Azure / M365 / Copilot)', status: 'gated_on_registered_company', detail: 'Commercial publishing requires a verified Company account.' },
+      { ecosystem: 'Salesforce AgentExchange', status: 'gated_on_build_and_security_review', detail: 'Requires built Salesforce package/API integration + security review + PADA.' },
+      { ecosystem: 'Shopify App Store', status: 'open_signup_gated_on_app_build', detail: 'Solo signup open; gated on app build, $19 fee, and submission ID check.' },
+      { ecosystem: 'Wix App Market', status: 'open_signup_gated_on_app_build', detail: 'Dev account free; gated on Wix SDK app build and portal submission.' },
+    ],
     limits: [
       'Founding-assisted delivery where labelled; not a critical-production SLA today.',
       'AI citations are not measured yet and are labelled as such.',
@@ -75,6 +87,7 @@ function pageHtml(){
   const r=report();
   const rows=r.procurementPack.map(p=>`<tr><td>${esc(p.item)}</td><td>${esc(p.status)}</td><td>${p.href?`<a href="${esc(p.href)}">Evidence</a>`:'—'}</td></tr>`).join('');
   const channels=r.channels.map(c=>`<tr><td>${esc(c.tier)}</td><td>${esc(c.channel)}</td><td>${esc(c.status)}</td></tr>`).join('');
+  const marketplaces=r.marketplaceStatuses.map(m=>`<tr><td>${esc(m.ecosystem)}</td><td><code>${esc(m.status)}</code></td><td>${esc(m.detail)}</td></tr>`).join('');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ZeusAI Enterprise Pilot — honest procurement readiness</title>
 <meta name="description" content="ZeusAI enterprise pilot: 20 domains, 90 days, $2,500 kickoff credited. Honest procurement status: independent operator, zero documented paying clients yet, no SOC 2 claimed.">
@@ -95,6 +108,8 @@ function pageHtml(){
 <table><thead><tr><th>Item</th><th>Status</th><th>Evidence</th></tr></thead><tbody>${rows}</tbody></table>
 <h2>Channels</h2>
 <table><thead><tr><th>Tier</th><th>Channel</th><th>Status</th></tr></thead><tbody>${channels}</tbody></table>
+<h2>Verified marketplace &amp; ecosystem status</h2>
+<table><thead><tr><th>Ecosystem</th><th>Status</th><th>Honest detail</th></tr></thead><tbody>${marketplaces}</tbody></table>
 <p>Protocol ${esc(r.protocol)} · Generated ${esc(r.generatedAt)}</p>
 </main></body></html>`;
 }

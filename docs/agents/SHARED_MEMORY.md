@@ -24,6 +24,18 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-28 — agent=antigravity — Wave 4/5 CI & deploy green (#1379/#1380/#1381/#1383) + WP-046/WP-053/WP-061 + MCP workflow
+- Task: #1325, #1331, #1333, #1334, #1367–#1374, WP-046, WP-053, WP-061, WP-079 workflow
+- Done:
+  - PR #1379 (`e168790`): wired 15 Wave-4 require-isolation suites into `test:chain` and fixed `unicornTreasury.js` lazy submodule loading so `unicorn-treasury-require-isolation` and `unicorn-economy-require-isolation` pass under full `node_modules`.
+  - PR #1380 (`c739d78`): rebased Finch's `paymentGateway.getStats()` coercion fix (`#1331`), wired `test/payment-gateway-get-stats.test.js` into `test:chain`.
+  - PR #1381 (`c3b126c`): resolved all 8 Wave 5 FAIL-F repairs (`#1367`–`#1374`) + `witness/index.js` empty-state copy alignment (`#1325`), wired explicit `start()`/`stop()` in `backend/index.js`, added 9 regression suites to `test:chain` (auto-closed all 9 issues).
+  - PR #1383 (`0850bed`): fixed duplicate PR `#1382` fallout by wiring `test/witness-empty-state-copy.test.js` into `test:chain` and isolating `SNM_STATE_DIR`/`WITNESS_DB` to a temp dir (`386 chained, 41 quarantined`).
+  - Current PR (`feat/wp046-wp053-wp061-mcp-workflow`): activated `.github/workflows/mcp-conformance.yml` from `test/conformance/mcp-conformance.workflow.yml.txt`; added truthful MCP `annotations` on all 28 tools + SHA-256 `toolContractDigest` in `tools/list` `_meta.zeusai` (`WP-053`); added deterministic `agent-task-simulation` probe + friction ledger & copy-paste repair patches (`WP-046`); added verified marketplace/ecosystem status table to `/enterprise-pilot` (`WP-061`).
+- Verified live: `Unicorn Stable Deploy` passed on `e168790` (`52274353382`, 13m43s), `c739d78` (`52276437692`, 14m13s), `c3b126c` (`52282939299`, 14m17s), and `0850bed` (`52288002902`, 14m24s).
+- Next / handoff: Finch/Muse — `#1346` MCP conformance kit run against production (`@modelcontextprotocol/conformance@0.2.0`), `witness/index.js` re-probe/registry promotion, and outreach/listings (`#1089`, `#1093`, `#1094`). Owner (Ionut) — `#1092` (credential rotation + 2FA) and `WP-062` (Custom GPT Store browser steps).
+- Receipt: not yet issued
+
 ## 2026-12-28 — agent=antigravity — WP-013 & WP-014: Wave 5 H+I+J canonical prep & isolated Tier-1 probes (69 modules)
 - Task: #1366 · branch `agent/antigravity/wp-013-014-hij-prep-probes`
 - Done: Produced canonical deduplicated H+I+J inventory (`docs/wave5-cluster-h-i-j-prep.md`, partitioning all 105 remaining uncovered dormant modules into 69 real H+I+J probe targets ordered by commercial value I → H → J, 5 legacy/alias/proxy shims excluded from promotion, and 31 opaque/speculative Cluster Z modules reserved for Finch's `WP-015` manual classification) and probed all 69 H+I+J modules in isolated Node `v22.23.5` child processes (6s timeout, `DISABLE_SELF_MUTATION=1 SELF_CONSTRUCTION_APPLY=0 NODE_ENV=test ZEUS_AUTONOMY_PAUSED=1`, extended blocklist, `0` unsafe calls, FS writes redirected to `os.tmpdir()`, network & `child_process` mocked). Per-cluster results (`UNICORN_FINAL/reports/wave5-cluster-{i,h,j}-probe-2026-12-28.{md,json}`):

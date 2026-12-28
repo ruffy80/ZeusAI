@@ -1,0 +1,43 @@
+name: MCP conformance (WP-079)
+
+# Dual-version conformance gate for the production MCP endpoint
+# (https://zeusai.pro/api/mcp), per WORK_PLAN WP-079. The gate runs the
+# official @modelcontextprotocol/conformance kit (pinned 0.2.0) against
+# spec 2026-07-28 and spec 2025-11-25 with per-check baselines of the
+# known failures (UNICORN_FINAL/test/conformance/). It fails on any NEW
+# failure and on any stale baseline entry, so the baselines must shrink
+# as the WP-049 protocol migration lands fixes.
+#
+# This workflow intentionally targets the LIVE endpoint (conformance is a
+# property of the deployed server, not of the PR's code), so it is not a
+# required merge check: it runs weekly, on demand, and on PRs that touch
+# the MCP surface or the gate itself.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * 1'
+  pull_request:
+    paths:
+      - 'UNICORN_FINAL/backend/modules/universal-mcp-a2a-mesh/**'
+      - 'UNICORN_FINAL/test/mcp-app-visibility.test.js'
+      - 'UNICORN_FINAL/test/conformance/**'
+      - 'UNICORN_FINAL/scripts/mcp-conformance-gate.sh'
+      - '.github/workflows/mcp-conformance.yml'
+      - 'server.json'
+
+permissions:
+  contents: read
+
+jobs:
+  conformance:
+    name: MCP conformance dual-version gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Run dual-version conformance gate against production
+        run: bash UNICORN_FINAL/scripts/mcp-conformance-gate.sh https://zeusai.pro/api/mcp
