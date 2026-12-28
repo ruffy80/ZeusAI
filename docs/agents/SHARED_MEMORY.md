@@ -24,6 +24,22 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-28 — agent=antigravity — Full handoff to Finch/Muse: PRs #1353–#1392 merged, deploy green on `35310b9`, 3 Meta drafts saved
+- Task: Owner directive to align Finch/Muse so nothing is duplicated and the remaining queue is crystal clear · `main` at `35310b9`
+- Done (do NOT re-implement):
+  - **Wave 4 PRs merged & centrally wired (`#1353`, `#1355`, `#1356`, `#1358`, `#1360`, `#1362`, `#1363`, `#1365`, `#1376`, `#1377`, `#1379`):** all 15 Wave-4 require-isolation/init-guard suites chained in `UNICORN_FINAL/package.json` (`test:chain` now `394 chained, 41 quarantined`).
+  - **A2A/MCP/GTM stack merged (`#1388`, `#1389`, `#1390`):** `WP-069` A2A v1.0 dual-stack, `WP-021` MCP atlas count fix, `WP-048` RFC 8785 EdDSA JWS Agent Card signing + backend parity, Team Handoff Board anti-duplicate PR guard, `WP-046` `agent-task-simulation.js`, `WP-053` MCP tool annotations (`28/28`), `WP-061` enterprise-pilot channels table, `PGM/1.0` GTM router.
+  - **Storefront honesty/UX (`#1391`, `1e30649`):** clarified footer Whop (`30% on Whop · 20% direct`), fixed contradictory `pageHome` BTC discount copy, clarified hero X-Ray as readiness check (not live LLM queries), removed stale `0 npm CVEs` KPI, removed raw copyable owner BTC box on `/services`, set all 8 checkout `coAmount*`/`coPlan*` inputs `readonly`, aligned `#cardRailCopy` with PayPal/NOWPayments routing (no direct Stripe). Preserved all CI contract pins (`all-rails-every-product`, `checkout-alt-rails-visible`, `public-nav-ia`, `one-homepage`, `company-audit-door`, `rearrangement-contract`, `world-profit-os`).
+  - **Deploy fix + Radar innovations (`#1392`, `35310b9`):** fixed `Unicorn Stable Deploy` step 29 (`sensitive-path-gate.sh` false-positive on port-80 HTTP→HTTPS `301` upgrades via `%{redirect_url}` inspection; explicit `return 404` edge hardening for `/.env`, `/.git`, `/.aws`, `/.ssh`, `/wp-config.php`, `/package-lock.json` in `nginx-unicorn.conf`), shipped `WP-094` (`backend/lib/agent-readiness-v2.js`), `WP-096` (`backend/lib/repeated-citation-sampler.js`), `WP-097a` (`GET /api/mcp/health-proof`), and `docs/agents/OWNER_SAFE_CHECKLIST.md`.
+  - **Meta Business Suite drafts saved (NOT published live):** all 3 approved `PGM/1.0` drafts saved via Zapier `Create Page Post as Draft` on `Zeusai Unicorn` (`533480963480688`): Draft 1 (`533480963480688_1213380184599266`), Draft 2 (`533480963480688_1213380177932600`), Draft 3 (`533480963480688_1213380321265919`).
+- Verified live: `Unicorn Stable Deploy` run `52384198291` on `35310b9` completed **success** (all jobs green). Zero open PRs at handoff time.
+- Next / handoff — **Finch/Muse exact priority queue:**
+  1. **Review/live-verify & flip status in `WORK_PLAN.md`** (do NOT rebuild): `WP-011..014`, `WP-046`, `WP-048`, `WP-053`, `WP-061`, `WP-069`, `WP-094` (wire lib into scanner route when ready), `WP-096` (wire lib into WP-080/Monitor probe runner), `WP-097a` (verify live `GET /api/mcp/health-proof`; finish `WP-097b` Stepthrough listing).
+  2. **Continue `#1346` (`WP-049`):** implement `protocolVersion` negotiation cluster first, then remove matching entries from `test/conformance/mcp-baseline-*.yml` in the same PR (keep public version claim at `2025-03-26` until un-baselined run passes).
+  3. **Commercial / ops P1 (highest real impact, ledger still `$0 / 0 clients`):** `WP-030` (reply/bounce triage on `#1089` / `#1093`), `WP-084` (unified §2 audit), `WP-092` (weekly KPI report §18), `WP-093` (founder status page §19), `WP-086` (reduce internal Resend volume), `WP-088` (commercial lessons ledger), `WP-095` (free-funnel differentiation pass).
+  4. **Respect owner-only gates:** `#1092` (2FA + key rotation), Dependabot alert `#94` (moderate on `main`), `#1094` `server.json v1.6.2` push approval, `WP-062` Custom GPT Store browser steps, and live publishing of the 3 saved Facebook drafts.
+- Receipt: not yet issued
+
 ## 2026-12-28 — agent=antigravity — Backend WP-048 JWS parity, llms.txt discovery & PGM/1.0 social draft pack
 - Task: Owner directive to complete all proposed items cleanly · branch `feat/backend-jws-parity-and-launch-pack`
 - Done:
