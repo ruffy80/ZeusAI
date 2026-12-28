@@ -450,6 +450,17 @@ class AutonomousServiceProvisioningEngine {
   // instances -> 8,616 lines / 224 MB), and every full re-read blocked the
   // event loop for minutes. Compaction is throttled and only fires when the
   // on-disk redundancy is large.
+  //
+  // Two independent redundancy triggers, either one sufficient (both gated
+  // by the 8 MiB size floor):
+  //   A) line trigger — more than 4 lines per live instance;
+  //   B) byte trigger — the file is more than 2x the serialized size of the
+  //      live instance set.
+  // The previous gate ANDed the size floor with trigger A only, so a store
+  // holding a few very large snapshots per instance never compacted and
+  // grew unbounded in bytes: production 2026-12-27 measured 12.37 MB /
+  // 442 lines / 113 live instances = 3.91x lines (~28 KB per line), i.e.
+  // roughly 3/4 of the file was superseded snapshots the gate ignored.
   _maybeCompactStore() {
     try {
       const now = Date.now();
@@ -457,14 +468,20 @@ class AutonomousServiceProvisioningEngine {
       const p = this._storePath();
       if (!fs.existsSync(p)) return;
       const st = fs.statSync(p);
+      if (st.size < 8 * 1024 * 1024) return;
       const live = Math.max(1, this.instances.size);
       const lines = this._diskLineCount || live;
-      if (st.size < 8 * 1024 * 1024 || lines <= live * 4) return;
-      this._lastCompactAt = now;
-      const tmp = p + '.compact-tmp';
+      // Serialize the live set once: it is both the byte-redundancy
+      // yardstick and, when a trigger fires, the exact body written back.
       const body = Array.from(this.instances.values())
         .map((rec) => JSON.stringify(rec))
         .join('\n') + '\n';
+      const liveBytes = Buffer.byteLength(body, 'utf8');
+      const lineRedundant = lines > live * 4;
+      const byteRedundant = liveBytes > 0 && st.size > liveBytes * 2;
+      if (!lineRedundant && !byteRedundant) return;
+      this._lastCompactAt = now;
+      const tmp = p + '.compact-tmp';
       fs.writeFileSync(tmp, body, 'utf8');
       fs.renameSync(tmp, p);
       const st2 = fs.statSync(p);
