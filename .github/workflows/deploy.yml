@@ -1225,11 +1225,11 @@ jobs:
         continue-on-error: true
         run: |
           set -uo pipefail
-          export HETZNER_HOST_ENV='${{ secrets.HETZNER_HOST }}'
           node - <<'NODE'
-          const HETZNER_HOST = process.env.HETZNER_HOST_ENV || '';
+          // Production backend binds BIND_HOST=127.0.0.1 (loopback-only), so
+          // probing http://<HETZNER_HOST>:3000 from the Actions runner always
+          // times out and causes a spurious exit(1). Verify via public HTTPS.
           const targets = [{ url: 'https://zeusai.pro', label: 'public-https' }];
-          if (HETZNER_HOST) targets.push({ url: `http://${HETZNER_HOST}:3000`, label: 'backend-direct' });
           const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
           async function check(base) {
             const out = { base, did: null, status: null, sbom: null, audit: null };
@@ -1351,16 +1351,13 @@ jobs:
         continue-on-error: true
         run: |
           set -uo pipefail
-          export HETZNER_HOST_ENV='${{ secrets.HETZNER_HOST }}'
           node - <<'NODE'
-          const HETZNER_HOST = process.env.HETZNER_HOST_ENV || '';
           const EXPECTED_BTC = 'bc1q4f7e66z87mdfj56kz0dj5hvcnpmh0qh4wuv22e';
+          // Production backend binds 127.0.0.1 (loopback-only) and /api/checkout/create
+          // is served by unicorn-site via nginx HTTPS; probing :3000 publicly always fails.
           const targets = [
             { url: 'https://zeusai.pro/api/checkout/create', label: 'public-https' },
           ];
-          if (HETZNER_HOST) {
-            targets.push({ url: `http://${HETZNER_HOST}:3000/api/checkout/create`, label: 'backend-direct' });
-          }
           const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
           async function pickServiceId(host) {
             try {

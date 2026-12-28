@@ -24,6 +24,18 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-28 — agent=antigravity — Sensitive-path gate SWISS/1.2, deploy.yml smoke fix & WP-069 A2A v1.0 dual-stack
+- Task: Resolve 3 deploy warnings + masked smoke exit + WP-069 (A2A 1.0 dual-stack) + WP-021 MCP atlas count drift · branch `fix/sensitive-path-gate-and-upgrades`
+- Done:
+  - Prior merged deploys green: Dependabot `axios` PR `#1385` (`6fe6051`), `PGM/1.0` PR `#1386` (`b9e48ab`, deploy `52299269166`), and ASPE compaction byte-gate PR `#1387` (`39f1698`, deploy `52302483550`, `390 chained, 41 quarantined`).
+  - `UNICORN_FINAL/scripts/sensitive-path-gate.sh` (`SWISS/1.2`): preserves `curl` exit code (`code|ctype|rc`), recognizes active edge drops (`rc=52`/`56`, e.g. nginx `return 444`) as clean blocks without misleading `curl timeout — inconclusive` warnings, and still hard-fails on any `2xx`/`3xx` exposure. Added `drop444` fixture test in `test/sensitive-path-gate.test.js`.
+  - `.github/workflows/deploy.yml`: removed unreachable loopback-only `http://${HETZNER_HOST}:3000` (`backend-direct`) targets from `50Y smoke` and `Sovereign checkout smoke` (production backend binds `127.0.0.1` and `/api/checkout/create` is on `unicorn-site`); eliminates guaranteed `exit(1)` masked as `***` at `.github#104`.
+  - `WP-069` dual-stack A2A v1.0 (`SendMessage`) & v0.2.5 (`message/send`): upgraded `a2a.js` (`A2A-Version` negotiation, `ROLE_USER`/`ROLE_AGENT`, `TASK_STATE_COMPLETED`/`TASK_STATE_FAILED`, member-based parts with no `kind` on v1.0, `url` part support; zero expansion of unauthenticated surface), `getAgentCard()` Card v2 (`supportedInterfaces` 1.0-first + 0.2.5 fallback, `securitySchemes`/`securityRequirements`, `extendedAgentCard: false`, removed `stateTransitionHistory`), `getAiCatalog()`, `getUnifiedOpenApi31()`, and `sovereign-extensions.js` (`A2A-Version` CORS + header echo + `llms.txt`). Extended `test/a2a-message-send.test.js` (10/10 checks).
+  - `WP-021`: fixed stale `zeus_unicorn_module_atlas` description in `universal-mcp-a2a-mesh/index.js` (`60 prototype, 527 dormant` → `127 prototype, 460 dormant`, matching canonical 926-row registry).
+- Verified live: pending PR merge & deploy (will inspect `check-runs/<job-id>/annotations` after deploy to verify whether `/.env`, `/%2eenv`, `/.git/config` were `rc=52`/`56` drops or real `rc=28` timeouts).
+- Next / handoff: **Finch/Muse** — `WP-048` (RFC 8785 + EdDSA JWS Agent Card signing, now unblocked by `WP-069`), `#1346` (`@modelcontextprotocol/conformance@0.2.0` baseline update), `witness/index.js` registry promotion, and outreach/listings (`#1089`, `#1093`, `#1094`). **Codex** — convert remaining confirmed PASS-F modules into permanent isolation tests. **Ionut** — `#1092` (credential rotation + 2FA) and `WP-062`.
+- Receipt: not yet issued
+
 ## 2026-12-28 — agent=antigravity — PGM/1.0: 78/78 SKU Precision GTM Router + ATS/1.0 closed loop + Playbook
 - Task: Ionut directive for precision, targeted marketing across every sellable SKU · branch `feat/pgm-precision-gtm-router`
 - Done: Added `UNICORN_FINAL/backend/lib/gtm-precision-router.js` (`PGM/1.0`, zero side effects on require, `backend/lib/` keeps the 926-row `backend/modules/` census untouched), mounted `GET /api/gtm/catalog-matrix`, `GET /api/gtm/product/:serviceId`, and `POST /api/gtm/match` in `backend/index.js`, generated `docs/agents/GTM_PRECISION_PLAYBOOK.md` (78/78 live shelf SKUs mapped to exact ICP, trigger signals, best channels, Proof-Before-Pay entry wedge, upsells, and cold-pitch gate), and wired `test/gtm-precision-router.test.js` into `test:chain` (`389 chained, 41 quarantined`).
