@@ -203,14 +203,27 @@ function tick() {
 }
 
 let interval = null;
+let initialTimeout = null;
+// Lazy-init (Wave 4 Cluster F, #1342): the 60s growth tick is armed only
+// via explicit start(), never on require().
 function start() {
   if (interval) return;
   ensureLedger();
   interval = setInterval(tick, MAIN_INTERVAL);
   if (interval && typeof interval.unref === 'function') interval.unref();
-  setTimeout(tick, 4000).unref?.();
+  initialTimeout = setTimeout(tick, 4000);
+  if (initialTimeout && typeof initialTimeout.unref === 'function') initialTimeout.unref();
 }
-start();
+function stop() {
+  if (interval) {
+    clearInterval(interval);
+    interval = null;
+  }
+  if (initialTimeout) {
+    clearTimeout(initialTimeout);
+    initialTimeout = null;
+  }
+}
 
 function getStatus() {
   return {
@@ -238,6 +251,7 @@ function getStatus() {
 module.exports = {
   getStatus,
   start,
+  stop,
   getBus: () => growthBus,
   marketingEngine,
   trendAnalyzer,
