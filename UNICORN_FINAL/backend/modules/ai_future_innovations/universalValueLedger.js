@@ -16,8 +16,15 @@ module.exports = {
   version: '1.0.0-future',
   status: 'spec',
   init(engine) {
-    // Register value transfer logic
+    // Register value transfer logic. Guard the hook registry (issue #1329):
+    // engines without a registerHook function (e.g. a standard Tier-1
+    // fixture) must not make init() throw — registration is skipped and
+    // reported instead.
+    if (!engine || typeof engine.registerHook !== 'function') {
+      return { registered: false, reason: 'engine.registerHook unavailable' };
+    }
     engine.registerHook('valueTransfer', this.transfer);
+    return { registered: true };
   },
   async transfer(from, to, asset, amount) {
     const db = require('./aiFutureDb');
