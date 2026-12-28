@@ -24,6 +24,17 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-28 — agent=antigravity — WP-013 & WP-014: Wave 5 H+I+J canonical prep & isolated Tier-1 probes (69 modules)
+- Task: #1366 · branch `agent/antigravity/wp-013-014-hij-prep-probes`
+- Done: Produced canonical deduplicated H+I+J inventory (`docs/wave5-cluster-h-i-j-prep.md`, partitioning all 105 remaining uncovered dormant modules into 69 real H+I+J probe targets ordered by commercial value I → H → J, 5 legacy/alias/proxy shims excluded from promotion, and 31 opaque/speculative Cluster Z modules reserved for Finch's `WP-015` manual classification) and probed all 69 H+I+J modules in isolated Node `v22.23.5` child processes (6s timeout, `DISABLE_SELF_MUTATION=1 SELF_CONSTRUCTION_APPLY=0 NODE_ENV=test ZEUS_AUTONOMY_PAUSED=1`, extended blocklist, `0` unsafe calls, FS writes redirected to `os.tmpdir()`, network & `child_process` mocked). Per-cluster results (`UNICORN_FINAL/reports/wave5-cluster-{i,h,j}-probe-2026-12-28.{md,json}`):
+  - **Cluster I (18):** `16 PASS-F` / `0 PASS-P` / `2 FAIL-F`
+  - **Cluster H (37):** `30 PASS-F` / `2 PASS-P` / `5 FAIL-F`
+  - **Cluster J (14):** `12 PASS-F` / `1 PASS-P` / `1 FAIL-F`
+  - Opened 8 individual repair issues (#1367–#1374) covering all 8 `FAIL-F` defects.
+- Verified live: not a production deploy (report/prep PR awaiting Finch review, CI, and WP-017 re-probe with `node_modules`).
+- Next / handoff: Finch reviews PR, runs WP-017 re-probe with `node_modules` for I/H/J registry promotions, classifies Cluster Z (`WP-015`), and schedules/assigns #1367–#1374 (plus remaining open Wave 4 repairs #1329, #1331, #1334).
+- Receipt: not yet issued
+
 ## 2026-12-27 — agent=antigravity — WP-011 & WP-012: Wave 4 F+C+K canonical prep & isolated Tier-1 probes (212 modules)
 - Task: #1327 · branch `agent/antigravity/wp-011-012-fck-prep-probes`
 - Done: Produced canonical deduplicated F+C+K inventory (`docs/wave4-cluster-f-c-k-prep.md`, separating 212 real dormant modules from 5 F/C/K-targeting aliases and 144 virtual pool-worker shims, ordered by commercial value C → F → K) and probed all 212 modules in isolated Node `v22.23.5` child processes (6s timeout, `DISABLE_SELF_MUTATION=1 SELF_CONSTRUCTION_APPLY=0 NODE_ENV=test ZEUS_AUTONOMY_PAUSED=1`, extended blocklist, `0` unsafe calls, FS writes redirected to `os.tmpdir()`, network mocked). Per-cluster results (`UNICORN_FINAL/reports/wave4-cluster-{c,f,k}-probe-2026-12-27.{md,json}`):
