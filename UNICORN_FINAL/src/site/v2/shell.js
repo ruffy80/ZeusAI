@@ -1068,7 +1068,7 @@ function footer(route, opts) {
     <p>All deliveries are signed and verifiable at <a href="/witness">/witness</a>. Public ledger: <a href="/ledger">/ledger</a>. Weekly report: <a href="/report">/report</a>.</p>
     <div class="foot-lead-cta">
       <a class="btn btn-primary" href="/services" data-link>Services</a><a class="btn" href="/social-network" data-link>ZeusAI Social</a>
-      <a class="btn" href="https://whop.com/curious-minds-hub-15e8/" target="_blank" rel="noopener">Whop · 30% Affiliates</a>
+      <a class="btn" href="https://whop.com/curious-minds-hub-15e8/" target="_blank" rel="noopener">Whop Storefront (30% on Whop · 20% direct)</a>
       <a class="btn" href="https://www.facebook.com/zeusaiunicorn" target="_blank" rel="noopener">Facebook</a>
       <a class="btn" href="https://discord.gg/rqK7UJVm9H" target="_blank" rel="noopener">Discord</a>
       <a class="btn" href="https://x.com/Webby09262107" target="_blank" rel="noopener">X / Twitter</a>
@@ -2964,7 +2964,7 @@ function pageHome() {
     <div id="homeBtcDiscount" class="card" style="padding:18px;background:linear-gradient(135deg,rgba(247,147,26,.14),rgba(255,211,106,.08));border:1px solid rgba(247,147,26,.45);display:flex;flex-direction:column;justify-content:center;gap:8px">
       <span class="kicker" style="color:#f7931a">₿ BTC primary · multi-rail ready</span>
       <h3 style="margin:0;font-size:22px;line-height:1.2">Pay in BTC → <span class="grad">save 10%</span></h3>
-      <p style="margin:0;color:var(--ink-dim);font-size:13px">Catalog prices include the BTC discount. Prefer PayPal or card/crypto? Same checkout — choose your rail.</p>
+      <p style="margin:0;color:var(--ink-dim);font-size:13px">Bitcoin pays 10% under the catalog list price. Prefer PayPal or card/crypto? Same checkout — choose your rail.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
         <a class="btn btn-primary" href="/services" data-link>Buy → choose payment</a>
         <a class="btn btn-ghost" href="/wizard" data-link>Find my plan</a>
@@ -3336,12 +3336,12 @@ ${_zaccBanner}
       </aside>
       <p class="lead" id="dtHeroLead">Start with the free 12-point AI-readiness scan — no account. Then the $49 audit gives you the full SEO/AI-search and security report with ready-to-deploy fix files and a signed Proof-of-Fix receipt.</p>
       <div id="heroXrayBox" style="margin:14px 0 18px;padding:14px;border-radius:14px;background:rgba(10,16,34,.84);border:1px solid rgba(0,255,163,.38);max-width:600px">
-        <div style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#00ffa3;margin-bottom:7px">⚡ Free 2-Second 4-Engine AI-Search X-Ray (ChatGPT · Perplexity · Claude · Gemini)</div>
+        <div style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#00ffa3;margin-bottom:7px">⚡ Free 4-Engine AI-Search X-Ray (readiness check — not live LLM queries)</div>
         <form id="heroXrayForm" style="display:flex;gap:8px;flex-wrap:wrap">
           <input id="heroXrayUrl" type="text" inputmode="url" required placeholder="Enter any website — e.g. yourcompany.com" aria-label="Website domain for instant AI-Search X-Ray" style="flex:1;min-width:190px;padding:10px 12px;border-radius:10px;border:1px solid rgba(148,163,184,.35);background:#060a16;color:#fff;font-size:14px"/>
           <button id="heroXrayBtn" type="submit" class="btn btn-primary" style="padding:10px 16px;font-size:13.5px">Scan Free (2s) →</button>
         </form>
-        <div id="heroXrayOut" style="margin-top:10px;font-size:12.5px;color:#b8cdf2">Checks <code>/llms.txt</code>, AI crawler <code>robots.txt</code>, JSON-LD &amp; HSTS/CSP · Zero signup · Starts at <b>$9 Express</b> or <b>$19 5-File Fix Pack</b>.</div>
+        <div id="heroXrayOut" style="margin-top:10px;font-size:12.5px;color:#b8cdf2">Checks <code>/llms.txt</code>, AI crawler <code>robots.txt</code>, JSON-LD &amp; HSTS/CSP · Zero signup · Optional fixes: <b>$9 Express</b>, <b>$19 Fix Pack</b>, or full <b>$49 Audit</b>.</div>
       </div>
       <div class="hero-cta">
         <a class="btn btn-primary dt-cta-glow" id="dtHeroCta" href="/services/instant-website-audit" data-link>Buy the website audit${_auditOfferText() ? (' · ' + _auditOfferText()) : ''}</a>
@@ -3375,7 +3375,7 @@ ${_zaccBanner}
         <div class="hero-exec-kpi"><strong style="color:#00ffa3">$49</strong><span>Website audit, one fixed price</span></div>
         <div class="hero-exec-kpi"><strong style="color:#9fd0ff">${(() => { try { return require('../../commerce/public-shelf').publicShelf().length; } catch (_) { return 0; } })()}</strong><span>Services on the live shelf</span></div>
         <div class="hero-exec-kpi"><strong style="color:#ffd36a">Free</strong><span>12-point AI-readiness scan</span></div>
-        <div class="hero-exec-kpi"><strong style="color:#c4b5fd">Ed25519</strong><span>Signed Proofs · 0 npm CVEs</span></div>
+        <div class="hero-exec-kpi"><strong style="color:#c4b5fd">Ed25519</strong><span>Signed Proofs · Public Witness</span></div>
       </div>
       <div class="hero-exec-flow" aria-label="Autonomous routing flow">
         <span>Prompt</span><span>→</span><span style="color:#00ffa3;font-weight:700">Zeus Router</span><span>→</span><span>Groq · DeepSeek · Claude</span>
@@ -4020,9 +4020,8 @@ function pageServices() {
       <div style="flex:1;min-width:280px">
         <span class="kicker">₿ Native Bitcoin commerce · zero custodian</span>
         <h3 style="margin:8px 0;font-size:22px">Pay any service direct in BTC. <span id="catBtcSpot" style="color:var(--gold);font-family:var(--mono);font-size:14px">—</span></h3>
-        <p style="color:var(--ink-dim);margin:0;font-size:14px">Owner wallet routes 100% of revenue. Each invoice generates an Ed25519 receipt + on-chain proof via mempool.space.</p>
-        <div class="btc-addr" id="svcHeroBtcAddr" data-copy="${OWNER.btc}" title="Click to copy the full owner wallet address">${_esc(String(OWNER.btc).slice(0,10) + '…' + String(OWNER.btc).slice(-8))}</div>
-        <p style="color:var(--ink-dim);margin:6px 0 0;font-size:11.5px;font-style:italic">Revenue destination — use checkout for a unique per-order invoice.</p>
+        <p style="color:var(--ink-dim);margin:0;font-size:14px">Every order generates a unique per-order invoice, Ed25519 receipt, and on-chain proof via mempool.space. Start checkout from any service card below.</p>
+        <p style="color:var(--ink-dim);margin:8px 0 0;font-size:12px">Revenue destination only — use checkout for a unique per-order invoice. BTC pays 10% under list price; PayPal, card, and NOWPayments charge list price.</p>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;min-width:200px">
         <div id="catCounts" style="font-size:12px;color:var(--ink-dim);text-align:right;font-family:var(--mono)">${_esc(summary)}</div>
@@ -4588,13 +4587,13 @@ function pageCheckout(params) {
             <div class="field"><label for="coEmail">Email for delivery <span style="opacity:.7">(optional)</span></label><input id="coEmail" type="email" autocomplete="email" data-checkout-email="1" placeholder="you@company.com (optional)"/></div>
             <div class="field"><label for="coBtc">BTC quote (-10% automatic)</label><input id="coBtc" readonly value="computing…"/></div>
             <details style="margin:8px 0 12px;font-size:12.5px;color:var(--ink-dim)"><summary style="cursor:pointer">Invoice details (Amount &amp; SKU)</summary>
-              <div class="field" style="margin-top:8px"><label for="coAmount">Amount (USD)</label><input id="coAmount" type="number" min="1" step="1" value="${ssrAmountAttr}"/></div>
-              <div class="field"><label for="coPlan">Plan / product</label><input id="coPlan" value="${ssrPlan}"/></div>
+              <div class="field" style="margin-top:8px"><label for="coAmount">Amount (USD)</label><input id="coAmount" type="number" min="1" step="1" value="${ssrAmountAttr}" readonly/></div>
+              <div class="field"><label for="coPlan">Plan / product</label><input id="coPlan" value="${ssrPlan}" readonly/></div>
             </details>
             <div class="btc-addr" id="btcAddr" data-copy="">Invoice address appears after you generate a secure BTC invoice</div>
             <div id="coFxStrip" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"></div>
             ${contactOnly ? '' : `<button class="btn btn-primary" id="coPay" style="margin-top:14px;width:100%;justify-content:center">Generate secure BTC invoice</button>
-            <p id="coQuickHint" style="color:var(--ink-dim);font-size:12px;margin-top:8px">Prefer the gold button above for one-click sovereign invoice. QR + address unlock only after a unique sats-exact invoice is minted.</p>
+            <p id="coQuickHint" style="color:var(--ink-dim);font-size:12px;margin-top:8px">Prefer the Bitcoin button above for a one-click invoice. QR + address unlock only after a unique sats-exact invoice is minted.</p>
             <button type="button" class="btn" id="coSkipForm" data-sovereign-buy="${_esc(ssrPlan)}" data-buy-mode="btc-direct" style="margin-top:8px;width:100%;justify-content:center">Skip form — open sovereign invoice</button>`}
           </div>
           <div class="co-qr"><canvas id="btcQr" width="320" height="320" style="opacity:.35"></canvas><p style="color:var(--ink-dim);font-size:12px;margin-top:8px;text-align:center">QR unlocks with your invoice</p></div>
@@ -4605,8 +4604,8 @@ function pageCheckout(params) {
       <div id="coPanelPaypal"${show('paypal')}>
         <div class="field"><label for="coEmailPP">Email for receipt <span style="opacity:.7">(optional)</span></label><input id="coEmailPP" type="email" placeholder="you@company.com"/></div>
         <details style="margin:8px 0 12px;font-size:12.5px;color:var(--ink-dim)"><summary style="cursor:pointer">Invoice details</summary>
-          <div class="field" style="margin-top:8px"><label for="coAmountPP">Amount (USD)</label><input id="coAmountPP" type="number" min="1" step="1" value="${ssrAmountAttr}"/></div>
-          <div class="field"><label for="coPlanPP">Plan / product</label><input id="coPlanPP" value="${ssrPlan}"/></div>
+          <div class="field" style="margin-top:8px"><label for="coAmountPP">Amount (USD)</label><input id="coAmountPP" type="number" min="1" step="1" value="${ssrAmountAttr}" readonly/></div>
+          <div class="field"><label for="coPlanPP">Plan / product</label><input id="coPlanPP" value="${ssrPlan}" readonly/></div>
         </details>
         <button class="btn btn-primary" id="coPayPP" style="width:100%;justify-content:center;margin-bottom:8px">Pay with PayPal →</button>
         <p id="paypalRailCopy" style="color:var(--ink-dim);font-size:13px;margin-top:14px">Instant PayPal approval — automatic delivery and Ed25519 signed receipt immediately after capture.</p>
@@ -4614,8 +4613,8 @@ function pageCheckout(params) {
       <div id="coPanelNow"${show('nowpayments')}>
         <div class="field"><label for="coEmailNP">Email for delivery <span style="opacity:.7">(optional)</span></label><input id="coEmailNP" type="email" placeholder="you@company.com"/></div>
         <details style="margin:8px 0 12px;font-size:12.5px;color:var(--ink-dim)"><summary style="cursor:pointer">Invoice details</summary>
-          <div class="field" style="margin-top:8px"><label for="coAmountNP">Amount (USD)</label><input id="coAmountNP" type="number" min="1" step="1" value="${ssrAmountAttr}"/></div>
-          <div class="field"><label for="coPlanNP">Plan / product</label><input id="coPlanNP" value="${ssrPlan}"/></div>
+          <div class="field" style="margin-top:8px"><label for="coAmountNP">Amount (USD)</label><input id="coAmountNP" type="number" min="1" step="1" value="${ssrAmountAttr}" readonly/></div>
+          <div class="field"><label for="coPlanNP">Plan / product</label><input id="coPlanNP" value="${ssrPlan}" readonly/></div>
         </details>
         <button class="btn btn-primary" id="coPayNP" style="width:100%;justify-content:center;margin-bottom:8px">Pay with NOWPayments (300+ Crypto) →</button>
         <p id="nowRailCopy" style="color:var(--ink-dim);font-size:13px;margin-top:14px">NOWPayments hosted invoice — pay with USDT, USDC, ETH, SOL, LTC, or 300+ cryptocurrencies.</p>
@@ -4623,11 +4622,11 @@ function pageCheckout(params) {
       <div id="coPanelCard"${show('card')}>
         <div class="field"><label for="coEmailCard">Email for delivery <span style="opacity:.7">(optional)</span></label><input id="coEmailCard" type="email" placeholder="you@company.com"/></div>
         <details style="margin:8px 0 12px;font-size:12.5px;color:var(--ink-dim)"><summary style="cursor:pointer">Invoice details</summary>
-          <div class="field" style="margin-top:8px"><label for="coAmountCard">Amount (USD)</label><input id="coAmountCard" type="number" min="1" step="1" value="${ssrAmountAttr}"/></div>
-          <div class="field"><label for="coPlanCard">Plan / product</label><input id="coPlanCard" value="${ssrPlan}"/></div>
+          <div class="field" style="margin-top:8px"><label for="coAmountCard">Amount (USD)</label><input id="coAmountCard" type="number" min="1" step="1" value="${ssrAmountAttr}" readonly/></div>
+          <div class="field"><label for="coPlanCard">Plan / product</label><input id="coPlanCard" value="${ssrPlan}" readonly/></div>
         </details>
-        <button class="btn btn-primary" id="coPayCard" style="width:100%;justify-content:center;margin-bottom:8px">Pay with Visa / Mastercard →</button>
-        <p id="cardRailCopy" style="color:var(--ink-dim);font-size:13px;margin-top:14px">Pay securely by Visa, Mastercard, or debit card via guest card checkout — no PayPal account required.</p>
+        <button class="btn btn-primary" id="coPayCard" style="width:100%;justify-content:center;margin-bottom:8px">Pay with card →</button>
+        <p id="cardRailCopy" style="color:var(--ink-dim);font-size:13px;margin-top:14px">Card checkout routes through PayPal or NOWPayments hosted checkout (no direct Stripe rail). Card availability depends on processor support in your region.</p>
       </div>
     </div>
     <aside class="co-box">
