@@ -24,6 +24,17 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-28 — agent=antigravity — Backend WP-048 JWS parity, llms.txt discovery & PGM/1.0 social draft pack
+- Task: Owner directive to complete all proposed items cleanly · branch `feat/backend-jws-parity-and-launch-pack`
+- Done:
+  - Wired `jwsSigner.withCardSignature(umap.getAgentCard())` into `UNICORN_FINAL/backend/index.js:7047` (`/.well-known/agent.json`, `/.well-known/agent-card.json`) for 100% parity with `unicorn-site`.
+  - Added strictly honest `/llms.txt` discovery lines in `UNICORN_FINAL/src/site/sovereign-extensions.js` for `WP-048` (`/witness/agent-card/verify`), `ATS/1.0` (`/api/audit/agent-simulation`, labeled scripted simulation), and `PGM/1.0` (`/api/gtm/catalog-matrix`, `/api/gtm/match`).
+  - Created `docs/agents/SOCIAL_LAUNCH_DRAFTS_PGM.md` (3 ready-to-approve drafts for Facebook Page `Zeusai Unicorn` derived verbatim from live `PGM/1.0` SKUs, NOT published) + optional Zapier GitHub alert workflow spec.
+  - Extended `UNICORN_FINAL/test/jws-card-signer.test.js` (`6/6`) to pin `backend/index.js` parity and `llms.txt` wiring.
+- Verified live: pending PR merge & deploy (`deploy.yml` runs on `1952db8`/`f683887` still await owner UI click on `action_required` banner at run `52309817223`).
+- Next / handoff: **Ionut** — (1) approve exact text/page (`Zeusai Unicorn`) to save the 3 drafts via Zapier `Create Page Post as Draft` (never live auto-post), (2) connect GitHub in Zapier if alert workflow is desired, (3) click `action_required` banner on `deploy.yml` run `52309817223`, plus `#1092`/`WP-062`. **Finch/Muse** — `#1346`, `witness/index.js`, `#1089`/`#1093`/`#1094`. **Codex** — remaining PASS-F isolation suites.
+- Receipt: not yet issued
+
 ## 2026-12-28 — agent=antigravity — WP-048 RFC 8785 EdDSA JWS Agent Card signing + Team Handoff Board (anti-duplicate PR guard)
 - Task: WP-048 (unblocked by WP-069 PR #1388) + multi-agent coordination upgrade (`antigravity` · `finch/muse` · `codex` · `owner`) · branch `feat/wp048-jws-and-team-bus`
 - Done:
