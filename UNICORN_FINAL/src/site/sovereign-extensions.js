@@ -1436,6 +1436,44 @@ async function handle(req, res, ctx) {
     return true;
   }
 
+  // WP-097a: honest, live-measured MCP health-proof surface (no invented uptime).
+  if (urlPath === '/api/mcp/health-proof') {
+    const umap = require('../../backend/modules/universal-mcp-a2a-mesh');
+    const startedAt = global.__mcpHealthProofStartedAt || (global.__mcpHealthProofStartedAt = new Date().toISOString());
+    const t0 = Date.now();
+    Promise.all([
+      umap.handleJsonRpc({ jsonrpc: '2.0', id: 1, method: 'ping' }),
+      umap.handleJsonRpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' }),
+      umap.handleJsonRpc({ jsonrpc: '2.0', id: 3, method: 'resources/list' }),
+    ]).then(([pingRes, toolsRes, resRes]) => {
+      const toolCount = toolsRes && toolsRes.result && Array.isArray(toolsRes.result.tools) ? toolsRes.result.tools.length : 0;
+      const resourceCount = resRes && resRes.result && Array.isArray(resRes.result.resources) ? resRes.result.resources.length : 0;
+      const pingOk = Boolean(pingRes && pingRes.result && pingRes.result.ok === true);
+      const ok = pingOk && toolCount > 0 && resourceCount > 0;
+      const payload = {
+        ok,
+        protocol: 'zeusai-mcp-health-proof/1.0',
+        endpoint: OWNER.domain.replace(/\/+$/, '') + '/api/mcp',
+        checkedAt: new Date().toISOString(),
+        historyScope: 'in_process_since_boot',
+        startedAt,
+        latencyMs: Date.now() - t0,
+        checks: { ping: pingOk, toolsCount: toolCount, resourcesCount: resourceCount },
+        honestyNote: 'Measures the live in-process MCP handlers on demand; does not claim external historical uptime percentage.',
+      };
+      const body = JSON.stringify(payload, null, 2);
+      res.writeHead(ok ? 200 : 503, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(body);
+      recordMetric(urlPath, ok ? 200 : 503, body.length);
+    }).catch((err) => {
+      const body = JSON.stringify({ ok: false, error: String((err && err.message) || err) });
+      res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(body);
+      recordMetric(urlPath, 500, body.length);
+    });
+    return true;
+  }
+
 
   // ── A2A protocol dual-stack — v1.0 SendMessage & v0.2.5 message/send ──
   // The Agent Card (/.well-known/agent-card.json) advertises this URL.
