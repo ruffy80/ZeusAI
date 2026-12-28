@@ -251,16 +251,24 @@ class AutoViralGrowth {
       contentPerCycle: Math.max(parseInt(process.env.VIRAL_CONTENT_PER_CYCLE || '3', 10), 1),
     };
 
-    this.start();
+    // Lazy-init (Wave 4 Cluster F, #1336): do NOT arm the growth-loop timer
+    // on require()/construction. The timer starts only via explicit start().
+    this.interval = null;
   }
 
   start() {
-    this.stop();
+    if (this.interval) return this; // idempotent
     this.interval = setInterval(() => this.executeGrowthLoop(), this.config.cycleMs);
+    if (this.interval && typeof this.interval.unref === 'function') this.interval.unref();
+    return this;
   }
 
   stop() {
-    if (this.interval) clearInterval(this.interval);
+    if (this.interval) {
+      clearInterval(this.interval);
+      this.interval = null;
+    }
+    return this;
   }
 
   executeGrowthLoop() {
