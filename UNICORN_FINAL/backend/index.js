@@ -7047,8 +7047,9 @@ app.post('/api/gtm/match', express.json({ limit: '64kb' }), (req, res) => {
 app.get(['/.well-known/agent.json', '/.well-known/agent-card.json'], (req, res) => {
   try {
     const umap = require('./modules/universal-mcp-a2a-mesh');
+    const jwsSigner = require('./lib/jws-card-signer');
     res.set('Cache-Control', 'public, max-age=300');
-    res.json(umap.getAgentCard());
+    res.json(jwsSigner.withCardSignature(umap.getAgentCard()));
   } catch (e) {
     res.status(500).json({ ok: false, error: String(e && e.message || e) });
   }

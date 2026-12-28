@@ -116,7 +116,17 @@ async function run() {
   const servedCard = await callSovereign('GET', '/.well-known/agent-card.json');
   assert.equal(servedCard.statusCode, 200);
   assert.equal(JSON.parse(servedCard.body).signatures.length, 1);
-  console.log('PASS [5/5] sovereign GET/POST /witness/agent-card/verify + signed /.well-known/agent-card.json');
+  console.log('PASS [5/6] sovereign GET/POST /witness/agent-card/verify + signed /.well-known/agent-card.json');
+
+  // 6. Backend parity + llms.txt wiring
+  const backendSrc = fs.readFileSync(path.join(__dirname, '..', 'backend', 'index.js'), 'utf8');
+  assert.ok(backendSrc.includes("require('./lib/jws-card-signer')"), 'backend/index.js loads jws-card-signer');
+  assert.ok(backendSrc.includes('jwsSigner.withCardSignature(umap.getAgentCard())'), 'backend/index.js signs agent-card route');
+  const sovereignSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'site', 'sovereign-extensions.js'), 'utf8');
+  assert.ok(sovereignSrc.includes('/witness/agent-card/verify'), 'llms.txt advertises WP-048 JWS verify URL');
+  assert.ok(sovereignSrc.includes('/api/audit/agent-simulation'), 'llms.txt advertises ATS/1.0');
+  assert.ok(sovereignSrc.includes('/api/gtm/catalog-matrix'), 'llms.txt advertises PGM/1.0');
+  console.log('PASS [6/6] backend/index.js JWS parity + llms.txt discovery wiring');
 
   try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) {}
   console.log('ALL WP-048 JWS CARD SIGNER TESTS PASSED');

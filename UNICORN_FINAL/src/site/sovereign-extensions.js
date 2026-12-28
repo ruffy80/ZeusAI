@@ -1001,6 +1001,9 @@ async function handle(req, res, ctx) {
       `- Autonomous Recurring Revenue, Drift Watch & 18-Industry Finder (ARRE/1.0): ${OWNER.domain}/.well-known/recurring-autonomy.json`,
       `- Developer SDKs (@zeusai/sdk & Python) + 1-Line Viral Embed Widget: ${OWNER.domain}/api/sdk/manifest`,
       `- Enterprise B2B Compliance Pack (GDPR DPA & SLA): ${OWNER.domain}/.well-known/enterprise-compliance.json`,
+      `- A2A Agent Card JWS Verification (WP-048 / RFC 8785 + EdDSA): GET/POST ${OWNER.domain}/witness/agent-card/verify (verifies signatures[] against ${OWNER.domain}/witness.json when witness key is active)`,
+      `- Deterministic Agent-Task Simulation Audit (ATS/1.0, scripted simulation — not a live LLM agent): GET ${OWNER.domain}/api/audit/agent-simulation/status & POST ${OWNER.domain}/api/audit/agent-simulation`,
+      `- Precision GTM Router (PGM/1.0, 78/78 shelf SKUs mapped to ICP, triggers, Proof-Before-Pay wedge & cold-pitch gate): GET ${OWNER.domain}/api/gtm/catalog-matrix & POST ${OWNER.domain}/api/gtm/match`,
     ].join('\n');
     return sendCacheableCanonical(req, res, {
       urlPath,

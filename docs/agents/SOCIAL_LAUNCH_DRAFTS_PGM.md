@@ -1,0 +1,53 @@
+# Social Launch Draft Pack (`PGM/1.0` — Meta Business Suite Drafts)
+
+Status: **DRAFT ONLY — NOT PUBLISHED.** Every price, URL, and capability below is derived verbatim from live `public-shelf.js` and `backend/lib/gtm-precision-router.js` (`78/78` SKUs). No fabricated customer counts, GMV, Lighthouse scores, or outcome guarantees.
+
+Target Facebook Page (verified via Zapier): **`Zeusai Unicorn`** (`533480963480688`).
+Save mode when approved: **`Create Page Post as Draft`** (saves in Meta Business Suite → Content → Drafts; nothing is published live without owner review).
+
+---
+
+## Draft 1 — Free 12-Point Proof-Before-Pay Audit (`instant-website-audit`)
+- **SKU:** `instant-website-audit` · List: **$49** (one-time) · Bitcoin (`-10%`): **$44.10**
+- **Link URL:** `https://zeusai.pro/samples/website-audit`
+- **Message:**
+  > Most sites still block or confuse AI search engines without knowing it — missing `/llms.txt`, weak JSON-LD `Offer` schema, or missing security headers.
+  >
+  > Before you pay anything, run the free 12-point AI-readiness check on your domain and inspect a real public report sample.
+  >
+  > If you want the full one-time diagnostic: Instant Website SEO, AI-Search & Security Audit is $49 list ($44.10 with Bitcoin, -10%). File delivery is $0.
+  >
+  > Sample report: https://zeusai.pro/samples/website-audit
+
+---
+
+## Draft 2 — AI Agent Builders: Live MCP + Dual-Stack A2A v1.0 (`instant-mcp-credits-starter`)
+- **SKU:** `instant-mcp-credits-starter` · List: **$49** (one-time) · Bitcoin (`-10%`): **$44.10**
+- **Link URL:** `https://zeusai.pro/.well-known/agent-card.json`
+- **Message:**
+  > Building AI agents with Claude, Cursor, or your own orchestrator?
+  >
+  > ZeusAI exposes a live Streamable HTTP MCP server (`/api/mcp`) with 28 annotated tools (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint` + SHA-256 contract digest) plus a dual-stack A2A v1.0 (`SendMessage`) & v0.2.5 (`message/send`) endpoint at `/a2a`.
+  >
+  > Free tier works without auth to test website AI-visibility checks. Need higher volume? MCP API Paid Credits — Starter Pack is $49 list ($44.10 with Bitcoin, -10%).
+  >
+  > Agent Card (with RFC 8785 + EdDSA JWS verification support at `/witness/agent-card/verify`): https://zeusai.pro/.well-known/agent-card.json
+
+---
+
+## Draft 3 — Stop Shipping Silent SEO/AI Regressions (`instant-website-audit-monitor`)
+- **SKU:** `instant-website-audit-monitor` · List: **$49/mo** (monthly) · Bitcoin (`-10%`): **$44.10/mo**
+- **Link URL:** `https://zeusai.pro/samples/website-audit-monitor`
+- **Message:**
+  > One deploy can silently wipe your meta tags, break JSON-LD pricing, or block AI crawlers in `robots.txt`.
+  >
+  > Website Audit Monthly Monitor tracks your measured baseline and alerts you when regressions appear — $49/mo list ($44.10/mo with Bitcoin, -10%).
+  >
+  > See the sample monitor report before deciding: https://zeusai.pro/samples/website-audit-monitor
+
+---
+
+## Optional Zapier Automation Spec (requires owner connection of GitHub in Zapier)
+1. **Trigger:** GitHub → New Workflow Run (`conclusion` in `failure`, `action_required`) OR Pull Request Merged on `ruffy80/ZeusAI`.
+2. **Action:** Send structured alert to owner's preferred channel (Email / Slack / Discord — once connected in Zapier) with SHA, workflow name, and direct URL so nothing like `deploy.yml` `action_required` waits unnoticed.
+3. **Hard guardrails:** Never auto-publish social posts, never send outreach emails without owner review, never touch money/secrets/merge paths.
