@@ -772,9 +772,30 @@ class PaymentGateway {
   getStats() {
     const allPayments = dbPayments.list();
     const completed = allPayments.filter(p => p.status === 'completed');
-    const revenue = completed.reduce((sum, p) => sum + p.total, 0);
+    // Defensive coercion (issue #1331): rows coming back from storage or a
+    // fixture may carry total/method values that are not primitives (e.g. a
+    // null-prototype object), where a bare `sum + p.total` or `acc[p.method]`
+    // throws "Cannot convert object to primitive value". Coerce safely:
+    // non-numeric totals count as 0, non-primitive methods as 'unknown'.
+    const safeTotal = (p) => {
+      try {
+        const n = Number(p && p.total);
+        return Number.isFinite(n) ? n : 0;
+      } catch (_) {
+        return 0;
+      }
+    };
+    const safeMethod = (p) => {
+      try {
+        return p && p.method != null ? String(p.method) : 'unknown';
+      } catch (_) {
+        return 'unknown';
+      }
+    };
+    const revenue = completed.reduce((sum, p) => sum + safeTotal(p), 0);
     const byMethod = allPayments.reduce((acc, p) => {
-      acc[p.method] = (acc[p.method] || 0) + 1;
+      const key = safeMethod(p);
+      acc[key] = (acc[key] || 0) + 1;
       return acc;
     }, {});
 
