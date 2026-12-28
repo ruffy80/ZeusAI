@@ -16,9 +16,6 @@
  * The test stubs the module's `../db`, `axios` and `qrcode`
  * dependencies via Module._load so it runs in full isolation with
  * adversarial rows — the exact rows that reproduced the defect.
- *
- * NOTE: not wired into test:chain by this PR — the parent wires it
- * centrally.
  */
 
 const assert = require('assert');
