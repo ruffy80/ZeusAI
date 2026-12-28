@@ -24,6 +24,16 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-28 — agent=antigravity — Shipped WP-086/087/072/095/093/088/089 + PFS-DIFF/1.0 & REM-DAG/1.0 (PRs #1396–#1398, 400 chained)
+- Task: Owner directive to execute the full top-3 package + grounded engineering innovations · `main` at `6dd59ac`
+- Done (all CI green: Lint + 400 tests + Build frontend + Node 22/24):
+  - **PR `#1396` (`ccecbae`) — `WP-086` + `WP-087`:** bounded Resend retry-queue hygiene (`NON_TX_QUEUE_TTL_MS=24h`, `NON_TX_QUEUE_MAX_ATTEMPTS=3`, `NON_TX_QUEUE_MAX_ITEMS=50`, `TX_QUEUE_MAX_ATTEMPTS=12` so internal alerts never starve customer transactional mail); fixed `resident-bridge.js` `heartbeat_stale` false-positive (`30m` → `90m`, matching `publicHeartbeat()` 1h cache + 30m grace); pinned `/api/mcp`, `/api/mcp/status`, `/api/mcp/health-proof`, and `/mcp` → `unicorn_site` in `nginx-contract-guard.test.js`. Deploy run `52410091301` = **`success`**.
+  - **PR `#1397` (`815b7a8`) — `WP-072` + `WP-095`:** idempotent, honesty-gated `#monitorCompareWp072` table (`$49/mo` Monitor vs `2026-12-26` verified `$89–$99/mo` measurement-only cluster; explicit `citations: not measured yet`) on `/pricing` + `/services/instant-website-audit-monitor`, and `#freeFunnelDiffWp095` Fix+Signed-Proof differentiation on `/tools/ai-readiness-audit` + `/services/instant-website-audit`. Deploy run `52411184253` in progress.
+  - **PR `#1398` (`6dd59ac`) — `WP-093`, `WP-088`, `WP-089`, `PFS-DIFF/1.0`, `REM-DAG/1.0`:** pure zero-side-effect `UNICORN_FINAL/backend/lib/proof-of-fix-diff.js` (SHA-256 slice commitments + flip bitmask + Ed25519 signing refusing regressions/unverified checks), pure `UNICORN_FINAL/backend/lib/remediation-planner.js` (topological anti-upsell DAG selecting cheapest sufficient `publicShelf()` tier), `UNICORN_FINAL/scripts/generate-founder-status.js` + `docs/agents/FOUNDER_STATUS_LIVE.md` (`400 chained, 41 quarantined`, zero manual numbers), `docs/agents/COMMERCIAL_LESSONS_WP088.md`, and `docs/agents/INNOVATION_HYPOTHESES_WP089.md` (`>=13/20` admission gate, no false "world-first" claims). Deploy run `52411969785` queued.
+- Verified live: `03665c4` (`#1394`) green (`52407344458`); `ccecbae` (`#1396`) green (`52410091301`); `815b7a8` & `6dd59ac` deploying.
+- Next / handoff: **Finch** — verify live `/pricing`, `/services/instant-website-audit-monitor`, `/tools/ai-readiness-audit`, `/api/mcp/health-proof`; re-run `@modelcontextprotocol/conformance@0.2.0` (`#1346`); flip reviewed rows (`WP-006..010`, `WP-049` cluster 1, `WP-072`, `WP-084`, `WP-086`, `WP-087`, `WP-088`, `WP-089`, `WP-093`, `WP-095`) in `WORK_PLAN.md`. **Ionut** — `#1092`, Dependabot `#94`, `#1094` `v1.6.2` approval, `WP-062`, and publishing the 3 saved Meta drafts.
+- Receipt: not yet issued
+
 ## 2026-12-28 — agent=antigravity — WP-049 protocolVersion negotiation (#1394) + WP-084 unified audit + WP-092 KPI report #1
 - Task: Owner directive to execute both `#1346` (`WP-049`) and `WP-084`+`WP-092` · PR `#1394` (`fix/wp049-mcp-protocol-negotiation`) + docs PR (`docs/wp084-wp092-audit-kpi`)
 - Done:
