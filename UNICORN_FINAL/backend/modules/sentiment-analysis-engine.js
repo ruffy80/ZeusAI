@@ -77,7 +77,11 @@ function _computeMarketMood() {
   return { mood: MOOD_LABELS[idx], score };
 }
 
+let _timer = null;
+
+// Seed state only — no timer. Safe to call explicitly; idempotent.
 function init() {
+  if (_state.startedAt) return;
   _state.startedAt = new Date().toISOString();
   // Initial analysis across all sources
   const initial = SENTIMENT_SOURCES.map(s => _analyzeSource(s));
@@ -87,8 +91,16 @@ function init() {
   _state.brandScore = overall.score;
   const mood = _computeMarketMood();
   _state.marketMood = mood.mood;
+  console.log('🧠 Sentiment Analysis Engine activat.');
+}
+
+// Lazy-init (Wave 4 Cluster F, #1340): the 12-minute re-analysis timer is
+// armed only via explicit start(), never on require().
+function start() {
+  if (_timer) return module.exports; // idempotent
+  init();
   // Re-analyze every 12 minutes
-  setInterval(() => {
+  _timer = setInterval(() => {
     const analyses = SENTIMENT_SOURCES.map(s => _analyzeSource(s));
     _state.recentAnalyses = analyses;
     const ov = _computeOverall(analyses);
@@ -103,7 +115,16 @@ function init() {
     if (_state.signals.length > 100) _state.signals.pop();
     _state.lastRun = new Date().toISOString();
   }, 12 * 60 * 1000);
-  console.log('🧠 Sentiment Analysis Engine activat.');
+  if (_timer && typeof _timer.unref === 'function') _timer.unref();
+  return module.exports;
+}
+
+function stop() {
+  if (_timer) {
+    clearInterval(_timer);
+    _timer = null;
+  }
+  return module.exports;
 }
 
 async function process(input = {}) {
@@ -141,6 +162,4 @@ function getStatus() {
   };
 }
 
-init();
-
-module.exports = { process, getStatus, init, name: 'sentiment-analysis-engine' };
+module.exports = { process, getStatus, init, start, stop, name: 'sentiment-analysis-engine' };
