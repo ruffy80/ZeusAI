@@ -337,6 +337,69 @@ const MCP_TOOLS = [
   },
 ];
 
+// WP-053 — Truthful per-tool MCP annotations for safety-aware hosts & OpenAI review.
+// Also computes a deterministic SHA-256 toolContractDigest over all 28 tools'
+// { name, inputSchema, annotations } so agents can detect schema/safety drift
+// without diffing the full catalog (MCP supply-chain / rug-pull guard).
+const MCP_TOOL_ANNOTATIONS = {
+  zeus_live_website_audit:              { title: 'Live 7-Point Website Audit',          readOnlyHint: true,  destructiveHint: false, idempotentHint: true,  openWorldHint: true  },
+  zeus_free_ai_visibility_check:        { title: 'Free 12-Point AI-Visibility Check',   readOnlyHint: true,  destructiveHint: false, idempotentHint: true,  openWorldHint: true  },
+  zeus_list_autonomous_services:        { title: 'List Autonomous Services',            readOnlyHint: true,  destructiveHint: false, idempotentHint: true,  openWorldHint: false },
+  zeus_service_blueprint:               { title: 'Inspect Service Blueprint',           readOnlyHint: true,  destructiveHint: false, idempotentHint: true,  openWorldHint: false },
+  zeus_payment_route:                   { title: 'Recommend Payment Rail',              readOnlyHint: true,  destructiveHint: false, idempotentHint: true,  openWorldHint: false },
+  zeus_create_referral_bounty:          { title: 'Create Referral Bounty Code',         readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  zeus_llm_swarm_status:                { title: 'LLM Swarm Status',                    readOnlyHint: true,  destructiveHint: false, idempotentHint: true,  openWorldHint: false },
+  zeus_runtime_immunity:                { title: 'Runtime Immunity Certificate',        readOnlyHint: true,  destructiveHint: false, idempotentHint: true,  openWorldHint: false },
+  zeus_evolution_ledger:                { title: 'Evolution Ledger',                    readOnlyHint: true,  destructiveHint: false, idempotentHint: true,  openWorldHint: false },
+  zeus_seo_aeo_geo_graph:               { title: 'SEO/AEO/GEO Citation Graph',          readOnlyHint: true,  destructiveHint: false, idempotentHint: true,  openWorldHint: false },
+  zeus_cognitive_advisor:               { title: 'Cognitive Service Advisor',           readOnlyHint: true,  destructiveHint: false, idempotentHint: true,  openWorldHint: false },
+  zeus_treasury_autonomy:               { title: 'Treasury Autonomy Attestation',       readOnlyHint: true,  destructiveHint: false, idempotentHint: true,  openWorldHint: false },
+  zeus_living_organism:                 { title: 'Living Organism Status',              readOnlyHint: true,  destructiveHint: false, idempotentHint: true,  openWorldHint: false },
+  zeus_bundle_quote:                    { title: 'Calculate Bundle Quote',              readOnlyHint: true,  destructiveHint: false, idempotentHint: true,  openWorldHint: false },
+  zeus_negotiate_deal:                  { title: 'Negotiate Signed Deal Quote',         readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  zeus_create_live_checkout:            { title: 'Create Live Payment Checkout',        readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true  },
+  zeus_execute_paid_service:            { title: 'Execute Paid Service (HTTP 402)',     readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true  },
+  zeus_unicorn_module_atlas:            { title: 'Search Module Atlas',                 readOnlyHint: true,  destructiveHint: false, idempotentHint: true,  openWorldHint: false },
+  zeus_universal_solution_finder:       { title: 'Universal Solution Finder',           readOnlyHint: true,  destructiveHint: false, idempotentHint: true,  openWorldHint: false },
+  zeus_enroll_affiliate:                { title: 'Enroll A2A Affiliate',                readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  zeus_drift_watch_status:              { title: 'Drift Watch Status or Enroll',        readOnlyHint: false, destructiveHint: false, idempotentHint: true,  openWorldHint: false },
+  zeus_embed_widget_generator:          { title: 'Generate Audit Embed Widget',         readOnlyHint: true,  destructiveHint: false, idempotentHint: true,  openWorldHint: false },
+  zeus_world_ai_readiness_leaderboard:  { title: 'World AI-Readiness Leaderboard',      readOnlyHint: true,  destructiveHint: false, idempotentHint: true,  openWorldHint: false },
+  zeus_competitor_ai_duel:              { title: 'Competitor AI-Readiness Duel',        readOnlyHint: true,  destructiveHint: false, idempotentHint: true,  openWorldHint: true  },
+  zeus_live_service_preview:            { title: 'Live Service Sample Preview',         readOnlyHint: true,  destructiveHint: false, idempotentHint: true,  openWorldHint: false },
+  zeus_world_index_movers:              { title: 'World Index Movers Seismograph',      readOnlyHint: true,  destructiveHint: false, idempotentHint: true,  openWorldHint: false },
+  zeus_fix_pack_diff_preview:           { title: 'Before/After Fix-Pack Diff Preview',  readOnlyHint: true,  destructiveHint: false, idempotentHint: true,  openWorldHint: true  },
+  zeus_growth_bandit_telemetry:         { title: 'Growth Bandit Telemetry',             readOnlyHint: true,  destructiveHint: false, idempotentHint: true,  openWorldHint: false },
+};
+
+for (const tool of MCP_TOOLS) {
+  if (MCP_TOOL_ANNOTATIONS[tool.name]) {
+    tool.annotations = Object.assign({}, MCP_TOOL_ANNOTATIONS[tool.name]);
+  }
+}
+
+const TOOL_CONTRACT_SUMMARY = (() => {
+  const crypto = require('crypto');
+  const canonical = MCP_TOOLS.map((t) => ({
+    name: t.name,
+    inputSchema: t.inputSchema,
+    annotations: t.annotations || null,
+  }));
+  const digest = crypto
+    .createHash('sha256')
+    .update(JSON.stringify({ version: SERVER_VERSION, tools: canonical }))
+    .digest('hex');
+  return {
+    toolCount: MCP_TOOLS.length,
+    annotatedCount: MCP_TOOLS.filter((t) => t.annotations && typeof t.annotations.readOnlyHint === 'boolean').length,
+    readOnlyCount: MCP_TOOLS.filter((t) => t.annotations && t.annotations.readOnlyHint === true).length,
+    mutatingCount: MCP_TOOLS.filter((t) => t.annotations && t.annotations.readOnlyHint === false).length,
+    destructiveCount: MCP_TOOLS.filter((t) => t.annotations && t.annotations.destructiveHint === true).length,
+    openWorldCount: MCP_TOOLS.filter((t) => t.annotations && t.annotations.openWorldHint === true).length,
+    toolContractDigest: digest,
+  };
+})();
+
 const MCP_RESOURCES = [
   {
     uri: 'zeus://catalog/autonomous-services',
@@ -1164,7 +1227,10 @@ class UniversalMcpA2aMesh {
       } else if (method === 'ping') {
         result = { ok: true, protocol: PROTOCOL, ts: new Date().toISOString() };
       } else if (method === 'tools/list') {
-        result = { tools: MCP_TOOLS };
+        result = {
+          tools: MCP_TOOLS,
+          _meta: { zeusai: TOOL_CONTRACT_SUMMARY },
+        };
       } else if (method === 'tools/call') {
         const toolName = String(params.name || '');
         const out = await this._executeTool(toolName, params.arguments || {});
@@ -1672,6 +1738,10 @@ class UniversalMcpA2aMesh {
     };
   }
 
+  getToolContractSummary() {
+    return Object.assign({}, TOOL_CONTRACT_SUMMARY);
+  }
+
   getStatus() {
     return {
       ok: true,
@@ -1679,6 +1749,8 @@ class UniversalMcpA2aMesh {
       mcpVersion: MCP_VERSION,
       startedAt: this.startedAt,
       toolsCount: MCP_TOOLS.length,
+      annotatedToolsCount: TOOL_CONTRACT_SUMMARY.annotatedCount,
+      toolContractDigest: TOOL_CONTRACT_SUMMARY.toolContractDigest,
       resourcesCount: MCP_RESOURCES.length,
       promptsCount: MCP_PROMPTS.length,
       totals: {

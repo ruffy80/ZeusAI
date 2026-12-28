@@ -35,4 +35,13 @@ check('page + wiring route/llms/test chain',()=>{
   const pkg=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
   assert.ok(String(pkg.scripts['test:chain']).includes('enterprise-readiness-public.test.js'));
 });
+check('verified marketplace statuses table (WP-061)',()=>{
+  assert.ok(Array.isArray(r.marketplaceStatuses) && r.marketplaceStatuses.length===10);
+  const html=s.pageHtml();
+  assert.ok(html.includes('Verified marketplace &amp; ecosystem status'));
+  for(const name of ['Docker MCP Catalog','OpenAI ChatGPT Plugin Directory','ChatGPT Custom GPT (GPT Store)','AWS Marketplace (Free SaaS)','AWS Marketplace (Paid / AI Agents / APN)','Google Cloud Marketplace + Partner Network','Microsoft Marketplace (Azure / M365 / Copilot)','Salesforce AgentExchange','Shopify App Store','Wix App Market']){
+    assert.ok(r.marketplaceStatuses.some(m=>m.ecosystem===name),`missing ${name} in report`);
+    assert.ok(html.includes(name),`missing ${name} in HTML`);
+  }
+});
 console.log(`✅ enterprise-readiness-public: ${passed} tests passed`);
