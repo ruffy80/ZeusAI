@@ -93,6 +93,11 @@ const SITE_PINNED = [
   '/api/world-index',
   '/api/share/targets',
   '/api/relay-graft',
+  // WP-087: MCP streamable-http + status + health-proof must reach unicorn_site.
+  '/api/mcp',
+  '/api/mcp/status',
+  '/api/mcp/health-proof',
+  '/mcp',
 ];
 for (const p of SITE_PINNED) {
   check('site-pinned: ' + p + ' → unicorn_site', () => assertSitePinned(p));
