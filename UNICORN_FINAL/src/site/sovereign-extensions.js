@@ -990,7 +990,7 @@ async function handle(req, res, ctx) {
       `- Cognitive Evolution Genome & Ed25519 Hash-Chained Self-Innovation Ledger (CEGE/1.0): ${OWNER.domain}/.well-known/evolution-ledger.json`,
       `- Live MCP 2025-03-26 JSON-RPC 2.0 Streamable HTTP Server (UMAP/1.0): POST ${OWNER.domain}/api/mcp (discovery: ${OWNER.domain}/.well-known/mcp.json)`,
       `- Google A2A Agent Card (UMAP/1.0): ${OWNER.domain}/.well-known/agent.json`,
-      `- Google A2A Agent Card (UMAP/1.0): ${OWNER.domain}/.well-known/agent-card.json — executable A2A 0.2.5 JSON-RPC message/send at POST ${OWNER.domain}/a2a (unauthenticated, rate-limited free 12-point website AI-readiness audit; send a domain, receive a completed Task with score, gaps, permanent report URL; no streaming/push)`,
+      `- Google A2A Agent Card (UMAP/1.0): ${OWNER.domain}/.well-known/agent-card.json — executable dual-stack A2A 1.0 SendMessage & 0.2.5 message/send at POST ${OWNER.domain}/a2a (unauthenticated, rate-limited free 12-point website AI-readiness audit; send a domain, receive a completed Task with score, gaps, permanent report URL; no streaming/push)`,
       `- Official MCP Server Card (SEP-1649 / io.github.ruffy80/zeusai-unicorn-mcp): ${OWNER.domain}/.well-known/mcp/server-card.json`,
       `- AI Catalog & Plugin Discovery: ${OWNER.domain}/.well-known/ai-catalog.json`,
       `- Unified OpenAPI 3.1.0 Sovereign Specification: ${OWNER.domain}/.well-known/openapi.json`,
@@ -1434,7 +1434,7 @@ async function handle(req, res, ctx) {
   }
 
 
-  // ── A2A protocol 0.2.5 — JSON-RPC 2.0 message/send ────────────────────
+  // ── A2A protocol dual-stack — v1.0 SendMessage & v0.2.5 message/send ──
   // The Agent Card (/.well-known/agent-card.json) advertises this URL.
   // Only unauthenticated execution is the free 12-point website audit,
   // rate-limited per client inside the handler; see
@@ -1445,7 +1445,8 @@ async function handle(req, res, ctx) {
     res.writeHead(204, {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Accept, Authorization',
+      'Access-Control-Allow-Headers': 'Content-Type, Accept, Authorization, A2A-Version, A2A-Extensions',
+      'Access-Control-Expose-Headers': 'A2A-Version',
     });
     res.end();
     return true;
@@ -1476,6 +1477,7 @@ async function handle(req, res, ctx) {
           'Content-Type': 'application/json; charset=utf-8',
           'Cache-Control': 'no-store',
           'Access-Control-Allow-Origin': '*',
+          'Access-Control-Expose-Headers': 'A2A-Version',
           ...(extraHeaders || {}),
         });
         res.end(body);
@@ -1498,8 +1500,9 @@ async function handle(req, res, ctx) {
         // x-forwarded-for is spoofable, so it is not used as the
         // rate-limit key.
         const clientKey = String(req.headers['x-real-ip'] || (req.socket && req.socket.remoteAddress) || 'unknown').split(',')[0].trim();
-        const out = await a2a.handleA2aRpc(parsed, { clientKey });
-        const headers = {};
+        const a2aVersionHeader = req.headers['a2a-version'];
+        const out = await a2a.handleA2aRpc(parsed, { clientKey, a2aVersion: a2aVersionHeader });
+        const headers = { 'A2A-Version': out.a2aVersion || a2a.A2A_PROTOCOL_VERSION };
         if (out.statusCode === 429 && out.body && out.body.error && out.body.error.data) {
           headers['Retry-After'] = String(out.body.error.data.retryAfterSeconds || 60);
         }

@@ -48,6 +48,7 @@ const mode = ${JSON.stringify(mode)};
 const port = ${Number(port)};
 http.createServer((req, res) => {
   if (mode === 'hang') return;
+  if (mode === 'drop444') { req.socket.destroy(); return; }
   if (mode === 'expose') {
     res.writeHead(200, { 'Content-Type': 'text/plain' });
     res.end('JWT_SECRET=leaked\\nDB_PASSWORD=x\\n');
@@ -141,6 +142,15 @@ async function main() {
       });
       assert.equal(r.status, 0, `timeout must soft-pass, got ${r.status}\n${r.stdout}\n${r.stderr}`);
       assert.match(`${r.stdout}\n${r.stderr}`, /inconclusive|PASS/i);
+    });
+  });
+
+  await check('gate recognizes active edge drop (rc=52/56, e.g. nginx 444) without timeout warning', async () => {
+    await withFixture('drop444', { SENSITIVE_PATH_RETRIES: '2' }, async (port) => {
+      const r = runGate(port, { SENSITIVE_PATH_RETRIES: '2' });
+      assert.equal(r.status, 0, `drop444 must pass, got ${r.status}\n${r.stdout}\n${r.stderr}`);
+      assert.match(r.stdout, /actively dropped/);
+      assert.ok(!/inconclusive|curl timeout/i.test(`${r.stdout}\n${r.stderr}`), 'active drop must not emit curl timeout warning');
     });
   });
 

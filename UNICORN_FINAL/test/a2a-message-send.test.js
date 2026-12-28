@@ -110,12 +110,12 @@ async function run() {
   console.log('PASS [3/8] invalid JSON-RPC envelopes → -32600');
 
   // 3. Unsupported methods (incl. streaming/tasks we do not claim)
-  for (const method of ['message/stream', 'tasks/get', 'tasks/cancel', 'tools/call']) {
+  for (const method of ['message/stream', 'SendStreamingMessage', 'tasks/get', 'GetTask', 'tasks/cancel', 'tools/call']) {
     const res = await a2a.handleA2aRpc({ jsonrpc: '2.0', id: 'x', method, params: {} }, opts());
     assert.strictEqual(res.body.error.code, -32601, method);
-    assert.deepStrictEqual(res.body.error.data.supportedMethods, ['message/send']);
+    assert.deepStrictEqual(res.body.error.data.supportedMethods, ['SendMessage', 'message/send']);
   }
-  console.log('PASS [4/8] unsupported methods → -32601 with supportedMethods');
+  console.log('PASS [4/10] unsupported methods → -32601 with supportedMethods');
 
   // 4. Missing / invalid / private domains → -32602, audit never runs
   auditCalls = 0;
@@ -142,7 +142,7 @@ async function run() {
     assert.strictEqual(res.body.error.code, -32602, JSON.stringify(payload).slice(0, 120));
   }
   assert.strictEqual(auditCalls, 0, 'invalid input must never reach the audit engine');
-  console.log('PASS [5/8] missing/invalid/private domains and bad params → -32602, zero audit calls');
+  console.log('PASS [5/10] missing/invalid/private domains and bad params → -32602, zero audit calls');
 
   // Help intent returns an agent Message without executing anything
   auditCalls = 0;
@@ -150,8 +150,9 @@ async function run() {
   assert.strictEqual(help.body.result.kind, 'message');
   assert.strictEqual(help.body.result.role, 'agent');
   assert.ok(help.body.result.parts[0].text.includes('message/send'));
+  assert.strictEqual(help.a2aVersion, '0.2.5');
   assert.strictEqual(auditCalls, 0);
-  console.log('PASS [6/8] help intent → agent Message, no execution');
+  console.log('PASS [6/10] help intent → agent Message, no execution');
 
   // 5. Rate limit: budget enforced per client, audit stops at the cap
   auditCalls = 0;
@@ -167,38 +168,95 @@ async function run() {
   // A different client still has budget.
   const other = await a2a.handleA2aRpc(sendReq('Audit example.com'), opts({ rateLimiter: limiter, clientKey: '198.51.100.9' }));
   assert.strictEqual(other.body.result.status.state, 'completed');
-  console.log('PASS [7/8] per-client rate limit → HTTP 429 / -32029, audit capped');
+  console.log('PASS [7/10] per-client rate limit → HTTP 429 / -32029, audit capped');
 
-  // 6. Agent Card advertises the real endpoint and honest capabilities
+  // 6. A2A v1.0 SendMessage (SCREAMING_SNAKE_CASE enums, no `kind`, member-based parts)
+  auditCalls = 0;
+  const v1Req = {
+    jsonrpc: '2.0',
+    id: 'v1-1',
+    method: 'SendMessage',
+    params: {
+      message: {
+        role: 'ROLE_USER',
+        messageId: 'v1-msg-1',
+        parts: [{ text: 'Audit https://example.com' }],
+      },
+    },
+  };
+  const v1Ok = await a2a.handleA2aRpc(v1Req, opts({ a2aVersion: '1.0' }));
+  assert.strictEqual(v1Ok.statusCode, 200);
+  assert.strictEqual(v1Ok.a2aVersion, '1.0');
+  const v1Task = v1Ok.body.result;
+  assert.strictEqual(v1Task.kind, undefined, 'v1.0 task must omit legacy kind discriminator');
+  assert.strictEqual(v1Task.status.state, 'TASK_STATE_COMPLETED');
+  assert.strictEqual(v1Task.status.message.kind, undefined, 'v1.0 message must omit kind');
+  assert.strictEqual(v1Task.status.message.role, 'ROLE_AGENT');
+  assert.strictEqual(v1Task.status.message.parts[0].kind, undefined, 'v1.0 text part must omit kind');
+  assert.ok(v1Task.status.message.parts[0].text.includes('67/100'));
+  assert.strictEqual(v1Task.artifacts[0].parts[0].kind, undefined);
+  assert.strictEqual(v1Task.artifacts[0].parts[1].kind, undefined);
+  assert.strictEqual(v1Task.artifacts[0].parts[1].data.score, 67);
+  // A2A 1.0 URL part polymorphism + A2A-Version: 1.0 header on message/send
+  const v1UrlPart = await a2a.handleA2aRpc({
+    jsonrpc: '2.0',
+    id: 'v1-url',
+    method: 'message/send',
+    params: { message: { role: 'ROLE_USER', parts: [{ url: 'https://example.org' }] } },
+  }, opts({ a2aVersion: '1.0' }));
+  assert.strictEqual(v1UrlPart.a2aVersion, '1.0');
+  assert.strictEqual(v1UrlPart.body.result.status.state, 'TASK_STATE_COMPLETED');
+  // Failed v1.0 task uses TASK_STATE_FAILED
+  const v1Fail = await a2a.handleA2aRpc(v1Req, opts({ runAudit: async () => ({ ok: false, error: 'upstream_timeout' }) }));
+  assert.strictEqual(v1Fail.body.result.kind, undefined);
+  assert.strictEqual(v1Fail.body.result.status.state, 'TASK_STATE_FAILED');
+  assert.strictEqual(v1Fail.body.result.status.message.role, 'ROLE_AGENT');
+  console.log('PASS [8/10] A2A v1.0 SendMessage, ROLE_USER/ROLE_AGENT, TASK_STATE_*, URL part, no `kind`');
+
+  // 7. Agent Card v2 advertises dual-stack supportedInterfaces + honest securitySchemes/capabilities
   const card = umap.getAgentCard();
-  assert.strictEqual(card.protocolVersion, '0.2.5');
+  assert.strictEqual(card.protocolVersion, undefined, 'v1.0 card moves protocolVersion into supportedInterfaces');
+  assert.ok(Array.isArray(card.supportedInterfaces) && card.supportedInterfaces.length === 2, 'dual-stack supportedInterfaces');
+  assert.strictEqual(card.supportedInterfaces[0].protocolVersion, '1.0');
+  assert.strictEqual(card.supportedInterfaces[0].protocolBinding, 'JSONRPC');
+  assert.ok(card.supportedInterfaces[0].url.endsWith('/a2a'));
+  assert.strictEqual(card.supportedInterfaces[1].protocolVersion, '0.2.5');
   assert.ok(card.url.endsWith('/a2a'), `Agent Card url must be the A2A endpoint, got ${card.url}`);
   assert.strictEqual(card.preferredTransport, 'JSONRPC');
   assert.strictEqual(card.capabilities.streaming, false);
   assert.strictEqual(card.capabilities.pushNotifications, false);
-  assert.strictEqual(card.capabilities.stateTransitionHistory, false);
+  assert.strictEqual(card.capabilities.extendedAgentCard, false);
+  assert.strictEqual(card.capabilities.stateTransitionHistory, undefined);
+  assert.ok(card.securitySchemes && card.securitySchemes.apiKeyHeader && card.securitySchemes.ed25519CryptoAuth);
+  assert.deepStrictEqual(card.securityRequirements, [{}]);
+  assert.strictEqual(card.authentication, undefined, 'legacy free-form authentication block replaced by securitySchemes');
   assert.ok(card.endpoints.a2aJsonRpc.endsWith('/a2a'));
   assert.ok(card.endpoints.mcpJsonRpc.endsWith('/api/mcp'));
   const auditSkill = card.skills.find((s) => s.id === 'proof-before-pay-audit');
-  assert.ok(auditSkill && /message\/send/.test(auditSkill.description) && /12-point/.test(auditSkill.description));
+  assert.ok(auditSkill && /SendMessage/.test(auditSkill.description) && /message\/send/.test(auditSkill.description) && /12-point/.test(auditSkill.description));
   const openApi = umap.getUnifiedOpenApi31();
   assert.ok(openApi.paths['/a2a'] && openApi.paths['/a2a'].post, 'OpenAPI documents POST /a2a');
+  const methodEnum = openApi.paths['/a2a'].post.requestBody.content['application/json'].schema.properties.method.enum;
+  assert.deepStrictEqual(methodEnum, ['SendMessage', 'message/send']);
+  const aiCatalog = umap.getAiCatalog();
+  assert.strictEqual(aiCatalog.a2aAgents[0].protocolVersion, '1.0');
 
   // Sovereign wiring: route exists, llms.txt mentions it, body is capped.
   const sovereignSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'site', 'sovereign-extensions.js'), 'utf8');
   assert.ok(sovereignSrc.includes("urlPath === '/a2a' && req.method === 'POST'"), 'sovereign POST /a2a route');
   assert.ok(sovereignSrc.includes('message/send at POST'), 'llms.txt advertises A2A message/send');
+  assert.ok(sovereignSrc.includes('SendMessage'), 'llms.txt advertises A2A 1.0 SendMessage');
   assert.ok(sovereignSrc.includes('MAX_A2A_BODY = 16384'), 'A2A body size cap');
-  console.log('PASS [8/8] Agent Card + OpenAPI + llms.txt advertise POST /a2a honestly');
+  console.log('PASS [9/10] Agent Card v2 + OpenAPI + ai-catalog + llms.txt advertise dual-stack POST /a2a honestly');
 
-  // 7. Sovereign handler integration (no live audit: GET card, bad JSON,
-  // unsupported method only).
+  // 8. Sovereign handler integration (no live audit: GET card, bad JSON,
+  // unsupported method, A2A-Version header echo).
   const sovereign = require('../src/site/sovereign-extensions');
-  async function callSovereign(method, url, body) {
+  async function callSovereign(method, url, body, extraHeaders = {}) {
     const req = new EventEmitter();
     req.method = method;
     req.url = url;
-    req.headers = {};
+    req.headers = { ...extraHeaders };
     req.socket = { remoteAddress: '203.0.113.7' };
     const res = new EventEmitter();
     res.headers = {};
@@ -210,8 +268,10 @@ async function run() {
     });
     const handledPromise = sovereign.handle(req, res, {});
     if (body !== undefined) {
-      req.emit('data', Buffer.from(body));
-      req.emit('end');
+      setImmediate(() => {
+        req.emit('data', Buffer.from(body));
+        req.emit('end');
+      });
     }
     const [handled, out] = await Promise.all([handledPromise, done]);
     assert.strictEqual(handled, true, `${method} ${url} must be handled by sovereign dispatch`);
@@ -220,7 +280,9 @@ async function run() {
 
   const cardRes = await callSovereign('GET', '/a2a');
   assert.strictEqual(cardRes.statusCode, 200);
-  assert.ok(JSON.parse(cardRes.body).url.endsWith('/a2a'));
+  const servedCard = JSON.parse(cardRes.body);
+  assert.ok(servedCard.url.endsWith('/a2a'));
+  assert.strictEqual(servedCard.supportedInterfaces[0].protocolVersion, '1.0');
 
   const parseRes = await callSovereign('POST', '/a2a', '{not json');
   assert.strictEqual(parseRes.statusCode, 400);
@@ -229,10 +291,21 @@ async function run() {
   const methodRes = await callSovereign('POST', '/a2a', JSON.stringify({ jsonrpc: '2.0', id: 9, method: 'message/stream', params: {} }));
   assert.strictEqual(methodRes.statusCode, 200);
   assert.strictEqual(JSON.parse(methodRes.body).error.code, -32601);
-  console.log('PASS [route] sovereign GET/POST /a2a dispatch, parse error -32700, method -32601');
+  assert.strictEqual(methodRes.headers['A2A-Version'], '0.2.5');
+
+  const v1HelpRes = await callSovereign(
+    'POST',
+    '/a2a',
+    JSON.stringify({ jsonrpc: '2.0', id: 10, method: 'SendMessage', params: { message: { role: 'ROLE_USER', parts: [{ text: 'hello' }] } } }),
+    { 'a2a-version': '1.0' },
+  );
+  assert.strictEqual(v1HelpRes.statusCode, 200);
+  assert.strictEqual(v1HelpRes.headers['A2A-Version'], '1.0');
+  assert.strictEqual(JSON.parse(v1HelpRes.body).result.role, 'ROLE_AGENT');
+  console.log('PASS [10/10] sovereign GET/POST /a2a dispatch, parse error -32700, method -32601, A2A-Version echo');
 
   try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) {}
-  console.log('ALL A2A message/send TESTS PASSED');
+  console.log('ALL A2A dual-stack (1.0 SendMessage & 0.2.5 message/send) TESTS PASSED');
   process.exit(0);
 }
 

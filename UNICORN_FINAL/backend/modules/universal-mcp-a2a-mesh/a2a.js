@@ -1,4 +1,4 @@
-// A2A (Agent2Agent) protocol 0.2.5 — JSON-RPC 2.0 `message/send` handler.
+// A2A (Agent2Agent) protocol dual-stack — v1.0 (`SendMessage`) & v0.2.5 (`message/send`).
 //
 // Scope is deliberately narrow and honest: the only execution an
 // unauthenticated A2A caller can trigger is the existing public, free
@@ -6,6 +6,13 @@
 // POST /api/magnet/instant-audit-teaser). No arbitrary MCP tool invocation,
 // no paid/expensive work, no streaming, no push notifications, no task
 // persistence — capabilities the Agent Card therefore does not claim.
+//
+// Wire negotiation:
+// - Method `SendMessage` OR HTTP header `A2A-Version: 1.x` responds in A2A 1.0
+//   shape (SCREAMING_SNAKE_CASE enums `TASK_STATE_COMPLETED`, `TASK_STATE_FAILED`,
+//   `ROLE_AGENT`, member-based part polymorphism with no `kind` discriminators).
+// - Method `message/send` without `A2A-Version: 1.x` preserves exact 0.2.5
+//   shape (`completed`, `failed`, `agent`, `kind` discriminators).
 //
 // Safety: strict JSON-RPC validation, capped message size, per-client rate
 // limit, and domain validation delegated to the audit engine's own
@@ -16,9 +23,10 @@
 
 const crypto = require('crypto');
 
-const A2A_PROTOCOL_VERSION = '0.2.5';
+const A2A_PROTOCOL_VERSION = '1.0';
+const A2A_LEGACY_VERSION = '0.2.5';
 const A2A_PATH = '/a2a';
-const SUPPORTED_METHODS = Object.freeze(['message/send']);
+const SUPPORTED_METHODS = Object.freeze(['SendMessage', 'message/send']);
 const MAX_PARTS = 20;
 const MAX_TEXT_CHARS = 4000;
 const MAX_ID_CHARS = 128;
@@ -67,13 +75,27 @@ function rpcResult(id, result) {
   return { jsonrpc: '2.0', id: id === undefined ? null : id, result };
 }
 
-function agentMessage(text, { contextId, taskId } = {}) {
-  const msg = {
-    kind: 'message',
-    messageId: crypto.randomUUID(),
-    role: 'agent',
-    parts: [{ kind: 'text', text }],
-  };
+function isV1Protocol(method, a2aVersionHeader) {
+  if (method === 'SendMessage') return true;
+  if (typeof a2aVersionHeader === 'string' && /^1(\.|$)/.test(a2aVersionHeader.trim())) {
+    return true;
+  }
+  return false;
+}
+
+function agentMessage(text, { contextId, taskId, v1 = false } = {}) {
+  const msg = v1
+    ? {
+        messageId: crypto.randomUUID(),
+        role: 'ROLE_AGENT',
+        parts: [{ text }],
+      }
+    : {
+        kind: 'message',
+        messageId: crypto.randomUUID(),
+        role: 'agent',
+        parts: [{ kind: 'text', text }],
+      };
   if (contextId) msg.contextId = contextId;
   if (taskId) msg.taskId = taskId;
   return msg;
@@ -123,15 +145,18 @@ function collectText(message) {
   for (const part of parts) {
     if (!part || typeof part !== 'object') return { error: 'each part must be an object' };
     const kind = part.kind || part.type; // tolerate pre-0.2 `type` spelling
-    if (kind === 'text') {
+    if (kind === 'text' || (!kind && part.text !== undefined)) {
       if (typeof part.text !== 'string') return { error: 'text part requires a string `text`' };
       texts.push(part.text);
-    } else if (kind === 'data') {
+    } else if (kind === 'data' || (!kind && part.data !== undefined)) {
       const data = part.data && typeof part.data === 'object' ? part.data : {};
       const candidate = data.url || data.domain || data.host;
       if (typeof candidate === 'string' && candidate.trim()) texts.push(candidate.trim());
+    } else if (!kind && typeof part.url === 'string' && part.url.trim()) {
+      // A2A 1.0 member-based URL part polymorphism
+      texts.push(part.url.trim());
     }
-    // file/other parts are ignored: this agent only consumes text/data.
+    // file/other parts are ignored: this agent only consumes text/data/url.
   }
   const text = texts.join('\n').trim();
   if (!text) return { error: 'message contains no text or data part with a domain' };
@@ -146,7 +171,7 @@ function cleanId(value) {
 }
 
 const HELP_TEXT = [
-  'ZeusAI A2A agent (protocol 0.2.5). One unauthenticated skill is executable via message/send:',
+  'ZeusAI A2A agent (dual-stack protocol 1.0 SendMessage & 0.2.5 message/send). One unauthenticated skill is executable:',
   'the free 12-point website AI-readiness audit (SEO/AEO/GEO/security).',
   'Send a message naming a public domain, e.g. "Audit https://example.com",',
   'and you receive a completed Task with the score, detected gaps, and the permanent report URL.',
@@ -173,63 +198,72 @@ function auditSummaryText(out) {
 
 /**
  * Handle one parsed A2A JSON-RPC request.
- * @returns {Promise<{statusCode:number, body:object}>}
- * Options exist for tests: runAudit(url) and rateLimiter are injectable;
- * production defaults call the real audit engine and the shared limiter.
+ * @returns {Promise<{statusCode:number, body:object, a2aVersion:string}>}
+ * Options exist for tests: runAudit(url), rateLimiter, and a2aVersion
+ * (from HTTP `A2A-Version` header) are injectable; production defaults
+ * call the real audit engine and the shared limiter.
  */
 async function handleA2aRpc(payload, options = {}) {
   const rateLimiter = options.rateLimiter || defaultRateLimiter;
   const clientKey = options.clientKey || 'unknown';
+  const v1 = isV1Protocol(payload && payload.method, options.a2aVersion);
+  const a2aVersion = v1 ? A2A_PROTOCOL_VERSION : A2A_LEGACY_VERSION;
 
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-    return { statusCode: 400, body: rpcError(null, -32600, 'Invalid Request: expected a single JSON-RPC 2.0 object (batch is not supported)') };
+    return { statusCode: 400, a2aVersion, body: rpcError(null, -32600, 'Invalid Request: expected a single JSON-RPC 2.0 object (batch is not supported)') };
   }
   const id = payload.id === undefined ? null : payload.id;
   if (payload.jsonrpc !== '2.0' || typeof payload.method !== 'string' || !payload.method) {
-    return { statusCode: 400, body: rpcError(id, -32600, 'Invalid Request: jsonrpc must be "2.0" and method a non-empty string') };
+    return { statusCode: 400, a2aVersion, body: rpcError(id, -32600, 'Invalid Request: jsonrpc must be "2.0" and method a non-empty string') };
   }
   if (id !== null && typeof id !== 'string' && typeof id !== 'number') {
-    return { statusCode: 400, body: rpcError(null, -32600, 'Invalid Request: id must be a string, number, or null') };
+    return { statusCode: 400, a2aVersion, body: rpcError(null, -32600, 'Invalid Request: id must be a string, number, or null') };
   }
   if (!SUPPORTED_METHODS.includes(payload.method)) {
     return {
       statusCode: 200,
+      a2aVersion,
       body: rpcError(id, -32601, `Method not found: ${payload.method}`, { supportedMethods: [...SUPPORTED_METHODS] }),
     };
   }
 
   const params = payload.params;
   if (!params || typeof params !== 'object' || Array.isArray(params)) {
-    return { statusCode: 200, body: rpcError(id, -32602, 'Invalid params: params.message is required') };
+    return { statusCode: 200, a2aVersion, body: rpcError(id, -32602, 'Invalid params: params.message is required') };
   }
   const message = params.message;
   if (!message || typeof message !== 'object' || Array.isArray(message)) {
-    return { statusCode: 200, body: rpcError(id, -32602, 'Invalid params: params.message is required') };
+    return { statusCode: 200, a2aVersion, body: rpcError(id, -32602, 'Invalid params: params.message is required') };
   }
-  if (message.role !== undefined && message.role !== 'user') {
-    return { statusCode: 200, body: rpcError(id, -32602, 'Invalid params: params.message.role must be "user"') };
+  if (message.role !== undefined && message.role !== 'user' && message.role !== 'ROLE_USER') {
+    return {
+      statusCode: 200,
+      a2aVersion,
+      body: rpcError(id, -32602, v1 ? 'Invalid params: params.message.role must be "ROLE_USER" or "user"' : 'Invalid params: params.message.role must be "user"'),
+    };
   }
   const contextId = cleanId(message.contextId);
   const taskIdIn = cleanId(message.taskId);
   if (contextId === null || taskIdIn === null) {
-    return { statusCode: 200, body: rpcError(id, -32602, `Invalid params: contextId/taskId must be strings of at most ${MAX_ID_CHARS} characters`) };
+    return { statusCode: 200, a2aVersion, body: rpcError(id, -32602, `Invalid params: contextId/taskId must be strings of at most ${MAX_ID_CHARS} characters`) };
   }
 
   const collected = collectText(message);
   if (collected.error) {
-    return { statusCode: 200, body: rpcError(id, -32602, `Invalid params: ${collected.error}`) };
+    return { statusCode: 200, a2aVersion, body: rpcError(id, -32602, `Invalid params: ${collected.error}`) };
   }
 
   const target = extractTarget(collected.text);
   if (target.invalid) {
-    return { statusCode: 200, body: rpcError(id, -32602, `Invalid params: ${target.invalid}`) };
+    return { statusCode: 200, a2aVersion, body: rpcError(id, -32602, `Invalid params: ${target.invalid}`) };
   }
   if (!target.url) {
     if (/\b(help|capabilit\w*|skills?|what can you do|hello|hi|hey)\b/i.test(collected.text)) {
-      return { statusCode: 200, body: rpcResult(id, agentMessage(HELP_TEXT, { contextId })) };
+      return { statusCode: 200, a2aVersion, body: rpcResult(id, agentMessage(HELP_TEXT, { contextId, v1 })) };
     }
     return {
       statusCode: 200,
+      a2aVersion,
       body: rpcError(id, -32602, 'Invalid params: no public domain or URL found in message; send e.g. "Audit https://example.com"'),
     };
   }
@@ -243,14 +277,14 @@ async function handleA2aRpc(payload, options = {}) {
   if (typeof acme.validatePublicBattleHost === 'function') {
     const verdict = acme.validatePublicBattleHost(host);
     if (!verdict.ok) {
-      return { statusCode: 200, body: rpcError(id, -32602, `Invalid params: domain rejected (${verdict.error})`) };
+      return { statusCode: 200, a2aVersion, body: rpcError(id, -32602, `Invalid params: domain rejected (${verdict.error})`) };
     }
     host = verdict.host;
   }
   if (typeof acme.isSafePublicUrl === 'function') {
     const verdict = acme.isSafePublicUrl(target.url);
     if (!verdict.ok) {
-      return { statusCode: 200, body: rpcError(id, -32602, `Invalid params: URL rejected (${verdict.error})`) };
+      return { statusCode: 200, a2aVersion, body: rpcError(id, -32602, `Invalid params: URL rejected (${verdict.error})`) };
     }
   }
 
@@ -258,6 +292,7 @@ async function handleA2aRpc(payload, options = {}) {
   if (!gate.ok) {
     return {
       statusCode: 429,
+      a2aVersion,
       body: rpcError(id, -32029, 'Rate limit exceeded for unauthenticated A2A audits; retry later', {
         retryAfterSeconds: gate.retryAfterSeconds,
         limit: RATE_LIMIT_MAX,
@@ -281,69 +316,86 @@ async function handleA2aRpc(payload, options = {}) {
   if (!out || out.ok !== true) {
     const reason = (out && out.error) || 'audit_failed';
     if (reason === 'private_host_blocked' || reason === 'invalid_url' || reason === 'http_or_https_required') {
-      return { statusCode: 200, body: rpcError(id, -32602, `Invalid params: domain rejected (${reason})`) };
+      return { statusCode: 200, a2aVersion, body: rpcError(id, -32602, `Invalid params: domain rejected (${reason})`) };
     }
-    const failed = {
-      kind: 'task',
-      id: taskId,
-      contextId: ctx,
-      status: {
-        state: 'failed',
-        timestamp,
-        message: agentMessage(`Audit of ${host} could not be completed (${reason}). The target may be unreachable; retry later or check the domain.`, { contextId: ctx, taskId }),
-      },
-      artifacts: [],
-      history: [],
-    };
-    return { statusCode: 200, body: rpcResult(id, failed) };
+    const failMsg = agentMessage(
+      `Audit of ${host} could not be completed (${reason}). The target may be unreachable; retry later or check the domain.`,
+      { contextId: ctx, taskId, v1 },
+    );
+    const failed = v1
+      ? {
+          id: taskId,
+          contextId: ctx,
+          status: { state: 'TASK_STATE_FAILED', timestamp, message: failMsg },
+          artifacts: [],
+          history: [],
+        }
+      : {
+          kind: 'task',
+          id: taskId,
+          contextId: ctx,
+          status: { state: 'failed', timestamp, message: failMsg },
+          artifacts: [],
+          history: [],
+        };
+    return { statusCode: 200, a2aVersion, body: rpcResult(id, failed) };
   }
 
   const summary = auditSummaryText(out);
-  const task = {
-    kind: 'task',
-    id: taskId,
-    contextId: ctx,
-    status: {
-      state: 'completed',
-      timestamp,
-      message: agentMessage(summary, { contextId: ctx, taskId }),
-    },
-    artifacts: [
-      {
-        artifactId: crypto.randomUUID(),
-        name: 'ai-readiness-audit',
-        description: `Free 12-point AI-readiness audit for ${out.host || host}`,
-        parts: [
-          { kind: 'text', text: summary },
+  const auditData = {
+    host: out.host || host,
+    url: out.url || `https://${host}`,
+    score: out.liveScore,
+    checksPassed: out.checksPassed,
+    checksTotal: out.checksTotal,
+    detectedGaps: Array.isArray(out.detectedGaps) ? out.detectedGaps : [],
+    reportUrl: out.shareableReportUrl || null,
+    scannedAt: out.scannedAt || timestamp,
+  };
+  const taskMsg = agentMessage(summary, { contextId: ctx, taskId, v1 });
+  const task = v1
+    ? {
+        id: taskId,
+        contextId: ctx,
+        status: { state: 'TASK_STATE_COMPLETED', timestamp, message: taskMsg },
+        artifacts: [
           {
-            kind: 'data',
-            data: {
-              host: out.host || host,
-              url: out.url || `https://${host}`,
-              score: out.liveScore,
-              checksPassed: out.checksPassed,
-              checksTotal: out.checksTotal,
-              detectedGaps: Array.isArray(out.detectedGaps) ? out.detectedGaps : [],
-              reportUrl: out.shareableReportUrl || null,
-              scannedAt: out.scannedAt || timestamp,
-            },
+            artifactId: crypto.randomUUID(),
+            name: 'ai-readiness-audit',
+            description: `Free 12-point AI-readiness audit for ${out.host || host}`,
+            parts: [{ text: summary }, { data: auditData }],
           },
         ],
-      },
-    ],
-    history: [],
-  };
-  return { statusCode: 200, body: rpcResult(id, task) };
+        history: [],
+      }
+    : {
+        kind: 'task',
+        id: taskId,
+        contextId: ctx,
+        status: { state: 'completed', timestamp, message: taskMsg },
+        artifacts: [
+          {
+            artifactId: crypto.randomUUID(),
+            name: 'ai-readiness-audit',
+            description: `Free 12-point AI-readiness audit for ${out.host || host}`,
+            parts: [{ kind: 'text', text: summary }, { kind: 'data', data: auditData }],
+          },
+        ],
+        history: [],
+      };
+  return { statusCode: 200, a2aVersion, body: rpcResult(id, task) };
 }
 
 module.exports = {
   A2A_PROTOCOL_VERSION,
+  A2A_LEGACY_VERSION,
   A2A_PATH,
   SUPPORTED_METHODS,
   MAX_PARTS,
   MAX_TEXT_CHARS,
   RATE_LIMIT_MAX,
   RATE_LIMIT_WINDOW_MS,
+  isV1Protocol,
   createRateLimiter,
   extractTarget,
   handleA2aRpc,

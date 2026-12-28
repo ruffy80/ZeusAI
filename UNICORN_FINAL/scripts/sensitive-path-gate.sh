@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
 # sensitive-path-gate.sh — prove public edge never serves secrets / repo files.
 #
-# SWISS/1.1: curl network timeouts (exit 28) must NEVER red-fail a healthy
-# deploy. Only hard-fail when we receive a real HTTP response that proves
-# exposure (2xx/3xx on a sensitive path).
+# SWISS/1.2:
+#   - Distinguishes active edge/nginx connection drops (curl exit 52 empty reply
+#     such as nginx `return 444`, or exit 56 TCP reset) from true network
+#     timeouts (exit 28). Active drops are immediately recognized as blocked
+#     (still verified on origin when HETZNER_HOST is set) instead of wasting
+#     retries and emitting misleading "curl timeout — inconclusive" warnings.
+#   - curl network timeouts (exit 28) still NEVER red-fail a healthy deploy;
+#     only hard-fail when a real HTTP response proves exposure (2xx/3xx).
 #
 # Usage:
 #   BASE_URL=https://zeusai.pro bash scripts/sensitive-path-gate.sh
@@ -30,11 +35,17 @@ PATHS=(
 cleanup() { rm -f "$BODY_FILE" 2>/dev/null || true; }
 trap cleanup EXIT
 
+is_active_drop_rc() {
+  # 52 = CURLE_GOT_NOTHING (e.g. nginx `return 444` closes connection with 0 bytes)
+  # 56 = CURLE_RECV_ERROR (TCP RST / WAF active drop)
+  [ "$1" = "52" ] || [ "$1" = "56" ]
+}
+
 probe_once() {
   local url="$1"
   local meta rc=0
   : >"$BODY_FILE"
-  # Capture http_code even when curl exits non-zero; never abort the gate.
+  # Capture http_code and curl exit code even when curl exits non-zero; never abort.
   meta="$(curl --path-as-is -sS \
     --connect-timeout "$CONNECT_TIMEOUT" \
     --max-time "$MAX_TIME" \
@@ -46,47 +57,63 @@ probe_once() {
   ctype="${meta#*|}"
   code="$(printf '%s' "$code" | tr -dc '0-9' | head -c 3)"
   if [ -z "$code" ] || [ "$rc" -ne 0 ]; then
-    # Timeout / refuse → treat as no response (not exposure).
-    printf '000|'
+    [ -n "$code" ] || code=000
+    printf '%s|%s|%s' "$code" "" "$rc"
     return 0
   fi
-  printf '%s|%s' "$code" "$ctype"
+  printf '%s|%s|%s' "$code" "$ctype" "$rc"
 }
 
 probe_with_retry() {
   local path="$1"
   local url="${BASE_URL}${path}"
   local attempt=1
-  local meta code
+  local meta code rest rc
   while [ "$attempt" -le "$RETRIES" ]; do
     meta="$(probe_once "$url")"
     code="${meta%%|*}"
+    rest="${meta#*|}"
+    rc="${rest#*|}"
     if [ "$code" != "000" ] && [ -n "$code" ]; then
       printf '%s\n' "$meta"
       return 0
     fi
-    echo "[sensitive-path] ${path} attempt ${attempt}/${RETRIES}: timeout/network — retrying" >&2
+    if is_active_drop_rc "$rc"; then
+      # Deliberate empty-reply/RST block (e.g. nginx `return 444`) — no need to retry 4x.
+      printf '000||%s\n' "$rc"
+      return 0
+    fi
+    echo "[sensitive-path] ${path} attempt ${attempt}/${RETRIES}: timeout/network (rc=${rc}) — retrying" >&2
     sleep $((attempt * 2))
     attempt=$((attempt + 1))
   done
-  printf '000|\n'
+  printf '000||%s\n' "${rc:-28}"
 }
 
 ssh_probe() {
   local path="$1"
   [ -n "$HETZNER_HOST" ] || return 1
-  local code
-  code="$(ssh -o StrictHostKeyChecking=no -o ConnectTimeout=10 -o BatchMode=yes \
+  local out
+  out="$(ssh -o StrictHostKeyChecking=no -o ConnectTimeout=10 -o BatchMode=yes \
     root@"$HETZNER_HOST" \
-    "curl --path-as-is -sS -o /dev/null -m 8 -w '%{http_code}' \
+    "rc=0; c=\$(curl --path-as-is -sS -o /dev/null -m 8 -w '%{http_code}' \
       -H 'Host: zeusai.pro' --resolve zeusai.pro:443:127.0.0.1 \
-      https://zeusai.pro${path} 2>/dev/null \
-      || curl --path-as-is -sS -o /dev/null -m 8 -w '%{http_code}' \
-      -H 'Host: zeusai.pro' http://127.0.0.1${path} 2>/dev/null \
-      || true" 2>/dev/null || true)"
+      'https://zeusai.pro${path}' 2>/dev/null) || rc=\$?; \
+      if [ \"\$rc\" = '0' ] || [ \"\$rc\" = '52' ] || [ \"\$rc\" = '56' ]; then \
+        printf '%s|%s' \"\${c:-000}\" \"\$rc\"; \
+      else \
+        rc2=0; c2=\$(curl --path-as-is -sS -o /dev/null -m 8 -w '%{http_code}' \
+          -H 'Host: zeusai.pro' 'http://127.0.0.1${path}' 2>/dev/null) || rc2=\$?; \
+        printf '%s|%s' \"\${c2:-000}\" \"\$rc2\"; \
+      fi" 2>/dev/null || true)"
+  local code rc
+  code="${out%%|*}"
+  rc="${out#*|}"
   code="$(printf '%s' "$code" | tr -dc '0-9' | head -c 3)"
+  rc="$(printf '%s' "$rc" | tr -dc '0-9' | head -c 3)"
   [ -n "$code" ] || code=000
-  printf '%s' "$code"
+  [ -n "$rc" ] || rc=28
+  printf '%s|%s' "$code" "$rc"
 }
 
 body_looks_sensitive() {
@@ -101,21 +128,31 @@ body_looks_sensitive() {
 
 failed=0
 inconclusive=0
+dropped=0
 
 echo "[sensitive-path] base=${BASE_URL} retries=${RETRIES} max-time=${MAX_TIME}s"
 
 for path in "${PATHS[@]}"; do
   meta="$(probe_with_retry "$path")"
   status="${meta%%|*}"
-  content_type="${meta#*|}"
-  echo "${path} -> ${status} ${content_type}"
+  rest="${meta#*|}"
+  content_type="${rest%%|*}"
+  curl_rc="${rest#*|}"
+  echo "${path} -> ${status} ${content_type} (rc=${curl_rc})"
 
   if [ "$status" = "000" ]; then
-    ssh_code="$(ssh_probe "$path" 2>/dev/null || echo '')"
-    if [ -n "$ssh_code" ] && [ "$ssh_code" != "000" ]; then
-      echo "[sensitive-path] ${path} SSH fallback -> ${ssh_code}"
+    if [ -n "$HETZNER_HOST" ]; then
+      ssh_meta="$(ssh_probe "$path" 2>/dev/null || echo '000|28')"
+      ssh_code="${ssh_meta%%|*}"
+      ssh_rc="${ssh_meta#*|}"
+      echo "[sensitive-path] ${path} SSH fallback -> ${ssh_code} (rc=${ssh_rc})"
       if [ "$ssh_code" = "404" ] || [ "$ssh_code" = "403" ] || [ "$ssh_code" = "401" ]; then
-        echo "::warning::Public probe timed out for ${path}; SSH confirms blocked (${ssh_code}) — soft-pass"
+        echo "[sensitive-path] ${path} blocked on origin (${ssh_code})"
+        continue
+      fi
+      if is_active_drop_rc "$ssh_rc"; then
+        echo "[sensitive-path] ${path} actively dropped on origin (rc=${ssh_rc}, e.g. nginx 444)"
+        dropped=$((dropped + 1))
         continue
       fi
       if [[ "$ssh_code" =~ ^2 ]] || [[ "$ssh_code" =~ ^3 ]]; then
@@ -124,7 +161,14 @@ for path in "${PATHS[@]}"; do
         continue
       fi
     fi
-    echo "::warning::Could not reach ${path} after ${RETRIES} tries (curl timeout) — inconclusive, not treating as exposure"
+
+    if is_active_drop_rc "$curl_rc"; then
+      echo "[sensitive-path] ${path} actively dropped at edge (rc=${curl_rc}, no response bytes)"
+      dropped=$((dropped + 1))
+      continue
+    fi
+
+    echo "::warning::Could not reach ${path} after ${RETRIES} tries (curl timeout rc=${curl_rc}) — inconclusive, not treating as exposure"
     inconclusive=$((inconclusive + 1))
     continue
   fi
@@ -158,6 +202,8 @@ fi
 
 if [ "$inconclusive" -gt 0 ]; then
   echo "[sensitive-path] PASS with ${inconclusive} inconclusive public timeout(s) (no exposure proof)"
+elif [ "$dropped" -gt 0 ]; then
+  echo "[sensitive-path] PASS — all sensitive paths blocked (${dropped} actively dropped at edge/origin)"
 else
   echo "[sensitive-path] PASS — all sensitive paths blocked"
 fi
