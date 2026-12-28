@@ -1,6 +1,6 @@
 # Founder Status Dashboard (WP-093 — auto-generated)
 
-- **Generated at:** `2026-12-28T23:46:58.527Z` (zero manual numbers)
+- **Generated at:** `2026-12-28T23:52:42.336Z` (zero manual numbers)
 - **Catalog (`publicShelf()`):** **78** SKU-uri
 - **Module registry (926 rows):** **2** live · **127** prototype · **460** dormant · **337** shim
 - **MCP live surface:** v1.2.2 · default `2025-03-26` · **28** tools · **14** resources · **3** prompts
@@ -12,10 +12,10 @@
 |---|---|
 | Total | 92 |
 | DONE | 14 |
-| Landed (pending Finch verify) | 14 |
+| Landed (pending Finch verify) | 21 |
 | IN PROGRESS | 2 |
 | PARKED | 6 |
-| READY | 56 |
+| READY | 49 |
 
 ## Commercial Ledger (optional `--ledger` input)
 
