@@ -20917,6 +20917,23 @@ if (require.main === module) {
     } catch (e) {
       console.warn('[unicornGuardian] could not start:', e && e.message);
     }
+    try {
+      if (globalLBModule && globalLBModule.globalLB && typeof globalLBModule.globalLB.start === 'function') {
+        globalLBModule.globalLB.start();
+      }
+    } catch (e) { console.warn('[globalLB] could not start:', e && e.message); }
+    try {
+      if (globalFailover && typeof globalFailover.start === 'function') globalFailover.start();
+    } catch (e) { console.warn('[globalFailover] could not start:', e && e.message); }
+    try {
+      if (tenantGateway && typeof tenantGateway.start === 'function') tenantGateway.start();
+    } catch (e) { console.warn('[tenantGateway] could not start:', e && e.message); }
+    try {
+      if (_moduleRanker && typeof _moduleRanker.start === 'function') _moduleRanker.start();
+    } catch (e) { console.warn('[moduleRanker] could not start:', e && e.message); }
+    try {
+      if (gect && typeof gect.start === 'function') gect.start();
+    } catch (e) { console.warn('[gect] could not start:', e && e.message); }
     // Bond Boot Accelerator — warm SUBOS/TBOS peer caches so post-deploy
     // health never falsely grades F while probes are still cold.
     try {
@@ -21084,6 +21101,11 @@ if (require.main === module) {
         unicornGuardian.stop();
       }
     } catch (_) { /* isolate */ }
+    try { if (globalLBModule && globalLBModule.globalLB && typeof globalLBModule.globalLB.stop === 'function') globalLBModule.globalLB.stop(); } catch (_) { /* isolate */ }
+    try { if (globalFailover && typeof globalFailover.stop === 'function') globalFailover.stop(); } catch (_) { /* isolate */ }
+    try { if (tenantGateway && typeof tenantGateway.stop === 'function') tenantGateway.stop(); } catch (_) { /* isolate */ }
+    try { if (_moduleRanker && typeof _moduleRanker.stop === 'function') _moduleRanker.stop(); } catch (_) { /* isolate */ }
+    try { if (gect && typeof gect.stop === 'function') gect.stop(); } catch (_) { /* isolate */ }
     console.log(`[graceful] ${signal} received → draining (max 30s)`);
     setTimeout(() => {
       try { _httpServer.close(() => {

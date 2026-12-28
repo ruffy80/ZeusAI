@@ -53,6 +53,25 @@ function sendAlert(msg) {
   });
 }
 
-setInterval(checkAnomalies, 120000); // verifică la 2 min
+let _anomalyTimer = null;
 
-module.exports = { logMetric, getMetrics };
+function start(intervalMs = 120000) {
+  if (_anomalyTimer) return { started: false, alreadyRunning: true };
+  _anomalyTimer = setInterval(checkAnomalies, intervalMs);
+  if (_anomalyTimer && typeof _anomalyTimer.unref === 'function') _anomalyTimer.unref();
+  return { started: true };
+}
+
+function stop() {
+  if (_anomalyTimer) {
+    clearInterval(_anomalyTimer);
+    _anomalyTimer = null;
+  }
+  return { stopped: true };
+}
+
+function isRunning() {
+  return !!_anomalyTimer;
+}
+
+module.exports = { logMetric, getMetrics, checkAnomalies, start, stop, isRunning };

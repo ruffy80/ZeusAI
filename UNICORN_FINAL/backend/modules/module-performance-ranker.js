@@ -27,7 +27,10 @@ const express      = require('express');
 // ── Storage ───────────────────────────────────────────────────────────────
 const DATA_DIR   = path.join(__dirname, '../../data/module-ranker');
 const RANKS_FILE = path.join(DATA_DIR, 'rankings.json');
-try { fs.mkdirSync(DATA_DIR, { recursive: true }); } catch (_) {}
+
+function ensureDataDir() {
+  try { fs.mkdirSync(DATA_DIR, { recursive: true }); } catch (_) {}
+}
 
 const bus = new EventEmitter();
 bus.setMaxListeners(20);
@@ -222,6 +225,7 @@ function getHighROIOpportunities() {
 
 function _saveSnapshot() {
   try {
+    ensureDataDir();
     fs.writeFileSync(RANKS_FILE, JSON.stringify({
       modules:   getModuleRankings({ limit: 100 }),
       agents:    getAgentRankings(),
@@ -231,7 +235,27 @@ function _saveSnapshot() {
   } catch (_) {}
 }
 
-setInterval(_saveSnapshot, 5 * 60_000).unref(); // snapshot every 5 min
+let _snapshotTimer = null;
+
+function start(intervalMs = 5 * 60_000) {
+  if (_snapshotTimer) return { started: false, alreadyRunning: true };
+  ensureDataDir();
+  _snapshotTimer = setInterval(_saveSnapshot, intervalMs);
+  if (_snapshotTimer && typeof _snapshotTimer.unref === 'function') _snapshotTimer.unref();
+  return { started: true };
+}
+
+function stop() {
+  if (_snapshotTimer) {
+    clearInterval(_snapshotTimer);
+    _snapshotTimer = null;
+  }
+  return { stopped: true };
+}
+
+function isRunning() {
+  return !!_snapshotTimer;
+}
 
 // ── §4  REST ROUTER ───────────────────────────────────────────────────────
 
@@ -265,6 +289,7 @@ function getStatus() {
     name:        'module-performance-ranker',
     label:       'Module Performance Ranker',
     health:      'good',
+    running:     isRunning(),
     trackedModules:   _telemetry.size,
     trackedAgents:    _agents.size,
     trackedVerticals: _verticals.size,
@@ -283,6 +308,9 @@ module.exports = {
   getWeakLinks,
   getHighROIOpportunities,
   getStatus,
+  start,
+  stop,
+  isRunning,
   router,
   bus,
 };

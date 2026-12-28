@@ -306,7 +306,7 @@ class GlobalLoadBalancer extends EventEmitter {
 }
 
 const globalLB = new GlobalLoadBalancer();
-globalLB.start();
+// Lazy-init (#1370): call globalLB.start() explicitly from the backend entrypoint, never on require().
 
 module.exports = {
   globalLB,

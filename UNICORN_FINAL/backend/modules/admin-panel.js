@@ -33,9 +33,22 @@ const express      = require('express');
 const crypto       = require('crypto');
 
 const tenantEngine  = require('./tenant-engine');
-const billingEngine = require('./billing-engine');
-const orchestrator  = require('./orchestrator-v4');
-const seeEngine     = require('./self-evolving-engine');
+// Lazy-loaded on first use (#1367) so plain require() arms zero timers or FS writes.
+let _billingEngine = null;
+let _orchestrator = null;
+let _seeEngine = null;
+function _getBillingEngine() {
+  if (!_billingEngine) _billingEngine = require('./billing-engine');
+  return _billingEngine;
+}
+function _getOrchestrator() {
+  if (!_orchestrator) _orchestrator = require('./orchestrator-v4');
+  return _orchestrator;
+}
+function _getSeeEngine() {
+  if (!_seeEngine) _seeEngine = require('./self-evolving-engine');
+  return _seeEngine;
+}
 
 // ---------------------------------------------------------------------------
 // Webhook log ring buffer (last 200 events)
@@ -101,15 +114,15 @@ function _buildDashboard() {
   const errors7d  = logs.filter(l => l.level === 'error' && (now - new Date(l.createdAt).getTime()) < 7 * DAY_MS).length;
 
   // Orchestrator overview / Prezentare generală orchestrator
-  const orchStats  = orchestrator.getGlobalStats();
+  const orchStats  = _getOrchestrator().getGlobalStats();
   const healEvents = orchStats.optimizeEvents ? orchStats.optimizeEvents.length : 0;
   const shieldAlerts = allTenants.reduce((acc, t) => {
-    const s = orchestrator.getShieldStatus(t.id);
+    const s = _getOrchestrator().getShieldStatus(t.id);
     return acc + (s && s.blocked ? 1 : 0);
   }, 0);
 
   // Billing overview / Prezentare generală facturare
-  const invoiceStats = billingEngine.getInvoiceStats();
+  const invoiceStats = _getBillingEngine().getInvoiceStats();
   const allInvoices  = [...tenantEngine.invoices.values()];
   const mrr = allInvoices
     .filter(i => i.status === 'paid')
@@ -316,7 +329,7 @@ function createExpressRouter(adminTokenMiddleware) {
     try {
       const { tenantId } = req.params;
       if (!tenantEngine.getTenant(tenantId)) return res.status(404).json({ error: 'Tenant not found' });
-      const status = orchestrator.getModuleStatus(tenantId);
+      const status = _getOrchestrator().getModuleStatus(tenantId);
       res.json({ tenantId, modules: status });
     } catch (err) {
       res.status(500).json({ error: err.message });
@@ -330,7 +343,7 @@ function createExpressRouter(adminTokenMiddleware) {
 
   // GET /plans — all plans / toate planurile
   router.get('/plans', (_req, res) => {
-    res.json({ plans: billingEngine.getPlans() });
+    res.json({ plans: _getBillingEngine().getPlans() });
   });
 
   // POST /plans — create new plan / creare plan nou
@@ -421,7 +434,7 @@ function createExpressRouter(adminTokenMiddleware) {
   // GET /billing/invoices/:invoiceId — single invoice / factură unică
   router.get('/billing/invoices/:invoiceId', (req, res) => {
     try {
-      const invoice = billingEngine.getInvoice(req.params.invoiceId);
+      const invoice = _getBillingEngine().getInvoice(req.params.invoiceId);
       if (!invoice) return res.status(404).json({ error: 'Invoice not found' });
       res.json({ invoice });
     } catch (err) {
@@ -432,20 +445,20 @@ function createExpressRouter(adminTokenMiddleware) {
   // POST /billing/invoices/:invoiceId/retry — retry payment / reîncercare plată
   router.post('/billing/invoices/:invoiceId/retry', async (req, res) => {
     try {
-      const invoice = billingEngine.getInvoice(req.params.invoiceId);
+      const invoice = _getBillingEngine().getInvoice(req.params.invoiceId);
       if (!invoice) return res.status(404).json({ error: 'Invoice not found' });
       if (invoice.status === 'paid') return res.status(409).json({ error: 'Invoice already paid' });
 
-      const result = await billingEngine.processPayment(
+      const result = await _getBillingEngine().processPayment(
         invoice.tenantId,
         invoice.id,
         invoice.total,
         invoice.currency || 'USD'
       );
       if (result.success) {
-        billingEngine.markInvoicePaid(invoice.id);
+        _getBillingEngine().markInvoicePaid(invoice.id);
       } else {
-        billingEngine.markInvoiceFailed(invoice.id, result.error || 'retry_failed');
+        _getBillingEngine().markInvoiceFailed(invoice.id, result.error || 'retry_failed');
         _addAlert('payment_failed', `Invoice ${invoice.id} payment retry failed`, { tenantId: invoice.tenantId });
       }
       res.json({ result, invoiceId: invoice.id });
@@ -457,7 +470,7 @@ function createExpressRouter(adminTokenMiddleware) {
   // GET /billing/overview — MRR, ARR, pending/failed / prezentare generală facturare
   router.get('/billing/overview', (_req, res) => {
     try {
-      const stats  = billingEngine.getInvoiceStats();
+      const stats  = _getBillingEngine().getInvoiceStats();
       const allInv = [...tenantEngine.invoices.values()];
       const mrr    = allInv.filter(i => i.status === 'paid').reduce((s, i) => s + (i.total || 0), 0);
       const arr    = Math.round(mrr * 12 * 100) / 100;
@@ -470,7 +483,7 @@ function createExpressRouter(adminTokenMiddleware) {
   // POST /billing/cycle/run — manually trigger billing cycle / declanșare manuală ciclu facturare
   router.post('/billing/cycle/run', async (req, res) => {
     try {
-      const result = await billingEngine.runBillingCycle();
+      const result = await _getBillingEngine().runBillingCycle();
       res.json({ triggered: true, result });
     } catch (err) {
       res.status(500).json({ error: err.message });
@@ -520,8 +533,8 @@ function createExpressRouter(adminTokenMiddleware) {
       if (!tenant) return res.status(404).json({ error: 'Tenant not found' });
 
       const usage   = tenantEngine.getUsage(tenantId)  || {};
-      const report  = billingEngine.getUsageReport(tenantId);
-      const invoices = billingEngine.getInvoices(tenantId, 12);
+      const report  = _getBillingEngine().getUsageReport(tenantId);
+      const invoices = _getBillingEngine().getInvoices(tenantId, 12);
 
       res.json({ tenantId, usage, billingReport: report, recentInvoices: invoices });
     } catch (err) {
@@ -609,7 +622,7 @@ function createExpressRouter(adminTokenMiddleware) {
   // GET /modules — all modules with SEE status / toate modulele cu status SEE
   router.get('/modules', (_req, res) => {
     try {
-      const report = seeEngine.analyzeAllModules();
+      const report = _getSeeEngine().analyzeAllModules();
       res.json({ modules: report, count: report.length });
     } catch (err) {
       res.status(500).json({ error: err.message });
@@ -654,11 +667,11 @@ function createExpressRouter(adminTokenMiddleware) {
       const targetTenant = tenants.find(t => t.status === 'active') || tenants[0];
 
       if (targetTenant) {
-        orchestrator.repairModule(targetTenant.id, moduleName);
+        _getOrchestrator().repairModule(targetTenant.id, moduleName);
       }
 
       // Record SEE analysis to refresh module status
-      seeEngine.analyzeModule(moduleName);
+      _getSeeEngine().analyzeModule(moduleName);
 
       res.json({ repairTriggered: true, moduleName });
     } catch (err) {
@@ -670,7 +683,7 @@ function createExpressRouter(adminTokenMiddleware) {
   // Status modul din SEE
   router.get('/modules/:moduleName/status', (req, res) => {
     try {
-      const analysis = seeEngine.analyzeModule(req.params.moduleName);
+      const analysis = _getSeeEngine().analyzeModule(req.params.moduleName);
       res.json({ moduleName: req.params.moduleName, analysis });
     } catch (err) {
       res.status(500).json({ error: err.message });
@@ -685,8 +698,8 @@ function createExpressRouter(adminTokenMiddleware) {
   // GET /orchestrator/status — full OrchestratorV4 status / status complet
   router.get('/orchestrator/status', (_req, res) => {
     try {
-      const stats  = orchestrator.getGlobalStats();
-      const health = orchestrator.getSystemHealth();
+      const stats  = _getOrchestrator().getGlobalStats();
+      const health = _getOrchestrator().getSystemHealth();
       res.json({ stats, health });
     } catch (err) {
       res.status(500).json({ error: err.message });
@@ -698,8 +711,8 @@ function createExpressRouter(adminTokenMiddleware) {
     try {
       const { tenantId } = req.params;
       if (!tenantEngine.getTenant(tenantId)) return res.status(404).json({ error: 'Tenant not found' });
-      const errors = orchestrator.detectTenantErrors(tenantId);
-      orchestrator.regenerateConfigs(tenantId);
+      const errors = _getOrchestrator().detectTenantErrors(tenantId);
+      _getOrchestrator().regenerateConfigs(tenantId);
       tenantEngine.logEvent(tenantId, 'admin_heal_triggered', { errors, by: req.admin && req.admin.id });
       res.json({ healed: true, tenantId, errors });
     } catch (err) {
@@ -710,7 +723,7 @@ function createExpressRouter(adminTokenMiddleware) {
   // GET /orchestrator/jobs — all scheduled jobs / toate sarcinile programate
   router.get('/orchestrator/jobs', (_req, res) => {
     try {
-      const status = orchestrator.getSchedulerStatus();
+      const status = _getOrchestrator().getSchedulerStatus();
       res.json({ jobs: status });
     } catch (err) {
       res.status(500).json({ error: err.message });
@@ -722,7 +735,7 @@ function createExpressRouter(adminTokenMiddleware) {
     try {
       const { tenantId, jobName } = req.params;
       if (!tenantEngine.getTenant(tenantId)) return res.status(404).json({ error: 'Tenant not found' });
-      const result = await orchestrator.runJob(tenantId, jobName);
+      const result = await _getOrchestrator().runJob(tenantId, jobName);
       res.json({ ran: true, tenantId, jobName, result });
     } catch (err) {
       res.status(400).json({ error: err.message });
@@ -734,7 +747,7 @@ function createExpressRouter(adminTokenMiddleware) {
     try {
       const { tenantId } = req.params;
       if (!tenantEngine.getTenant(tenantId)) return res.status(404).json({ error: 'Tenant not found' });
-      const status = orchestrator.getShieldStatus(tenantId);
+      const status = _getOrchestrator().getShieldStatus(tenantId);
       res.json({ tenantId, shield: status });
     } catch (err) {
       res.status(500).json({ error: err.message });
@@ -744,9 +757,9 @@ function createExpressRouter(adminTokenMiddleware) {
   // GET /orchestrator/brain — GOB stats + scaling recommendation / statistici GOB + recomandare scalare
   router.get('/orchestrator/brain', (_req, res) => {
     try {
-      const health  = orchestrator.getSystemHealth();
-      const scaling = orchestrator.getScalingRecommendation();
-      const stats   = orchestrator.getGlobalStats();
+      const health  = _getOrchestrator().getSystemHealth();
+      const scaling = _getOrchestrator().getScalingRecommendation();
+      const stats   = _getOrchestrator().getGlobalStats();
       res.json({ health, scaling, globalStats: stats });
     } catch (err) {
       res.status(500).json({ error: err.message });
@@ -847,7 +860,7 @@ function createProvisioningRouter() {
   // GET /tenant/signup/plans — list plans for signup page / planuri pentru pagina de înregistrare
   router.get('/tenant/signup/plans', (_req, res) => {
     try {
-      const plans = billingEngine.getPlans().filter(p => p.active !== false);
+      const plans = _getBillingEngine().getPlans().filter(p => p.active !== false);
       res.json({ plans });
     } catch (err) {
       res.status(500).json({ error: err.message });
@@ -881,7 +894,7 @@ function createProvisioningRouter() {
       // Step 4: Start trial if plan is free / Pornire perioadă de probă dacă planul este gratuit
       let trialEnd = null;
       if (planId === 'free') {
-        const sub = billingEngine.startTrial(tenant.id);
+        const sub = _getBillingEngine().startTrial(tenant.id);
         trialEnd  = sub ? sub.trialEnd : null;
       }
 

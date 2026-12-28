@@ -417,15 +417,34 @@ function _checkPerMinuteLimit(tenant) {
   return true;
 }
 
-// Prune stale per-minute entries every 5 minutes
-setInterval(() => {
-  const cutoff = Date.now() - 70_000;
-  for (const [id, hits] of _minuteWindows) {
-    const pruned = hits.filter(ts => ts > cutoff);
-    if (pruned.length === 0) _minuteWindows.delete(id);
-    else _minuteWindows.set(id, pruned);
+// Prune stale per-minute entries every 5 minutes (started explicitly via start()).
+let _pruneTimer = null;
+
+function start(intervalMs = 5 * 60 * 1000) {
+  if (_pruneTimer) return { started: false, alreadyRunning: true };
+  _pruneTimer = setInterval(() => {
+    const cutoff = Date.now() - 70_000;
+    for (const [id, hits] of _minuteWindows) {
+      const pruned = hits.filter(ts => ts > cutoff);
+      if (pruned.length === 0) _minuteWindows.delete(id);
+      else _minuteWindows.set(id, pruned);
+    }
+  }, intervalMs);
+  if (_pruneTimer && typeof _pruneTimer.unref === 'function') _pruneTimer.unref();
+  return { started: true };
+}
+
+function stop() {
+  if (_pruneTimer) {
+    clearInterval(_pruneTimer);
+    _pruneTimer = null;
   }
-}, 5 * 60 * 1000).unref();
+  return { stopped: true };
+}
+
+function isRunning() {
+  return !!_pruneTimer;
+}
 
 // ── Resolve tenant from request ───────────────────────────────────────────────
 
@@ -583,4 +602,7 @@ module.exports = {
   resolveTenant,
   getStatus,
   getGatewayStats,
+  start,
+  stop,
+  isRunning,
 };
