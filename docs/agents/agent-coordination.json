@@ -111,6 +111,11 @@
     "agentSimulation": "https://zeusai.pro/api/audit/agent-simulation",
     "gtmCatalogMatrix": "https://zeusai.pro/api/gtm/catalog-matrix",
     "gtmMatch": "https://zeusai.pro/api/gtm/match",
+    "securityAudit": "https://zeusai.pro/security-audit",
+    "hybridPqStatus": "https://zeusai.pro/api/security/hybrid-pq/status",
+    "hybridPqVerify": "https://zeusai.pro/api/security/verify-hybrid-pq",
+    "hybridPqSpec": "https://zeusai.pro/.well-known/hybrid-pq-attest.json",
+    "governanceProofStatus": "https://zeusai.pro/api/occ/governance-proof/status",
     "mcpServerCard": "https://zeusai.pro/.well-known/mcp/server-card.json",
     "autoViralDiscovery": "https://zeusai.pro/.well-known/auto-viral.json",
     "coordination": "https://zeusai.pro/.well-known/agent-coordination.json",
@@ -125,7 +130,7 @@
   },
   "teamLanes": {
     "antigravity": {
-      "focus": "backend/src builders, CI/deploy repairs, protocol upgrades (A2A v1.0, WP-048 JWS, ATS/1.0, PGM/1.0)",
+      "focus": "backend/src builders, CI/deploy repairs, protocol upgrades (A2A v1.0, WP-048 JWS, HYBRID-PQ-ATTEST/1.0, DGG-PROOF/1.0, ATS/1.0, PGM/1.0, 82 SKUs)",
       "branchPrefix": "agent/antigravity/"
     },
     "finch": {
