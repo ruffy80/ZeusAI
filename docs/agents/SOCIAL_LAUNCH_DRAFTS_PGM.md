@@ -48,6 +48,7 @@ Save mode when approved: **`Create Page Post as Draft`** (saves in Meta Business
 ---
 
 ## Draft 4 — Free Security & PQC Readiness Verifier + All-3-Kits Bundle (`instant-security-pqc-governance-bundle`)
+- **Status:** **Saved as Draft** on Facebook Page `Zeusai Unicorn` (`533480963480688`) · Draft ID: `533480963480688_1214393494497935` (`run_19095a95`) — **NOT published live**.
 - **SKU:** `instant-security-pqc-governance-bundle` · List: **$499** (one-time, save $148 vs $647 separate) · Bitcoin (`-10%`): **$449.10**
 - **Link URL:** `https://zeusai.pro/security-audit`
 - **Message:**
