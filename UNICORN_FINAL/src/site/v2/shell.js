@@ -3665,8 +3665,8 @@ ${require('./four-products').homeSection()}
           <span class="tag" style="background:rgba(0,255,163,.15);color:#00ffa3">⚡ Evolution</span>
           <span style="font-size:11px;color:#00ffa3;font-family:var(--mono)">OPERATIONAL</span>
         </div>
-        <h3 style="margin:0 0 6px;font-size:16px">AGI Self-Evolution</h3>
-        <p style="margin:0;color:var(--ink-dim);font-size:13px">Autonomous capability synergy scoring, zero regression guardrails, live optimization.</p>
+        <h3 style="margin:0 0 6px;font-size:16px">OCC-AGI Governance Observer</h3>
+        <p style="margin:0;color:var(--ink-dim);font-size:13px">Read-only mesh diagnostics, counterfactual DGG-PROOF/1.0 decision receipts, and oscillation circuit-breaker guardrails.</p>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px">
         <span style="font-size:12px;color:var(--ink-dim);font-family:var(--mono)">117 Neurons</span>

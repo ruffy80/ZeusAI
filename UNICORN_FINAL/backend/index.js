@@ -5414,7 +5414,7 @@ try {
   try {
     if (orchestratedCapabilityContinuum) {
       orchestratedCapabilityContinuum.start();
-      orchestratedCapabilityContinuum.mountRoutes(app);
+      orchestratedCapabilityContinuum.mountRoutes(app, { adminMiddleware: adminTokenMiddleware });
       console.log('🧬 OCC/1.0 Orchestrated Capability Continuum: STARTED');
     } else {
       for (const cap of [agiSelfEvolution, autonomousSpace, digitalTwinNetwork, neuralInterfaceAPI, quantumInternet, quantumML, temporalDataLayer]) {

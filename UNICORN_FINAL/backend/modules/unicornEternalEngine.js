@@ -416,7 +416,7 @@ class UnicornEternalEngine {
         name: 'AGI Self-Evolution Engine',
         year: currentYear + 3,
         impact: 'critical',
-        implementation: 'Permite AGI să își rescrie propriul cod'
+        implementation: 'Observă sănătatea mesh-ului și propune planuri read-only cu dovezi DGG-PROOF/1.0 (nu rescrie cod autonom)'
       },
       {
         id: 'uee-quantum-ml',
