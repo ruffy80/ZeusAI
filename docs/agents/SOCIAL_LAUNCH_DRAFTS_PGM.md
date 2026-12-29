@@ -1,6 +1,6 @@
 # Social Launch Draft Pack (`PGM/1.0` — Meta Business Suite Drafts)
 
-Status: **DRAFT ONLY — NOT PUBLISHED.** Every price, URL, and capability below is derived verbatim from live `public-shelf.js` and `backend/lib/gtm-precision-router.js` (`78/78` SKUs). No fabricated customer counts, GMV, Lighthouse scores, or outcome guarantees.
+Status: **DRAFT ONLY — NOT PUBLISHED.** Every price, URL, and capability below is derived verbatim from live `public-shelf.js` and `backend/lib/gtm-precision-router.js` (`82/82` SKUs). No fabricated customer counts, GMV, Lighthouse scores, or outcome guarantees.
 
 Target Facebook Page (verified via Zapier): **`Zeusai Unicorn`** (`533480963480688`).
 Save mode when approved: **`Create Page Post as Draft`** (saves in Meta Business Suite → Content → Drafts; nothing is published live without owner review).
@@ -44,6 +44,21 @@ Save mode when approved: **`Create Page Post as Draft`** (saves in Meta Business
   > Website Audit Monthly Monitor tracks your measured baseline and alerts you when regressions appear — $49/mo list ($44.10/mo with Bitcoin, -10%).
   >
   > See the sample monitor report before deciding: https://zeusai.pro/samples/website-audit-monitor
+
+---
+
+## Draft 4 — Free Security & PQC Readiness Verifier + All-3-Kits Bundle (`instant-security-pqc-governance-bundle`)
+- **SKU:** `instant-security-pqc-governance-bundle` · List: **$499** (one-time, save $148 vs $647 separate) · Bitcoin (`-10%`): **$449.10**
+- **Link URL:** `https://zeusai.pro/security-audit`
+- **Message:**
+  > Before buying any security or post-quantum tooling, test our free stateless verifier at `https://zeusai.pro/security-audit`:
+  > - Grade HTTP security headers (`HSTS`, `CSP`, `COOP/CORP`, `Referrer-Policy`)
+  > - Check `TLS 1.3 X25519MLKEM768` readiness
+  > - Verify `HYBRID-PQ-ATTEST/1.0` (`Ed25519 + ML-DSA-65`) envelopes with strict anti-downgrade AND-logic
+  >
+  > Want all 3 downloadable engineering kits (`Headers/TLS` + `HYBRID-PQ-ATTEST/1.0` + `DGG-PROOF/1.0` agent safety ledger)? One-time bundle is $499 ($449.10 with Bitcoin, -10%, save $148 vs $647 separate). File delivery is $0.
+  >
+  > Free tool: https://zeusai.pro/security-audit
 
 ---
 

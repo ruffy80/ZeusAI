@@ -18,6 +18,7 @@ const NEW_SKUS = [
   { id: 'instant-security-headers-pqc-kit', price: 99, btc: 89.1, file: 'security-headers-pqc-hardening-kit.md' },
   { id: 'instant-hybrid-pq-attest-kit', price: 249, btc: 224.1, file: 'hybrid-pq-attest-kit.js' },
   { id: 'instant-dgg-proof-governance-kit', price: 299, btc: 269.1, file: 'dgg-proof-governance-kit.js' },
+  { id: 'instant-security-pqc-governance-bundle', price: 499, btc: 449.1, file: 'security-pqc-governance-suite.md' },
 ];
 
 let passed = 0;
@@ -33,9 +34,9 @@ function check(name, fn) {
   }
 }
 
-check('canonical shelf now lists 81 SKUs including all 3 new kits at exact prices', () => {
+check('canonical shelf now lists 82 SKUs including all 3 kits + $499 bundle at exact prices', () => {
   const all = shelf.publicShelf();
-  assert.strictEqual(all.length, 81, `expected 81 SKUs, got ${all.length}`);
+  assert.strictEqual(all.length, 82, `expected 82 SKUs, got ${all.length}`);
   for (const s of NEW_SKUS) {
     const item = shelf.byId(s.id);
     assert.ok(item, `missing SKU ${s.id}`);
@@ -49,7 +50,7 @@ check('canonical shelf now lists 81 SKUs including all 3 new kits at exact price
   }
 });
 
-check('provisioner ships real downloadable artifacts (including valid runnable JS kits)', () => {
+check('provisioner ships real downloadable artifacts (including valid runnable JS kits & 3-kit bundle)', () => {
   for (const s of NEW_SKUS) {
     const pack = provisioner.starterPackFor(s.id);
     assert.ok(pack, `missing starter pack for ${s.id}`);
@@ -64,22 +65,33 @@ check('provisioner ships real downloadable artifacts (including valid runnable J
   assert.ok(!pqPack.body.includes("require('../modules/innovations-50y/crypto-agility')"), 'must use self-contained adapter');
   assert.ok(pqPack.body.includes('__cryptoAgility'));
   assert.ok(pqPack.body.includes('ml_dsa65.sign(__u8(p), __u8(__b64uD(o.privateKey)))'));
+  const bundlePack = provisioner.starterPackFor('instant-security-pqc-governance-bundle');
+  assert.ok(bundlePack.body.includes('security-headers-pqc-hardening-kit.md'));
+  assert.ok(bundlePack.body.includes('hybrid-pq-attest-kit.js'));
+  assert.ok(bundlePack.body.includes('dgg-proof-governance-kit.js'));
 });
 
-check('/security-audit page links directly to all 3 new kit checkouts with exact prices', () => {
+check('/security-audit and /services#bundles link directly to all kits & $499 bundle with exact prices', () => {
   const html = secAudit.pageHtml();
   for (const s of NEW_SKUS) {
     assert.ok(html.includes(`/checkout/?plan=${s.id}`), `missing checkout link for ${s.id}`);
     assert.ok(html.includes(`$${s.price}`), `missing list price $${s.price}`);
     assert.ok(html.includes(`$${s.btc.toFixed(2)}`), `missing BTC price $${s.btc.toFixed(2)}`);
   }
-  assert.ok(html.includes('Explore All 81 Services'));
+  assert.ok(html.includes('Explore All 82 Services'));
+  assert.ok(html.includes('Save $148'));
+
+  const R = require('../src/site/rearrangement');
+  const svc = R.transformHtml('<html><head></head><body><main><h1>Services</h1></main></body></html>', { route: '/services', shelfCount: 82 });
+  assert.ok(svc.includes('id="bundles"') && svc.includes('82 offers'));
+  assert.ok(svc.includes('/checkout/?plan=instant-security-pqc-governance-bundle'));
 });
 
-check('advisor routes security headers, hybrid PQC, and governance queries to new SKUs', () => {
+check('advisor routes security headers, hybrid PQC, governance & bundle queries to exact SKUs', () => {
   assert.strictEqual(shelf.advise('I need TLS X25519MLKEM768 security headers').primary.id, 'instant-security-headers-pqc-kit');
   assert.strictEqual(shelf.advise('We want FIPS 204 ML-DSA post-quantum signing kit').primary.id, 'instant-hybrid-pq-attest-kit');
   assert.strictEqual(shelf.advise('Need anti-oscillation agent governance DGG-PROOF').primary.id, 'instant-dgg-proof-governance-kit');
+  assert.strictEqual(shelf.advise('I want the all 3 kits security bundle').primary.id, 'instant-security-pqc-governance-bundle');
 });
 
 check('test:chain includes security-pqc-governance-skus.test.js', () => {

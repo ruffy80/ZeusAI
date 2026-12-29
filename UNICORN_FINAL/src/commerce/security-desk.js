@@ -367,6 +367,21 @@ function dggProofGovernanceKit(lines) {
   ].join('\n');
 }
 
+function securityPqcGovernanceBundle(lines) {
+  return [
+    '## Security, Hybrid PQC & Agent Governance Suite (All 3 Kits — Save $148)',
+    'Combined delivery of all 3 standalone ZeusAI security & governance kits (`$99 + $249 + $299 = $647` separately; bundle `$499` list / `$449.10` BTC).',
+    '',
+    securityHeadersPqcKit(lines),
+    '',
+    hybridPqAttestKit(lines),
+    '',
+    dggProofGovernanceKit(lines),
+    '',
+    'Downloadable bundle file: `security-pqc-governance-suite.md` (delivered alongside this receipt).',
+  ].join('\n');
+}
+
 const WRITERS = {
   'instant-endpoint-ledger': endpointLedger,
   'instant-control-evidence': controlEvidence,
@@ -377,6 +392,7 @@ const WRITERS = {
   'instant-security-headers-pqc-kit': securityHeadersPqcKit,
   'instant-hybrid-pq-attest-kit': hybridPqAttestKit,
   'instant-dgg-proof-governance-kit': dggProofGovernanceKit,
+  'instant-security-pqc-governance-bundle': securityPqcGovernanceBundle,
 };
 
 function deliver(serviceId, lines) {

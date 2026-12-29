@@ -38,7 +38,7 @@ const TAXONOMY = Object.freeze({
 const PROOF_LINKS = Object.freeze([
   { label: 'Buyable sheet (BUYMAP/1.0)', href: '/.well-known/buyable.json' },
   { label: 'This registry (JSON)', href: '/.well-known/module-registry.json' },
-  { label: 'Canonical shelf (77 SKUs)', href: '/services' },
+  { label: 'Canonical shelf (82 SKUs)', href: '/services' },
   { label: 'Dated samples', href: '/samples' },
   { label: 'Module census (MCO/1.0)', href: '/.well-known/module-census.json' },
   { label: 'LLM swarm status (honest taxonomy)', href: '/.well-known/llm-swarm.json' },
