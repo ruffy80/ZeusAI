@@ -209,6 +209,30 @@ const SERVICE_BLUEPRINTS = {
     schedule: 'continuous 24/7 autonomous security orchestration',
     deliverableSummary: 'Full live Security Operations workspace bundling all 6 autonomous security engines + signed program',
   },
+  'instant-security-headers-pqc-kit': {
+    category: 'security-autonomous',
+    executionMode: 'HTTP Security Headers & TLS 1.3 X25519MLKEM768 Readiness Kit',
+    modules: ['QuantumSecurityLayer', 'witness'],
+    capabilities: ['security_headers_grading', 'tls_pqc_readiness_audit', 'nginx_cloudflare_express_templates'],
+    schedule: 'immediate downloadable kit delivery + stateless /security-audit verifier',
+    deliverableSummary: 'Hardened nginx/Cloudflare/Express templates + TLS 1.3 X25519MLKEM768 checklist + signed brief',
+  },
+  'instant-hybrid-pq-attest-kit': {
+    category: 'security-autonomous',
+    executionMode: 'HYBRID-PQ-ATTEST/1.0 Dual-Signature SDK (Ed25519 + ML-DSA-65)',
+    modules: ['crypto-agility', 'witness'],
+    capabilities: ['ed25519_mldsa65_dual_sign', 'strict_anti_downgrade_verify', 'key_rotation_continuity_bridge'],
+    schedule: 'immediate downloadable Node.js SDK kit + stateless verifier endpoint',
+    deliverableSummary: 'Self-contained runnable Node.js HYBRID-PQ-ATTEST/1.0 kit + rotation bridge + signed brief',
+  },
+  'instant-dgg-proof-governance-kit': {
+    category: 'security-autonomous',
+    executionMode: 'DGG-PROOF/1.0 Deterministic Governance & Anti-Oscillation Safety Kit',
+    modules: ['orchestrated-capability-continuum', 'witness'],
+    capabilities: ['safety_invariant_gates', 'counterfactual_delta_scoring', 'oscillation_circuit_breaker', 'chained_decision_receipts'],
+    schedule: 'immediate downloadable Node.js governance kit + reference status endpoint',
+    deliverableSummary: 'Standalone runnable Node.js DGG-PROOF/1.0 governance ledger + circuit-breaker + signed brief',
+  },
 
   // ── C. Autonomous Commerce / Dropship (1) ──
   'dropship-listing-desk': {
