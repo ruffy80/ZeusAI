@@ -19,7 +19,90 @@
  */
 
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const hybridPq = require('./hybrid-pq-attest');
+
+function openSqliteStore(dbPath) {
+  if (!dbPath || typeof dbPath !== 'string') return null;
+  const target = dbPath.trim();
+  if (!target) return null;
+  let Database;
+  try {
+    Database = require('better-sqlite3');
+  } catch (_) {
+    return null;
+  }
+  try {
+    if (target !== ':memory:') {
+      fs.mkdirSync(path.dirname(path.resolve(target)), { recursive: true });
+    }
+    const db = new Database(target);
+    db.pragma('journal_mode = WAL');
+    db.pragma('synchronous = NORMAL');
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS dgg_decisions (
+        seq INTEGER PRIMARY KEY,
+        decision_id TEXT UNIQUE NOT NULL,
+        actor TEXT NOT NULL,
+        intent TEXT NOT NULL,
+        prev_hash TEXT NOT NULL,
+        decision_hash TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_dgg_decisions_created ON dgg_decisions(created_at);
+    `);
+    const insertStmt = db.prepare(`
+      INSERT OR REPLACE INTO dgg_decisions
+      (seq, decision_id, actor, intent, prev_hash, decision_hash, payload_json, created_at)
+      VALUES (@seq, @decision_id, @actor, @intent, @prev_hash, @decision_hash, @payload_json, @created_at)
+    `);
+    const countStmt = db.prepare('SELECT COUNT(*) AS cnt, MAX(seq) AS max_seq FROM dgg_decisions');
+    const recentStmt = db.prepare('SELECT payload_json FROM dgg_decisions ORDER BY seq DESC LIMIT ?');
+    return {
+      db,
+      dbLabel: target === ':memory:' ? ':memory:' : path.basename(target),
+      loadRecent(limit) {
+        const meta = countStmt.get() || { cnt: 0, max_seq: null };
+        const rows = recentStmt.all(Math.max(1, limit)).reverse();
+        const entries = [];
+        for (const row of rows) {
+          try {
+            entries.push(JSON.parse(row.payload_json));
+          } catch (_) {
+            // Skip corrupted rows rather than crashing boot; verify() will flag gaps.
+          }
+        }
+        const totalRecorded = meta.max_seq !== null && meta.max_seq !== undefined
+          ? Number(meta.max_seq) + 1
+          : entries.length;
+        return { entries, totalRecorded, persistedCount: Number(meta.cnt) || entries.length };
+      },
+      save(entry) {
+        insertStmt.run({
+          seq: entry.seq,
+          decision_id: entry.decisionId,
+          actor: entry.actor,
+          intent: entry.intent,
+          prev_hash: entry.prevDecisionHash,
+          decision_hash: entry.decisionHash,
+          payload_json: JSON.stringify(entry),
+          created_at: entry.timestamp,
+        });
+      },
+      count() {
+        const meta = countStmt.get();
+        return meta ? Number(meta.cnt) || 0 : 0;
+      },
+      close() {
+        try { db.close(); } catch (_) {}
+      },
+    };
+  } catch (_) {
+    return null;
+  }
+}
 
 const PROTOCOL = 'DGG-PROOF/1.0';
 const GENESIS_HASH = '0'.repeat(64);
@@ -168,10 +251,21 @@ function computeDecisionHash(core) {
 }
 
 class GovernanceProofLedger {
-  constructor({ maxEntries = 200 } = {}) {
+  constructor({ maxEntries = 200, dbPath = null } = {}) {
     this.maxEntries = Math.max(10, Math.min(5000, Number(maxEntries) || 200));
     this.entries = [];
     this.totalRecorded = 0;
+    this.lastPersistError = null;
+    this.dbConfigured = Boolean(dbPath);
+    this._store = dbPath ? openSqliteStore(dbPath) : null;
+    this.persistence = this._store ? 'sqlite' : 'memory';
+    this.dbLabel = this._store ? this._store.dbLabel : null;
+
+    if (this._store) {
+      const loaded = this._store.loadRecent(this.maxEntries);
+      this.entries = loaded.entries;
+      this.totalRecorded = loaded.totalRecorded;
+    }
   }
 
   recordDecision({ actor = 'AGE', intent = 'observe', sensed = {}, candidates = [], signerKeys = null, timestamp = null } = {}) {
@@ -245,6 +339,14 @@ class GovernanceProofLedger {
     }
 
     const entry = { ...core, decisionHash, ...(attestation ? { attestation } : {}) };
+    if (this._store) {
+      try {
+        this._store.save(entry);
+        this.lastPersistError = null;
+      } catch (err) {
+        this.lastPersistError = err && err.message ? err.message : 'sqlite_write_failed';
+      }
+    }
     this.entries.push(entry);
     if (this.entries.length > this.maxEntries) this.entries.shift();
     this.totalRecorded += 1;
@@ -260,12 +362,24 @@ class GovernanceProofLedger {
     return verifyDecisionChain(this.entries, opts);
   }
 
+  close() {
+    if (this._store) {
+      this._store.close();
+      this._store = null;
+    }
+  }
+
   getStatus() {
     const check = this.verify({ verifySignatures: false });
     return {
       ok: check.ok,
       protocol: PROTOCOL,
       policyDigest: POLICY_DIGEST,
+      persistence: this.persistence,
+      dbConfigured: this.dbConfigured,
+      dbLabel: this.dbLabel,
+      persistedCount: this._store ? this._store.count() : null,
+      lastPersistError: this.lastPersistError,
       bufferedDecisions: this.entries.length,
       totalRecorded: this.totalRecorded,
       maxEntries: this.maxEntries,
@@ -275,7 +389,7 @@ class GovernanceProofLedger {
         claimsAgi: false,
         quantumHardware: false,
         worldFirstClaimed: false,
-        note: 'Counterfactual governance scoring, oscillation circuit-breaker, and hash-chained (optionally hybrid PQ signed) decision receipts.',
+        note: 'Counterfactual governance scoring, oscillation circuit-breaker, and hash-chained (optionally SQLite-persisted and hybrid PQ signed) decision receipts.',
       },
     };
   }
@@ -330,7 +444,10 @@ function verifyDecisionChain(records = [], opts = {}) {
   };
 }
 
-const defaultLedger = new GovernanceProofLedger();
+const defaultDbPath = process.env.NODE_ENV === 'test'
+  ? null
+  : (process.env.DGG_SQLITE_PATH || null);
+const defaultLedger = new GovernanceProofLedger({ dbPath: defaultDbPath });
 
 module.exports = {
   PROTOCOL,
@@ -342,6 +459,7 @@ module.exports = {
   evaluateCounterfactuals,
   detectOscillation,
   verifyDecisionChain,
+  openSqliteStore,
   GovernanceProofLedger,
   defaultLedger,
 };
