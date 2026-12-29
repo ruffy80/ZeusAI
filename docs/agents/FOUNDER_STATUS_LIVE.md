@@ -1,10 +1,10 @@
 # Founder Status Dashboard (WP-093 — auto-generated)
 
-- **Generated at:** `2026-12-29T10:52:41.317Z` (zero manual numbers)
+- **Generated at:** `2026-12-29T11:19:37.913Z` (zero manual numbers)
 - **Catalog (`publicShelf()`):** **78** SKU-uri
 - **Module registry (926 rows):** **2** live · **127** prototype · **460** dormant · **337** shim
 - **MCP live surface:** v1.2.2 · default `2025-03-26` · **28** tools · **14** resources · **3** prompts
-- **CI test chain:** **404** chained suites
+- **CI test chain:** **405** chained suites
 
 ## Work Plan (`docs/agents/WORK_PLAN.md`)
 

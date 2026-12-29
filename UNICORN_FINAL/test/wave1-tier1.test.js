@@ -223,7 +223,7 @@ async function clusterG() {
   assert.deepEqual(load('reality-metrics')._leadStats(), { total: 0, last24h: 0 });
   assert.ok(Number.isFinite((await load('resource-monitor').run()).metrics.memFreeMB));
 
-  // The current reader always returns default, even after a custom policy.
+  // Upgraded temporalDataSovereignty now persists and returns custom policies.
   const temporal = load('sovereign_innovations/temporalDataSovereignty');
   const standard = temporal.setPolicy('fixture', 'standard', 'default');
   assert.equal(temporal.getPolicy(standard.dataId).policy, standard.policy);
@@ -232,7 +232,7 @@ async function clusterG() {
   assert.equal(saved.dataId, domain);
   const read = temporal.getPolicy(saved.dataId);
   assert.equal(read.dataId, domain);
-  assert.equal(read.policy, 'default');
+  assert.equal(read.policy, 'private');
 
   stub('tenant-manager', { listTenants: () => [{ id: domain, status: 'active', plan: 'test' }] });
   assert.equal(load('tenant-analytics').getGlobalDashboard().summary.activeTenants, 1);

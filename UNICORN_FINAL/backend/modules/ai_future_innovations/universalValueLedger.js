@@ -6,15 +6,62 @@
 // Orice copiere, modificare sau distribuție neautorizată este interzisă.
 // =====================================================================
 
+'use strict';
+
 // Universal Autonomous Value Ledger (UAVL) Module
-// Future-proof: Global, AI-driven value ledger for multi-asset transfer
+// Upgraded: real SHA-256 hash-chained local ledger with strict amount validation
+// and honest status reporting (never claims external 'success' when adapter fails).
+const crypto = require('crypto');
+
+const GENESIS_HASH = '0'.repeat(64);
+const chain = [];
+
+function hashEntry(obj) {
+  return crypto.createHash('sha256').update(JSON.stringify(obj, Object.keys(obj).sort()), 'utf8').digest('hex');
+}
+
+function verifyChain() {
+  for (let i = 0; i < chain.length; i += 1) {
+    const rec = chain[i];
+    const expectedPrev = i === 0 ? GENESIS_HASH : chain[i - 1].entryHash;
+    if (rec.seq !== i || rec.prevHash !== expectedPrev) {
+      return { ok: false, reason: 'chain_link_mismatch', index: i };
+    }
+    const recomputed = hashEntry({
+      seq: rec.seq,
+      txId: rec.txId,
+      from: rec.from,
+      to: rec.to,
+      asset: rec.asset,
+      amount: rec.amount,
+      prevHash: rec.prevHash,
+      timestamp: rec.timestamp,
+    });
+    if (recomputed !== rec.entryHash) {
+      return { ok: false, reason: 'entry_hash_mismatch', index: i };
+    }
+  }
+  return { ok: true, length: chain.length, headHash: chain.length ? chain[chain.length - 1].entryHash : GENESIS_HASH };
+}
+
+function getBalance(account, asset) {
+  const acct = String(account || '');
+  const a = String(asset || '');
+  let total = 0;
+  for (const rec of chain) {
+    if (rec.asset !== a) continue;
+    if (rec.to === acct) total += rec.amount;
+    if (rec.from === acct) total -= rec.amount;
+  }
+  return Math.round(total * 1e8) / 1e8;
+}
 
 module.exports = {
   id: 'universal-value-ledger',
   name: 'Universal Autonomous Value Ledger',
-  description: 'AI-driven global ledger for any value type: currency, energy, data, reputation.',
-  version: '1.0.0-future',
-  status: 'spec',
+  description: 'Hash-chained local value ledger with finite-amount validation and honest broadcast status.',
+  version: '2.0.0',
+  status: 'operational',
   init(engine) {
     // Register value transfer logic. Guard the hook registry (issue #1329):
     // engines without a registerHook function (e.g. a standard Tier-1
@@ -26,17 +73,47 @@ module.exports = {
     engine.registerHook('valueTransfer', this.transfer);
     return { registered: true };
   },
-  async transfer(from, to, asset, amount) {
-    const db = require('./aiFutureDb');
-    let txId = 'UAVL-' + Date.now(), status = 'success', blockchain = null;
-    try {
-      const { sendTransaction } = require('./blockchainAdapter');
-      blockchain = await sendTransaction({ from, to, asset, amount });
-      txId = blockchain.txId;
-      status = blockchain.status;
-    } catch {}
-    const entry = { from, to, asset, amount, txId, status, blockchain };
-    db.log('transfer', entry);
-    return { ...entry, timestamp: Date.now() };
-  }
+  verifyChain,
+  getBalance,
+  async transfer(from, to, asset, amount, opts = {}) {
+    const numAmount = Number(amount);
+    if (!from || !to || !asset) {
+      throw new Error('from, to, and asset are required');
+    }
+    if (!Number.isFinite(numAmount) || numAmount <= 0) {
+      throw new Error('amount must be a finite positive number');
+    }
+    const seq = chain.length;
+    const prevHash = seq === 0 ? GENESIS_HASH : chain[seq - 1].entryHash;
+    const timestamp = opts.timestamp || Date.now();
+    let txId = `UAVL-${seq}-${crypto.randomBytes(6).toString('hex')}`;
+    let status = 'recorded_local';
+    let blockchain = null;
+
+    const shouldPersist = opts.persist !== undefined ? Boolean(opts.persist) : process.env.NODE_ENV !== 'test';
+    if (opts.broadcast === true) {
+      try {
+        const { sendTransaction } = require('./blockchainAdapter');
+        blockchain = await sendTransaction({ from, to, asset, amount: numAmount });
+        if (blockchain && blockchain.txId) txId = blockchain.txId;
+        if (blockchain && blockchain.status) status = blockchain.status;
+      } catch (e) {
+        blockchain = { ok: false, error: e && e.message };
+        status = 'recorded_local_broadcast_failed';
+      }
+    }
+
+    const core = { seq, txId, from: String(from), to: String(to), asset: String(asset), amount: numAmount, prevHash, timestamp };
+    const entryHash = hashEntry(core);
+    const entry = { ...core, entryHash, status, blockchain };
+    chain.push(entry);
+
+    if (shouldPersist) {
+      try {
+        const db = require('./aiFutureDb');
+        db.log('transfer', entry);
+      } catch (_) {}
+    }
+    return entry;
+  },
 };

@@ -53,6 +53,7 @@ const TOOL_HUB_PAGES = Object.freeze([
   { path: '/samples', changefreq: 'weekly', priority: '0.85', source: 'shell' },
   { path: '/modules', changefreq: 'weekly', priority: '0.85', source: 'shell' },
   { path: '/quantum', changefreq: 'weekly', priority: '0.7', source: 'shell' },
+  { path: '/security-audit', changefreq: 'weekly', priority: '0.85', source: 'shell' },
   { path: '/agency-tenants', changefreq: 'weekly', priority: '0.8', source: 'shell' },
   { path: '/llm-routing-benchmark', changefreq: 'weekly', priority: '0.8', source: 'shell' },
   { path: '/sdk', changefreq: 'weekly', priority: '0.85', source: 'shell' },
