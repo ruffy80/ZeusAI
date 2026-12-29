@@ -7047,6 +7047,36 @@ app.post('/api/gtm/match', express.json({ limit: '64kb' }), (req, res) => {
   }
 });
 
+// WP-094 + WP-071: stateless HTML/header readiness evaluation (caller-supplied input; zero outbound fetch / SSRF).
+app.post('/api/tools/agent-readiness-v2', express.json({ limit: '256kb' }), (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const { evaluateAgentReadinessV2 } = require('./lib/agent-readiness-v2');
+    const shopify = require('./lib/shopify-readiness-profile');
+    const det = shopify.detectShopify({ html: body.html, headers: body.headers });
+    const out = (body.mode === 'shopify' || det.isShopify)
+      ? shopify.evaluateShopifyStore(body)
+      : evaluateAgentReadinessV2(body);
+    res.set('Cache-Control', 'no-store');
+    return res.json({ ok: true, ...out });
+  } catch (e) {
+    return res.status(400).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
+// WP-042 / WP-066: stateless nginx/combined access-log parser (observed AI crawler hits only).
+app.post('/api/tools/agent-visits/parse', express.json({ limit: '512kb' }), (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const { parseAgentVisits } = require('./lib/agent-visit-analytics');
+    const out = parseAgentVisits(body.logText || body.logs || '', { maxLines: body.maxLines });
+    res.set('Cache-Control', 'no-store');
+    return res.json({ ok: true, ...out });
+  } catch (e) {
+    return res.status(400).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
 app.get(['/.well-known/agent.json', '/.well-known/agent-card.json'], (req, res) => {
   try {
     const umap = require('./modules/universal-mcp-a2a-mesh');
