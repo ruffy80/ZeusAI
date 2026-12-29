@@ -1520,6 +1520,36 @@ async function handle(req, res, ctx) {
     return true;
   }
 
+  // Proof-Before-Pay Deliverable Manifest: exposes exact filename, byteSize,
+  // SHA-256 hash & header preview lines without leaking full paid files.
+  const dmMatch = /^\/api\/catalog\/deliverable-manifest\/([a-zA-Z0-9_.:-]+)$/.exec(urlPath);
+  if (dmMatch && req.method === 'GET') {
+    const serviceId = dmMatch[1];
+    const shelf = require('../commerce/public-shelf');
+    const item = shelf.byId(serviceId);
+    if (!item) {
+      const body404 = JSON.stringify({ ok: false, reason: 'service_not_found', serviceId });
+      res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(body404);
+      recordMetric(urlPath, 404, body404.length);
+      return true;
+    }
+    const provisioner = require('../commerce/provisioner');
+    const manifest = provisioner.deliverableManifestFor(serviceId);
+    if (!manifest) {
+      const body404 = JSON.stringify({ ok: false, reason: 'no_static_manifest', serviceId, note: 'Delivered dynamically post-payment from buyer brief.' });
+      res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(body404);
+      recordMetric(urlPath, 404, body404.length);
+      return true;
+    }
+    const body = JSON.stringify({ ...manifest, listPriceUsd: item.priceUsd, btcPriceUsd: item.priceBtcPayUsd, checkoutHref: '/checkout/?plan=' + encodeURIComponent(serviceId) }, null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
 
   // ── A2A protocol dual-stack — v1.0 SendMessage & v0.2.5 message/send ──
   // The Agent Card (/.well-known/agent-card.json) advertises this URL.

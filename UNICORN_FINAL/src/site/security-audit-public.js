@@ -208,6 +208,26 @@ function pageHtml(opts = {}) {
         <a style="display:inline-block;margin-top:6px;background:var(--accent);color:#061218;text-decoration:none;font-weight:800;padding:10px 16px;border-radius:8px;font-size:13.5px;white-space:nowrap" href="/checkout/?plan=instant-security-pqc-governance-bundle">Buy All 3 Kits ($499) →</a>
       </div>
     </div>
+    ${(() => {
+      try {
+        const prov = require('../commerce/provisioner');
+        const ids = [
+          'instant-security-headers-pqc-kit',
+          'instant-hybrid-pq-attest-kit',
+          'instant-dgg-proof-governance-kit',
+          'instant-security-pqc-governance-bundle',
+        ];
+        const rows = ids.map((sid) => {
+          const m = prov.deliverableManifestFor(sid);
+          if (!m) return '';
+          return `<tr><td style="padding:6px 8px"><code>${esc(m.filename)}</code></td><td style="padding:6px 8px">${Number(m.byteSize).toLocaleString('en-US')} B</td><td style="padding:6px 8px"><code>${esc(m.sha256.slice(0, 16))}…</code></td><td style="padding:6px 8px"><a style="color:var(--accent)" href="/api/catalog/deliverable-manifest/${encodeURIComponent(sid)}">JSON →</a></td></tr>`;
+        }).join('');
+        if (!rows) return '';
+        return `<details id="deliverable-manifest-preview" style="margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#0a1122"><summary style="cursor:pointer;font-weight:700;color:var(--accent);font-size:13px">Proof-Before-Pay: Inspect exact deliverable filenames, sizes &amp; SHA-256</summary><div style="overflow-x:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse;font-size:12.5px;text-align:left"><thead><tr style="border-bottom:1px solid var(--line);color:var(--muted)"><th style="padding:6px 8px">File</th><th style="padding:6px 8px">Size</th><th style="padding:6px 8px">SHA-256</th><th style="padding:6px 8px">Manifest</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
+      } catch (_) {
+        return '';
+      }
+    })()}
   </section>
 
   <section class="card cta">
