@@ -700,6 +700,7 @@ function applyBaseline(rec, audit) {
   if (built.pages.length) {
     const bundle = buildBundle(rec, built.pages);
     rec.bundleId = bundle.bundleId;
+    rec.bundleManifestSha256 = sha256(JSON.stringify(bundle.manifest));
   }
 }
 
@@ -821,6 +822,7 @@ async function runEnrollment(rec, deps, now) {
   }
   if (fresh && rec.baselineAudit) {
     const freshGaps = new Set(auditFacts(fresh).gaps.map((g) => g.id));
+    const flipsBefore = (rec.verifiedFlips || []).length;
     for (const gapId of rec.baselineGaps || []) {
       if (freshGaps.has(gapId) || (rec.verifiedFlips || []).includes(gapId)) continue;
       try {
@@ -837,6 +839,26 @@ async function runEnrollment(rec, deps, now) {
           changed = true;
         }
       } catch (_) { /* receipt issuance is best-effort per gap */ }
+    }
+    // POF-Δ/1.0: one public delta receipt per run that measured flips,
+    // binding the baseline scan, this cycle's bundle manifest and the
+    // re-scan. Best-effort, exactly like the POF/1.0 receipts above; the
+    // delta module itself refuses anything not measured.
+    const newFlips = (rec.verifiedFlips || []).slice(flipsBefore);
+    if (newFlips.length && rec.bundleManifestSha256 && typeof deps.issueDeltaReceipt === 'function') {
+      try {
+        const delta = deps.issueDeltaReceipt({
+          domain: rec.domain, orderId: rec.orderId, serviceId: rec.serviceId,
+          enrollmentId: rec.enrollmentId, source: PROTOCOL,
+          beforeAudit: rec.baselineAudit, afterAudit: fresh,
+          bundleManifestSha256: rec.bundleManifestSha256, gapIds: newFlips,
+        });
+        if (delta && delta.payload) {
+          rec.deltaReceipts = rec.deltaReceipts || [];
+          rec.deltaReceipts.push({ receiptId: delta.payload.receiptId, verifyUrl: delta.payload.verifyUrl, cycleIndex: rec.cycleIndex });
+          changed = true;
+        }
+      } catch (_) { /* delta issuance is best-effort per run */ }
     }
   }
   if (changed) await sendCycleReport(rec, deps, fresh);
@@ -1016,6 +1038,9 @@ function defaultDeps() {
     },
     issueReceipt(args) {
       return require('./proof-of-fix').issueReceipt(args);
+    },
+    issueDeltaReceipt(args) {
+      try { return require('./proof-of-fix-delta').issueDeltaReceipt(args); } catch (_) { return null; }
     },
     async sendMail(args) {
       const mailer = require('./transactional-email');
