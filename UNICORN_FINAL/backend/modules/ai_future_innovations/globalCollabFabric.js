@@ -6,33 +6,91 @@
 // Orice copiere, modificare sau distribuție neautorizată este interzisă.
 // =====================================================================
 
-// Trustless Global Collaboration Fabric Module
-// Future-proof: Distributed collaboration/innovation with AI consensus
+'use strict';
+
+// Trustless Global Collaboration Fabric — Deterministic quorum tallying engine.
+// Upgraded: removed Math.random() fabricated votes and fake 'reached' default.
+const crypto = require('crypto');
+
+function tallyVotes(participants = [], ballots = {}, quorum = 0.66) {
+  const unique = Array.from(new Set((Array.isArray(participants) ? participants : []).map(String).filter(Boolean)));
+  const q = Number.isFinite(quorum) && quorum > 0 && quorum <= 1 ? quorum : 0.66;
+  const votes = [];
+  let yes = 0;
+  let no = 0;
+  let abstain = 0;
+  let missing = 0;
+
+  for (const p of unique) {
+    const raw = ballots && typeof ballots === 'object' ? ballots[p] : undefined;
+    const v = raw ? String(raw).toLowerCase() : null;
+    if (v === 'yes' || v === 'approve' || v === 'approved') {
+      yes += 1;
+      votes.push({ participant: p, vote: 'yes' });
+    } else if (v === 'no' || v === 'reject' || v === 'rejected') {
+      no += 1;
+      votes.push({ participant: p, vote: 'no' });
+    } else if (v === 'abstain') {
+      abstain += 1;
+      votes.push({ participant: p, vote: 'abstain' });
+    } else {
+      missing += 1;
+      votes.push({ participant: p, vote: 'missing' });
+    }
+  }
+
+  const total = unique.length;
+  const yesRatio = total > 0 ? yes / total : 0;
+  const noRatio = total > 0 ? no / total : 0;
+  let consensus = 'pending_ballots';
+  if (total === 0) consensus = 'no_participants';
+  else if (yesRatio >= q) consensus = 'reached';
+  else if (noRatio > 1 - q || missing === 0) consensus = 'not_reached';
+
+  return {
+    consensus,
+    quorum: q,
+    counts: { total, yes, no, abstain, missing },
+    yesRatio: Number(yesRatio.toFixed(4)),
+    votes,
+  };
+}
 
 module.exports = {
   id: 'global-collab-fabric',
   name: 'Trustless Global Collaboration Fabric',
-  description: 'Distributed, trustless collaboration and innovation fabric with AI-driven consensus.',
-  version: '1.0.0-future',
-  status: 'spec',
+  description: 'Deterministic quorum tallying and multi-participant decision tracking (zero simulated random votes).',
+  version: '2.0.0',
+  status: 'operational',
   init(engine) {
-    // Register collaboration logic
-    engine.registerHook('collab', this.collaborate);
+    if (!engine || typeof engine.registerHook !== 'function') {
+      return { registered: false, reason: 'engine.registerHook unavailable' };
+    }
+    engine.registerHook('collab', this.collaborate.bind(this));
+    return { registered: true };
   },
-  async collaborate(participants, goal) {
-    const db = require('./aiFutureDb');
-    let consensus = 'reached', details = '', quorum = 0.66, votes = [];
-    try {
-      const { askOpenAI } = require('./aiOpenAi');
-      details = await askOpenAI([
-        { role: 'system', content: 'You are a distributed AI consensus engine. Simulate a distributed voting process for the given participants and goal.' },
-        { role: 'user', content: JSON.stringify({ participants, goal }) }
-      ]);
-      votes = participants.map(p => Math.random() < quorum ? 'yes' : 'no');
-      consensus = votes.filter(v => v === 'yes').length / votes.length >= quorum ? 'reached' : 'not reached';
-    } catch {}
-    const entry = { participants, goal, consensus, details, votes, quorum };
-    db.log('collab', entry);
-    return { ...entry, timestamp: Date.now() };
-  }
+  tallyVotes,
+  async collaborate(participants, goal, opts = {}) {
+    const tally = tallyVotes(participants, opts.ballots || {}, opts.quorum !== undefined ? opts.quorum : 0.66);
+    const id = 'collab-' + crypto.createHash('sha256').update(JSON.stringify({ participants, goal, ts: opts.timestamp || Date.now() })).digest('hex').slice(0, 16);
+    const entry = {
+      id,
+      participants: Array.isArray(participants) ? participants : [],
+      goal: String(goal || ''),
+      ...tally,
+      details: tally.consensus === 'pending_ballots'
+        ? 'Awaiting explicit participant ballots; no votes were fabricated.'
+        : `Deterministic tally complete (${tally.counts.yes}/${tally.counts.total} yes, quorum=${tally.quorum}).`,
+      simulatedVotes: false,
+      timestamp: opts.timestamp || Date.now(),
+    };
+    const shouldPersist = opts.persist !== undefined ? Boolean(opts.persist) : process.env.NODE_ENV !== 'test';
+    if (shouldPersist) {
+      try {
+        const db = require('./aiFutureDb');
+        db.log('collab', entry);
+      } catch (_) {}
+    }
+    return entry;
+  },
 };

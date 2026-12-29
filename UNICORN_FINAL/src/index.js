@@ -1425,6 +1425,13 @@ app.get(['/.well-known/quantum-research.json', '/api/quantum-research'], (req, r
     return res.json(require('./site/quantum-research-public').report());
   } catch (e) { return res.status(500).json({ ok: false, error: 'quantum_research_unavailable' }); }
 });
+// HYBRID-PQ-ATTEST/1.0 machine-readable spec + endpoints (honest, zero keys stored).
+app.get('/.well-known/hybrid-pq-attest.json', (req, res) => {
+  try {
+    res.set('Cache-Control', 'public, max-age=60');
+    return res.json(require('./site/security-audit-public').wellKnownJson());
+  } catch (e) { return res.status(500).json({ ok: false, error: 'hybrid_pq_attest_unavailable' }); }
+});
 // ATEN/1.0 agency tenant isolation: strict exact-match guard status;
 // founding-assisted, buyable only via canonical agency SKU.
 app.get(['/.well-known/agency-tenants.json', '/api/agency-tenants/status'], (req, res) => {
@@ -7693,6 +7700,19 @@ seedSsrMap();if(document.getElementById("ds-sort")&&!document.getElementById("ds
     } catch (e) {
       res.writeHead(302, { Location: '/modules', 'Cache-Control': 'no-store' });
       return res.end('Redirecting to /modules');
+    }
+  }
+
+  if (urlPath === '/security-audit') {
+    // Free stateless HTTP security headers + TLS X25519MLKEM768 + HYBRID-PQ-ATTEST/1.0 verifier.
+    try {
+      const cspNonce = String(res.getHeader('X-CSP-Nonce') || '');
+      const html = require('./site/security-audit-public').pageHtml({ cspNonce });
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=60' });
+      return res.end(html);
+    } catch (e) {
+      res.writeHead(302, { Location: '/services', 'Cache-Control': 'no-store' });
+      return res.end('Redirecting to /services');
     }
   }
 

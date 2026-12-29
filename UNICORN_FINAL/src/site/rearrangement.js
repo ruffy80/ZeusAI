@@ -412,6 +412,14 @@ function transformHtml(html, opts) {
     out = /<\/main>/i.test(out) ? out.replace(/<\/main>/i, diffStrip + '</main>') : out.replace(/<\/body>/i, diffStrip + '</body>');
   }
 
+  // Free Security Headers + TLS X25519MLKEM768 + HYBRID-PQ-ATTEST/1.0 verifier link on /services.
+  if (route === '/services' && !out.includes('id="freeSecurityAuditStrip"')) {
+    const secStrip = '<aside id="freeSecurityAuditStrip" aria-label="Free security and post-quantum audit tool" style="margin:22px auto 0;max-width:1180px;padding:16px 20px;border:1px solid rgba(79,209,197,.35);border-radius:14px;background:rgba(12,20,40,.94);color:#e8edf9;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;font-size:14px;line-height:1.5">'
+      + '<div><strong style="color:#4fd1c5">Free tool:</strong> Audit HTTP security headers, TLS 1.3 <code>X25519MLKEM768</code> readiness, and verify <code>HYBRID-PQ-ATTEST/1.0</code> (<code>Ed25519 + ML-DSA-65</code>) envelopes — stateless, zero keys stored.</div>'
+      + '<a href="/security-audit" style="background:#4fd1c5;color:#061218;font-weight:700;text-decoration:none;padding:9px 16px;border-radius:10px;white-space:nowrap">Open /security-audit →</a></aside>';
+    out = /<\/main>/i.test(out) ? out.replace(/<\/main>/i, secStrip + '</main>') : out.replace(/<\/body>/i, secStrip + '</body>');
+  }
+
   // Lazy below-fold images; hero (fetchpriority=high) stays eager.
   out = out.replace(/<img(?![^>]*\bloading=)(?![^>]*fetchpriority="high")([^>]*)>/gi,
     '<img loading="lazy" decoding="async"$1>');
