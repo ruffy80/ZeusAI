@@ -8,14 +8,17 @@
 # check that starts passing also fails CI (stale baseline) — remove the
 # entry in the same PR that fixes it. Never add an entry without a dated
 # report in UNICORN_FINAL/reports/ and a repair issue.
+# Refresh 2026-12-30: removed 3 stale entries re-verified PASSING against
+# production (build 406a7ac3, post-PR #1416) with the official kit —
+# ping:ping, logging-set-level:logging-set-level and
+# completion-complete:completion-complete (the ping/logging/completion
+# handlers were added by PR #1411; the baselines were never refreshed
+# after it). No entries added; no other check changed state.
 server:
-  - completion-complete:completion-complete
   - dns-rebinding-protection:localhost-host-rebinding-rejected
   - dns-rebinding-protection:localhost-host-valid-accepted
   - elicitation-sep1034-defaults:elicitation-sep1034-general
   - elicitation-sep1330-enums:elicitation-sep1330-general
-  - logging-set-level:logging-set-level
-  - ping:ping
   - prompts-get-embedded-resource:prompts-get-embedded-resource
   - prompts-get-simple:prompts-get-simple
   - prompts-get-with-args:prompts-get-with-args

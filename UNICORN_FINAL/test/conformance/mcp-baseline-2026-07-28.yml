@@ -8,6 +8,15 @@
 # check that starts passing also fails CI (stale baseline) — remove the
 # entry in the same PR that fixes it. Never add an entry without a dated
 # report in UNICORN_FINAL/reports/ and a repair issue.
+# Refresh 2026-12-30: removed 1 stale entry re-verified PASSING against
+# production (build 406a7ac3, post-PR #1416) with the official kit —
+# completion-complete:completion-complete (the completion handler was
+# added by PR #1411; the baselines were never refreshed after it).
+# Deliberately NOT added: completion-complete:wire-schema-valid — a
+# genuine failure of the completion handler under the 2026-07-28 wire
+# schema, tracked by repair issue #1418 (WP-049 backlog, #1346). The
+# 2026-07-28 gate stays red on that single genuine failure until #1418
+# is repaired; genuine failures are never baselined.
 server:
   - caching:sep-2549-cache-scope-valid
   - caching:sep-2549-prompts-list-caching-hints
@@ -17,7 +26,6 @@ server:
   - caching:sep-2549-tools-list-caching-hints
   - caching:sep-2549-ttl-non-negative
   - caching:wire-schema-valid
-  - completion-complete:completion-complete
   - dns-rebinding-protection:localhost-host-rebinding-rejected
   - dns-rebinding-protection:localhost-host-valid-accepted
   - input-required-result-basic-elicitation:sep-2322-elicitation-incomplete
