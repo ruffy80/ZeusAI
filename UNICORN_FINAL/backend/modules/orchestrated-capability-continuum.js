@@ -70,6 +70,32 @@ function _pricingSense() {
   return { ok: true, pricing: 'unavailable' };
 }
 
+function _classifyTask(text) {
+  const s = String(text || '');
+  if (/security|secret|tls|pqc|pq|crypt|auth|xss|sql|vuln|header/i.test(s)) return 'security';
+  if (/disk|ram|mem|cpu|latency|perf|speed|cache|slow/i.test(s)) return 'performance';
+  if (/price|checkout|btc|order|sale|revenue|catalog|pay/i.test(s)) return 'commerce';
+  if (/govern|policy|audit|compliance|invariant|risk|decision/i.test(s)) return 'governance';
+  if (/heal|uptime|down|crash|error|health|stability|backup/i.test(s)) return 'stability';
+  return 'general';
+}
+
+function _buildAgiPlan(category, sensed) {
+  const plans = {
+    security: ['Run POST /api/security/headers-audit against live response headers', 'Verify HYBRID-PQ-ATTEST/1.0 envelopes with requireBoth=true', 'Check adminTokenMiddleware coverage on mutation routes'],
+    performance: ['Inspect host freeMemPct and diskUsedPct via AGE sense', 'Check coalesced persistence intervals and cache hit ratios', 'Benchmark critical routes before changing config'],
+    commerce: ['Verify /api/catalog and BTC discount pricing integrity', 'Confirm commerceBlocked flag is false in never-down-kernel', 'Review funnel conversion metrics without inventing projections'],
+    governance: ['Inspect DGG-PROOF/1.0 chain via verifyDecisionChain()', 'Review counterfactual deltas and oscillation breaker status', 'Require human PR approval for any code or policy change'],
+    stability: ['Check never-down-kernel healthEnvelope and recent errors', 'Verify backups and sentinel rollback readiness', 'Escalate recurring faults to external healer — never self-restart'],
+    general: ['Inspect current mesh registry and kernel health snapshot', 'Record decision receipt in DGG-PROOF/1.0 ledger', 'Route concrete code changes through isolated branch + CI PR'],
+  };
+  const steps = (plans[category] || plans.general).slice();
+  if (sensed && sensed.ndkHealth === 'critical') {
+    steps.unshift('PRIORITY: kernel health is critical — freeze non-essential experiments and inspect logs');
+  }
+  return steps;
+}
+
 const capabilities = {
   agiSelfEvolution: createCapability({
     id: 'AGISelf-EvolutionEngine',
@@ -78,7 +104,7 @@ const capabilities = {
     year: 2029,
     impact: 'critical',
     role: 'mesh_evolution_observer',
-    honestyNote: 'Observes mesh registry evolution — does not claim artificial general intelligence.',
+    honestyNote: 'Observes mesh registry evolution and runs read-only task diagnostics with DGG-PROOF/1.0 receipts — does not claim AGI or rewrite source code.',
     sense: () => {
       const mesh = _meshHealth();
       const ndk = _ndkSense();
@@ -89,6 +115,57 @@ const capabilities = {
         registryHint: regCount != null ? regCount : null,
         ndkHealth: ndk && (ndk.health || ndk.status) || null,
         evolutionHint: ndk && ndk.health === 'critical' ? 'prioritize_heal_observe' : 'hold_stable',
+      };
+    },
+    onProcess: async (body, sensed) => {
+      const governanceProof = _safeRequire('../lib/governance-proof-ledger');
+      const qsl = _safeRequire('./QuantumSecurityLayer');
+      const taskText = String((body && (body.task || body.intent || body.query)) || 'observe').slice(0, 1000);
+      const category = _classifyTask(taskText);
+      const securityCheck = qsl ? qsl.inspectRequest({ path: '/', body: { task: taskText } }) : null;
+      const invariantCheck = governanceProof
+        ? governanceProof.checkInvariants(category, { task: taskText })
+        : { ok: true, violations: [] };
+      const recommendedPlan = _buildAgiPlan(category, sensed);
+      const candidates = [
+        {
+          action: invariantCheck.ok ? `diagnose_${category}` : 'freeze_and_escalate',
+          reason: invariantCheck.ok ? `task_classified_${category}` : `blocked_by_invariant:${invariantCheck.violations.join(',')}`,
+          severity: invariantCheck.ok ? 'info' : 'high',
+          urgency: sensed.ndkHealth === 'critical' ? 95 : 55,
+          reversibility: 100,
+          blastRadius: 0,
+          userImpact: 0,
+        },
+        {
+          action: 'hold_stable',
+          reason: 'no_op_baseline',
+          severity: 'info',
+          urgency: 30,
+          reversibility: 100,
+          blastRadius: 0,
+          userImpact: 0,
+        },
+      ];
+      const decisionReceipt = governanceProof
+        ? governanceProof.defaultLedger.recordDecision({
+          actor: 'OCC-AGI',
+          intent: taskText.slice(0, 120),
+          sensed,
+          candidates,
+        })
+        : null;
+      return {
+        task: taskText,
+        category,
+        securityCheck,
+        invariantCheck,
+        recommendedPlan,
+        decisionReceipt,
+        neverRewritesCode: true,
+        message: invariantCheck.ok
+          ? `Read-only diagnostic plan generated for category=${category}`
+          : 'Task flagged by safety invariants — read-only escalation returned',
       };
     },
   }),
@@ -253,13 +330,16 @@ const age = createCapability({
     };
   },
   onProcess: async (body, sensed) => {
+    const governanceProof = _safeRequire('../lib/governance-proof-ledger');
     const actions = [];
+    const candidates = [];
     if (sensed.commerceBlocked) {
       actions.push({
         action: 'hold_checkout',
         reason: 'commerce_pressure_blocked',
         severity: 'high',
       });
+      candidates.push({ action: 'hold_checkout', reason: 'commerce_pressure_blocked', severity: 'high', urgency: 95, reversibility: 90, blastRadius: 35, userImpact: 55 });
     }
     if (sensed.diskUsedPct != null && sensed.diskUsedPct >= 92) {
       actions.push({
@@ -268,6 +348,7 @@ const age = createCapability({
         severity: 'high',
         note: 'External healer owns cleanup — AGE only recommends',
       });
+      candidates.push({ action: 'request_disk_cleaner', reason: 'disk_critical', severity: 'high', urgency: 90, reversibility: 80, blastRadius: 20, userImpact: 5 });
     }
     if (sensed.freeMemPct != null && sensed.freeMemPct < 12) {
       actions.push({
@@ -275,6 +356,7 @@ const age = createCapability({
         reason: 'ram_pressure',
         severity: 'medium',
       });
+      candidates.push({ action: 'soft_degrade', reason: 'ram_pressure', severity: 'medium', urgency: 75, reversibility: 95, blastRadius: 15, userImpact: 20 });
     }
     if (!sensed.foreverKeyPresent) {
       actions.push({
@@ -282,6 +364,7 @@ const age = createCapability({
         reason: 'signing_key_missing',
         severity: 'medium',
       });
+      candidates.push({ action: 'ensure_forever_key', reason: 'signing_key_missing', severity: 'medium', urgency: 70, reversibility: 95, blastRadius: 5, userImpact: 0 });
     }
     if (!actions.length) {
       actions.push({
@@ -290,10 +373,31 @@ const age = createCapability({
         severity: 'info',
       });
     }
+    // Always include hold_stable baseline so counterfactual deltas are explicit.
+    if (!candidates.some((c) => c.action === 'hold_stable')) {
+      candidates.push({ action: 'hold_stable', reason: 'plane_nominal', severity: 'info', urgency: actions[0].severity === 'info' ? 50 : 15, reversibility: 100, blastRadius: 0, userImpact: 0 });
+    }
+    const decisionReceipt = governanceProof
+      ? governanceProof.defaultLedger.recordDecision({
+        actor: 'AGE',
+        intent: (body && body.intent) || 'observe',
+        sensed,
+        candidates,
+      })
+      : null;
+    if (decisionReceipt && decisionReceipt.oscillation && decisionReceipt.oscillation.oscillationDetected) {
+      actions.unshift({
+        action: 'freeze_and_escalate',
+        reason: 'oscillation_circuit_breaker',
+        severity: 'high',
+        note: decisionReceipt.chosen.note,
+      });
+    }
     return {
       age: true,
       actions,
       requested: body && body.intent || null,
+      decisionReceipt,
       neverRestarts: true,
       neverInventRails: true,
     };
@@ -362,18 +466,41 @@ function getStatus() {
   };
 }
 
-function mountRoutes(app) {
+function mountRoutes(app, opts = {}) {
   if (!app || typeof app.get !== 'function') return { ok: false };
   if (app.__occRoutesMounted) return { ok: true, already: true };
-  app.get('/api/occ/status', (req, res) => res.json(getStatus()));
-  app.get('/api/age/status', (req, res) => res.json(age.getStatus()));
-  app.post('/api/age/act', (req, res) => {
+  const adminGuard = (opts && typeof opts.adminMiddleware === 'function') ? opts.adminMiddleware : null;
+  const actHandler = (req, res) => {
     Promise.resolve(age.process(req.body || {}))
       .then((out) => res.json(out))
       .catch((e) => res.status(500).json({ ok: false, error: e.message }));
+  };
+  const decisionsHandler = (req, res) => {
+    const governanceProof = _safeRequire('../lib/governance-proof-ledger');
+    if (!governanceProof) return res.status(503).json({ ok: false, error: 'governance_proof_unavailable' });
+    const limit = req && req.query && req.query.limit;
+    return res.json({
+      ok: true,
+      status: governanceProof.defaultLedger.getStatus(),
+      decisions: governanceProof.defaultLedger.getRecent(limit || 20),
+    });
+  };
+  app.get('/api/occ/status', (req, res) => res.json(getStatus()));
+  app.get('/api/age/status', (req, res) => res.json(age.getStatus()));
+  app.get('/api/occ/governance-proof/status', (req, res) => {
+    const governanceProof = _safeRequire('../lib/governance-proof-ledger');
+    if (!governanceProof) return res.status(503).json({ ok: false, error: 'governance_proof_unavailable' });
+    return res.json(governanceProof.defaultLedger.getStatus());
   });
+  if (adminGuard) {
+    app.post('/api/age/act', adminGuard, actHandler);
+    app.get('/api/age/decisions', adminGuard, decisionsHandler);
+  } else {
+    app.post('/api/age/act', actHandler);
+    app.get('/api/age/decisions', decisionsHandler);
+  }
   app.__occRoutesMounted = true;
-  return { ok: true };
+  return { ok: true, adminProtected: Boolean(adminGuard) };
 }
 
 function registerWithMesh(meshOrchestrator) {

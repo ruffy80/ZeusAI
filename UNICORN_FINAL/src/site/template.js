@@ -1311,18 +1311,18 @@ select.form-inp option{background:#0a0e24;}
       <!-- ADVANCED TAB -->
       <div class="adm-tab-panel" id="atab-advanced">
         <div class="grid-3" style="margin-bottom:16px;">
-          <div class="card card-sm"><div class="label">AGI Engine</div><div class="kpi-val cyan" id="adv-agi-status">—</div></div>
+          <div class="card card-sm"><div class="label">OCC-AGI Observer</div><div class="kpi-val cyan" id="adv-agi-status">—</div></div>
           <div class="card card-sm"><div class="label">Sovereign</div><div class="kpi-val green" id="adv-sovereign-status">—</div></div>
           <div class="card card-sm"><div class="label">Quantum ML</div><div class="kpi-val" id="adv-qml-status">—</div></div>
         </div>
         <div class="card" style="margin-bottom:16px;">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-            <div class="dash-section-title" style="margin:0;">AGI Self-Evolution Engine</div>
+            <div class="dash-section-title" style="margin:0;">OCC-AGI Observer (Read-Only Diagnostic · DGG-PROOF/1.0)</div>
             <button class="btn btn-outline btn-sm" onclick="loadAdminAdvanced()">🔄 Refresh</button>
           </div>
           <div id="adv-agi-detail" style="font-size:12px;color:#7090b0;">—</div>
-          <div style="margin-top:8px;"><button class="btn btn-primary btn-sm" onclick="runAgiProcess()">▶ Process Task</button>
-          <input class="inp-field" type="text" id="agi-task-inp" placeholder="AGI task..." style="margin-top:6px;width:100%;"/></div>
+          <div style="margin-top:8px;"><button class="btn btn-primary btn-sm" onclick="runAgiProcess()">▶ Run Diagnostic</button>
+          <input class="inp-field" type="text" id="agi-task-inp" placeholder="Diagnostic topic (read-only, e.g. security, disk, commerce)..." style="margin-top:6px;width:100%;"/></div>
           <div id="agi-result" style="font-size:12px;color:#00ffa3;margin-top:8px;"></div>
         </div>
         <div class="card" style="margin-bottom:16px;">
