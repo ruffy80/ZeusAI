@@ -82,7 +82,7 @@ const GPT_ACTIONS_OPENAPI = {
       get: {
         operationId: 'listServiceCatalog',
         summary: 'Read the public ZeusAI service catalog',
-        description: 'Returns the full public ZeusAI catalog (77 services with list prices in USD, Ed25519-signed). Read-only information for answering what ZeusAI offers and what it costs; ordering happens only on https://zeusai.pro, never through this API.',
+        description: 'Returns the full public ZeusAI catalog (78 services with list prices in USD, Ed25519-signed). Read-only information for answering what ZeusAI offers and what it costs; ordering happens only on https://zeusai.pro, never through this API.',
         'x-openai-isConsequential': false,
         responses: {
           '200': { description: 'Signed catalog JSON.', content: { 'application/json': { schema: { type: 'object', additionalProperties: true } } } },
