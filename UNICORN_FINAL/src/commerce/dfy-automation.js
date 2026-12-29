@@ -58,7 +58,7 @@ const FIX_PACK_SERVICE_ID = 'unicorn:ai-fix-pack';
 const SUPPORTED = {
   'instant-dfy-fix-starter': { maxGaps: 5 },
   'instant-dfy-fix-growth': { maxGaps: 12 },
-  'instant-dfy-fix-scale': { maxGaps: Infinity },
+  'instant-dfy-fix-scale': { maxGaps: 20 },
   // WP-063 PR A: the $19 Fix Pack joins the same watcher loop. Its
   // enrollments wait for the customer to install the bundle first.
   [FIX_PACK_SERVICE_ID]: { maxGaps: 5, awaitingInstall: true },

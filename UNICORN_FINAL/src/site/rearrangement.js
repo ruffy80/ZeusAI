@@ -135,7 +135,7 @@ function priceLadderHtml() {
     + rung('/services/instant-website-audit-monitor', '$49/mo Monitor') + '<i>→</i>'
     + rung('/services/instant-citation-monitor-starter', '$99/mo Citation Monitor') + '<i>→</i>'
     + rung('/academy', '$99/mo Academy Pro') + '<i>→</i>'
-    + rung('/services#bundles', '$149–$499/mo Agency') + '<i>→</i>'
+    + rung('/services#bundles', '$149–$699/mo Agency') + '<i>→</i>'
     + rung('/services/instant-brand-monitor-starter', '$349/mo Brand Monitor') + '<i>→</i>'
     + rung('/services/hospitality-os', 'Industry OS from $2,499') + '<i>→</i>'
     + rung('/enterprise-pilot', '$2,500 Enterprise pilot')
@@ -172,7 +172,7 @@ function freeFunnelDiffStripHtml() {
     + '<a href="/services#bundles" style="color:#fff">$19 Fix Pack</a>, '
     + '<a href="/services/instant-website-audit" style="color:#fff">$49 Full Audit</a>, or '
     + '<a href="/services#bundles" style="color:#fff">$299 DFY Starter</a> — followed by a re-scan and an Ed25519-verifiable Proof-of-Fix receipt (does not guarantee AI citations). '
-    + 'For agencies and multi-domain teams: <a href="/services#bundles" style="color:#5cffc0">White-label retainers $149–$499/mo</a> or '
+    + 'For agencies and multi-domain teams: <a href="/services#bundles" style="color:#5cffc0">White-label retainers $149–$699/mo</a> or '
     + '<a href="/enterprise-pilot" style="color:#5cffc0">$2,500 Enterprise pilot</a>.</aside>';
 }
 
@@ -219,7 +219,7 @@ function powerAtlasHtml(count) {
     + card('/pricing', 'Live · Premium', 'Premium Monitors & Industry OS',
         'AI Citation & Competitor Monitor from $99/mo, RAG Chatbot Hosted from $149/mo, Brand Impersonation & Phishing Monitor from $349/mo, and Industry OS suites for 18 verticals.', 'from $99/mo · OS from $2,499')
     + card('/services#bundles', 'Live · Agencies', 'Agency White-Label',
-        'Audits and monitoring under your brand, for 5, 20 or 50 client sites, with signed proof you can resell.', '$149–$499/mo')
+        'Audits and monitoring under your brand, for 5, 20 or 50 client sites, with signed proof you can resell.', '$149–$699/mo')
     + card('/services#bundles', 'Live · Done for you', 'Done-For-You Fix',
         'We apply the fix pack for you and rescan until the gap closes — or the receipt says it has not yet.', '$299–$999 per site')
     + card('/academy', 'Live · Education', 'Academy &amp; Certification',

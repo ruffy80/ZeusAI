@@ -30,7 +30,7 @@ for (const route of ['/tools/ai-readiness-audit', '/services/instant-website-aud
   assert.ok(once.includes('id="freeFunnelDiffWp095"'), `${route}: missing WP-095 block`);
   assert.ok(once.includes('You pay for the fix and signed proof'), `${route}: must differentiate on fix + proof`);
   assert.ok(once.includes('does not guarantee AI citations'), `${route}: must pass honesty framing`);
-  assert.ok(once.includes('$149–$499/mo'), `${route}: must preserve retainer ladder`);
+  assert.ok(once.includes('$149–$699/mo'), `${route}: must preserve retainer ladder`);
   const twice = R.transformHtml(once, { route, shelfCount: 78 });
   assert.strictEqual(twice, once, `${route}: transformHtml must be idempotent`);
 }

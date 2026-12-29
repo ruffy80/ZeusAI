@@ -57,7 +57,7 @@ function report() {
       contactHref: '/enterprise#enterprise-contact',
     },
     channels: [
-      { tier: 'A', channel: 'SEO agencies (white-label $149/$299/$499/mo)', status: 'active_outreach' },
+      { tier: 'A', channel: 'SEO agencies (white-label $149/$299/$699/mo)', status: 'active_outreach' },
       { tier: 'A', channel: 'Hosting/CMS platforms (WordPress plugin + white-label)', status: 'partner_outreach' },
       { tier: 'A', channel: 'MCP/A2A directories and agent platforms', status: 'listed_and_submitting' },
       { tier: 'B', channel: 'Agency networks / regional subsidiaries pilot', status: 'after_3_case_studies' },

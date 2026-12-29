@@ -21,7 +21,7 @@ const negotiator = require('../backend/modules/priceNegotiator');
 const EXPECTED = {
   'instant-agency-audit-5': { priceUSD: 149, billing: 'monthly', sample: 'agency-audit-monitor' },
   'instant-agency-audit-20': { priceUSD: 299, billing: 'monthly', sample: 'agency-audit-monitor' },
-  'instant-agency-audit-50': { priceUSD: 499, billing: 'monthly', sample: 'agency-audit-monitor' },
+  'instant-agency-audit-50': { priceUSD: 699, billing: 'monthly', sample: 'agency-audit-monitor' },
   'instant-dfy-fix-starter': { priceUSD: 299, billing: null, sample: 'dfy-fix-implementation' },
   'instant-dfy-fix-growth': { priceUSD: 599, billing: null, sample: 'dfy-fix-implementation' },
   'instant-dfy-fix-scale': { priceUSD: 999, billing: null, sample: 'dfy-fix-implementation' },

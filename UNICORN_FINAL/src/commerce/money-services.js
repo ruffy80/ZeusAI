@@ -31,12 +31,12 @@ const AUDIT_MONITOR_TIERS = Object.freeze({
 const AGENCY_TIERS = Object.freeze({
   'instant-agency-audit-5': { sites: 5, priceUSD: 149 },
   'instant-agency-audit-20': { sites: 20, priceUSD: 299 },
-  'instant-agency-audit-50': { sites: 50, priceUSD: 499 },
+  'instant-agency-audit-50': { sites: 50, priceUSD: 699 },
 });
 const DFY_TIERS = Object.freeze({
   'instant-dfy-fix-starter': { priceUSD: 299, scope: 'single site, up to 5 audit gaps' },
   'instant-dfy-fix-growth': { priceUSD: 599, scope: 'single site, up to 12 audit gaps incl. templates' },
-  'instant-dfy-fix-scale': { priceUSD: 999, scope: 'single site, all audit gaps + multi-template rollout' },
+  'instant-dfy-fix-scale': { priceUSD: 999, scope: 'single site, up to 20 audit gaps + up to 3 page templates (larger custom rollouts quoted separately)' },
 });
 const CITATION_TIERS = Object.freeze({
   'instant-citation-monitor-starter': { priceUSD: 99, queries: 10, competitors: 3 },
@@ -45,9 +45,9 @@ const CITATION_TIERS = Object.freeze({
 });
 
 const HOSTED_AGENT_TIERS = Object.freeze({
-  'instant-hosted-agent-starter': { priceUSD: 99, agents: 1, runsPerMonth: 100 },
-  'instant-hosted-agent-growth': { priceUSD: 299, agents: 5, runsPerMonth: 1000 },
-  'instant-hosted-agent-scale': { priceUSD: 999, agents: 25, runsPerMonth: 10000 },
+  'instant-hosted-agent-starter': { priceUSD: 149, agents: 1, runsPerMonth: 100 },
+  'instant-hosted-agent-growth': { priceUSD: 399, agents: 5, runsPerMonth: 1000 },
+  'instant-hosted-agent-scale': { priceUSD: 1299, agents: 25, runsPerMonth: 5000 },
 });
 const RAG_HOSTED_TIERS = Object.freeze({
   'instant-rag-hosted-starter': { priceUSD: 149, pages: 500, refresh: 'monthly' },

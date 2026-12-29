@@ -29,9 +29,9 @@ const brand = require('../src/commerce/brand-impersonation');
 const credits = require('../src/commerce/mcp-credits');
 
 const EXPECTED = {
-  'instant-hosted-agent-starter': { priceUSD: 99, billing: 'monthly', sample: 'hosted-agent-runtime' },
-  'instant-hosted-agent-growth': { priceUSD: 299, billing: 'monthly', sample: 'hosted-agent-runtime' },
-  'instant-hosted-agent-scale': { priceUSD: 999, billing: 'monthly', sample: 'hosted-agent-runtime' },
+  'instant-hosted-agent-starter': { priceUSD: 149, billing: 'monthly', sample: 'hosted-agent-runtime' },
+  'instant-hosted-agent-growth': { priceUSD: 399, billing: 'monthly', sample: 'hosted-agent-runtime' },
+  'instant-hosted-agent-scale': { priceUSD: 1299, billing: 'monthly', sample: 'hosted-agent-runtime' },
   'instant-rag-hosted-starter': { priceUSD: 149, billing: 'monthly', sample: 'rag-hosted' },
   'instant-rag-hosted-growth': { priceUSD: 299, billing: 'monthly', sample: 'rag-hosted' },
   'instant-rag-hosted-scale': { priceUSD: 499, billing: 'monthly', sample: 'rag-hosted' },

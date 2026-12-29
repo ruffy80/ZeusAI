@@ -75,7 +75,7 @@ const SAMPLES = Object.freeze([
   {
     id: 'agency-audit-monitor',
     title: 'Agency White-Label Audit + Monitor — sample bundle',
-    priceLabel: '$149–$499/mo',
+    priceLabel: '$149–$699/mo',
     date: '2026-12-20',
     source: 'Excerpt in the paid bundle structure with a fictional agency name and example client domains, labelled as such in the file. No customer data.',
     redacted: 'Agency and client names are examples. Paid bundles carry the buyer agency branding and real dated scans per client domain.',
