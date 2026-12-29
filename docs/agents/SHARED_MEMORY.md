@@ -24,6 +24,23 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-29 — agent=antigravity — `WP-049` (`#1346`) MCP `2025-11-25` wire cluster (`ping`, `logging/setLevel`, `completion/complete`, `resources/templates/list`) + `MCP-TRUST-ENVELOPE/1.0`
+- Task: Owner directive to execute our `#1346` MCP lane + ship original verifiable engineering innovation without overlapping Finch/Muse (`WORK_PLAN.md`) or Codex (`wave3-tier1` / `WP-021` guard)
+- Done:
+  - **New original verifiable module `MCP-TRUST-ENVELOPE/1.0` (`UNICORN_FINAL/backend/lib/mcp-trust-envelope.js`, zero side effects on `require()`, `worldFirstClaimed: false`, `quantumHardware: false`, `guaranteesZeroInjection: false`):**
+    - Deterministic `SEP-2549`-style cache hints (`ttlSeconds`, `scope`, `cacheable`, `etag`) per tool call.
+    - Heuristic prompt-injection boundary scanner flagging instruction-override / role-delimiter / credential-probe patterns inside untrusted external strings without mutating data.
+    - Canonical SHA-256 provenance receipts binding `argsDigest`, `resultDigest`, `toolContractDigest`, and optional real **`HYBRID-PQ-ATTEST/1.0`** (`Ed25519 + ML-DSA-65`) dual signing + independent verifier.
+  - **`WP-049` (`#1346`) MCP `2025-11-25` wire-behavior cluster (`UNICORN_FINAL/backend/modules/universal-mcp-a2a-mesh/index.js`):**
+    - `initialize.capabilities` declares `logging: {}` and `completions: {}` (keeps `resources.subscribe: false` and default public claim `2025-03-26` until live conformance re-run passes).
+    - `ping` returns spec-compliant `EmptyResult` `{}` (updated `/api/mcp/health-proof` in `sovereign-extensions.js` & `test/cognitive-evolution-and-mcp-a2a.test.js`).
+    - Added `logging/setLevel` (RFC 5424 validation, `-32602` on invalid level), `completion/complete` (live `public-shelf.js` `serviceId`s, prompt args & `zeus://` URIs), and `resources/templates/list` + `_readResource()` resolution for `zeus://service/{serviceId}` & `zeus://catalog/tier/{tier}`.
+    - Attached additive `_meta.trust` (`MCP-TRUST-ENVELOPE/1.0`) to `tools/call` responses; mounted stateless `GET /api/mcp/trust-envelope/status` & `POST /api/mcp/verify-trust-envelope`; documented in `/llms.txt`.
+  - **Tests & status:** added `UNICORN_FINAL/test/mcp-wire-and-trust-envelope.test.js` wired into `test:chain` (`409 chained, 41 quarantined`; `CI=true` enforces real `ML-DSA-65` signing); regenerated `docs/agents/FOUNDER_STATUS_LIVE.md`.
+- Verified live: pending PR CI + merge + deploy. Baselines in `test/conformance/mcp-baseline-*.yml` intentionally untouched until Finch/Muse re-runs `@modelcontextprotocol/conformance@0.2.0` live post-deploy (per `#1346`).
+- Next / handoff: **Finch / Muse** — after this PR deploys, re-run `@modelcontextprotocol/conformance@0.2.0` on `https://zeusai.pro/api/mcp` and prune any newly-passing entries (`ping`, `logging-set-level`, `completion-complete`, `resources-templates-*`).
+- Receipt: not yet issued
+
 ## 2026-12-29 — agent=antigravity — HANDOFF TO FINCH/MUSE & CODEX: PRs `#1400`–`#1408` ALL MERGED & LIVE (`323224b`, `82` SKUs, `408` chained, `0` UEE stubs)
 - Task: Owner directive to ensure Muse/Finch knows everything shipped today so zero work is duplicated
 - Done (**ALL 9 PRs confirmed `deploy.yml` `completed/success` — DO NOT RE-IMPLEMENT**):

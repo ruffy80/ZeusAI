@@ -1004,6 +1004,7 @@ async function handle(req, res, ctx) {
       `- A2A Agent Card JWS Verification (WP-048 / RFC 8785 + EdDSA): GET/POST ${OWNER.domain}/witness/agent-card/verify (verifies signatures[] against ${OWNER.domain}/witness.json when witness key is active)`,
       `- Deterministic Agent-Task Simulation Audit (ATS/1.0, scripted simulation — not a live LLM agent): GET ${OWNER.domain}/api/audit/agent-simulation/status & POST ${OWNER.domain}/api/audit/agent-simulation`,
       `- Precision GTM Router (PGM/1.0, 82/82 shelf SKUs mapped to ICP, triggers, Proof-Before-Pay wedge & cold-pitch gate): GET ${OWNER.domain}/api/gtm/catalog-matrix & POST ${OWNER.domain}/api/gtm/match`,
+      `- MCP Trust Envelope (MCP-TRUST-ENVELOPE/1.0 — tool-result SHA-256 provenance, SEP-2549-style cache hints & heuristic prompt-injection boundary flags; optional HYBRID-PQ-ATTEST/1.0 signing): GET ${OWNER.domain}/api/mcp/trust-envelope/status & POST ${OWNER.domain}/api/mcp/verify-trust-envelope`,
     ].join('\n');
     return sendCacheableCanonical(req, res, {
       urlPath,
@@ -1454,7 +1455,7 @@ async function handle(req, res, ctx) {
       const resResult = resRes && resRes.body && resRes.body.result;
       const toolCount = toolsResult && Array.isArray(toolsResult.tools) ? toolsResult.tools.length : 0;
       const resourceCount = resResult && Array.isArray(resResult.resources) ? resResult.resources.length : 0;
-      const pingOk = Boolean(pingResult && pingResult.ok === true);
+      const pingOk = Boolean(pingRes && pingRes.body && !pingRes.body.error && pingResult && typeof pingResult === 'object');
       const ok = pingOk && toolCount > 0 && resourceCount > 0;
       const payload = {
         ok,
@@ -1476,6 +1477,45 @@ async function handle(req, res, ctx) {
       res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(body);
       recordMetric(urlPath, 500, body.length);
+    });
+    return true;
+  }
+
+  // MCP-TRUST-ENVELOPE/1.0: stateless provenance/cache-hint/boundary status & verifier.
+  if (urlPath === '/api/mcp/trust-envelope/status' && req.method === 'GET') {
+    const mte = require('../../backend/lib/mcp-trust-envelope');
+    const body = JSON.stringify(mte.getStatus(), null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (urlPath === '/api/mcp/verify-trust-envelope' && req.method === 'POST') {
+    let raw = '';
+    req.on('data', (chunk) => { if (raw.length < 65536) raw += chunk; });
+    req.on('end', () => {
+      try {
+        const parsed = raw ? JSON.parse(raw) : {};
+        const mte = require('../../backend/lib/mcp-trust-envelope');
+        const envelope = parsed && parsed.envelope ? parsed.envelope : parsed;
+        const result = mte.verifyTrustEnvelope(envelope, {
+          expectedArgs: parsed && parsed.expectedArgs,
+          expectedResult: parsed && parsed.expectedResult,
+          expectedContractDigest: parsed && parsed.expectedContractDigest,
+          trustedPublicKeys: parsed && parsed.trustedPublicKeys,
+          trustEmbeddedKeys: false,
+        });
+        const body = JSON.stringify(result, null, 2);
+        res.writeHead(result.ok ? 200 : 400, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(body);
+        recordMetric(urlPath, result.ok ? 200 : 400, body.length);
+      } catch (err) {
+        const body = JSON.stringify({ ok: false, reason: 'invalid_json', error: String((err && err.message) || err) });
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(body);
+        recordMetric(urlPath, 400, body.length);
+      }
     });
     return true;
   }

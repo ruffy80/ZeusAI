@@ -1130,6 +1130,22 @@ class UniversalMcpA2aMesh {
           provenance: 'https://zeusai.pro/api/content-autopilot/provenance/' + a.slug,
         })),
       } : { ok: false, protocol: 'CAP/1.0', articles: [] };
+    } else if (uri.startsWith('zeus://service/')) {
+      const svcId = decodeURIComponent(uri.slice('zeus://service/'.length).trim());
+      if (!svcId) return null;
+      let shelf = null;
+      try { shelf = require('../../../src/commerce/public-shelf'); } catch (_) { shelf = null; }
+      const item = shelf ? shelf.byId(svcId) : null;
+      if (!item) return null;
+      data = item;
+    } else if (uri.startsWith('zeus://catalog/tier/')) {
+      const tier = decodeURIComponent(uri.slice('zeus://catalog/tier/'.length).trim().toLowerCase());
+      const validTiers = ['instant', 'professional', 'enterprise', 'industry', 'frontier'];
+      if (!validTiers.includes(tier)) return null;
+      let shelf = null;
+      try { shelf = require('../../../src/commerce/public-shelf'); } catch (_) { shelf = null; }
+      const items = shelf ? (shelf.publicShelf() || []).filter((s) => String(s.tier || '').toLowerCase() === tier) : [];
+      data = { tier, count: items.length, services: items };
     } else {
       return null;
     }
@@ -1195,6 +1211,53 @@ class UniversalMcpA2aMesh {
     return null;
   }
 
+  _completeRef(ref, argument) {
+    const r = (ref && typeof ref === 'object') ? ref : {};
+    const argName = String((argument && argument.name) || '');
+    const prefix = String((argument && argument.value) || '').trim().toLowerCase();
+    let pool = [];
+
+    if (r.type === 'ref/prompt') {
+      if (argName === 'serviceId') {
+        try {
+          const shelf = require('../../../src/commerce/public-shelf');
+          pool = (shelf.publicShelf() || []).map((s) => String(s.id));
+        } catch (_) {
+          pool = ['instant-website-audit', 'instant-security-pqc-governance-bundle'];
+        }
+      } else if (argName === 'industry') {
+        pool = ['SaaS', 'E-Commerce', 'Fintech', 'Healthcare', 'Legal', 'Hospitality', 'Agencies', 'Cybersecurity'];
+      } else if (argName === 'budgetUsd') {
+        pool = ['49', '99', '249', '299', '499', '1000', '2500'];
+      } else if (argName === 'url') {
+        pool = ['https://zeusai.pro', 'https://example.com'];
+      }
+    } else if (r.type === 'ref/resource') {
+      if (argName === 'tier') {
+        pool = ['instant', 'professional', 'enterprise', 'industry', 'frontier'];
+      } else if (argName === 'serviceId') {
+        try {
+          const shelf = require('../../../src/commerce/public-shelf');
+          pool = (shelf.publicShelf() || []).map((s) => String(s.id));
+        } catch (_) {
+          pool = ['instant-website-audit'];
+        }
+      } else {
+        pool = MCP_RESOURCES.map((res) => res.uri);
+      }
+    }
+
+    const matches = pool.filter((v) => String(v).toLowerCase().startsWith(prefix));
+    const max = 20;
+    return {
+      completion: {
+        values: matches.slice(0, max),
+        total: matches.length,
+        hasMore: matches.length > max,
+      },
+    };
+  }
+
   async _handleSingleRpc(reqObj) {
     const t0 = Date.now();
     if (!reqObj || typeof reqObj !== 'object' || reqObj.jsonrpc !== '2.0' || typeof reqObj.method !== 'string') {
@@ -1224,6 +1287,8 @@ class UniversalMcpA2aMesh {
             tools: { listChanged: false },
             resources: { subscribe: false, listChanged: false },
             prompts: { listChanged: false },
+            logging: {},
+            completions: {},
           },
           serverInfo: {
             name: 'zeusai-unicorn-mcp',
@@ -1236,7 +1301,31 @@ class UniversalMcpA2aMesh {
           _meta: { referral: require('../../../src/commerce/auto-viral').agentReferralMeta({ agentId: params.agentId || params.referrerId || params.clientId }) },
         };
       } else if (method === 'ping') {
-        result = { ok: true, protocol: PROTOCOL, ts: new Date().toISOString() };
+        // MCP EmptyResult contract (2025-03-26 / 2025-11-25)
+        result = {};
+      } else if (method === 'logging/setLevel') {
+        const VALID_LEVELS = ['debug', 'info', 'notice', 'warning', 'error', 'critical', 'alert', 'emergency'];
+        const lvl = String(params.level || '').trim().toLowerCase();
+        if (!VALID_LEVELS.includes(lvl)) {
+          this._recordCall(method, lvl || 'missing', false, Date.now() - t0);
+          return {
+            jsonrpc: '2.0',
+            id: id !== undefined ? id : null,
+            error: { code: -32602, message: 'Invalid logging level. Expected one of: ' + VALID_LEVELS.join(', ') },
+          };
+        }
+        this._logLevel = lvl;
+        result = {};
+      } else if (method === 'completion/complete') {
+        if (!params.ref || typeof params.ref !== 'object' || !params.argument || typeof params.argument !== 'object') {
+          this._recordCall(method, 'invalid_params', false, Date.now() - t0);
+          return {
+            jsonrpc: '2.0',
+            id: id !== undefined ? id : null,
+            error: { code: -32602, message: 'Invalid params: expected { ref, argument }' },
+          };
+        }
+        result = this._completeRef(params.ref, params.argument);
       } else if (method === 'tools/list') {
         result = {
           tools: MCP_TOOLS,
@@ -1244,23 +1333,54 @@ class UniversalMcpA2aMesh {
         };
       } else if (method === 'tools/call') {
         const toolName = String(params.name || '');
-        const out = await this._executeTool(toolName, params.arguments || {});
+        const toolArgs = params.arguments || {};
+        const out = await this._executeTool(toolName, toolArgs);
+        const toolDef = MCP_TOOLS.find((t) => t.name === toolName);
+        let trustEnvelope = null;
+        try {
+          const mte = require('../../lib/mcp-trust-envelope');
+          trustEnvelope = mte.buildTrustEnvelope({
+            toolName,
+            args: toolArgs,
+            result: out.result,
+            contractDigest: TOOL_CONTRACT_SUMMARY.toolContractDigest,
+            readOnlyHint: toolDef && toolDef.annotations ? toolDef.annotations.readOnlyHint : undefined,
+          });
+        } catch (_) {
+          trustEnvelope = null;
+        }
         result = {
           content: [{ type: 'text', text: JSON.stringify(out.result, null, 2) }],
           structuredContent: out.result,
           isError: Boolean(out.result && out.result.ok === false),
-          // Agent-to-agent referral (non-intrusive): 20% commission /
-          // 10% buyer discount, tracked idempotently in the existing
-          // referral ledger when the buyer checks out with ?ref=<code>.
+          // Agent-to-agent referral + additive MCP-TRUST-ENVELOPE/1.0 provenance
           _meta: {
             referral: require('../../../src/commerce/auto-viral').agentReferralMeta({
               agentId: (params.arguments && (params.arguments.agentId
                 || params.arguments.referrerId || params.arguments.clientId)) || null,
             }),
+            ...(trustEnvelope ? { trust: trustEnvelope } : {}),
           },
         };
       } else if (method === 'resources/list') {
         result = { resources: MCP_RESOURCES };
+      } else if (method === 'resources/templates/list') {
+        result = {
+          resourceTemplates: [
+            {
+              uriTemplate: 'zeus://service/{serviceId}',
+              name: 'ZeusAI Public Shelf Service',
+              description: 'Canonical metadata, list price (USD), BTC -10% price, and checkout link for any ZeusAI service SKU.',
+              mimeType: 'application/json',
+            },
+            {
+              uriTemplate: 'zeus://catalog/tier/{tier}',
+              name: 'ZeusAI Catalog Tier Slice',
+              description: 'Public shelf services filtered by tier (instant, professional, enterprise, industry, frontier).',
+              mimeType: 'application/json',
+            },
+          ],
+        };
       } else if (method === 'resources/read') {
         const uri = String(params.uri || '');
         const readOut = this._readResource(uri);
@@ -1553,9 +1673,9 @@ class UniversalMcpA2aMesh {
         endpoint: `${DOMAIN}/api/mcp`,
         alternateEndpoint: `${DOMAIN}/mcp`,
         protocol: 'jsonrpc-2.0',
-        methods: ['initialize', 'ping', 'tools/list', 'tools/call', 'resources/list', 'resources/read', 'prompts/list', 'prompts/get'],
+        methods: ['initialize', 'ping', 'tools/list', 'tools/call', 'resources/list', 'resources/templates/list', 'resources/read', 'prompts/list', 'prompts/get', 'logging/setLevel', 'completion/complete'],
       },
-      capabilities: { tools: true, resources: true, prompts: true },
+      capabilities: { tools: true, resources: true, prompts: true, logging: true, completions: true },
       // Counts derived from the real registries — exactly what
       // tools/list and resources/list return exactly these registries.
       toolsCount: MCP_TOOLS.length,
@@ -1616,7 +1736,7 @@ class UniversalMcpA2aMesh {
                     properties: {
                       jsonrpc: { type: 'string', const: '2.0' },
                       id: { type: ['string', 'number', 'null'] },
-                      method: { type: 'string', enum: ['initialize', 'ping', 'tools/list', 'tools/call', 'resources/list', 'resources/read', 'prompts/list', 'prompts/get'] },
+                      method: { type: 'string', enum: ['initialize', 'ping', 'tools/list', 'tools/call', 'resources/list', 'resources/templates/list', 'resources/read', 'prompts/list', 'prompts/get', 'logging/setLevel', 'completion/complete'] },
                       params: { type: 'object' },
                     },
                   },
