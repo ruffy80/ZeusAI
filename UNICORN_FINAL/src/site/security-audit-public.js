@@ -220,10 +220,10 @@ function pageHtml(opts = {}) {
         const rows = ids.map((sid) => {
           const m = prov.deliverableManifestFor(sid);
           if (!m) return '';
-          return `<tr><td style="padding:6px 8px"><code>${esc(m.filename)}</code></td><td style="padding:6px 8px">${Number(m.byteSize).toLocaleString('en-US')} B</td><td style="padding:6px 8px"><code>${esc(m.sha256.slice(0, 16))}…</code></td><td style="padding:6px 8px"><a style="color:var(--accent)" href="/api/catalog/deliverable-manifest/${encodeURIComponent(sid)}">JSON →</a></td></tr>`;
+          return `<tr><td style="padding:6px 8px"><code>${esc(m.filename)}</code></td><td style="padding:6px 8px">${Number(m.byteSize).toLocaleString('en-US')} B</td><td style="padding:6px 8px"><code>${esc(m.sha256.slice(0, 16))}…</code></td><td style="padding:6px 8px"><button type="button" data-live-inspect="/api/catalog/deliverable-manifest/${encodeURIComponent(sid)}" data-live-title="Deliverable Manifest: ${esc(m.filename)}" style="background:transparent;border:0;padding:0;color:var(--accent);font:inherit;font-weight:700;cursor:pointer">Inspect →</button></td></tr>`;
         }).join('');
         if (!rows) return '';
-        return `<details id="deliverable-manifest-preview" style="margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#0a1122"><summary style="cursor:pointer;font-weight:700;color:var(--accent);font-size:13px">Proof-Before-Pay: Inspect exact deliverable filenames, sizes &amp; SHA-256</summary><div style="overflow-x:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse;font-size:12.5px;text-align:left"><thead><tr style="border-bottom:1px solid var(--line);color:var(--muted)"><th style="padding:6px 8px">File</th><th style="padding:6px 8px">Size</th><th style="padding:6px 8px">SHA-256</th><th style="padding:6px 8px">Manifest</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
+        return `<details id="deliverable-manifest-preview" style="margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#0a1122"><summary style="cursor:pointer;font-weight:700;color:var(--accent);font-size:13px">Proof-Before-Pay: Inspect exact deliverable filenames, sizes &amp; SHA-256</summary><div style="overflow-x:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse;font-size:12.5px;text-align:left"><thead><tr style="border-bottom:1px solid var(--line);color:var(--muted)"><th style="padding:6px 8px">File</th><th style="padding:6px 8px">Size</th><th style="padding:6px 8px">SHA-256</th><th style="padding:6px 8px">Manifest</th></tr></thead><tbody>${rows}</tbody></table></div><div id="deliverable-manifest-out" class="result" aria-live="polite" style="margin-top:10px"></div></details>`;
       } catch (_) {
         return '';
       }
@@ -325,6 +325,19 @@ function pageHtml(opts = {}) {
       var cls=j.ok?'ok':'bad';
       show(out,'<p><strong class="'+cls+'">'+(j.ok?'VERIFIED':'REJECTED')+'</strong> — reason/mode: <code>'+escHtml(j.reason||j.mode)+'</code></p><pre>'+escHtml(JSON.stringify(j,null,2))+'</pre>');
     }catch(e){show(out,'<span class="bad">Network error: '+escHtml(e.message)+'</span>');}
+  });
+  var mOut=document.getElementById('deliverable-manifest-out');
+  document.querySelectorAll('button[data-live-inspect]').forEach(function(btn){
+    btn.addEventListener('click',async function(){
+      if(!mOut) return;
+      var url=btn.getAttribute('data-live-inspect');
+      show(mOut,'Loading manifest...');
+      try{
+        var r=await fetch(url);
+        var j=await r.json();
+        show(mOut,'<p><strong>'+escHtml(btn.getAttribute('data-live-title')||'Manifest')+'</strong></p><pre>'+escHtml(JSON.stringify(j,null,2))+'</pre>');
+      }catch(e){show(mOut,'<span class="bad">Network error: '+escHtml(e.message)+'</span>');}
+    });
   });
 })();
 </script>
