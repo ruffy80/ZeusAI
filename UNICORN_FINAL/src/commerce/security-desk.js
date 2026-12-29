@@ -276,6 +276,97 @@ function incidentClock(lines) {
   ].join('\n');
 }
 
+function securityHeadersPqcKit(lines) {
+  const domain = field(lines, 'domain') || 'your-domain.example';
+  const stack = field(lines, 'stack') || 'nginx / Cloudflare / Express';
+  return [
+    '## HTTP Security Headers & PQC TLS Readiness Hardening Kit',
+    '**Target domain:** ' + domain + ' · **Edge stack:** ' + stack,
+    '',
+    '## Nginx Hardened Security Headers',
+    '```nginx',
+    'add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;',
+    'add_header Content-Security-Policy "default-src \'self\'; frame-ancestors \'none\'; base-uri \'self\'; object-src \'none\'" always;',
+    'add_header X-Content-Type-Options "nosniff" always;',
+    'add_header Referrer-Policy "strict-origin-when-cross-origin" always;',
+    'add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;',
+    'add_header Cross-Origin-Opener-Policy "same-origin" always;',
+    'add_header Cross-Origin-Resource-Policy "same-origin" always;',
+    'server_tokens off;',
+    '```',
+    '',
+    '## TLS 1.3 + Hybrid Post-Quantum Key Exchange (X25519MLKEM768)',
+    '```nginx',
+    'ssl_protocols TLSv1.3;',
+    'ssl_prefer_server_ciphers off;',
+    'ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;',
+    '```',
+    '',
+    '## Express / Helmet Snippet',
+    '```js',
+    'app.disable("x-powered-by");',
+    'app.use(helmet({',
+    '  hsts: { maxAge: 63072000, includeSubDomains: true },',
+    '  referrerPolicy: { policy: "strict-origin-when-cross-origin" },',
+    '  crossOriginOpenerPolicy: { policy: "same-origin" },',
+    '  crossOriginResourcePolicy: { policy: "same-origin" },',
+    '}));',
+    '```',
+    '',
+    '## Verification',
+    'Paste live response headers into https://zeusai.pro/security-audit (or POST /api/security/headers-audit) to confirm Grade A+ (100/100) and TLS 1.3 hybrid key-exchange readiness. No quantum hardware is claimed.',
+  ].join('\n');
+}
+
+function hybridPqAttestKit(lines) {
+  const useCase = field(lines, 'useCase') || 'API receipts, release artifacts, and webhook signing';
+  return [
+    '## HYBRID-PQ-ATTEST/1.0 Signing & Anti-Downgrade Kit',
+    '**Use case:** ' + useCase + ' · **Algorithms:** Ed25519 (FIPS 186-5) + ML-DSA-65 (FIPS 204)',
+    '',
+    '## Included Capabilities',
+    '- Canonical JSON serialization (`stableStringify`) + domain-separated SHA-256 transcript digest.',
+    '- Dual-key fingerprint (`hybridKid`) committing both public keys together.',
+    '- Strict anti-downgrade AND-verification (`requireBoth: true` by default; embedded keys untrusted by default).',
+    '- Dual-signed key-rotation continuity bridge (`K1 -> K2`).',
+    '',
+    '## Quick Start (Node.js >= 22)',
+    '```bash',
+    'npm install @noble/post-quantum',
+    '```',
+    '- Downloadable runnable kit file: `hybrid-pq-attest-kit.js` (delivered alongside this receipt).',
+    '- Machine-readable spec: https://zeusai.pro/.well-known/hybrid-pq-attest.json',
+    '- Stateless online verifier: https://zeusai.pro/security-audit (`POST /api/security/verify-hybrid-pq`).',
+    '',
+    'Honesty note: original ZeusAI composition of standardized FIPS 186-5 and FIPS 204 primitives — not claimed as an IETF RFC or world-first.',
+  ].join('\n');
+}
+
+function dggProofGovernanceKit(lines) {
+  const agentStack = field(lines, 'agentStack') || 'Node.js autonomous agent runtime';
+  return [
+    '## DGG-PROOF/1.0 AI Agent Governance & Anti-Oscillation Safety Kit',
+    '**Target runtime:** ' + agentStack,
+    '',
+    '## Safety Invariants Enforced Pre-Decision',
+    '- `neverRestarts` — rejects `pm2`, `process.exit`, `restart_backend`, `rm -rf` recommendations.',
+    '- `neverMutatesMoneyPath` — rejects wallet, payout, beneficiary, or treasury mutation actions.',
+    '- `neverExposesSecrets` — rejects secret/private-key material in decision payloads.',
+    '',
+    '## Counterfactual Scoring & Oscillation Circuit Breaker',
+    '- Deterministic score: `urgency*0.45 + reversibility*0.25 - blastRadius*0.20 - userImpact*0.10`.',
+    '- Records exact `deltaVsWinner` and `whyRejected` for every rejected alternative.',
+    '- Detects `A -> B -> A -> B` flapping in a sliding window and overrides to `freeze_and_escalate`.',
+    '- Bounded SHA-256 hash-chained decision receipts with optional `HYBRID-PQ-ATTEST/1.0` signing.',
+    '',
+    '## Reference & Runnable Artifact',
+    '- Downloadable runnable kit file: `dgg-proof-governance-kit.js` (delivered alongside this receipt).',
+    '- Live status reference: https://zeusai.pro/api/occ/governance-proof/status',
+    '',
+    'Honesty note: deterministic auditable safety layer — no AGI claim.',
+  ].join('\n');
+}
+
 const WRITERS = {
   'instant-endpoint-ledger': endpointLedger,
   'instant-control-evidence': controlEvidence,
@@ -283,6 +374,9 @@ const WRITERS = {
   'instant-security-test-brief': securityTestBrief,
   'instant-operations-watch': operationsWatch,
   'instant-incident-clock': incidentClock,
+  'instant-security-headers-pqc-kit': securityHeadersPqcKit,
+  'instant-hybrid-pq-attest-kit': hybridPqAttestKit,
+  'instant-dgg-proof-governance-kit': dggProofGovernanceKit,
 };
 
 function deliver(serviceId, lines) {

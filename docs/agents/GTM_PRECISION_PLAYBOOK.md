@@ -1,8 +1,8 @@
-# GTM_PRECISION_PLAYBOOK.md — ZeusAI 78-SKU Precision Marketing Matrix (PGM/1.0)
+# GTM_PRECISION_PLAYBOOK.md — ZeusAI 81-SKU Precision Marketing Matrix (PGM/1.0)
 
 > **Generated deterministically from live `public-shelf.js` via `UNICORN_FINAL/backend/lib/gtm-precision-router.js`.**
 > Live machine API: `GET /api/gtm/catalog-matrix` · `GET /api/gtm/product/:serviceId` · `POST /api/gtm/match`
-> Contract digest: `35748592ecf57c2e` · Total SKUs: **78/78 (100%)** · BTC discount: **-10%**
+> Total SKUs: **81/81 (100%)** · BTC discount: **-10%**
 
 ## Honesty & Anti-Spam Rules (mandatory for Finch/Muse, Codex, Antigravity & Ionut)
 
@@ -54,6 +54,9 @@
 | `instant-hosted-agent-growth` | $399 / $359.1 | Startups & agencies running multi-workflow customer or ops agents in production | Outgrowing starter runtime limits | In-product upgrade, Agency automation partners | Starter runtime migration checklist | `instant-hosted-agent-scale` → `professional-ai-agent` | Proof-first |
 | `instant-rag-hosted-growth` | $299 / $269.1 | Growing SaaS & support teams needing larger knowledge bases & higher query volume | Growing docs library | Post-starter upgrade, Support/CS leader LinkedIn | Starter usage snapshot + docs indexing preview | `instant-rag-hosted-scale` → `professional-ai-chatbot` | Proof-first |
 | `instant-security-program` | $349 / $314.1 | CTOs, CISOs & MSPs wanting all 6 security/compliance packs bundled cleanly | Multiple security gaps at once | LinkedIn security leaders, Bundle upsell from any single security pack | Single-pack entry ($69 incident clock) + 100%-clear bundle savings breakdown | `ent-engagement-kickoff` → `security-os` | Proof-first |
+| `instant-security-headers-pqc-kit` | $99 / $89.1 | DevOps, SaaS founders & web engineers hardening HTTP security headers and TLS 1.3 edge config | Low score on /security-audit, Missing CSP/HSTS/COOP/CORP headers | Free /security-audit tool, DevOps/nginx forums, GitHub PR security checklists | Free stateless header & TLS readiness check at https://zeusai.pro/security-audit | `instant-dfy-fix-starter` → `instant-hybrid-pq-attest-kit` | Proof-first |
+| `instant-hybrid-pq-attest-kit` | $249 / $224.1 | Backend/security engineers adding hybrid Ed25519 + ML-DSA-65 signing to APIs, receipts & releases | Preparing FIPS 204 post-quantum roadmap, Need downgrade-resistant dual signatures | Free /security-audit verifier, r/crypto & AppSec communities, LinkedIn Staff Engineers | Public spec at /.well-known/hybrid-pq-attest.json + free online verifier | `instant-dgg-proof-governance-kit` → `ent-engagement-kickoff` | Proof-first |
+| `instant-dgg-proof-governance-kit` | $299 / $269.1 | AI engineering teams shipping autonomous agents needing auditable safety invariants & anti-oscillation guards | Agents flapping/looping in prod, Need tamper-evident counterfactual decision receipts | AI engineering communities, MCP developer directories, LinkedIn AI Platform leads | Public status at /api/occ/governance-proof/status + safety invariant spec | `professional-ai-agent` → `ent-engagement-kickoff` | Proof-first |
 | `instant-brand-monitor-starter` | $349 / $314.1 | Crypto/fintech startups, SaaS brands & e-commerce stores exposed to lookalike domains | Active paid ads or brand search volume | Security/founder communities, r/Bitcoin | Domain hygiene & security-header snapshot | `instant-brand-monitor-growth` → `instant-security-program` | Proof-first |
 | `instant-pitch-deck` | $499 / $449.1 | Pre-seed/seed founders preparing investor meetings or accelerator applications | YC/accelerator deadline | r/startups, Indie Hackers | Slide-by-slide narrative structure outline | `professional-investor-package` → `instant-landing-page` → `professional-saas-mvp` | Proof-first |
 | `instant-landing-page` | $499 / $449.1 | Founders, consultants & agencies launching a new offer that needs higher clarity | Slow/cluttered homepage | r/SaaS, r/SideProject | Free scan showing concrete CTA/schema/HTML conversion blockers | `instant-dfy-fix-starter` → `instant-seo-content-pack` → `professional-saas-mvp` | Proof-first |

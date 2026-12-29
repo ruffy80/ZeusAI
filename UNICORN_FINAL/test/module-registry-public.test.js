@@ -13,14 +13,14 @@ function check(name, fn) {
   catch (e) { console.error('✗', name); console.error((e && e.stack) || e); process.exit(1); }
 }
 const r = reg.registry();
-check('registry derives from canonical 78 shelf, invents nothing', () => {
+check('registry derives from canonical 81 shelf, invents nothing', () => {
   assert.strictEqual(r.protocol, 'MREG/1.0');
-  assert.strictEqual(r.shelfCount, 78);
-  assert.strictEqual(r.buyableCount, 78);
+  assert.strictEqual(r.shelfCount, 81);
+  assert.strictEqual(r.buyableCount, 81);
   assert.strictEqual(r.inventsSkus, false);
   assert.strictEqual(r.inventsPrices, false);
   assert.ok(r.clusterCount >= 10);
-  assert.strictEqual(r.clusters.reduce((a, c) => a + c.skuCount, 0), 78);
+  assert.strictEqual(r.clusters.reduce((a, c) => a + c.skuCount, 0), 81);
 });
 check('every live cluster/SKU has canonical checkout + sample proof', () => {
   for (const c of r.clusters) {

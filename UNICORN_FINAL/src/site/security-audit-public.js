@@ -174,13 +174,38 @@ function pageHtml(opts = {}) {
     <div id="pqResult" class="result" aria-live="polite"></div>
   </section>
 
+  <section class="card" id="security-kits">
+    <h2>3. Downloadable Engineering Kits (instant file delivery · BTC −10%)</h2>
+    <p class="note" style="margin-top:0">Everything powers our own server for free. If you want ready-to-deploy kits for your own stack, buy any standalone pack below — $0 file delivery, keep forever:</p>
+    <div class="row" style="margin-top:12px">
+      <div style="border:1px solid var(--line);border-radius:12px;padding:14px;background:#0c1428">
+        <div style="font-weight:700">Headers &amp; PQC TLS Hardening Kit</div>
+        <div style="color:var(--accent);font-weight:700;margin:4px 0">$99 <span style="color:var(--muted);font-weight:400;font-size:12px">(BTC $89.10)</span></div>
+        <p class="note" style="margin:6px 0 12px">nginx, Cloudflare &amp; Express/Helmet templates + <code>TLS 1.3 X25519MLKEM768</code> checklist.</p>
+        <a style="display:inline-block;background:var(--accent);color:#061218;text-decoration:none;font-weight:700;padding:8px 12px;border-radius:8px;font-size:13px" href="/checkout/?plan=instant-security-headers-pqc-kit">Buy Kit →</a>
+      </div>
+      <div style="border:1px solid var(--line);border-radius:12px;padding:14px;background:#0c1428">
+        <div style="font-weight:700">HYBRID-PQ-ATTEST/1.0 Signing Kit</div>
+        <div style="color:var(--accent);font-weight:700;margin:4px 0">$249 <span style="color:var(--muted);font-weight:400;font-size:12px">(BTC $224.10)</span></div>
+        <p class="note" style="margin:6px 0 12px">Runnable Node.js <code>Ed25519 + ML-DSA-65</code> dual-signing, anti-downgrade &amp; rotation bridge.</p>
+        <a style="display:inline-block;background:var(--accent);color:#061218;text-decoration:none;font-weight:700;padding:8px 12px;border-radius:8px;font-size:13px" href="/checkout/?plan=instant-hybrid-pq-attest-kit">Buy Kit →</a>
+      </div>
+      <div style="border:1px solid var(--line);border-radius:12px;padding:14px;background:#0c1428">
+        <div style="font-weight:700">DGG-PROOF/1.0 Governance Kit</div>
+        <div style="color:var(--accent);font-weight:700;margin:4px 0">$299 <span style="color:var(--muted);font-weight:400;font-size:12px">(BTC $269.10)</span></div>
+        <p class="note" style="margin:6px 0 12px">AI agent invariants, counterfactual scoring, oscillation breaker &amp; chained receipts.</p>
+        <a style="display:inline-block;background:var(--accent);color:#061218;text-decoration:none;font-weight:700;padding:8px 12px;border-radius:8px;font-size:13px" href="/checkout/?plan=instant-dgg-proof-governance-kit">Buy Kit →</a>
+      </div>
+    </div>
+  </section>
+
   <section class="card cta">
     <div>
-      <h2>Need the fixes shipped — not just a score?</h2>
-      <p class="note" style="margin:0;color:var(--muted)">Upgrade to a done-for-you audit &amp; hardening pack or request a custom hybrid PQC signing integration.</p>
+      <h2>Need custom production integration?</h2>
+      <p class="note" style="margin:0;color:var(--muted)">Upgrade to a done-for-you fix pack or request a custom hybrid PQC + DGG-PROOF integration quote.</p>
     </div>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-      <a class="btn" href="/services">Explore Paid Audits &amp; Fixes</a>
+      <a class="btn" href="/services">Explore All 81 Services</a>
       <a class="link" href="/enterprise#enterprise-contact">Request Enterprise Quote</a>
     </div>
   </section>

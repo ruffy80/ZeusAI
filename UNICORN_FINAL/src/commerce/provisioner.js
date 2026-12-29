@@ -75,6 +75,118 @@ function autoDeliver(order) {
 /** Static starter packs when AI fulfillment keys are unarmed — real files, not empty receipts. */
 function starterPackFor(productId) {
   const id = String(productId || '').toLowerCase();
+  if (id === 'instant-security-headers-pqc-kit') {
+    return {
+      filename: 'security-headers-pqc-hardening-kit.md',
+      body: [
+        '# ZeusAI HTTP Security Headers & PQC TLS Readiness Hardening Kit',
+        '',
+        'Interactive free tester: https://zeusai.pro/security-audit',
+        '',
+        '## 1. Nginx hardened headers block',
+        '```nginx',
+        'add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;',
+        'add_header Content-Security-Policy "default-src \'self\'; frame-ancestors \'none\'; base-uri \'self\'; object-src \'none\'" always;',
+        'add_header X-Content-Type-Options "nosniff" always;',
+        'add_header Referrer-Policy "strict-origin-when-cross-origin" always;',
+        'add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;',
+        'add_header Cross-Origin-Opener-Policy "same-origin" always;',
+        'add_header Cross-Origin-Resource-Policy "same-origin" always;',
+        'server_tokens off;',
+        '```',
+        '',
+        '## 2. TLS 1.3 + Hybrid Post-Quantum Key Exchange (X25519MLKEM768)',
+        '```nginx',
+        'ssl_protocols TLSv1.3;',
+        'ssl_prefer_server_ciphers off;',
+        '# OpenSSL 3.5+ / Cloudflare / modern nginx:',
+        'ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;',
+        '```',
+        '',
+        '## 3. Express / Helmet configuration',
+        '```js',
+        'app.disable("x-powered-by");',
+        'app.use(helmet({',
+        '  hsts: { maxAge: 63072000, includeSubDomains: true },',
+        '  referrerPolicy: { policy: "strict-origin-when-cross-origin" },',
+        '  crossOriginOpenerPolicy: { policy: "same-origin" },',
+        '  crossOriginResourcePolicy: { policy: "same-origin" },',
+        '}));',
+        '```',
+        '',
+        '## 4. Verification checklist',
+        '1. Paste your live response headers into https://zeusai.pro/security-audit (or POST /api/security/headers-audit).',
+        '2. Target Grade A+ (100/100) with zero Server version or X-Powered-By leakage.',
+        '3. Confirm TLS 1.3 and hybrid PQ group (X25519MLKEM768) negotiation at your edge terminator.',
+        '',
+        'Honesty note: classical HTTP hardening + standardized hybrid TLS guidance. No quantum hardware is claimed.',
+        '',
+      ].join('\n'),
+    };
+  }
+  if (id === 'instant-hybrid-pq-attest-kit') {
+    let kitCode = '';
+    try {
+      kitCode = fs.readFileSync(path.join(__dirname, '..', '..', 'backend', 'lib', 'hybrid-pq-attest.js'), 'utf8');
+    } catch (_) {
+      kitCode = '// Install @noble/post-quantum and see https://zeusai.pro/.well-known/hybrid-pq-attest.json\n';
+    }
+    return {
+      filename: 'hybrid-pq-attest-kit.js',
+      body: [
+        '/**',
+        ' * ZeusAI HYBRID-PQ-ATTEST/1.0 Developer Kit (self-contained)',
+        ' * Requires Node.js >= 22. For post-quantum ML-DSA-65 run: npm install @noble/post-quantum',
+        ' * Spec: https://zeusai.pro/.well-known/hybrid-pq-attest.json',
+        ' * Verifier: https://zeusai.pro/security-audit',
+        ' */',
+        'const __nodeCrypto = require("crypto");',
+        'const __b64u = (b) => Buffer.from(b).toString("base64").replace(/=+$/,"").replace(/\\+/g,"-").replace(/\\//g,"_");',
+        'const __b64uD = (s) => { const x = String(s).replace(/-/g,"+").replace(/_/g,"/"); return Buffer.from(x + (x.length%4?"=".repeat(4-x.length%4):""),"base64"); };',
+        'const __u8 = (b) => { const x = Buffer.isBuffer(b)?b:Buffer.from(b); return new Uint8Array(x.buffer,x.byteOffset,x.byteLength); };',
+        'const __cryptoAgility = {',
+        '  ALG: { ED25519: "ed25519", ML_DSA_65: "ml-dsa-65" },',
+        '  isAvailable(alg) { if (alg === "ed25519") return true; if (alg === "ml-dsa-65") { try { require("@noble/post-quantum/ml-dsa.js"); return true; } catch (_) { return false; } } return false; },',
+        '  generateKeyPair(alg) {',
+        '    if (alg === "ed25519") { const kp = __nodeCrypto.generateKeyPairSync("ed25519"); return { alg, publicKey: kp.publicKey.export({type:"spki",format:"pem"}), privateKey: kp.privateKey.export({type:"pkcs8",format:"pem"}), createdAt: new Date().toISOString() }; }',
+        '    const pq = require("@noble/post-quantum/ml-dsa.js"); const keys = pq.ml_dsa65.keygen(__u8(__nodeCrypto.randomBytes(32)));',
+        '    return { alg, publicKey: __b64u(keys.publicKey), privateKey: __b64u(keys.secretKey), createdAt: new Date().toISOString() };',
+        '  },',
+        '  sign(data, o) {',
+        '    const p = Buffer.isBuffer(data)?data:Buffer.from(typeof data==="string"?data:JSON.stringify(data),"utf8");',
+        '    if (o.alg === "ed25519") return { alg: o.alg, sig: __b64u(__nodeCrypto.sign(null, p, __nodeCrypto.createPrivateKey(o.privateKey))) };',
+        '    const pq = require("@noble/post-quantum/ml-dsa.js"); return { alg: o.alg, sig: __b64u(pq.ml_dsa65.sign(__u8(p), __u8(__b64uD(o.privateKey)))) };',
+        '  },',
+        '  verify(data, s, o) {',
+        '    const p = Buffer.isBuffer(data)?data:Buffer.from(typeof data==="string"?data:JSON.stringify(data),"utf8");',
+        '    const sig = __b64uD(s.sig);',
+        '    if (s.alg === "ed25519") { try { return __nodeCrypto.verify(null, p, __nodeCrypto.createPublicKey(o.publicKey), sig); } catch (_) { return false; } }',
+        '    try { const pq = require("@noble/post-quantum/ml-dsa.js"); return !!pq.ml_dsa65.verify(__u8(sig), __u8(p), __u8(__b64uD(o.publicKey))); } catch (_) { return false; }',
+        '  },',
+        '};',
+        kitCode.replace("const cryptoAgility = require('../modules/innovations-50y/crypto-agility');", 'const cryptoAgility = __cryptoAgility;'),
+      ].join('\n'),
+    };
+  }
+  if (id === 'instant-dgg-proof-governance-kit') {
+    let kitCode = '';
+    try {
+      kitCode = fs.readFileSync(path.join(__dirname, '..', '..', 'backend', 'lib', 'governance-proof-ledger.js'), 'utf8');
+    } catch (_) {
+      kitCode = '// See https://zeusai.pro/api/occ/governance-proof/status\n';
+    }
+    return {
+      filename: 'dgg-proof-governance-kit.js',
+      body: [
+        '/**',
+        ' * ZeusAI DGG-PROOF/1.0 AI Agent Governance & Anti-Oscillation Safety Kit',
+        ' * Requires Node.js >= 22. Place beside hybrid-pq-attest.js for optional Ed25519+ML-DSA-65 signing.',
+        ' * Status reference: https://zeusai.pro/api/occ/governance-proof/status',
+        ' */',
+        kitCode,
+      ].join('\n'),
+    };
+  }
   if (/seo|content-pack|keyword/.test(id)) {
     return {
       filename: 'seo-starter-pack.md',
@@ -179,4 +291,4 @@ async function markPaidManual(orderId, note) {
   return order;
 }
 
-module.exports = { handleWebhookSettle, markPaidManual };
+module.exports = { handleWebhookSettle, markPaidManual, starterPackFor };
