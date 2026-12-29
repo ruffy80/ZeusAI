@@ -7077,6 +7077,61 @@ app.post('/api/tools/agent-visits/parse', express.json({ limit: '512kb' }), (req
   }
 });
 
+// Stateless HTTP security headers + TLS/PQC edge readiness audit (no outbound fetch / SSRF).
+app.post('/api/security/headers-audit', express.json({ limit: '64kb' }), (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const qsl = require('./modules/QuantumSecurityLayer');
+    const headersAudit = qsl.scoreSecurityHeaders(body.headers || {});
+    const tlsReadiness = (body.tlsVersion || body.kexGroup || body.hstsHeader)
+      ? qsl.assessTlsReadiness({
+        tlsVersion: body.tlsVersion,
+        kexGroup: body.kexGroup,
+        hstsHeader: body.hstsHeader || (body.headers && (body.headers['strict-transport-security'] || body.headers['Strict-Transport-Security'])),
+      })
+      : null;
+    res.set('Cache-Control', 'no-store');
+    return res.json({
+      ok: true,
+      headersAudit,
+      ...(tlsReadiness ? { tlsReadiness } : {}),
+    });
+  } catch (e) {
+    return res.status(400).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
+// HYBRID-PQ-ATTEST/1.0 status & stateless verifier (never stores or generates private keys).
+app.get('/api/security/hybrid-pq/status', (_req, res) => {
+  try {
+    const hybridPqAttest = require('./lib/hybrid-pq-attest');
+    res.set('Cache-Control', 'no-store');
+    return res.json({ ok: true, ...hybridPqAttest.getStatus() });
+  } catch (e) {
+    return res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
+app.post('/api/security/verify-hybrid-pq', express.json({ limit: '128kb' }), (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const hybridPqAttest = require('./lib/hybrid-pq-attest');
+    const result = hybridPqAttest.verifyHybrid(body.envelope, {
+      ed25519PublicKey: body.ed25519PublicKey,
+      mlDsaPublicKey: body.mlDsaPublicKey,
+      expectedDomain: body.expectedDomain,
+      expectedHybridKid: body.expectedHybridKid,
+      expectedPrevTranscriptHash: body.expectedPrevTranscriptHash,
+      requireBoth: body.requireBoth !== false,
+      trustEmbeddedKeys: body.trustEmbeddedKeys === true,
+    });
+    res.set('Cache-Control', 'no-store');
+    return res.status(result.ok ? 200 : 422).json(result);
+  } catch (e) {
+    return res.status(400).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
 app.get(['/.well-known/agent.json', '/.well-known/agent-card.json'], (req, res) => {
   try {
     const umap = require('./modules/universal-mcp-a2a-mesh');
