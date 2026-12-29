@@ -319,7 +319,7 @@ function verifyChain(records) {
 /* Public read surfaces.                                              */
 /* ------------------------------------------------------------------ */
 
-function publicReceipt(receiptId) {
+function publicDeltaReceipt(receiptId) {
   const id = String(receiptId || '').trim();
   if (!id) return null;
   const all = readReceipts();
@@ -420,7 +420,7 @@ module.exports = {
   verifyDeltaReceipt,
   verifyChain,
   jwks,
-  publicReceipt,
+  publicDeltaReceipt,
   listForDomain,
   renderVerifyPage,
   status,

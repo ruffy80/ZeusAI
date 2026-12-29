@@ -9562,7 +9562,7 @@ seedSsrMap();if(document.getElementById("ds-sort")&&!document.getElementById("ds
         return res.end(JSON.stringify(pofd.jwks()));
       }
       const receiptId = decodeURIComponent(urlPath.slice('/api/proof-of-fix/'.length)).replace(/\/+$/, '');
-      const found = pofd.publicReceipt(receiptId);
+      const found = pofd.publicDeltaReceipt(receiptId);
       if (!found) {
         res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8', 'X-Protocol': 'POFD/1.0' });
         return res.end(JSON.stringify({ ok: false, protocol: 'POFD/1.0', error: 'receipt_not_found' }));

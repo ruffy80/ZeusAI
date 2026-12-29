@@ -205,11 +205,11 @@ function run() {
   assert.strictEqual(broken.ok, false, 'editing a stored record must break the chain');
 
   /* --- public read surfaces ------------------------------------------ */
-  const found = pofd.publicReceipt(rec.payload.receiptId);
-  assert(found && found.ok, 'publicReceipt must find the receipt');
+  const found = pofd.publicDeltaReceipt(rec.payload.receiptId);
+  assert(found && found.ok, 'publicDeltaReceipt must find the receipt');
   assert.strictEqual(found.verification.signature, 'valid');
   assert.strictEqual(found.verification.chain.ok, true);
-  assert.strictEqual(pofd.publicReceipt('pofd_doesnotexist'), null, 'unknown id must be an honest miss');
+  assert.strictEqual(pofd.publicDeltaReceipt('pofd_doesnotexist'), null, 'unknown id must be an honest miss');
   const list = pofd.listForDomain(DOMAIN);
   assert.strictEqual(list.count, 1);
   assert.strictEqual(list.receipts[0].receiptId, rec.payload.receiptId);
