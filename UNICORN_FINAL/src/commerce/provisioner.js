@@ -175,15 +175,35 @@ function starterPackFor(productId) {
     } catch (_) {
       kitCode = '// See https://zeusai.pro/api/occ/governance-proof/status\n';
     }
+    const hybridShim = [
+      'function __stableStringify(v) {',
+      '  if (v === null || typeof v !== "object") return JSON.stringify(v);',
+      '  if (Array.isArray(v)) return "[" + v.map(__stableStringify).join(",") + "]";',
+      '  return "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + __stableStringify(v[k])).join(",") + "}";',
+      '}',
+      'let __hybridPq;',
+      'try {',
+      '  __hybridPq = require("./hybrid-pq-attest");',
+      '} catch (_) {',
+      '  __hybridPq = {',
+      '    stableStringify: __stableStringify,',
+      '    getStatus: () => ({ pqAvailable: false, mode: "standalone-no-companion-signer" }),',
+      '    signHybrid: () => { throw new Error("Place hybrid-pq-attest.js beside this file to enable Ed25519+ML-DSA-65 signing."); },',
+      '    verifyHybrid: () => ({ ok: false, reason: "hybrid_pq_companion_missing" }),',
+      '  };',
+      '}',
+    ].join('\n');
+    const standaloneBody = kitCode.replace("const hybridPq = require('./hybrid-pq-attest');", `${hybridShim}\nconst hybridPq = __hybridPq;`);
     return {
       filename: 'dgg-proof-governance-kit.js',
       body: [
         '/**',
         ' * ZeusAI DGG-PROOF/1.0 AI Agent Governance & Anti-Oscillation Safety Kit',
-        ' * Requires Node.js >= 22. Place beside hybrid-pq-attest.js for optional Ed25519+ML-DSA-65 signing.',
+        ' * Runs 100% standalone on Node.js >= 22 (zero npm dependencies required for core ledger).',
+        ' * Optional: place hybrid-pq-attest.js beside this file to enable Ed25519+ML-DSA-65 signing.',
         ' * Status reference: https://zeusai.pro/api/occ/governance-proof/status',
         ' */',
-        kitCode,
+        standaloneBody,
       ].join('\n'),
     };
   }
@@ -198,29 +218,38 @@ function starterPackFor(productId) {
         '',
         'Included standalone artifacts (save $148 vs buying $99 + $249 + $299 separately):',
         '1. `security-headers-pqc-hardening-kit.md` — HTTP headers + TLS 1.3 `X25519MLKEM768` checklist',
-        '2. `hybrid-pq-attest-kit.js` — Node.js `HYBRID-PQ-ATTEST/1.0` (`Ed25519 + ML-DSA-65`) SDK',
+        '2. `hybrid-pq-attest.js` — Node.js `HYBRID-PQ-ATTEST/1.0` (`Ed25519 + ML-DSA-65`) SDK',
         '3. `dgg-proof-governance-kit.js` — Node.js `DGG-PROOF/1.0` governance ledger & oscillation breaker',
         '',
-        'Save each fenced code block into its matching filename in the same directory and run `npm install @noble/post-quantum` for ML-DSA-65 support.',
+        '### One-command unpack (Node.js >= 22)',
+        '```bash',
+        "node -e \"const fs=require('fs'),s=fs.readFileSync('security-pqc-governance-suite.md','utf8');for(const m of s.matchAll(/<!-- FILE: ([^ ]+) -->\\n\\x60\\x60\\x60\\x60[a-z]*\\n([\\s\\S]*?)\\n\\x60\\x60\\x60\\x60/g)){fs.writeFileSync(m[1],m[2]+'\\n');console.log('Extracted',m[1],m[2].length,'bytes');}\"",
+        '```',
+        'Optional for post-quantum `ML-DSA-65` signing: `npm install @noble/post-quantum`.',
         '',
         '---',
         '## Kit 1 — `security-headers-pqc-hardening-kit.md`',
         '',
+        '<!-- FILE: security-headers-pqc-hardening-kit.md -->',
+        '````markdown',
         p1.body,
+        '````',
         '',
         '---',
-        '## Kit 2 — `hybrid-pq-attest-kit.js`',
+        '## Kit 2 — `hybrid-pq-attest.js`',
         '',
-        '```js',
+        '<!-- FILE: hybrid-pq-attest.js -->',
+        '````js',
         p2.body,
-        '```',
+        '````',
         '',
         '---',
         '## Kit 3 — `dgg-proof-governance-kit.js`',
         '',
-        '```js',
+        '<!-- FILE: dgg-proof-governance-kit.js -->',
+        '````js',
         p3.body,
-        '```',
+        '````',
         '',
       ].join('\n'),
     };
@@ -329,4 +358,26 @@ async function markPaidManual(orderId, note) {
   return order;
 }
 
-module.exports = { handleWebhookSettle, markPaidManual, starterPackFor };
+function deliverableManifestFor(serviceId) {
+  const pack = starterPackFor(serviceId);
+  if (!pack || !pack.body) return null;
+  const crypto = require('crypto');
+  const buf = Buffer.from(pack.body, 'utf8');
+  const lines = pack.body.split(/\r?\n/);
+  const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
+  return {
+    ok: true,
+    protocol: 'zeusai-deliverable-manifest/1.0',
+    serviceId: String(serviceId || ''),
+    filename: pack.filename,
+    byteSize: buf.length,
+    lineCount: lines.length,
+    sha256,
+    selfContained: pack.filename.endsWith('.js') || pack.filename.endsWith('.md'),
+    runtime: pack.filename.endsWith('.js') ? 'Node.js >= 22' : 'Any Markdown viewer / editor',
+    previewLines: lines.slice(0, 10),
+    honestyNote: 'Header preview only (full artifact delivered post-payment). SHA-256 commits exact downloadable bytes.',
+  };
+}
+
+module.exports = { handleWebhookSettle, markPaidManual, starterPackFor, deliverableManifestFor };

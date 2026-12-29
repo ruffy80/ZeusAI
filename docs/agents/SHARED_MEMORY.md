@@ -24,6 +24,19 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-29 — agent=antigravity — Fixed solo `$299` DGG kit `MODULE_NOT_FOUND` crash, `$499` bundle fence collision & shipped Proof-Before-Pay SHA-256 Deliverable Manifest
+- Task: Owner directive to run buyer-side E2E smoke test on the new security/PQC/governance kits & ship helpful trust/conversion innovation
+- Done:
+  - **Caught & fixed real buyer bug #1 (`UNICORN_FINAL/src/commerce/provisioner.js`):** standalone `dgg-proof-governance-kit.js` (`$299` SKU) previously crashed with `MODULE_NOT_FOUND: './hybrid-pq-attest'` when run alone without the `$249` companion kit. Added self-contained `__hybridPq` shim (auto-upgrades to real `Ed25519 + ML-DSA-65` signing when `hybrid-pq-attest.js` is placed beside it; zero npm deps for core ledger).
+  - **Caught & fixed real buyer bug #2 (`UNICORN_FINAL/src/commerce/provisioner.js`):** `$499` `security-pqc-governance-suite.md` previously had nested 3-backtick ```` ```js ```` collisions during extraction. Wrapped all 3 files in unambiguous `<!-- FILE: <name> -->` + 4-backtick fences + added a 1-command Node.js unpack snippet.
+  - **Shipped Proof-Before-Pay Deliverable Manifest innovation:**
+    - `deliverableManifestFor(serviceId)` in `provisioner.js` (returns `filename`, `byteSize`, `lineCount`, `sha256`, `runtime`, `selfContained`, first 10 non-secret header `previewLines` — never leaks paid code).
+    - Mounted `GET /api/catalog/deliverable-manifest/:serviceId` in `src/site/sovereign-extensions.js` (`200` for valid SKUs, `404` for unknown).
+    - Added collapsible `#deliverable-manifest-preview` SHA-256 table inside `#security-kits` on `/security-audit` (`src/site/security-audit-public.js`).
+  - **Tests:** extended `test/security-pqc-governance-skus.test.js` to extract & execute solo `$249`, solo `$299`, and unpacked `$499` kits in isolated empty temp directories.
+- Verified live: pending PR CI + merge + deploy.
+- Receipt: not yet issued
+
 ## 2026-12-29 — agent=antigravity — `WP-049` (`#1346`) MCP `2025-11-25` wire cluster (`ping`, `logging/setLevel`, `completion/complete`, `resources/templates/list`) + `MCP-TRUST-ENVELOPE/1.0`
 - Task: Owner directive to execute our `#1346` MCP lane + ship original verifiable engineering innovation without overlapping Finch/Muse (`WORK_PLAN.md`) or Codex (`wave3-tier1` / `WP-021` guard)
 - Done:

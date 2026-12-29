@@ -50,34 +50,80 @@ check('canonical shelf now lists 82 SKUs including all 3 kits + $499 bundle at e
   }
 });
 
-check('provisioner ships real downloadable artifacts (including valid runnable JS kits & 3-kit bundle)', () => {
+check('provisioner ships real downloadable artifacts (solo runnable JS kits + 1-command unpackable 3-kit bundle)', () => {
+  const os = require('os');
   for (const s of NEW_SKUS) {
     const pack = provisioner.starterPackFor(s.id);
     assert.ok(pack, `missing starter pack for ${s.id}`);
     assert.strictEqual(pack.filename, s.file);
     assert.ok(pack.body && pack.body.length > 500, `${s.id} body too short`);
     if (s.file.endsWith('.js')) {
-      // Must parse as valid JS with zero syntax errors.
       assert.doesNotThrow(() => new Function('require', 'module', 'exports', pack.body), `${s.file} syntax error`);
     }
+    const man = provisioner.deliverableManifestFor(s.id);
+    assert.ok(man && man.ok && man.sha256.length === 64 && man.byteSize > 500, `${s.id} manifest invalid`);
+    assert.ok(Array.isArray(man.previewLines) && man.previewLines.length <= 10);
   }
   const pqPack = provisioner.starterPackFor('instant-hybrid-pq-attest-kit');
   assert.ok(!pqPack.body.includes("require('../modules/innovations-50y/crypto-agility')"), 'must use self-contained adapter');
   assert.ok(pqPack.body.includes('__cryptoAgility'));
   assert.ok(pqPack.body.includes('ml_dsa65.sign(__u8(p), __u8(__b64uD(o.privateKey)))'));
-  const bundlePack = provisioner.starterPackFor('instant-security-pqc-governance-bundle');
-  assert.ok(bundlePack.body.includes('security-headers-pqc-hardening-kit.md'));
-  assert.ok(bundlePack.body.includes('hybrid-pq-attest-kit.js'));
-  assert.ok(bundlePack.body.includes('dgg-proof-governance-kit.js'));
+
+  // Execute SOLO $249 PQC kit and SOLO $299 DGG kit in completely isolated empty temp dirs!
+  const tmpPq = fs.mkdtempSync(path.join(os.tmpdir(), 'zeus-solo-pq-'));
+  const tmpDgg = fs.mkdtempSync(path.join(os.tmpdir(), 'zeus-solo-dgg-'));
+  const tmpBundle = fs.mkdtempSync(path.join(os.tmpdir(), 'zeus-bundle-'));
+  try {
+    const pqPath = path.join(tmpPq, 'hybrid-pq-attest.js');
+    fs.writeFileSync(pqPath, pqPack.body);
+    const pqMod = require(pqPath);
+    const kp = pqMod.generateHybridKeyPair();
+    const env = pqMod.signHybrid({ smoke: 'solo-pq' }, {
+      ed25519PrivateKey: kp.ed25519.privateKey,
+      ed25519PublicKey: kp.ed25519.publicKey,
+      domain: 'zeus-solo-test',
+      requireBoth: false,
+    });
+    assert.strictEqual(pqMod.verifyHybrid(env, { ed25519PublicKey: kp.ed25519.publicKey, expectedDomain: 'zeus-solo-test', requireBoth: false }).ok, true);
+
+    const dggPack = provisioner.starterPackFor('instant-dgg-proof-governance-kit');
+    const dggPath = path.join(tmpDgg, 'dgg-proof-governance-kit.js');
+    fs.writeFileSync(dggPath, dggPack.body);
+    const dggMod = require(dggPath);
+    const ledger = new dggMod.GovernanceProofLedger({ maxEntries: 20 });
+    ledger.recordDecision({ actor: 'buyer-agent', intent: 'smoke', candidates: [{ action: 'hold_stable', urgency: 50 }] });
+    assert.strictEqual(ledger.verify({ verifySignatures: false }).ok, true);
+
+    // Unpack ALL 3 files from $499 bundle using unambiguous <!-- FILE: --> + 4-backtick markers!
+    const bundlePack = provisioner.starterPackFor('instant-security-pqc-governance-bundle');
+    const extracted = [...bundlePack.body.matchAll(/<!-- FILE: ([^ ]+) -->\n````[a-z]*\n([\s\S]*?)\n````/g)];
+    assert.strictEqual(extracted.length, 3, `expected 3 unpacked files in bundle, got ${extracted.length}`);
+    for (const m of extracted) {
+      fs.writeFileSync(path.join(tmpBundle, m[1]), m[2] + '\n');
+    }
+    const bPq = require(path.join(tmpBundle, 'hybrid-pq-attest.js'));
+    const bDgg = require(path.join(tmpBundle, 'dgg-proof-governance-kit.js'));
+    const bKeys = bPq.generateHybridKeyPair();
+    const bLedger = new bDgg.GovernanceProofLedger({ maxEntries: 20 });
+    const entry = bLedger.recordDecision({ actor: 'bundle-agent', intent: 'signed-smoke', candidates: [{ action: 'hold_stable', urgency: 60 }], signerKeys: bKeys });
+    assert.ok(entry.attestation, 'bundle DGG kit must discover companion hybrid-pq-attest.js automatically');
+    assert.strictEqual(bLedger.verify({ trustedPublicKeys: { ed25519: bKeys.ed25519.publicKey, mlDsa65: bKeys.mlDsa65 ? bKeys.mlDsa65.publicKey : null } }).ok, true);
+  } finally {
+    fs.rmSync(tmpPq, { recursive: true, force: true });
+    fs.rmSync(tmpDgg, { recursive: true, force: true });
+    fs.rmSync(tmpBundle, { recursive: true, force: true });
+  }
 });
 
-check('/security-audit and /services#bundles link directly to all kits & $499 bundle with exact prices', () => {
+check('/security-audit and /services#bundles link directly to all kits, $499 bundle & SHA-256 manifest preview', () => {
   const html = secAudit.pageHtml();
   for (const s of NEW_SKUS) {
     assert.ok(html.includes(`/checkout/?plan=${s.id}`), `missing checkout link for ${s.id}`);
     assert.ok(html.includes(`$${s.price}`), `missing list price $${s.price}`);
     assert.ok(html.includes(`$${s.btc.toFixed(2)}`), `missing BTC price $${s.btc.toFixed(2)}`);
+    assert.ok(html.includes(`/api/catalog/deliverable-manifest/${s.id}`), `missing manifest link for ${s.id}`);
   }
+  assert.ok(html.includes('id="deliverable-manifest-preview"'));
   assert.ok(html.includes('Explore All 82 Services'));
   assert.ok(html.includes('Save $148'));
 
