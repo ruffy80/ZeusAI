@@ -1849,6 +1849,8 @@ app.get(/^\/api\/content-autopilot\/provenance\/[a-zA-Z0-9_-]{3,160}$/, (req, re
 // src/index.js (site, 3001): status + signed provenance per enrollment.
 app.get('/api/content-autopilot-service/status', (req, res) => proxyToSite(req, res, '/api/content-autopilot-service/status'));
 app.get(/^\/api\/content-autopilot-service\/provenance\/[a-zA-Z0-9_-]{3,160}$/, (req, res) => proxyToSite(req, res, req.path));
+app.get(/^\/api\/proof-of-fix\/[a-zA-Z0-9_-]{3,160}$/, (req, res) => proxyToSite(req, res, req.path));
+app.get('/.well-known/jwks.json', (req, res) => proxyToSite(req, res, '/.well-known/jwks.json'));
 // One catalog truth: prefer site master items; never split-brain vs storefront.
 // API contract bridge: single public source for frontend/backend compatibility.
 app.get('/api/contract', (req, res) => proxyToSite(req, res, '/openapi-public.json'));

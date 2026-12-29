@@ -1130,6 +1130,11 @@ class UniversalMcpA2aMesh {
           provenance: 'https://zeusai.pro/api/content-autopilot/provenance/' + a.slug,
         })),
       } : { ok: false, protocol: 'CAP/1.0', articles: [] };
+    } else if (uri.startsWith('zeus://proof-of-fix/')) {
+      const domain = decodeURIComponent(uri.slice('zeus://proof-of-fix/'.length)).replace(/\/+$/, '');
+      let pofd = null;
+      try { pofd = require('../../../src/commerce/proof-of-fix-delta'); } catch (_) { pofd = null; }
+      data = pofd ? pofd.listForDomain(domain) : { ok: false, protocol: 'POFD/1.0', receipts: [] };
     } else if (uri.startsWith('zeus://service/')) {
       const svcId = decodeURIComponent(uri.slice('zeus://service/'.length).trim());
       if (!svcId) return null;
@@ -1377,6 +1382,12 @@ class UniversalMcpA2aMesh {
               uriTemplate: 'zeus://catalog/tier/{tier}',
               name: 'ZeusAI Catalog Tier Slice',
               description: 'Public shelf services filtered by tier (instant, professional, enterprise, industry, frontier).',
+              mimeType: 'application/json',
+            },
+            {
+              uriTemplate: 'zeus://proof-of-fix/{domain}',
+              name: 'POF-Δ/1.0 Proof-of-Fix Delta Receipts by domain',
+              description: 'Public, Ed25519-signed, hash-chained Proof-of-Fix DELTA receipts for one domain: each binds the signed before-scan, the delivered fix bundle sha256 manifest and the measured re-scan, with the explicit per-check delta. Verify any receipt offline against https://zeusai.pro/.well-known/jwks.json. Empty list when no measured fix has been receipted — never padded.',
               mimeType: 'application/json',
             },
           ],

@@ -9546,6 +9546,39 @@ seedSsrMap();if(document.getElementById("ds-sort")&&!document.getElementById("ds
     }
   }
 
+  // POF-Δ/1.0 — public, agent-verifiable Proof-of-Fix DELTA receipts:
+  // the machine receipt by id, a human verification page (Accept:
+  // text/html), and the issuer key set at /.well-known/jwks.json.
+  // Read-only; receipts are issued only by CAPWATCH/DFYWATCH watchers
+  // after a re-scan measures flips — never on an install signal.
+  if (
+    urlPath === '/.well-known/jwks.json'
+    || urlPath.startsWith('/api/proof-of-fix/')
+  ) {
+    try {
+      const pofd = require('./commerce/proof-of-fix-delta');
+      if (urlPath === '/.well-known/jwks.json') {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'X-Protocol': 'POFD/1.0' });
+        return res.end(JSON.stringify(pofd.jwks()));
+      }
+      const receiptId = decodeURIComponent(urlPath.slice('/api/proof-of-fix/'.length)).replace(/\/+$/, '');
+      const found = pofd.publicReceipt(receiptId);
+      if (!found) {
+        res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8', 'X-Protocol': 'POFD/1.0' });
+        return res.end(JSON.stringify({ ok: false, protocol: 'POFD/1.0', error: 'receipt_not_found' }));
+      }
+      if (String(req.headers.accept || '').includes('text/html')) {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Protocol': 'POFD/1.0' });
+        return res.end(pofd.renderVerifyPage(found));
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'X-Protocol': 'POFD/1.0' });
+      return res.end(JSON.stringify(found));
+    } catch (e) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ ok: false, protocol: 'POFD/1.0', error: e.message }));
+    }
+  }
+
   if (
     urlPath === '/.well-known/module-census.json'
     || urlPath === '/api/module-census'

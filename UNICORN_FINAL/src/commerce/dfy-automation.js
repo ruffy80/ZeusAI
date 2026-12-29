@@ -506,6 +506,7 @@ function enrollFromReceipt(receipt, serviceId) {
           const rec = state.enrollments.find((e) => e.enrollmentId === enrolled.enrollmentId);
           if (rec) {
             rec.bundleId = bundle.bundleId;
+            rec.bundleManifestSha256 = sha256(JSON.stringify(bundle.manifest));
             rec.bundleWritten = bundle.written === true;
             if (baselineAudit && !Array.isArray(rec.baselineGaps)) {
               rec.baselineGaps = gapsOf(baselineAudit);
@@ -539,6 +540,7 @@ function defaultDeps() {
     getAudit: (domain) => magnet.getPersistedAudit(domain),
     scan: async (domain) => magnet.runProofBeforePayTeaser('https://' + domain),
     issueReceipt: (input) => require('./proof-of-fix').issueReceipt(input),
+    issueDeltaReceipt: (input) => { try { return require('./proof-of-fix-delta').issueDeltaReceipt(input); } catch (_) { return null; } },
     sendMail: async ({ to, subject, text }) => {
       try {
         const tx = require('./transactional-email');
@@ -641,6 +643,24 @@ async function runDue(options) {
             rec.verifiedGaps.push(gapId);
             rec.receipts.push(issued.payload.jti);
           }
+        }
+        // POF-Δ/1.0: one public delta receipt per run that issued
+        // POF/1.0 receipts, binding the baseline scan, the delivered
+        // bundle manifest and this re-scan. Best-effort; the delta
+        // module refuses anything not measured (including a baseline
+        // record without per-check data).
+        if (run.receipts.length && rec.bundleManifestSha256 && typeof deps.issueDeltaReceipt === 'function') {
+          try {
+            const delta = deps.issueDeltaReceipt({
+              domain: rec.domain, orderId: rec.orderId, serviceId: rec.serviceId,
+              enrollmentId: rec.enrollmentId, source: PROTOCOL,
+              beforeAudit: rec.baselineAudit || { score: rec.baselineScore, scannedAt: rec.baselineAt },
+              afterAudit: current,
+              bundleManifestSha256: rec.bundleManifestSha256,
+              gapIds: flips.filter((g) => rec.verifiedGaps.includes(g)),
+            });
+            if (delta && delta.payload) run.deltaReceipt = delta.payload.receiptId;
+          } catch (_) { /* delta issuance is best-effort per run */ }
         }
         const remaining = rec.baselineGaps.filter((g) => !rec.verifiedGaps.includes(g));
         run.remainingGaps = remaining;
