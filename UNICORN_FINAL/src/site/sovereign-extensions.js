@@ -82,7 +82,7 @@ const GPT_ACTIONS_OPENAPI = {
       get: {
         operationId: 'listServiceCatalog',
         summary: 'Read the public ZeusAI service catalog',
-        description: 'Returns the full public ZeusAI catalog (81 services with list prices in USD, Ed25519-signed). Read-only information for answering what ZeusAI offers and what it costs; ordering happens only on https://zeusai.pro, never through this API.',
+        description: 'Returns the full public ZeusAI catalog (82 services with list prices in USD, Ed25519-signed). Read-only information for answering what ZeusAI offers and what it costs; ordering happens only on https://zeusai.pro, never through this API.',
         'x-openai-isConsequential': false,
         responses: {
           '200': { description: 'Signed catalog JSON.', content: { 'application/json': { schema: { type: 'object', additionalProperties: true } } } },
@@ -1003,7 +1003,7 @@ async function handle(req, res, ctx) {
       `- Enterprise B2B Compliance Pack (GDPR DPA & SLA): ${OWNER.domain}/.well-known/enterprise-compliance.json`,
       `- A2A Agent Card JWS Verification (WP-048 / RFC 8785 + EdDSA): GET/POST ${OWNER.domain}/witness/agent-card/verify (verifies signatures[] against ${OWNER.domain}/witness.json when witness key is active)`,
       `- Deterministic Agent-Task Simulation Audit (ATS/1.0, scripted simulation — not a live LLM agent): GET ${OWNER.domain}/api/audit/agent-simulation/status & POST ${OWNER.domain}/api/audit/agent-simulation`,
-      `- Precision GTM Router (PGM/1.0, 81/81 shelf SKUs mapped to ICP, triggers, Proof-Before-Pay wedge & cold-pitch gate): GET ${OWNER.domain}/api/gtm/catalog-matrix & POST ${OWNER.domain}/api/gtm/match`,
+      `- Precision GTM Router (PGM/1.0, 82/82 shelf SKUs mapped to ICP, triggers, Proof-Before-Pay wedge & cold-pitch gate): GET ${OWNER.domain}/api/gtm/catalog-matrix & POST ${OWNER.domain}/api/gtm/match`,
     ].join('\n');
     return sendCacheableCanonical(req, res, {
       urlPath,

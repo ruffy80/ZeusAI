@@ -187,6 +187,44 @@ function starterPackFor(productId) {
       ].join('\n'),
     };
   }
+  if (id === 'instant-security-pqc-governance-bundle') {
+    const p1 = starterPackFor('instant-security-headers-pqc-kit');
+    const p2 = starterPackFor('instant-hybrid-pq-attest-kit');
+    const p3 = starterPackFor('instant-dgg-proof-governance-kit');
+    return {
+      filename: 'security-pqc-governance-suite.md',
+      body: [
+        '# ZeusAI Security, Hybrid PQC & Agent Governance Suite (All 3 Kits)',
+        '',
+        'Included standalone artifacts (save $148 vs buying $99 + $249 + $299 separately):',
+        '1. `security-headers-pqc-hardening-kit.md` — HTTP headers + TLS 1.3 `X25519MLKEM768` checklist',
+        '2. `hybrid-pq-attest-kit.js` — Node.js `HYBRID-PQ-ATTEST/1.0` (`Ed25519 + ML-DSA-65`) SDK',
+        '3. `dgg-proof-governance-kit.js` — Node.js `DGG-PROOF/1.0` governance ledger & oscillation breaker',
+        '',
+        'Save each fenced code block into its matching filename in the same directory and run `npm install @noble/post-quantum` for ML-DSA-65 support.',
+        '',
+        '---',
+        '## Kit 1 — `security-headers-pqc-hardening-kit.md`',
+        '',
+        p1.body,
+        '',
+        '---',
+        '## Kit 2 — `hybrid-pq-attest-kit.js`',
+        '',
+        '```js',
+        p2.body,
+        '```',
+        '',
+        '---',
+        '## Kit 3 — `dgg-proof-governance-kit.js`',
+        '',
+        '```js',
+        p3.body,
+        '```',
+        '',
+      ].join('\n'),
+    };
+  }
   if (/seo|content-pack|keyword/.test(id)) {
     return {
       filename: 'seo-starter-pack.md',

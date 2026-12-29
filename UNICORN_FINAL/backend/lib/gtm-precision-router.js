@@ -313,7 +313,7 @@ const SKU_GTM_MAP = {
     triggers: ['Low score on /security-audit', 'Missing CSP/HSTS/COOP/CORP headers', 'Checking X25519MLKEM768 readiness'],
     channels: ['Free /security-audit tool', 'DevOps/nginx forums', 'GitHub PR security checklists'],
     wedge: 'Free stateless header & TLS readiness check at https://zeusai.pro/security-audit',
-    upsells: ['instant-dfy-fix-starter', 'instant-hybrid-pq-attest-kit'],
+    upsells: ['instant-security-pqc-governance-bundle', 'instant-dfy-fix-starter'],
     tags: ['startup_smb', 'agency_developer', 'security', 'headers', 'tls'],
   },
   'instant-hybrid-pq-attest-kit': {
@@ -321,7 +321,7 @@ const SKU_GTM_MAP = {
     triggers: ['Preparing FIPS 204 post-quantum roadmap', 'Need downgrade-resistant dual signatures'],
     channels: ['Free /security-audit verifier', 'r/crypto & AppSec communities', 'LinkedIn Staff Engineers'],
     wedge: 'Public spec at /.well-known/hybrid-pq-attest.json + free online verifier',
-    upsells: ['instant-dgg-proof-governance-kit', 'ent-engagement-kickoff'],
+    upsells: ['instant-security-pqc-governance-bundle', 'ent-engagement-kickoff'],
     tags: ['agency_developer', 'enterprise_industry', 'security', 'pqc', 'cryptography'],
   },
   'instant-dgg-proof-governance-kit': {
@@ -329,8 +329,16 @@ const SKU_GTM_MAP = {
     triggers: ['Agents flapping/looping in prod', 'Need tamper-evident counterfactual decision receipts'],
     channels: ['AI engineering communities', 'MCP developer directories', 'LinkedIn AI Platform leads'],
     wedge: 'Public status at /api/occ/governance-proof/status + safety invariant spec',
-    upsells: ['professional-ai-agent', 'ent-engagement-kickoff'],
+    upsells: ['instant-security-pqc-governance-bundle', 'professional-ai-agent'],
     tags: ['agency_developer', 'enterprise_industry', 'agents', 'governance', 'safety'],
+  },
+  'instant-security-pqc-governance-bundle': {
+    icp: 'CTOs, security leads & AI platform teams adopting edge hardening, hybrid PQC signing & agent safety together',
+    triggers: ['Evaluating 2+ kits on /security-audit', 'Shipping AI agents with security & audit requirements'],
+    channels: ['Featured bundle on /security-audit', 'Fiverr/Upwork Security Gig #2', 'LinkedIn Engineering Leaders'],
+    wedge: 'Save $148 vs buying $99 + $249 + $299 separately ($499 list / $449.10 BTC) + free /security-audit check',
+    upsells: ['instant-security-program', 'ent-engagement-kickoff'],
+    tags: ['agency_developer', 'enterprise_industry', 'security', 'pqc', 'governance', 'bundle'],
   },
 
   // ── MCP Credits, Hosted Agents & RAG Chatbots ─────────────────────────────

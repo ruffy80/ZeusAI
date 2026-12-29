@@ -453,10 +453,23 @@ function transformHtml(html, opts) {
     }
     // Bundles live inside the one catalog.
     if (route === '/services' && !out.includes('id="bundles"')) {
+      const bCard = (href, tag, title, price, note) =>
+        '<a href="' + href + '" style="display:block;border:1px solid rgba(92,255,192,.32);border-radius:12px;padding:14px;background:rgba(12,20,40,.94);color:#e8edf9;text-decoration:none">'
+        + '<span style="font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#5cffc0">' + tag + '</span>'
+        + '<strong style="display:block;margin:4px 0;font-size:15px;color:#fff">' + title + '</strong>'
+        + '<span style="display:block;font-weight:700;color:#4fd1c5;font-size:14px">' + price + '</span>'
+        + '<span style="display:block;margin-top:4px;font-size:12.5px;color:#b9c9ee">' + note + '</span></a>';
       const bundles = '<section id="bundles" aria-label="Bundles" style="margin:32px auto;max-width:1180px;padding:20px">'
         + '<h2>Bundles</h2><p>Combine modules from this same catalog'
         + (Number.isFinite(count) && count > 0 ? ' (' + count + ' offers)' : '')
-        + ' — bundle savings are quoted before payment and prices stay the shelf prices above. The old marketplace URLs redirect to this section; there is no second store or second price list.</p></section>';
+        + ' — bundle savings are quoted before payment and prices stay the shelf prices above. The old marketplace URLs redirect to this section; there is no second store or second price list.</p>'
+        + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:14px">'
+        + bCard('/checkout/?plan=instant-website-audit', 'Entry · 1-time', 'Full Website Audit', '$49 (BTC $44.10)', '12-point SEO, AI-search & security report + fix preview.')
+        + bCard('/checkout/?plan=instant-dfy-fix-starter', 'Done-For-You', 'DFY Fix Starter (5 gaps)', '$299 (BTC $269.10)', 'Install-ready files + re-scan + Ed25519 Proof-of-Fix.')
+        + bCard('/checkout/?plan=instant-security-pqc-governance-bundle', 'Best Value · Save $148', 'Security, PQC & Governance (3 Kits)', '$499 (BTC $449.10)', 'Headers/TLS + HYBRID-PQ-ATTEST/1.0 + DGG-PROOF/1.0.')
+        + bCard('/checkout/?plan=instant-security-program', 'Enterprise · 6 Packs', 'Complete Security Suite', '$349 (BTC $314.10)', 'Endpoint, Compliance, Zero-Trust, OWASP, SOC & Incident.')
+        + bCard('/checkout/?plan=instant-agency-audit-5', 'Recurring · Agencies', 'Agency White-Label (5 Sites)', '$149/mo (BTC $134.10)', 'Branded client dossiers, weekly re-scans & alerts.')
+        + '</div></section>';
       out = /<\/main>/i.test(out) ? out.replace(/<\/main>/i, bundles + '</main>') : out + bundles;
     }
     // Phase 2 detail pages: same derived catalog count + one refund label

@@ -1,6 +1,6 @@
 # MARKETPLACE_LAUNCH_PACKS — Complete Copy-Paste Kit (`2026-12-29`)
 
-Every claim, price, and URL below matches live `zeusai.pro` (`main` at `7fcab14`, `78` SKUs, `28` MCP tools, `WP-091` margin-safe prices, `WP-081` honesty gates). Zero invented customers, zero fake testimonials, zero citation guarantees.
+Every claim, price, and URL below matches live `zeusai.pro` (`main` after `#1407`, **`82` SKUs**, `28` MCP tools, `WP-091` margin-safe prices, `WP-081` honesty gates). Zero invented customers, zero fake testimonials, zero citation guarantees.
 
 ---
 
@@ -52,15 +52,15 @@ Every claim, price, and URL below matches live `zeusai.pro` (`main` at `7fcab14`
 - **Server URL (Streamable HTTP):** `https://zeusai.pro/api/mcp`
 - **Health Proof URL:** `https://zeusai.pro/api/mcp/health-proof`
 - **Registry ID:** `io.github.ruffy80/zeusai-unicorn-mcp` (`v1.6.2`, `28` annotated tools)
-- **Short Description:** `28-tool Streamable HTTP MCP server for free 12-point AI-readiness & security audits, fix previews, Ed25519 Proof-of-Fix verification, and a 78-service autonomous catalog (zero auth required for discovery & free checks).`
+- **Short Description:** `28-tool Streamable HTTP MCP server for free 12-point AI-readiness & security audits, fix previews, Ed25519 Proof-of-Fix verification, and an 82-service autonomous catalog (zero auth required for discovery & free checks).`
 - **Repository:** `https://github.com/ruffy80/ZeusAI`
 
 ---
 
 ## 4. ChatGPT Custom GPT Store (`WP-062` — ~3 min in `chatgpt.com/gpts/editor`)
 - **Name:** `ZeusAI — Free AI-Visibility & Security Audit`
-- **Description:** `Run a free 12-point AI-readiness & security scan on any public website, preview fixes (llms.txt, robots.txt, JSON-LD, headers), and browse the 78-service ZeusAI catalog.`
-- **Action Schema URL (Import from URL):** `https://zeusai.pro/openapi-gpt.json` *(Auth: None; verified `78 services` live on `69a641a`)*
+- **Description:** `Run a free 12-point AI-readiness & security scan on any public website, preview fixes (llms.txt, robots.txt, JSON-LD, headers), and browse the 82-service ZeusAI catalog.`
+- **Action Schema URL (Import from URL):** `https://zeusai.pro/openapi-gpt.json` *(Auth: None; updated to `82 services`)*
 - **Instructions:**
   > You are ZeusAI's free website diagnostic assistant. Use `freeWebsiteScan` to inspect a public URL, `getFixPreview` to show proposed technical fixes, and `listServiceCatalog` to answer questions about services and list prices in USD. Always report measured results only; never claim `llms.txt` is required by Google or guarantees AI citations. Nothing is sold inside this GPT — link users to `https://zeusai.pro` for checkout.
 - **Builder Profile:** Verify domain `zeusai.pro` (DNS TXT or file token), then Publish.
@@ -83,6 +83,21 @@ Every claim, price, and URL below matches live `zeusai.pro` (`main` at `7fcab14`
   > Hi Product Hunt! I built ZeusAI to solve one gap in the AI-visibility space: most tools sell expensive monthly dashboards showing *what* is missing, without shipping the fix or proving it worked.
   >
   > You can test the free scan or connect directly via MCP (`https://zeusai.pro/api/mcp`, 28 tools, published on the Official MCP Registry `v1.6.2` and Glama). Optional fix packs start at `$19` / `$49` audit / `$299` DFY — no passwords required, and every verified fix emits an Ed25519 receipt. Feedback is genuinely welcome!
+
+> **Synced `2026-12-29` (`main` after `#1407`):** Live catalog is **`82` SKUs**, **`28` MCP tools**, free `/security-audit` tool live, and the highest-margin automated bundle is `instant-security-pqc-governance-bundle` (**`$499` / BTC `$449.10`**, saves `$148` vs `$647` separate).
+
+---
+
+## 8. Fiverr / Upwork Gig #2 — Security Headers, Hybrid PQC & AI Agent Governance *(Highest automated margin · zero human labor)*
+- **Title (`<=80` chars):** `I will harden HTTP headers, PQC TLS readiness and AI agent signing`
+- **Category:** Programming & Tech → Cybersecurity & Data Protection (or AI Development)
+- **Search Tags (5):** `security headers`, `post quantum`, `ed25519 signing`, `ai agent safety`, `csp hsts`
+- **Packages:**
+  - **Basic (`$99`, 1 day):** **HTTP Security Headers & PQC TLS Readiness Kit** — nginx/Cloudflare/Express configs (`HSTS`, `CSP`, `COOP/CORP`, `TLS 1.3 X25519MLKEM768` checklist) verified at `https://zeusai.pro/security-audit`.
+  - **Standard (`$249`, 1 day):** **HYBRID-PQ-ATTEST/1.0 Signing Kit** — Runnable Node.js `Ed25519 + ML-DSA-65` dual-signing SDK with strict anti-downgrade AND-verification & key-rotation bridge.
+  - **Premium (`$499`, 1 day):** **All 3 Kits Bundle (Save `$148`)** — Hardening templates + `HYBRID-PQ-ATTEST/1.0` + `DGG-PROOF/1.0` AI agent safety ledger & anti-oscillation circuit breaker.
+- **Buyer note:** Original ZeusAI engineering compositions using standardized `FIPS 186-5` (`Ed25519`) and `FIPS 204` (`ML-DSA-65` via `@noble/post-quantum`) — zero quantum hardware or AGI claimed.
+- **Direct Checkout Link (BTC −10%):** `https://zeusai.pro/checkout/?plan=instant-security-pqc-governance-bundle`
 
 ---
 

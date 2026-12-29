@@ -233,6 +233,14 @@ const SERVICE_BLUEPRINTS = {
     schedule: 'immediate downloadable Node.js governance kit + reference status endpoint',
     deliverableSummary: 'Standalone runnable Node.js DGG-PROOF/1.0 governance ledger + circuit-breaker + signed brief',
   },
+  'instant-security-pqc-governance-bundle': {
+    category: 'security-autonomous',
+    executionMode: 'Complete 3-Kit Security, Hybrid PQC & DGG-PROOF Governance Suite',
+    modules: ['QuantumSecurityLayer', 'crypto-agility', 'orchestrated-capability-continuum', 'witness'],
+    capabilities: ['security_headers_grading', 'tls_pqc_readiness_audit', 'ed25519_mldsa65_dual_sign', 'safety_invariant_gates', 'oscillation_circuit_breaker'],
+    schedule: 'immediate downloadable 3-kit bundle + stateless verifiers',
+    deliverableSummary: 'Combined hardening templates + HYBRID-PQ-ATTEST/1.0 SDK + DGG-PROOF/1.0 governance kit + signed brief',
+  },
 
   // ── C. Autonomous Commerce / Dropship (1) ──
   'dropship-listing-desk': {

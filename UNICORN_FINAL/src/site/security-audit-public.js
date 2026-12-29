@@ -197,6 +197,17 @@ function pageHtml(opts = {}) {
         <a style="display:inline-block;background:var(--accent);color:#061218;text-decoration:none;font-weight:700;padding:8px 12px;border-radius:8px;font-size:13px" href="/checkout/?plan=instant-dgg-proof-governance-kit">Buy Kit →</a>
       </div>
     </div>
+    <div id="security-bundle-card" style="margin-top:14px;border:1px solid rgba(79,209,197,.65);border-radius:12px;padding:16px;background:linear-gradient(135deg,#0d1b35,#0c2230);display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between">
+      <div>
+        <div style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)">Best Value · Save $148 (23% off $647 separate)</div>
+        <div style="font-weight:800;font-size:17px;margin-top:3px">All 3 Kits Bundle — Security, Hybrid PQC &amp; Agent Governance Suite</div>
+        <div style="color:var(--muted);font-size:13px;margin-top:4px">Hardening templates + runnable <code>HYBRID-PQ-ATTEST/1.0</code> + runnable <code>DGG-PROOF/1.0</code> in one instant download ($0 file delivery).</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:20px;font-weight:800;color:var(--accent)">$499 <span style="font-size:12px;font-weight:400;color:var(--muted)">(BTC $449.10)</span></div>
+        <a style="display:inline-block;margin-top:6px;background:var(--accent);color:#061218;text-decoration:none;font-weight:800;padding:10px 16px;border-radius:8px;font-size:13.5px;white-space:nowrap" href="/checkout/?plan=instant-security-pqc-governance-bundle">Buy All 3 Kits ($499) →</a>
+      </div>
+    </div>
   </section>
 
   <section class="card cta">
@@ -205,7 +216,7 @@ function pageHtml(opts = {}) {
       <p class="note" style="margin:0;color:var(--muted)">Upgrade to a done-for-you fix pack or request a custom hybrid PQC + DGG-PROOF integration quote.</p>
     </div>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-      <a class="btn" href="/services">Explore All 81 Services</a>
+      <a class="btn" href="/services">Explore All 82 Services</a>
       <a class="link" href="/enterprise#enterprise-contact">Request Enterprise Quote</a>
     </div>
   </section>

@@ -4199,8 +4199,11 @@ function _ladderHtml(safeId) {
     { id: 'ent-engagement-kickoff', label: 'Enterprise Kickoff — $2,500, credited toward a signed agreement' },
   ].filter((r) => r.id !== safeId);
   const links = rungs.map((r) => '<a class="btn btn-ghost" href="/services/' + r.id + '" data-link style="width:100%;justify-content:flex-start;text-align:left;padding:8px 12px;margin-top:6px"><b style="font-size:12.5px">' + r.label + '</b></a>').join('');
+  let shelfCount = 0;
+  try { shelfCount = require('../../commerce/public-shelf').publicShelf().length; } catch (_) {}
+  const allLabel = shelfCount > 0 ? `Full pricing — all ${shelfCount} services →` : 'Full pricing — all services →';
   return '<span class="kicker" style="font-size:10.5px">The full ladder</span>' + links
-    + '<a href="/pricing" data-link style="display:block;margin-top:8px;font-size:12.5px">Full pricing — all 77 services →</a>';
+    + '<a href="/pricing" data-link style="display:block;margin-top:8px;font-size:12.5px">' + allLabel + '</a>';
 }
 
 function pageService(id) { const params = arguments[1];

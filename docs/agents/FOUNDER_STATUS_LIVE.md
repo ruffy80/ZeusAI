@@ -1,7 +1,7 @@
 # Founder Status Dashboard (WP-093 — auto-generated)
 
-- **Generated at:** `2026-12-29T12:52:07.044Z` (zero manual numbers)
-- **Catalog (`publicShelf()`):** **81** SKU-uri
+- **Generated at:** `2026-12-29T13:11:09.606Z` (zero manual numbers)
+- **Catalog (`publicShelf()`):** **82** SKU-uri
 - **Module registry (926 rows):** **2** live · **127** prototype · **460** dormant · **337** shim
 - **MCP live surface:** v1.2.2 · default `2025-03-26` · **28** tools · **14** resources · **3** prompts
 - **CI test chain:** **408** chained suites

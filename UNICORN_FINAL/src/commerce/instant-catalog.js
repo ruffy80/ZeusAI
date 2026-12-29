@@ -304,6 +304,20 @@ const SEED = [
       { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
     ]
   },
+  {
+    id: 'instant-security-pqc-governance-bundle',
+    title: 'Security, Hybrid PQC & Agent Governance Suite (All 3 Kits — Save $148)',
+    tier: 'instant',
+    priceUSD: 499,
+    deliveryMinutes: 5,
+    when: 'All 3 downloadable kits (hardening templates + HYBRID-PQ-ATTEST/1.0 + DGG-PROOF/1.0) in ~5 min',
+    description: 'Complete automated security, post-quantum signing, and AI-agent governance bundle combining all 3 standalone kits ($99 + $249 + $299 = $647 separately — save $148 / 23%): HTTP Security Headers & TLS 1.3 X25519MLKEM768 Hardening Kit, runnable Node.js HYBRID-PQ-ATTEST/1.0 (Ed25519 + ML-DSA-65) anti-downgrade signing kit, and runnable Node.js DGG-PROOF/1.0 governance ledger with safety invariants & oscillation breaker. Zero quantum hardware or AGI claimed; $0 file delivery, keep forever. $499 one-time (Bitcoin pays $449.10, −10%).',
+    inputs: [
+      { key: 'domain', label: 'Target domain (optional)', required: false, type: 'text' },
+      { key: 'stack', label: 'Edge & agent stack (optional)', required: false, type: 'text' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
 
 
   // ---------- MONEY SERVICES (9) — audit-adjacent recurring + DFY (PR-A) ----------
