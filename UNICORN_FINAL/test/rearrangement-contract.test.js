@@ -311,5 +311,42 @@ check('homepage power atlas: total platform visible, honest, idempotent', () => 
   assert.ok(counts.includes('77 services') && counts.includes('926 registry rows'), '77/82/926 unified');
 });
 
+check('homepage top 3 flagship innovations: positioned above grid, exact prices, honest, idempotent', () => {
+  const html = '<!doctype html><html><head><title>x</title></head><body><main>'
+    + '<section class="hero" id="costHero"><p class="lead" id="dtHeroLead">Start free.</p></section>'
+    + '<section id="freeToolsHubHome"><h2>Free tools</h2></section>'
+    + '</main></body></html>';
+  const out = R.transformHtml(html, { route: '/', shelfCount: 82 });
+  assert.ok(out.includes('id="homeTop3Innovations"'), 'top3 section present');
+  assert.ok(out.indexOf('id="homeTop3Innovations"') < out.indexOf('<div class="zpa-grid">'), 'top3 above platform grid');
+  for (const needle of [
+    'Verified Fix Guarantee',
+    'Agent Flight Recorder &amp; Firewall',
+    'Public Verifiable Badge',
+    'POF/1.0',
+    'DGG-PROOF/1.0',
+    'MCP-TRUST-ENVELOPE/1.0',
+    'HYBRID-PQ-ATTEST/1.0',
+    'X25519MLKEM768',
+    'Free scan · $49 Audit (BTC $44.10) · $299 DFY (BTC $269.10) · $49/mo Monitor',
+    'Kits $99 / $249 / $299 · All 3 Bundle $499 (BTC $449.10 · Save $148)',
+    'href="/tools/ai-readiness-audit"',
+    'href="/services/instant-website-audit"',
+    'href="/checkout/?plan=instant-security-pqc-governance-bundle"',
+    'href="/security-audit"',
+    'href="/samples/website-audit"',
+    'Zero quantum hardware or AGI claimed.',
+    'does not guarantee search citations',
+    'zpa-top3-grid{grid-template-columns:minmax(0,1fr)',
+  ]) {
+    assert.ok(out.includes(needle), 'top3 needle: ' + needle);
+  }
+  assert.ok(!/world[- ]first|nobody in the world|nobody else in the world|nimeni din lume|unbreakable quantum/i.test(out), 'no hype claims');
+  assert.ok(!/href="\/api\//i.test(out), 'no raw /api/ anchor hrefs in top3');
+  assert.strictEqual(R.transformHtml(out, { route: '/', shelfCount: 82 }), out, 'top3 idempotent');
+  const other = R.transformHtml(html, { route: '/pricing', shelfCount: 82 });
+  assert.ok(!other.includes('id="homeTop3Innovations"'), 'top3 homepage-only');
+});
+
 console.log('✅ rearrangement-contract: ' + passed + ' tests passed'); // CI rerun after supersede cancel (2)
 

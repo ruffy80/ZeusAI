@@ -176,6 +176,87 @@ function freeFunnelDiffStripHtml() {
     + '<a href="/enterprise-pilot" style="color:#5cffc0">$2,500 Enterprise pilot</a>.</aside>';
 }
 
+function top3FlagshipInnovationsHtml() {
+  const item = (rank, badge, title, lead, bullets, priceLine, primaryHref, primaryLabel, secondaryHref, secondaryLabel, accent) =>
+    '<article class="zpa-top3-card" style="border-color:' + accent + '">'
+    + '<div class="zpa-top3-head"><span class="zpa-top3-rank">' + rank + '</span><span class="zpa-top3-badge">' + badge + '</span></div>'
+    + '<h3>' + title + '</h3>'
+    + '<p class="zpa-top3-lead">' + lead + '</p>'
+    + '<ul class="zpa-top3-list">' + bullets.map((b) => '<li>' + b + '</li>').join('') + '</ul>'
+    + '<p class="zpa-top3-price">' + priceLine + '</p>'
+    + '<div class="zpa-top3-actions">'
+    + '<a class="zpa-top3-btn" href="' + primaryHref + '">' + primaryLabel + '</a>'
+    + '<a class="zpa-top3-link" href="' + secondaryHref + '">' + secondaryLabel + '</a>'
+    + '</div></article>';
+
+  return '<div id="homeTop3Innovations" aria-label="Top 3 flagship innovations">'
+    + '<div class="zpa-top3-intro">'
+    + '<p class="zpa-top3-eyebrow">Top 3 Flagship Innovations · Proof before pay</p>'
+    + '<h3>Three capabilities built to verify, not just claim</h3>'
+    + '<p>Most tools stop at a dashboard. ZeusAI pairs free live diagnostics, install-ready files (no passwords required), '
+    + 'SHA-256 deliverable manifests you can inspect before checkout, and standardized cryptographic receipts '
+    + '(<code>Ed25519</code> + <code>ML-DSA-65</code>). Zero quantum hardware or AGI claimed.</p>'
+    + '</div>'
+    + '<div class="zpa-top3-grid">'
+    + item(
+      '01',
+      'Verified Fix Guarantee',
+      'AI-Readiness + Security, Proven Signed',
+      'Free 12-point scan, install-ready fix files with zero passwords shared, independent re-scan, and an Ed25519-signed Proof-of-Fix receipt (POF/1.0).',
+      [
+        'Before/after FAIL → PASS receipt verifiable in any browser',
+        'Deployable headers, robots, schema &amp; /llms.txt packs (file delivery $0)',
+        'Fix-or-refund within 14 days; does not guarantee search citations',
+      ],
+      'Free scan · $49 Audit (BTC $44.10) · $299 DFY (BTC $269.10) · $49/mo Monitor',
+      '/tools/ai-readiness-audit',
+      'Run free 12-point scan →',
+      '/services/instant-website-audit',
+      'See $49 Audit',
+      'rgba(92,255,192,.48)'
+    )
+    + item(
+      '02',
+      'Agent Flight Recorder &amp; Firewall',
+      'Govern AI Agents With Signed Receipts',
+      'Safety invariants, anti-oscillation loop breaker, prompt-injection boundary flags, SHA-256 provenance, and dual Ed25519 + ML-DSA-65 signing.',
+      [
+        'DGG-PROOF/1.0 ledger (zero npm deps; optional SQLite persistence)',
+        'MCP-TRUST-ENVELOPE/1.0 provenance &amp; boundary flags on 28 MCP tools',
+        'HYBRID-PQ-ATTEST/1.0 dual-signature anti-downgrade AND-verification',
+      ],
+      'Kits $99 / $249 / $299 · All 3 Bundle $499 (BTC $449.10 · Save $148)',
+      '/checkout/?plan=instant-security-pqc-governance-bundle',
+      'Get all 3 kits ($499) →',
+      '/security-audit',
+      'Inspect SHA-256 manifests',
+      'rgba(125,211,252,.48)'
+    )
+    + item(
+      '03',
+      'Public Verifiable Badge',
+      'Audit Headers, TLS PQC &amp; Files Free',
+      'Stateless live verifier for HTTP security headers, TLS 1.3 X25519MLKEM768 readiness, and HYBRID-PQ-ATTEST/1.0 envelopes — zero keys stored.',
+      [
+        'Live header check (HSTS, CSP, COOP/CORP, Referrer-Policy)',
+        'Inspect exact byte size, runtime &amp; SHA-256 manifest before paying',
+        'Dated sample audit &amp; public Ed25519 witness verification',
+      ],
+      '$0 free public tool · No account required · 28 MCP tools',
+      '/security-audit',
+      'Open free verifier ($0) →',
+      '/samples/website-audit',
+      'View dated sample',
+      'rgba(255,224,138,.48)'
+    )
+    + '</div>'
+    + '<p class="zpa-top3-foot">'
+    + '<b>Proof before pay:</b> inspect dated samples, SHA-256 file manifests, and signed receipts before checkout. '
+    + 'Bitcoin (−10%) · PayPal · NOWPayments (card/crypto) live · File delivery $0 · fix-or-refund within 14 days.'
+    + '</p>'
+    + '</div>';
+}
+
 function powerAtlasHtml(count) {
   const services = Number.isFinite(count) && count > 0 ? String(count) : '77';
   const card = (href, tag, title, body, price) =>
@@ -188,6 +269,25 @@ function powerAtlasHtml(count) {
     + '.zpa-stat{border:1px solid rgba(0,255,163,.35);background:rgba(7,13,29,.94);border-radius:14px;padding:10px 12px;min-width:0}'
     + '.zpa-stat b{display:block;font-size:22px;line-height:1.1;color:#fff}'
     + '.zpa-stat span{display:block;font-size:12px;line-height:1.4;color:#d7e6ff;margin-top:3px}'
+    + '#homeTop3Innovations{margin:20px 0 22px;padding:18px;border-radius:18px;border:1px solid rgba(92,255,192,.35);background:linear-gradient(145deg,rgba(7,16,34,.97),rgba(12,24,48,.95))}'
+    + '.zpa-top3-eyebrow{margin:0;font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#ffe08a}'
+    + '.zpa-top3-intro h3{margin:6px 0 0;font-size:clamp(20px,2.8vw,28px);line-height:1.18;color:#fff}'
+    + '.zpa-top3-intro p{margin:8px 0 0;max-width:920px;font-size:13.5px;line-height:1.58;color:#dbeafe}'
+    + '.zpa-top3-intro code{color:#5cffc0;font-size:12.5px}'
+    + '.zpa-top3-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}'
+    + '.zpa-top3-card{display:flex;flex-direction:column;gap:8px;min-width:0;padding:16px;border-radius:16px;border:1px solid rgba(92,255,192,.42);background:rgba(5,11,24,.94)}'
+    + '.zpa-top3-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}'
+    + '.zpa-top3-rank{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 7px;border-radius:999px;background:#5cffc0;color:#05101c;font-size:11.5px;font-weight:900}'
+    + '.zpa-top3-badge{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#7dd3fc}'
+    + '.zpa-top3-card h3{margin:0;font-size:17px;line-height:1.25;color:#fff}'
+    + '.zpa-top3-lead{margin:0;font-size:13.5px;line-height:1.52;color:#e2ecff}'
+    + '.zpa-top3-list{margin:0;padding-left:18px;font-size:12.5px;line-height:1.5;color:#cbd5e1;display:flex;flex-direction:column;gap:4px}'
+    + '.zpa-top3-price{margin:auto 0 0;padding-top:8px;border-top:1px solid rgba(148,163,184,.2);font-size:12.5px;font-weight:800;line-height:1.45;color:#ffe08a}'
+    + '.zpa-top3-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}'
+    + '.zpa-top3-btn{display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border-radius:10px;background:#5cffc0;color:#05101c;font-size:12.5px;font-weight:800;text-decoration:none;white-space:nowrap}'
+    + '.zpa-top3-link{font-size:12.5px;font-weight:700;color:#7dd3fc;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}'
+    + '.zpa-top3-foot{margin:14px 0 0;padding-top:12px;border-top:1px solid rgba(148,163,184,.2);font-size:12.5px;line-height:1.5;color:#cbd5e1}'
+    + '.zpa-top3-foot b{color:#5cffc0}'
     + '.zpa-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}'
     + '.zpa-card{display:flex;flex-direction:column;gap:6px;min-width:0;padding:16px;border-radius:16px;text-decoration:none;'
     + 'border:1px solid rgba(125,211,252,.28);background:linear-gradient(160deg,rgba(0,255,163,.08),rgba(56,189,248,.06) 55%,rgba(138,92,255,.10))}'
@@ -198,7 +298,7 @@ function powerAtlasHtml(count) {
     + '.zpa-ladder{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px;font-size:13px;color:#dbeafe}'
     + '.zpa-ladder b{color:#fff}.zpa-ladder i{font-style:normal;color:#5cffc0;font-weight:800}.zpa-ladder a{color:#fff;text-decoration:underline;text-underline-offset:3px}'
     + '.zpa-proof{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.zpa-proof a{color:#07101f;background:#5cffc0;font-weight:800;font-size:12.5px;padding:8px 12px;border-radius:999px;text-decoration:none}'
-    + '@media(max-width:768px){.zpa-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.zpa-stat{padding:8px 10px}.zpa-grid{grid-template-columns:minmax(0,1fr);gap:10px}.zpa-card{padding:14px}.zpa-ladder{gap:6px;font-size:12.5px}'
+    + '@media(max-width:768px){#homeTop3Innovations{padding:14px}.zpa-top3-grid{grid-template-columns:minmax(0,1fr);gap:10px}.zpa-top3-card{padding:14px}.zpa-top3-btn,.zpa-top3-link{white-space:normal}.zpa-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.zpa-stat{padding:8px 10px}.zpa-grid{grid-template-columns:minmax(0,1fr);gap:10px}.zpa-card{padding:14px}.zpa-ladder{gap:6px;font-size:12.5px}'
     + '.zpa-stat b{font-size:20px}}'
     + '</style>'
     + '<p style="margin:0;font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#5cffc0">The Unicorn behind the scan</p>'
@@ -211,6 +311,7 @@ function powerAtlasHtml(count) {
     + '<a href="/.well-known/zeusai-proof-manifest.json">Signed proof example</a>'
     + '<a href="/refund">Signed refund promise</a><a href="/witness">Verify a signature</a>'
     + '<a href="/llm-routing-benchmark">Public benchmark</a><a href="/modules">Module registry</a><a href="/pricing">Full pricing</a></p>'
+    + top3FlagshipInnovationsHtml()
     + '<div class="zpa-grid">'
     + card('/services/instant-website-audit', 'Live · Hero', 'Audit → Fix → Prove it signed',
         'Free 12-point scan, full SEO / AI-search &amp; security report, ready-to-deploy fix files, Ed25519 Proof-of-Fix receipt.', '$49 one-time · sample first')
