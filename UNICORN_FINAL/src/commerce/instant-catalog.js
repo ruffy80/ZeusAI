@@ -264,6 +264,46 @@ const SEED = [
       { key: 'email', label: 'Delivery Email', required: false, type: 'email' }
     ]
   },
+  {
+    id: 'instant-security-headers-pqc-kit',
+    title: 'HTTP Security Headers & PQC TLS Readiness Hardening Kit',
+    tier: 'instant',
+    priceUSD: 99,
+    deliveryMinutes: 5,
+    when: 'Downloadable nginx/Cloudflare/Express hardening pack + checker script in ~5 min',
+    description: 'Actionable HTTP edge hardening and post-quantum TLS readiness kit powered by ZeusAI QuantumSecurityLayer: copy-paste nginx, Cloudflare, and Express/Helmet templates for HSTS, CSP, frame-ancestors, COOP/CORP, Referrer-Policy, Permissions-Policy, TLS 1.3 + X25519MLKEM768 readiness checklist, and a standalone Node.js header/TLS checker script. Classical edge hardening + NIST-standardized hybrid key-exchange guidance; no quantum hardware claimed. $99 one-time (Bitcoin pays 10% under list).',
+    inputs: [
+      { key: 'domain', label: 'Target domain (optional)', required: false, type: 'text' },
+      { key: 'stack', label: 'Edge stack (nginx, Cloudflare, Express, Vercel)', required: false, type: 'text' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-hybrid-pq-attest-kit',
+    title: 'Hybrid Post-Quantum Signing & Anti-Downgrade Kit (HYBRID-PQ-ATTEST/1.0)',
+    tier: 'instant',
+    priceUSD: 249,
+    deliveryMinutes: 5,
+    when: 'Downloadable Node.js dual-signing SDK (Ed25519 + ML-DSA-65) in ~5 min',
+    description: 'Standalone runnable Node.js developer kit implementing ZeusAI HYBRID-PQ-ATTEST/1.0: canonical JSON hashing, domain-separated SHA-256 transcript binding, dual-key fingerprint (hybridKid), strict anti-downgrade AND-verification (Ed25519 FIPS 186-5 + ML-DSA-65 FIPS 204 via @noble/post-quantum/ml-dsa.js), dual-signed K1-to-K2 key-rotation continuity bridge, and integration tests. Zero vendor lock-in; original ZeusAI composition (not claimed as an IETF RFC or world-first). $249 one-time (Bitcoin pays 10% under list).',
+    inputs: [
+      { key: 'useCase', label: 'Signing use case (receipts, releases, APIs, webhooks)', required: false, type: 'text' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-dgg-proof-governance-kit',
+    title: 'AI Agent Governance & Anti-Oscillation Safety Kit (DGG-PROOF/1.0)',
+    tier: 'instant',
+    priceUSD: 299,
+    deliveryMinutes: 5,
+    when: 'Downloadable Node.js governance ledger + circuit-breaker kit in ~5 min',
+    description: 'Standalone runnable Node.js safety kit for teams deploying autonomous AI agents in production: hard pre-decision invariants (neverRestarts, neverMutatesMoneyPath, neverExposesSecrets), counterfactual alternative scoring with explicit deltaVsWinner rationale, sliding-window oscillation/flapping circuit breaker (A->B->A->B overrides to freeze_and_escalate), SHA-256 hash-chained decision receipts with optional HYBRID-PQ-ATTEST/1.0 signing, and unit tests. No AGI claim; deterministic auditable safety layer. $299 one-time (Bitcoin pays 10% under list).',
+    inputs: [
+      { key: 'agentStack', label: 'Agent runtime or framework (optional)', required: false, type: 'text' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
 
 
   // ---------- MONEY SERVICES (9) — audit-adjacent recurring + DFY (PR-A) ----------

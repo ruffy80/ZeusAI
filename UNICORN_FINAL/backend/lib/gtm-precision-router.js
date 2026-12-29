@@ -308,6 +308,30 @@ const SKU_GTM_MAP = {
     upsells: ['ent-engagement-kickoff', 'security-os'],
     tags: ['enterprise_industry', 'security', 'compliance', 'bundle'],
   },
+  'instant-security-headers-pqc-kit': {
+    icp: 'DevOps, SaaS founders & web engineers hardening HTTP security headers and TLS 1.3 edge config',
+    triggers: ['Low score on /security-audit', 'Missing CSP/HSTS/COOP/CORP headers', 'Checking X25519MLKEM768 readiness'],
+    channels: ['Free /security-audit tool', 'DevOps/nginx forums', 'GitHub PR security checklists'],
+    wedge: 'Free stateless header & TLS readiness check at https://zeusai.pro/security-audit',
+    upsells: ['instant-dfy-fix-starter', 'instant-hybrid-pq-attest-kit'],
+    tags: ['startup_smb', 'agency_developer', 'security', 'headers', 'tls'],
+  },
+  'instant-hybrid-pq-attest-kit': {
+    icp: 'Backend/security engineers adding hybrid Ed25519 + ML-DSA-65 signing to APIs, receipts & releases',
+    triggers: ['Preparing FIPS 204 post-quantum roadmap', 'Need downgrade-resistant dual signatures'],
+    channels: ['Free /security-audit verifier', 'r/crypto & AppSec communities', 'LinkedIn Staff Engineers'],
+    wedge: 'Public spec at /.well-known/hybrid-pq-attest.json + free online verifier',
+    upsells: ['instant-dgg-proof-governance-kit', 'ent-engagement-kickoff'],
+    tags: ['agency_developer', 'enterprise_industry', 'security', 'pqc', 'cryptography'],
+  },
+  'instant-dgg-proof-governance-kit': {
+    icp: 'AI engineering teams shipping autonomous agents needing auditable safety invariants & anti-oscillation guards',
+    triggers: ['Agents flapping/looping in prod', 'Need tamper-evident counterfactual decision receipts'],
+    channels: ['AI engineering communities', 'MCP developer directories', 'LinkedIn AI Platform leads'],
+    wedge: 'Public status at /api/occ/governance-proof/status + safety invariant spec',
+    upsells: ['professional-ai-agent', 'ent-engagement-kickoff'],
+    tags: ['agency_developer', 'enterprise_industry', 'agents', 'governance', 'safety'],
+  },
 
   // ── MCP Credits, Hosted Agents & RAG Chatbots ─────────────────────────────
   'instant-mcp-credits-starter': {

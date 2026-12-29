@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * BUYMAP/1.0 — every canonical shelf SKU (78) maps to a cluster with a
+ * BUYMAP/1.0 — every canonical shelf SKU (81) maps to a cluster with a
  * price at/above its pricing-floors floor, a resolvable sample link
  * pattern, and its own checkout link; completed modules buy through
  * the shelf bundle; prototypes/shims/quantum get no checkout.
@@ -34,15 +34,15 @@ function check(name, fn) {
 
 const data = mapping.sheet();
 
-check('canonical shelf is 78 SKUs and every one is mapped buyable', () => {
+check('canonical shelf is 81 SKUs and every one is mapped buyable', () => {
   assert.strictEqual(data.protocol, 'BUYMAP/1.0');
   assert.strictEqual(data.inventsSkus, false);
-  assert.strictEqual(data.shelfCount, 78, `shelfCount=${data.shelfCount}`);
-  assert.strictEqual(data.buyableCount, 78, `buyableCount=${data.buyableCount}`);
-  assert.strictEqual(new Set(data.skus.map((r) => r.sku)).size, 78);
+  assert.strictEqual(data.shelfCount, 81, `shelfCount=${data.shelfCount}`);
+  assert.strictEqual(data.buyableCount, 81, `buyableCount=${data.buyableCount}`);
+  assert.strictEqual(new Set(data.skus.map((r) => r.sku)).size, 81);
   for (const row of data.skus) assert.ok(row.cluster, `${row.sku} unmapped`);
   const clustered = data.clusters.reduce((acc, c) => acc + c.skuCount, 0);
-  assert.strictEqual(clustered, 78);
+  assert.strictEqual(clustered, 81);
   for (const cluster of data.clusters) {
     assert.ok(cluster.entrySku, cluster.id);
     assert.strictEqual(cluster.bundleCheckoutHref, '/checkout/?plan=' + encodeURIComponent(cluster.entrySku));
@@ -151,7 +151,7 @@ check('audit passes and the test is wired into the CI chain', () => {
   const report = mapping.audit();
   assert.deepStrictEqual(report.failures, []);
   assert.strictEqual(report.ok, true);
-  assert.strictEqual(report.shelfCount, 78);
+  assert.strictEqual(report.shelfCount, 81);
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
   assert.ok(String(pkg.scripts['test:chain']).includes('buyable-mapping.test.js'));
 });

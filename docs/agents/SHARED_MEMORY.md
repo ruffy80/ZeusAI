@@ -24,6 +24,21 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-29 — agent=antigravity — Listed 3 new priced downloadable kits (`78 → 81` SKUs: `$99`, `$249`, `$299`; BTC −10%)
+- Task: Owner directive to list today's real security, hybrid PQC, and governance capabilities for sale at market-aligned prices while keeping them free for Unicorn/zeusai.pro
+- Done:
+  - **Added 3 instant-deliverable SKUs (`UNICORN_FINAL/src/commerce/instant-catalog.js`, catalog now `81` SKUs):**
+    - `instant-security-headers-pqc-kit` — **`$99` one-time** (BTC **`$89.10`**, floor `$59.40`). Downloadable nginx/Cloudflare/Express hardening pack + `TLS 1.3 X25519MLKEM768` checklist.
+    - `instant-hybrid-pq-attest-kit` — **`$249` one-time** (BTC **`$224.10`**, floor `$149.40`). Self-contained runnable Node.js `HYBRID-PQ-ATTEST/1.0` (`Ed25519 + ML-DSA-65`) kit with anti-downgrade verifier & rotation bridge.
+    - `instant-dgg-proof-governance-kit` — **`$299` one-time** (BTC **`$269.10`**, floor `$179.40`). Standalone runnable Node.js `DGG-PROOF/1.0` governance ledger with safety invariants, counterfactual scoring & oscillation breaker.
+  - **Automated fulfillment (`UNICORN_FINAL/src/commerce/provisioner.js`):** real downloadable kit files generated in `starterPackFor()` (verified JS syntax + self-contained adapter in `hybrid-pq-attest-kit.js`).
+  - **Full platform alignment (`78 → 81` SKUs):**
+    - `buyable-mapping.js` (`instant-security` cluster), `public-shelf.js` (`LANES` advisor routing), `security-audit-public.js` (direct buy cards on `/security-audit`), `sovereign-extensions.js` (`81 services` / `81/81`), `backend/lib/gtm-precision-router.js` (`PGM/1.0`), `docs/agents/GTM_PRECISION_PLAYBOOK.md` (`81/81`), `test/buyable-mapping.test.js`, `test/module-registry-public.test.js`.
+  - **Tests:** added `UNICORN_FINAL/test/security-pqc-governance-skus.test.js` wired into `test:chain` (`407 chained, 41 quarantined`).
+- Verified live: PR `#1403`–`#1405` all deployed `success`; this PR pending CI + merge + deploy.
+- Next / handoff: Confirm full CI green, merge, and confirm deploy `success`. Note: revenue remains `$0` until real buyer traffic converts.
+- Receipt: not yet issued
+
 ## 2026-12-29 — agent=antigravity — `DGG-PROOF/1.0` counterfactual governance ledger + `OCC-AGI` read-only diagnostic + `AGE` admin hardening
 - Task: Owner directive to perfect AGI/AGE modules and add original verifiable governance innovations (after PR `#1403` `34582a4` and PR `#1404` `688a88f`)
 - Done:
