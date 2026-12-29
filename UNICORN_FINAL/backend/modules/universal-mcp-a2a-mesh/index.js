@@ -19,6 +19,62 @@ function negotiateProtocolVersion(requested) {
   if (SUPPORTED_MCP_VERSIONS.includes(trimmed)) return trimmed;
   return SUPPORTED_MCP_VERSIONS[0];
 }
+// WP-099: agent-channel attribution. MCP `initialize` carries the client's
+// self-declared `clientInfo`; free-scan tool calls are the demand signal of
+// the agent channel (input to the WP-098 learning ledger). Both are recorded
+// as append-only JSONL events under the standard data-dir convention used
+// by ASPE/ACME (env override -> ZEUS_STATE_DIR -> APP_ROOT/data), so
+// agent-originated demand is measured, not assumed. Recording is
+// best-effort: it must never break or delay an RPC response, and it stores
+// only the client name/version the client itself sent plus the scanned host.
+const ATTRIBUTION_PROTOCOL = 'AGENT-ATTRIBUTION/1.0';
+const FREE_SCAN_TOOLS = Object.freeze(['zeus_free_ai_visibility_check', 'zeus_live_website_audit']);
+const CLIENT_CORRELATION_WINDOW_MS = 120000;
+
+function attributionFilePath() {
+  const path = require('path');
+  const dir = process.env.MESH_ATTRIBUTION_DATA_DIR
+    || (process.env.ZEUS_STATE_DIR ? path.join(process.env.ZEUS_STATE_DIR, 'mcp-attribution') : null)
+    || path.join(path.resolve(__dirname, '..', '..', '..'), 'data', 'mcp-attribution');
+  return path.join(dir, 'attribution-events.jsonl');
+}
+
+function sanitizeClientInfo(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const clean = (v) => {
+    if (typeof v !== 'string') return null;
+    const s = v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 120);
+    return s || null;
+  };
+  const name = clean(raw.name);
+  const version = clean(raw.version);
+  if (!name && !version) return null;
+  return { name, version };
+}
+
+function scannedHost(rawUrl) {
+  if (typeof rawUrl !== 'string' || !rawUrl.trim()) return null;
+  try {
+    const u = new URL(rawUrl.includes('://') ? rawUrl : `https://${rawUrl}`);
+    return u.hostname ? u.hostname.toLowerCase().slice(0, 253) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function appendAttributionEvent(event) {
+  try {
+    const fs = require('fs');
+    const path = require('path');
+    const file = attributionFilePath();
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.appendFileSync(file, `${JSON.stringify(event)}\n`, 'utf8');
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 const SERVER_VERSION = '1.2.2'; // single version for initialize/agent.json/mcp.json/server-card/OpenAPI info
 const DOMAIN = (process.env.PUBLIC_APP_URL || 'https://zeusai.pro')
   .replace(/^['"]|['"]$/g, '')
@@ -715,6 +771,31 @@ class UniversalMcpA2aMesh {
     if (this.recentCalls.length > 30) this.recentCalls.length = 30;
   }
 
+  // WP-099: remember recent initialize clientInfo declarations (bounded,
+  // in-memory only) so a following free-scan call can be attributed with an
+  // honestly-labelled basis. Correlation is claimed only when exactly one
+  // distinct client initialized inside the correlation window; otherwise
+  // the event records basis 'ambiguous' or 'none' instead of guessing.
+  _noteClientInfo(clientInfo) {
+    if (!clientInfo) return;
+    const key = `${clientInfo.name || ''}@${clientInfo.version || ''}`;
+    this._recentClients = (this._recentClients || []).filter((c) => c.key !== key);
+    this._recentClients.push({ key, client: clientInfo, at: Date.now() });
+    if (this._recentClients.length > 20) this._recentClients.splice(0, this._recentClients.length - 20);
+  }
+
+  _correlateClient() {
+    const now = Date.now();
+    const recent = (this._recentClients || []).filter((c) => now - c.at <= CLIENT_CORRELATION_WINDOW_MS);
+    if (recent.length === 1) return { client: recent[0].client, basis: 'recent_initialize' };
+    if (recent.length > 1) return { client: null, basis: 'ambiguous' };
+    return { client: null, basis: 'none' };
+  }
+
+  _recordAttribution(event) {
+    appendAttributionEvent({ protocol: ATTRIBUTION_PROTOCOL, at: new Date().toISOString(), ...event });
+  }
+
   async _executeTool(name, args) {
     const t0 = Date.now();
     const safeArgs = { ...((args && typeof args === 'object') ? args : {}) };
@@ -1305,6 +1386,14 @@ class UniversalMcpA2aMesh {
           instructions: 'Use zeus_live_website_audit for free Proof-Before-Pay domain diagnostics, zeus_list_autonomous_services for all live post-payment Unicorn services on the public shelf, and zeus_evolution_ledger for Ed25519-signed autonomous evolution telemetry. Agent-to-agent referral: results carry _meta.referral (earn 20% referral commission, buyer gets 10% off, BTC payouts are manual).',
           _meta: { referral: require('../../../src/commerce/auto-viral').agentReferralMeta({ agentId: params.agentId || params.referrerId || params.clientId }) },
         };
+        const initClient = sanitizeClientInfo(params.clientInfo);
+        this._noteClientInfo(initClient);
+        this._recordAttribution({
+          type: 'initialize',
+          client: initClient,
+          protocolVersion: typeof params.protocolVersion === 'string' ? params.protocolVersion.slice(0, 32) : null,
+          referralAgentId: params.agentId || params.referrerId || params.clientId || null,
+        });
       } else if (method === 'ping') {
         // MCP EmptyResult contract (2025-03-26 / 2025-11-25)
         result = {};
@@ -1340,6 +1429,19 @@ class UniversalMcpA2aMesh {
         const toolName = String(params.name || '');
         const toolArgs = params.arguments || {};
         const out = await this._executeTool(toolName, toolArgs);
+        if (FREE_SCAN_TOOLS.includes(toolName)) {
+          const explicitRef = toolArgs.agentId || toolArgs.referrerId || toolArgs.clientId || null;
+          const correlated = this._correlateClient();
+          this._recordAttribution({
+            type: 'free_scan',
+            tool: toolName,
+            domain: (out && out.result && typeof out.result.host === 'string' && out.result.host) || scannedHost(toolArgs.url),
+            ok: Boolean(out && out.result && out.result.ok !== false),
+            client: correlated.client,
+            attributionBasis: explicitRef ? 'explicit_referral_param' : correlated.basis,
+            referralAgentId: explicitRef,
+          });
+        }
         const toolDef = MCP_TOOLS.find((t) => t.name === toolName);
         let trustEnvelope = null;
         try {
