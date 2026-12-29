@@ -6987,6 +6987,43 @@ app.get(['/api/mcp/status', '/api/umap/status'], (req, res) => {
   }
 });
 
+// WP-097a: honest, live-measured MCP health-proof surface (no invented uptime).
+// Mirrors the site-process handler in src/site/sovereign-extensions.js so the
+// canonical /api route also answers on the backend, where /api/mcp lives.
+app.get('/api/mcp/health-proof', async (req, res) => {
+  try {
+    const umap = require('./modules/universal-mcp-a2a-mesh');
+    const startedAt = global.__mcpHealthProofStartedAt || (global.__mcpHealthProofStartedAt = new Date().toISOString());
+    const t0 = Date.now();
+    const [pingRes, toolsRes, resRes] = await Promise.all([
+      umap.handleJsonRpc({ jsonrpc: '2.0', id: 1, method: 'ping' }),
+      umap.handleJsonRpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' }),
+      umap.handleJsonRpc({ jsonrpc: '2.0', id: 3, method: 'resources/list' }),
+    ]);
+    const pingResult = pingRes && pingRes.body && pingRes.body.result;
+    const toolsResult = toolsRes && toolsRes.body && toolsRes.body.result;
+    const resResult = resRes && resRes.body && resRes.body.result;
+    const toolCount = toolsResult && Array.isArray(toolsResult.tools) ? toolsResult.tools.length : 0;
+    const resourceCount = resResult && Array.isArray(resResult.resources) ? resResult.resources.length : 0;
+    const pingOk = Boolean(pingRes && pingRes.body && !pingRes.body.error && pingResult && typeof pingResult === 'object');
+    const ok = pingOk && toolCount > 0 && resourceCount > 0;
+    res.set('Cache-Control', 'no-store');
+    return res.status(ok ? 200 : 503).json({
+      ok,
+      protocol: 'zeusai-mcp-health-proof/1.0',
+      endpoint: 'https://zeusai.pro/api/mcp',
+      checkedAt: new Date().toISOString(),
+      historyScope: 'in_process_since_boot',
+      startedAt,
+      latencyMs: Date.now() - t0,
+      checks: { ping: pingOk, toolsCount: toolCount, resourcesCount: resourceCount },
+      honestyNote: 'Measures the live in-process MCP handlers on demand; does not claim external historical uptime percentage.',
+    });
+  } catch (e) {
+    return res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
 // WP-046 — ATS/1.0 deterministic agent-task simulation (inline fixtures only; zero outbound fetches).
 app.get('/api/audit/agent-simulation/status', (_req, res) => {
   try {
