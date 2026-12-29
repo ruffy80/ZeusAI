@@ -391,8 +391,19 @@ function start(intervalMs) {
   return timer;
 }
 
+const sampler = require('../../backend/lib/repeated-citation-sampler');
+
+function summarizePresenceSamples(samples, opts) {
+  return sampler.summarizeSamples(samples, opts);
+}
+
+function comparePresenceDistributions(beforeSamples, afterSamples, opts) {
+  return sampler.compareDistributions(beforeSamples, afterSamples, opts);
+}
+
 module.exports = {
   PROTOCOL, SUPPORTED, WEEK_MS,
   enroll, enrollFromReceipt, cancel, listEnrollments, runDue, start,
-  measurePresence, parseResultHosts, presenceSection, normalizeDomain, _loadState: loadState,
+  measurePresence, parseResultHosts, presenceSection, normalizeDomain,
+  summarizePresenceSamples, comparePresenceDistributions, _loadState: loadState,
 };

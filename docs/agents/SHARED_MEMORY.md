@@ -24,6 +24,23 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-29 — agent=antigravity — End-to-end distribution & margin stack (#1400, #1401, WP-071, WP-042/066, WP-094/096 wiring, launch packs)
+- Task: Owner directive to complete everything actionable across the 11 traffic channels + fix margin-losing SKUs
+- Done:
+  - **Already merged & LIVE (`deploy.yml` green):**
+    - PR `#1400` (`69a641a`, deploy `52414129881`): aligned `/openapi-gpt.json` (`WP-062`) description `77 → 78 services`.
+    - PR `#1401` (`7fcab14`, deploy `52465940939`): **`WP-091`** margin-safe repricing — `instant-agency-audit-50` `$499 → $699/mo`, `instant-dfy-fix-scale` capped `Infinity → 20 gaps + max 3 templates`, `instant-hosted-agent-*` `$99/$299/$999 → $149/$399/$1,299/mo` (`Scale` cap `10,000 → 5,000 runs/mo` + overages disclosure), pinned by `test/wp091-margin-floors.test.js`.
+    - Verified **`server.json v1.6.2`** (`28 tools`) was already published on Official MCP Registry (`#1322`, `d935111`, run `52089491420` = `success`); corrected `#1094` (`comment #8168583875`).
+  - **This PR (`feat/end-to-end-distribution-pack`):**
+    - **`WP-071`** (`UNICORN_FINAL/backend/lib/shopify-readiness-profile.js` + `test/shopify-readiness-profile.test.js`): pure Shopify AI-visibility profile checking Product JSON-LD completeness, product sitemap/feed, optional `/llms-full.txt` (never flags default Shopify `/llms.txt`), WP-094 delegation, and ready-to-paste Liquid snippet (no passwords requested).
+    - **`WP-042` / `WP-066`** (`UNICORN_FINAL/backend/lib/agent-visit-analytics.js` + `test/agent-visit-analytics.test.js`): pure nginx/combined log parser reporting strictly observed AI crawler hits (`OAI-SearchBot`, `PerplexityBot`, `ClaudeBot`, etc.).
+    - **Runtime wiring:** mounted stateless, zero-SSRF `POST /api/tools/agent-readiness-v2` (`WP-094` + `WP-071`) and `POST /api/tools/agent-visits/parse` (`WP-042` / `WP-066`) in `UNICORN_FINAL/backend/index.js`; wired **`WP-096`** (`repeated-citation-sampler.js`) into `src/commerce/citation-runner.js` exports (`summarizePresenceSamples`, `comparePresenceDistributions`).
+    - **Copy-paste launch kit (`docs/agents/MARKETPLACE_LAUNCH_PACKS_2026-12-29.md`):** complete packs for **Fiverr & Upwork (`WP-070`)**, **Stepthrough (`WP-097b`)**, **Custom GPT (`WP-062`)**, **AWS Free SaaS (`WP-054`)**, **Product Hunt (`WP-038`)**, and 1-to-1 `Pay-Only-On-Verified-Flip` outreach.
+    - Both new suites wired into `test:chain` (`403 chained, 41 quarantined`).
+- Verified live: `69a641a` & `7fcab14` confirmed `success`; this PR pending merge & deploy.
+- Next / handoff: **Ionut** — paste `MARKETPLACE_LAUNCH_PACKS_2026-12-29.md` entries into Fiverr/Upwork (`WP-070`), ChatGPT Custom GPT (`WP-062`), Stepthrough (`WP-097b`), AWS Free (`WP-054`), plus `#1092`, Dependabot `#94`, and publishing the 3 saved Meta drafts. **Finch** — verify new `/api/tools/*` endpoints live and flip reviewed `WP-*` rows to `DONE`.
+- Receipt: not yet issued
+
 ## 2026-12-28 — agent=antigravity — Shipped WP-086/087/072/095/093/088/089 + PFS-DIFF/1.0 & REM-DAG/1.0 (PRs #1396–#1398, 400 chained)
 - Task: Owner directive to execute the full top-3 package + grounded engineering innovations · `main` at `6dd59ac`
 - Done (all CI green: Lint + 400 tests + Build frontend + Node 22/24):
