@@ -146,7 +146,7 @@ async function run() {
     { jsonrpc: '2.0', id: 'b2', method: 'unknown/method' },
   ]);
   assert.strictEqual(batchRes.body.length, 2);
-  assert.strictEqual(batchRes.body[0].result.ok, true);
+  assert.deepStrictEqual(batchRes.body[0].result, {});
   assert.strictEqual(batchRes.body[1].error.code, -32601);
   console.log('PASS [3/6] UMAP/1.0 MCP 2025-03-26 JSON-RPC 2.0 tools, resources, prompts & batch');
 
