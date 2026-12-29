@@ -24,6 +24,22 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-29 — agent=antigravity — Real PQC fix (`ml_dsa65` arg order), `HYBRID-PQ-ATTEST/1.0`, and real upgrades of 4 security/quantum stubs
+- Task: Owner directive to fix security/quantum stubs, make them real & functional, and add an original verifiable hybrid PQ innovation
+- Done:
+  - **Fixed real bug in `UNICORN_FINAL/backend/modules/innovations-50y/crypto-agility.js`:** inverted `@noble/post-quantum/ml-dsa.js` argument order — `ml_dsa65.sign(sk, payload)` → `ml_dsa65.sign(toU8(payload), toU8(sk))` and `ml_dsa65.verify(pk, payload, sig)` → `ml_dsa65.verify(toU8(sig), toU8(payload), toU8(pk))`. Kept `.js` export path (`zero-defect-surface-os` green).
+  - **New original composition `HYBRID-PQ-ATTEST/1.0` (`UNICORN_FINAL/backend/lib/hybrid-pq-attest.js`):** canonical JSON (`stableStringify`), hybrid key fingerprint (`hybridKid` binding Ed25519 + ML-DSA-65 public keys together), domain-separated SHA-256 transcript digest, strict downgrade-resistant **AND-verification** (`requireBoth: true` by default; verifier never reads policy from untrusted envelope; embedded keys untrusted by default), and dual-signed **key-rotation continuity bridge** (`createKeyRotationProof` / `verifyKeyRotationProof`). Explicitly `worldFirstClaimed: false`, `quantumHardware: false`.
+  - **Upgraded 4 stub/fake modules (require-isolated, zero side effects on `require()`):**
+    - `UNICORN_FINAL/backend/modules/QuantumSecurityLayer.js`: removed 200 lines of duplicate comment blocks and 18-line stub; implemented `scoreSecurityHeaders()`, `inspectRequest()` (delegating dead-runtime/sensitive paths to `src/security/request-edge.js` + traversal/proto-pollution/SQLi/XSS), and `assessTlsReadiness()` (`TLS 1.3` + `X25519MLKEM768`).
+    - `UNICORN_FINAL/backend/modules/sovereign_innovations/quantumResilientPrivacyLayer.js`: replaced **fake plaintext `'quantum_encrypted_' + base64`** with real **`AES-256-GCM`** authenticated encryption (random 12-byte IV, 16-byte tag, optional AAD, `scrypt` passphrase KDF with random salt, rejects missing keys & legacy base64 blobs) + real recursive PII redaction/salted HMAC-SHA256 pseudonymization (fixed `/g` regex `lastIndex` pitfall).
+    - `UNICORN_FINAL/backend/modules/ai_future_innovations/quantumIdentityMesh.js`: replaced hardcoded `quantumSafe: true` stub with real hybrid `Ed25519 + ML-DSA-65` DID issuance (`did:zeusai:<hybridKid>`) & verification, honest `quantumSafe` flag tied to actual `ML-DSA-65` signature presence, private keys hidden by default, safe test persistence guard.
+    - `UNICORN_FINAL/backend/modules/quantumResistantBaaS.js`: removed `Math.random()` nonce/gas (CSPRNG nonce + deterministic gas estimate), added optional real hybrid tx signing via `hybrid-pq-attest.js`, added `verifyChain()` hash-chain + signature verifier, kept honest `status: 'demo'` and `iak-status-surface-heal` contract.
+  - **Stateless backend endpoints in `UNICORN_FINAL/backend/index.js`:** `POST /api/security/headers-audit`, `GET /api/security/hybrid-pq/status`, `POST /api/security/verify-hybrid-pq` (zero SSRF, zero private keys stored/generated).
+  - **Tests:** added `UNICORN_FINAL/test/hybrid-pq-and-security-upgrades.test.js` wired into `test:chain` (`404 chained, 41 quarantined`); CI (`CI=true`) enforces real `@noble/post-quantum/ml-dsa.js` execution of `ML-DSA-65` sign/verify, downgrade strip rejection, and rotation bridge proof.
+- Verified live: pending PR CI + merge + deploy.
+- Next / handoff: Confirm `Application tests` runs full real `ML-DSA-65` suite green on PR; after deploy verify `GET /api/security/hybrid-pq/status` returns `pqAvailable: true`. `src/site/quantum-research-public.js` historical `2026-12-21` inventory left intact to avoid breaking pinned contract tests.
+- Receipt: not yet issued
+
 ## 2026-12-29 — agent=antigravity — End-to-end distribution & margin stack (#1400, #1401, WP-071, WP-042/066, WP-094/096 wiring, launch packs)
 - Task: Owner directive to complete everything actionable across the 11 traffic channels + fix margin-losing SKUs
 - Done:

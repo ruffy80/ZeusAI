@@ -51,6 +51,11 @@ function asBuffer(data) {
   return Buffer.from(JSON.stringify(data), 'utf8');
 }
 
+function toU8(buf) {
+  const b = Buffer.isBuffer(buf) ? buf : Buffer.from(buf);
+  return new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
+}
+
 /**
  * Generate a fresh keypair for the given algorithm.
  * Returns PEM-encoded keys for Ed25519 (long-term storage friendly).
@@ -78,7 +83,7 @@ function generateKeyPair(alg) {
     try {
       // Lazy require so absence does not break load.
       const pq = require('@noble/post-quantum/ml-dsa.js');
-      const seed = crypto.randomBytes(32);
+      const seed = toU8(crypto.randomBytes(32));
       const keys = pq.ml_dsa65.keygen(seed);
       return {
         alg: a,
@@ -120,7 +125,8 @@ function sign(data, opts) {
       const pq = require('@noble/post-quantum/ml-dsa.js');
       if (!o.privateKey) throw new Error('ML-DSA: no privateKey provided');
       const sk = b64uDecode(o.privateKey);
-      const sig = pq.ml_dsa65.sign(sk, payload);
+      // @noble/post-quantum ml_dsa65.sign expects (msg, secretKey).
+      const sig = pq.ml_dsa65.sign(toU8(payload), toU8(sk));
       return { alg, sig: b64u(sig) };
     } catch (e) {
       const err = new Error('ml-dsa-65 sign failed: ' + e.message);
@@ -156,7 +162,8 @@ function verify(data, signature, opts) {
       const pq = require('@noble/post-quantum/ml-dsa.js');
       if (!o.publicKey) return false;
       const pk = b64uDecode(o.publicKey);
-      return !!pq.ml_dsa65.verify(pk, payload, sig);
+      // @noble/post-quantum ml_dsa65.verify expects (sig, msg, publicKey).
+      return !!pq.ml_dsa65.verify(toU8(sig), toU8(payload), toU8(pk));
     } catch (_) { return false; }
   }
   return false;
