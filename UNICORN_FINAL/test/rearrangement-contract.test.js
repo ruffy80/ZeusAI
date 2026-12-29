@@ -289,7 +289,7 @@ check('homepage power atlas: total platform visible, honest, idempotent', () => 
   assert.ok(out.indexOf('id="homePowerAtlas"') < out.indexOf('id="freeToolsHubHome"'), 'atlas is second screen');
   for (const needle of ['77 buyable services', '28 MCP tools', '926 registry rows',
     '2 live, 127 prototype, 460 dormant, 337 shim/alias', 'Ed25519',
-    'Agency White-Label', '$149–$499/mo', 'ZeusAI Social', 'Academy',
+    'Agency White-Label', '$149–$699/mo', 'ZeusAI Social', 'Academy',
     'Proof first:', 'Dated sample', 'Signed proof example', 'zeusai-proof-manifest.json', 'Verify a signature', 'Public benchmark',
     '$9 Express', '$19 Fix Pack', '$49 Audit', '$49/mo Monitor', '$99/mo Citation Monitor', '$99/mo Academy Pro',
     '$349/mo Brand Monitor', 'Industry OS from $2,499', 'Premium Monitors & Industry OS', 'nav-console-btn', '$2,500 kickoff', 'fix-or-refund within 14 days',
