@@ -710,6 +710,26 @@ async function runDue(options) {
 
         if (flips.length && rec.email) {
           const done = remaining.length === 0;
+          let retentionBlock = null;
+          if (done && !rec.retentionBlockSentAt) {
+            try {
+              const rgl = require('./retention-growth-loop');
+              const shelfForRgl = Array.isArray(deps.shelf)
+                ? deps.shelf
+                : (() => { try { return require('./public-shelf').publicShelf() || []; } catch (_) { return []; } })();
+              retentionBlock = rgl.buildVerifiedRetentionBlock({
+                domain: rec.domain,
+                email: rec.email,
+                baselineScore: rec.baselineScore,
+                rescanScore: run.score,
+                verifiedFlips: rec.verifiedGaps,
+                receiptIds: run.receipts,
+                shelf: shelfForRgl,
+                getOrCreateCode: deps.getOrCreateCode,
+              });
+            } catch (_) { retentionBlock = null; }
+          }
+          run.retentionLoopAttached = Boolean(retentionBlock);
           const extraSuffix = newlyDiscovered.length > 0
             ? ' + ' + newlyDiscovered.length + ' additional issue(s) found'
             : '';
@@ -725,9 +745,11 @@ async function runDue(options) {
               + '\nVerify any receipt at https://zeusai.pro/witness/proof-of-fix/verify'
               + '\nStill open: ' + (remaining.join(', ') || 'none — every baseline gap is verified closed.')
               + '\nLive report: https://zeusai.pro/audit/' + rec.domain
-              + (extraAlert ? '\n' + extraAlert.text : ''),
+              + (extraAlert ? '\n' + extraAlert.text : '')
+              + (retentionBlock ? '\n' + retentionBlock.text : ''),
           });
           if (extraAlert) rec.notifiedExtraGapsKey = extraKey;
+          if (retentionBlock) rec.retentionBlockSentAt = run.ranAt;
           run.email = mail && mail.ok ? 'sent' : (mail && mail.queued ? 'queued' : 'attempted');
         } else if (extraAlert && rec.email && rec.notifiedExtraGapsKey !== extraKey) {
           const mail = await deps.sendMail({

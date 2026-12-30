@@ -919,6 +919,27 @@ async function sendCycleReport(rec, deps, fresh) {
     'AI citations are not measured and are never claimed.',
   );
   if (extraAlert) lines.push(extraAlert.text);
+  const allLive = (rec.pages || []).length > 0 && verified.length === (rec.pages || []).length;
+  let retentionBlock = null;
+  if (allLive && !rec.retentionBlockSentAt) {
+    try {
+      const rgl = require('./retention-growth-loop');
+      const shelfForRgl = Array.isArray(deps.shelf)
+        ? deps.shelf
+        : (() => { try { return require('./public-shelf').publicShelf() || []; } catch (_) { return []; } })();
+      retentionBlock = rgl.buildVerifiedRetentionBlock({
+        domain: rec.domain,
+        email: rec.email,
+        baselineScore: rec.baselineScore,
+        rescanScore: fresh ? fresh.score : null,
+        verifiedFlips: rec.verifiedFlips || [],
+        receiptIds: (rec.receipts || []).map((r) => (typeof r === 'string' ? r : (r && r.jti) || '')).filter(Boolean),
+        shelf: shelfForRgl,
+        getOrCreateCode: deps.getOrCreateCode,
+      });
+    } catch (_) { retentionBlock = null; }
+  }
+  if (retentionBlock) lines.push(retentionBlock.text);
   try {
     const subjectSuffix = extraAlert ? ' + ' + extraAlert.newGaps.length + ' additional issue(s) found' : '';
     await deps.sendMail({
@@ -927,6 +948,7 @@ async function sendCycleReport(rec, deps, fresh) {
       text: lines.join('\n'),
       type: 'capwatch_report',
     });
+    if (retentionBlock) rec.retentionBlockSentAt = new Date().toISOString();
   } catch (_) { /* report email is best-effort */ }
 }
 
