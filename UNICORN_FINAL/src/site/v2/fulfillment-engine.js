@@ -96,6 +96,8 @@ const SKU_RECIPES = {
   'instant-mcp-credits-growth': 'mcp-api-credits',
   'instant-mcp-credits-scale': 'mcp-api-credits',
   'instant-content-autopilot': 'content-autopilot',
+  'instant-llms-express': 'llms-express',
+  'instant-ai-fix-pack': 'ai-fix-pack',
 };
 
 function h(str) { return String(str || '').toLowerCase(); }
@@ -142,6 +144,20 @@ const RECIPES = [
     title: 'Done-For-You Fix Implementation Pack',
     system: 'Write the fix implementation pack: checklist from audit gaps, exact files/snippets, verification rescan. Never request credentials or claim site access/deployment.',
     prompt: (ctx) => `Produce the DFY fix pack with llms.txt, robots AI-crawler block, JSON-LD, security headers and sitemap files for the measured gaps, plus verification steps. Context: ${ctx}.`,
+  },
+  {
+    id: 'llms-express', format: 'markdown',
+    match: (s) => /llms-express/.test(s),
+    title: 'Express /llms.txt + AI-Crawler robots.txt Starter Pack',
+    system: 'Produce the Express starter pack: exactly two production files tailored to the buyer website — a production /llms.txt and an AI-crawler allow robots.txt — plus the instant verification command and the Ed25519 receipt reference. This is the entry rung: the two files only, no audit, no schema, no security headers.',
+    prompt: (ctx) => `Produce the Express starter pack for the order below: the tailored /llms.txt, the AI-crawler allow robots.txt (OAI-SearchBot, GPTBot, PerplexityBot, ClaudeBot, Google-Extended), the instant verification command, and the Ed25519 receipt reference. Context: ${ctx}.`,
+  },
+  {
+    id: 'ai-fix-pack', format: 'markdown',
+    match: (s) => /ai-fix-pack/.test(s),
+    title: 'AI-Readiness Drop-In Fix Pack',
+    system: 'Produce the drop-in fix pack: exactly the five production files tailored to the buyer scanned domain — /llms.txt, AI-crawler robots.txt, Organization/FAQ schema (JSON-LD), HSTS/CSP security headers for Nginx, Vercel and Cloudflare, and a GitHub Action quality gate — plus the verify-your-install re-scan step and the Ed25519 receipt reference. The buyer drops the files in; never claim ZeusAI deployed them or accessed the site.',
+    prompt: (ctx) => `Produce the AI-readiness drop-in fix pack for the order below: the five tailored files (/llms.txt, AI-crawler robots.txt, Organization/FAQ JSON-LD schema, HSTS/CSP security headers, GitHub Action quality gate), the verify-your-install re-scan step, and the Ed25519 receipt reference. Context: ${ctx}.`,
   },
   {
     id: 'citation-competitor-monitor', format: 'markdown',
@@ -332,6 +348,8 @@ const RECIPE_OUTLINE = {
   'website-audit-monitor': ['Baseline audit', 'Drift versus previous dated scan', 'Alert rules', 'Monitor enrollment record', 'Signed Proof-of-Fix Receipts'],
   'agency-audit-monitor': ['White-label report bundle', 'Client domains', 'Monitor enrollment record', 'Signed Proof-of-Fix Receipts'],
   'dfy-fix-implementation': ['Fix checklist', 'Implementation files', 'Verification rescan', 'Signed Proof-of-Fix Receipts'],
+  'llms-express': ['/llms.txt', 'AI-Crawler robots.txt', 'Instant Verification Command'],
+  'ai-fix-pack': ['/llms.txt', 'Organization + WebSite Schema', 'Security Headers', 'GitHub Action CI Quality Gate', 'Verify Your Install'],
   'citation-competitor-monitor': ['Tracked queries/topics', 'Four-engine xray', 'Competitor duel', 'Alert rules', 'Alert resolution', 'Signed Proof-of-Fix Receipts'],
   'hosted-agent-runtime': ['Runtime workspace config', 'Usage limits', 'Run log', 'Status and next steps'],
   'rag-hosted': ['Corpus intake', 'Eval report', 'What repeats monthly'],
@@ -835,7 +853,7 @@ function writtenDeliverable(serviceId, receipt, recipe, opts) {
       if (exp) return exp;
     } catch (_) { /* fall through */ }
   }
-  if (String(serviceId || '') === 'unicorn:llms-express') {
+  if (['unicorn:llms-express', 'instant-llms-express'].includes(String(serviceId || ''))) {
     const cleanHost = extractTargetHost(receipt, seed, 'yourcompany.com');
     const origin = 'https://' + cleanHost;
     return [
@@ -883,7 +901,7 @@ function writtenDeliverable(serviceId, receipt, recipe, opts) {
       'Run `npx zeusai-audit ' + cleanHost + '` after deploy to verify your score jump and mint your updated Ed25519 certificate at `https://zeusai.pro/cert/' + cleanHost + '`.',
     ].join('\n');
   }
-  if (String(serviceId || '') === 'unicorn:ai-fix-pack') {
+  if (['unicorn:ai-fix-pack', 'instant-ai-fix-pack'].includes(String(serviceId || ''))) {
     const cleanHost = extractTargetHost(receipt, seed, 'yourcompany.com');
     const origin = 'https://' + cleanHost;
     // WP-063 PR B: the per-enrollment install-signal link. The
