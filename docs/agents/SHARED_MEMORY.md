@@ -24,6 +24,21 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-30 — agent=antigravity — Shipped `RGL/1.0` once-only retention, referral, badge, `FIX-DIFF-SHARE/1.0`, `DEPLOY-GUARD-LINK/1.0` & `SELF-HEAL-WORTH/1.0`
+- Task: Owner directive ("clienții care o sa cumpere pe site, trebuie sa si rămână mereu si sa si răspândească vorba... plus poți adauga inovatii folositoare") · branch `agent/antigravity/retention-growth-loop` (fresh base `d54a56f`)
+- Done:
+  - **New pure module `UNICORN_FINAL/src/commerce/retention-growth-loop.js` (`RGL/1.0`, zero deps, zero timers/writes/fetches on `require()`):**
+    1. Live `publicShelf()` monthly monitor offer (`instant-website-audit-monitor` `$49/mo` list, `$44.10/mo` BTC `-10%`).
+    2. XSS-safe embeddable Verified Badge HTML + Markdown linking to `/audit/<domain>`.
+    3. Personal referral code via `referral-engine-real.js#getOrCreateCode` (`20%` commission / `10%` off, honest manual BTC payout note).
+    4. **`FIX-DIFF-SHARE/1.0`** — proof-linked before→after share post; strictly refuses (`null`) when `flips.length === 0` or `rescanScore <= baselineScore`; normalizes receipt objects `{ jti, receiptId }` so it never emits `[object Object]`.
+    5. **`DEPLOY-GUARD-LINK/1.0`** — copy-paste `curl` post-deploy check snippet.
+    6. **`SELF-HEAL-WORTH/1.0`** — illustrative cost comparison vs `$299` DFY Starter (explicitly non-guaranteed, zero citation promises).
+  - **Wired into `DFYWATCH/1.0` (`dfy-automation.js`) & `CAPWATCH/1.0` (`content-autopilot-service.js`):** attached strictly once (`rec.retentionBlockSentAt`) after verified completion (`remaining.length === 0` / all cycle pages `verified_live`). Also normalized CAPWATCH `rec.receipts` object entries to `jti` strings before passing to `RGL/1.0`.
+  - **Docs & tests:** `H-009` (`18/20`) appended to `docs/agents/INNOVATION_HYPOTHESES_WP089.md`; `UNICORN_FINAL/test/retention-growth-loop.test.js` wired into `test:chain` (`423 chained, 41 quarantined`).
+- Verified live: pending PR CI, merge & deploy.
+- Receipt: not yet issued
+
 ## 2026-12-30 — agent=antigravity — Extended live-priced extra-gap alerts (`REM-DAG/1.0` + `AUTOINSTALL/1.0`) to `DFYWATCH/1.0` & `CAPWATCH/1.0`
 - Task: Owner directive ("atunci cand un client plătește un serviciu, rezolva sistemul problema si daca descoperă si alte probleme anunta atunci clientul, spune si ca poate rezolva automat si pretul pentru problemele noi") · branch `agent/antigravity/dfy-capwatch-extra-gap-alerts` (fresh base `98e367f`)
 - Done:
