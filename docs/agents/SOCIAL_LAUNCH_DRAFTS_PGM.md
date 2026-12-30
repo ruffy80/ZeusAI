@@ -64,7 +64,7 @@ Save mode when approved: **`Create Page Post as Draft`** (saves in Meta Business
 ---
 
 ## Draft 5 — Free AI Skill & MCP Safety Scanner (`instant-ai-skill-safety-kit`)
-- **Status:** **DRAFT ONLY — NOT PUBLISHED.** Ready for owner approval / Meta Business Suite draft / Muse promo wave.
+- **Status:** **Saved as Draft** on Facebook Page `Zeusai Unicorn` (`533480963480688`) · Draft ID: `533480963480688_1214972007773417` (`run_998596ca`) — **NOT published live**. Also published as copy-ready share kit on `/ai-skill-safety`, `/share`, and `/.well-known/share-surface.json`.
 - **SKU:** `instant-ai-skill-safety-kit` · List: **$99** (one-time) · Bitcoin (`-10%`): **$89.10**
 - **Link URL:** `https://zeusai.pro/ai-skill-safety`
 - **Message:**
@@ -80,7 +80,7 @@ Save mode when approved: **`Create Page Post as Draft`** (saves in Meta Business
 ---
 
 ## Draft 6 — Free Scam, Phishing & Clone Link Checker (`instant-scam-clone-shield-kit`)
-- **Status:** **DRAFT ONLY — NOT PUBLISHED.** Ready for owner approval / Meta Business Suite draft / Muse promo wave.
+- **Status:** **Saved as Draft** on Facebook Page `Zeusai Unicorn` (`533480963480688`) · Draft ID: `533480963480688_1214972024440082` (`run_f1fc05e5`) — **NOT published live**. Also published as copy-ready share kit on `/scam-shield`, `/share`, and `/.well-known/share-surface.json`.
 - **SKU:** `instant-scam-clone-shield-kit` · List: **$79** (one-time) · Bitcoin (`-10%`): **$71.10**
 - **Link URL:** `https://zeusai.pro/scam-shield`
 - **Message:**
@@ -96,7 +96,7 @@ Save mode when approved: **`Create Page Post as Draft`** (saves in Meta Business
 ---
 
 ## Draft 7 — Free EU Accessibility Act (EAA / BFSG) Source-Code Audit (`instant-eaa-wcag-fix-kit`)
-- **Status:** **DRAFT ONLY — NOT PUBLISHED.** Ready for owner approval / Meta Business Suite draft / Muse promo wave.
+- **Status:** **Saved as Draft** on Facebook Page `Zeusai Unicorn` (`533480963480688`) · Draft ID: `533480963480688_1214972101106741` (`run_1189de5c`) — **NOT published live**. Also published as copy-ready share kit on `/accessibility-audit`, `/share`, and `/.well-known/share-surface.json`.
 - **SKU:** `instant-eaa-wcag-fix-kit` · List: **$79** (one-time) · Bitcoin (`-10%`): **$71.10**
 - **Link URL:** `https://zeusai.pro/accessibility-audit`
 - **Message:**

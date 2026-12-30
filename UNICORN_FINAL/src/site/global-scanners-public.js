@@ -12,6 +12,11 @@
  */
 
 const prov = require('../commerce/provisioner');
+const shareSurface = require('../commerce/share-surface');
+
+function shareItem(canonical) {
+  return (shareSurface.GLOBAL_SCANNER_SHARE_PACK || []).find((x) => x.path === canonical) || null;
+}
 
 function esc(v) {
   return String(v == null ? '' : v).replace(/[&<>"']/g, (ch) => ({
@@ -40,7 +45,31 @@ function manifestButton(serviceId) {
     + `<div id="manifestOut" class="result" aria-live="polite" style="margin-top:10px"></div></div>`;
 }
 
-function shellPage({ canonical, title, description, activeNav, eyebrow, heading, subtitle, badges, bodyHtml, scriptJs, cspNonce }) {
+function shareToolCard({ canonical, title, message }) {
+  const url = `https://zeusai.pro${canonical}`;
+  const enc = encodeURIComponent;
+  const links = [
+    ['X', `https://twitter.com/intent/tweet?text=${enc(message)}`],
+    ['Facebook', `https://www.facebook.com/sharer/sharer.php?u=${enc(url)}&quote=${enc(message)}`],
+    ['LinkedIn', `https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}`],
+    ['WhatsApp', `https://wa.me/?text=${enc(message)}`],
+    ['Telegram', `https://t.me/share/url?url=${enc(url)}&text=${enc(message)}`],
+    ['Reddit', `https://www.reddit.com/submit?url=${enc(url)}&title=${enc(title)}`],
+    ['Hacker News', `https://news.ycombinator.com/submitlink?u=${enc(url)}&t=${enc(title)}`],
+  ].map(([label, href]) => `<a class="sec-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`).join('');
+  return `<section class="card" id="shareFreeTool" aria-label="Share this free tool">
+  <strong style="color:#fff;font-size:15px">Share this free tool (1-tap, zero account)</strong>
+  <p class="note" style="margin:6px 0 10px">Copy the ready-to-post summary below or open any network composer. Opening a composer is not a post, and we never fabricate reach or user counts.</p>
+  <pre id="shareCopyText">${esc(message)}</pre>
+  <div class="actions">
+    <button class="sec" type="button" id="copyShareBtn" data-copy-target="shareCopyText">Copy post text</button>
+    ${links}
+    <a class="sec-link" href="/share">All launch drafts (/share)</a>
+  </div>
+</section>`;
+}
+
+function shellPage({ canonical, title, description, activeNav, eyebrow, heading, subtitle, badges, bodyHtml, scriptJs, cspNonce, shareTitle, shareMessage }) {
   const nonce = String(cspNonce || '').replace(/[^A-Za-z0-9+/=_-]/g, '');
   const nonceAttr = nonce ? ` nonce="${nonce}"` : '';
   const nav = [
@@ -50,8 +79,10 @@ function shellPage({ canonical, title, description, activeNav, eyebrow, heading,
     ['/ai-skill-safety', 'Skill Safety'],
     ['/scam-shield', 'Scam Shield'],
     ['/accessibility-audit', 'EAA / WCAG'],
+    ['/share', 'Share'],
     ['/services', 'Services'],
   ].map(([href, label]) => `<a href="${href}"${href === activeNav ? ' aria-current="page"' : ''}>${esc(label)}</a>`).join('');
+  const shareHtml = shareMessage ? shareToolCard({ canonical, title: shareTitle || title, message: shareMessage }) : '';
 
   return `<!doctype html><html lang="en"><head>
 <meta charset="utf-8">
@@ -77,9 +108,10 @@ function shellPage({ canonical, title, description, activeNav, eyebrow, heading,
   textarea,input{width:100%;background:#070d1b;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
   textarea{min-height:150px;resize:vertical}
   .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}
-  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
   button.primary{background:var(--accent);color:#05101c;border:0;border-radius:10px;padding:10px 16px;font-weight:800;font-size:14px;cursor:pointer}
-  button.sec{background:#182442;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-weight:700;font-size:13.5px;cursor:pointer}
+  button.sec,a.sec-link{background:#182442;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer;text-decoration:none;display:inline-block}
+  a.sec-link:hover{border-color:var(--accent);color:var(--accent)}
   .result{display:none;margin-top:14px;padding:14px;border-radius:12px;border:1px solid var(--line);background:#081022}
   .score{font-size:26px;font-weight:900;margin:0 0 6px}
   .ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
@@ -97,6 +129,7 @@ function shellPage({ canonical, title, description, activeNav, eyebrow, heading,
 <p class="sub">${esc(subtitle)}</p>
 <div class="badges">${badges.map((b) => `<span class="badge">${esc(b)}</span>`).join('')}</div>
 ${bodyHtml}
+${shareHtml}
 <script${nonceAttr}>
 (function(){
   var mBtns = document.querySelectorAll('button[data-live-inspect]');
@@ -113,6 +146,18 @@ ${bodyHtml}
         pre.textContent = JSON.stringify(d, null, 2);
         out.appendChild(pre);
       }).catch(function(e){ out.textContent = 'Error: ' + String(e); });
+    });
+  });
+  var cBtns = document.querySelectorAll('button[data-copy-target]');
+  cBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var el = document.getElementById(btn.getAttribute('data-copy-target'));
+      if (!el) return;
+      var txt = el.textContent || '';
+      var done = function(){ var old = btn.textContent; btn.textContent = 'Copied'; setTimeout(function(){ btn.textContent = old; }, 1600); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(done, function(){});
+      }
     });
   });
 })();
@@ -202,6 +247,8 @@ function aiSkillSafetyHtml(opts = {}) {
     bodyHtml,
     scriptJs,
     cspNonce: opts.cspNonce,
+    shareTitle: (shareItem('/ai-skill-safety') || {}).title,
+    shareMessage: (shareItem('/ai-skill-safety') || {}).message,
   });
 }
 
@@ -297,6 +344,8 @@ function scamShieldHtml(opts = {}) {
     bodyHtml,
     scriptJs,
     cspNonce: opts.cspNonce,
+    shareTitle: (shareItem('/scam-shield') || {}).title,
+    shareMessage: (shareItem('/scam-shield') || {}).message,
   });
 }
 
@@ -392,6 +441,8 @@ function accessibilityAuditHtml(opts = {}) {
     bodyHtml,
     scriptJs,
     cspNonce: opts.cspNonce,
+    shareTitle: (shareItem('/accessibility-audit') || {}).title,
+    shareMessage: (shareItem('/accessibility-audit') || {}).message,
   });
 }
 

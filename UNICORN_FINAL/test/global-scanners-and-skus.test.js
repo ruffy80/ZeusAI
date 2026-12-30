@@ -193,9 +193,24 @@ async function main() {
       const html = fn({ cspNonce: 'abc123' });
       assert.ok(html.includes(`https://zeusai.pro${pathName}`));
       assert.ok(html.includes('nonce="abc123"'));
+      assert.ok(html.includes('id="shareFreeTool"'), `missing #shareFreeTool on ${pathName}`);
+      assert.ok(html.includes('id="copyShareBtn"'), `missing copy button on ${pathName}`);
+      assert.ok(html.includes('href="/share"'), `missing /share link on ${pathName}`);
       assert.ok(!/href="\/api\//i.test(html), `raw /api/ href in ${pathName}`);
       assert.ok(!/world[- ]first|nobody else in the world|guaranteed immunity/i.test(html));
     }
+
+    const shareSurface = require('../src/commerce/share-surface');
+    const disc = shareSurface.discovery();
+    assert.ok(Array.isArray(disc.globalScannerSharePack) && disc.globalScannerSharePack.length === 4);
+    for (const draftId of ['533480963480688_1214393494497935', '533480963480688_1214972007773417', '533480963480688_1214972024440082', '533480963480688_1214972101106741']) {
+      assert.ok(disc.globalScannerSharePack.some((p) => p.metaDraftId === draftId), `missing Meta Draft ID ${draftId}`);
+    }
+    const sharePage = shareSurface.shareHtml();
+    assert.ok(sharePage.includes('id="globalScannerShareKit"'));
+    assert.ok(sharePage.includes('533480963480688_1214972007773417'));
+    assert.ok(sharePage.includes('533480963480688_1214972024440082'));
+    assert.ok(sharePage.includes('533480963480688_1214972101106741'));
 
     const st = await callRoute('GET', '/api/tools/global-scanners/status');
     assert.strictEqual(st.statusCode, 200);
