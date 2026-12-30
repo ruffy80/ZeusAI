@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security reports
+    url: https://github.com/ruffy80/ZeusAI/security/policy
+    about: Please report security problems through the security policy, not a public issue.
+  - name: ZeusAI website
+    url: https://zeusai.pro
+    about: Run the free AI-visibility scan or browse the service catalog.
