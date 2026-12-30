@@ -8953,6 +8953,8 @@ seedSsrMap();if(document.getElementById("ds-sort")&&!document.getElementById("ds
       const snapshot = buildSnapshot();
       const sync = snapshot && snapshot.source ? Object.assign({}, snapshot.source) : { mode: 'local-fallback', backendConfigured: false, syncedAt: null, lastError: null };
       if (sync.lastError) sync.lastError = String(sync.lastError).replace(/[<>]/g, '').slice(0, 180);
+      const verticalPacksCount = built.services.filter((s) => s && /^vertical-(ecommerce|fintech|manufacturing)$/.test(String(s.id || ''))).length;
+      const shelfCount = Math.max(0, built.services.length - verticalPacksCount);
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60' });
       return res.end(JSON.stringify({
         ok: true,
@@ -8961,6 +8963,8 @@ seedSsrMap();if(document.getElementById("ds-sort")&&!document.getElementById("ds
         sourceLegacy: 'unicorn',
         sync,
         count: built.services.length,
+        shelfCount,
+        verticalPacksCount,
         includeSynthetic: built.includeSynthetic,
         services: built.services,
       }));

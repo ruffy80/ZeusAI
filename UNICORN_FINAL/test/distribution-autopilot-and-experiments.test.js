@@ -86,7 +86,9 @@ check('WP-102 ranks marketplace_fiverr_upwork first and enforces Dec 23-Jan 3 ho
   assert.strictEqual(plan.skipped, false);
   assert.strictEqual(plan.rankedChannels[0].channel, 'marketplace_fiverr_upwork');
   assert.strictEqual(plan.canonicalCounts.skus, 85);
-  assert.strictEqual(plan.canonicalCounts.instantSkus, 43);
+  assert.strictEqual(plan.canonicalCounts.instantSkus, 47);
+  assert.strictEqual(plan.canonicalCounts.instantCoreSkus, 43);
+  assert.strictEqual(plan.canonicalCounts.instantSecurityKits, 4);
   assert.strictEqual(plan.canonicalCounts.mcpTools, 28);
   assert.strictEqual(plan.dispatchWindow.open, false);
   assert.strictEqual(plan.dispatchWindow.reason, 'holiday_reopening_guard_dec23_jan03');

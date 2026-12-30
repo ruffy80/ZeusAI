@@ -1,6 +1,6 @@
 # MARKETPLACE_LAUNCH_PACKS — Complete Copy-Paste Kit (`2026-12-29`)
 
-Every claim, price, and URL below matches live `zeusai.pro` (`main` after `#1430`, **`85` SKUs** / **`43` instant**, `28` MCP tools, `WP-091` margin-safe prices, `WP-081` honesty gates). Zero invented customers, zero fake testimonials, zero citation guarantees.
+Every claim, price, and URL below matches live `zeusai.pro` (`main` after `#1430`, **`85` SKUs** / **`47` instant** (`43` core + `4` security/governance kits), `28` MCP tools, `WP-091` margin-safe prices, `WP-081` honesty gates). Zero invented customers, zero fake testimonials, zero citation guarantees.
 
 ---
 
@@ -99,7 +99,7 @@ Every claim, price, and URL below matches live `zeusai.pro` (`main` after `#1430
 - **Buyer note:** Original ZeusAI engineering compositions using standardized `FIPS 186-5` (`Ed25519`) and `FIPS 204` (`ML-DSA-65` via `@noble/post-quantum`) — zero quantum hardware or AGI claimed.
 - **Direct Checkout Link (BTC −10%):** `https://zeusai.pro/checkout/?plan=instant-security-pqc-governance-bundle`
 
-> **Synced `2026-12-30` (`main` after `#1430` `23b6f84`):** Live catalog is **`85` SKUs** (`43` instant), **`28` MCP tools**, free `/security-audit`, `/ai-skill-safety`, `/scam-shield`, and `/accessibility-audit` tools are ALL live with on-site `#shareFreeTool` cards, `/share` (`#globalScannerShareKit`), and `/.well-known/share-surface.json`.
+> **Synced `2026-12-30` (`main` after `#1430` `23b6f84`):** Live catalog is **`85` SKUs** (`47` instant: `43` core + `4` security/governance kits), **`28` MCP tools**, free `/security-audit`, `/ai-skill-safety`, `/scam-shield`, and `/accessibility-audit` tools are ALL live with on-site `#shareFreeTool` cards, `/share` (`#globalScannerShareKit`), and `/.well-known/share-surface.json`.
 
 ---
 
@@ -197,7 +197,7 @@ Every claim, price, and URL below matches live `zeusai.pro` (`main` after `#1430
 | **Upwork compliant profile photo upload** | **REQUIRED (owner-only)** | Cannot do (account/auth) | Blocked — proposals unlock immediately after photo upload |
 | **Publish Meta Drafts 4–7** (`Zeusai Unicorn` `533480963480688`) | **REQUIRED** (click Publish in Meta Business Suite → Drafts) | Drafts already saved + IDs recorded | Ready (`4` unpublished drafts saved) |
 | **Paste Fiverr & Upwork Gig #1–#5** | **REQUIRED** (owner session) | Copy-paste specs 100% ready above | Ready (Gigs `#1–#5` complete) |
-| **Directory submissions (`#1094`)** | Optional login steps | **ACTIVE** (use `85` SKUs, `43` instant, `28` MCP tools) | Ongoing |
+| **Directory submissions (`#1094`)** | Optional login steps | **ACTIVE** (use `85` SKUs, `47` instant [`43` core + `4` security/governance kits], `28` MCP tools) | Ongoing |
 | **On-site viral share hub & JSON** | Click 1-tap buttons on `/share` | **ACTIVE** (read `/.well-known/share-surface.json`) | **LIVE** (`PR #1430`, `23b6f84`, deploy `52748216311`) |
 | **Cold email (`WP-100`)** | Do not rush | **HOLD Dec 23–Jan 3** winter holiday guard | Guard active |
 | **Key rotation & 2FA (`#1092`)** | **REQUIRED (owner-only)** | Cannot do | Open `P0` |
