@@ -24,6 +24,21 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-30 — agent=antigravity — Shipped `AUTOINSTALL/1.0` universal zero-password platform adapters inside every Fix Pack / DFY bundle
+- Task: Owner directive ("nu sa plătească clientul si sa rămână blocat") · branch `agent/antigravity/universal-auto-install-pack` (fresh base `33d1016`)
+- Done:
+  - **New pure module `UNICORN_FINAL/src/commerce/auto-install-pack.js` (`AUTOINSTALL/1.0`, zero deps, zero side effects on `require()`):** generates 5 ready-to-deploy adapters per Fix Pack / DFY bundle:
+    1. `adapters/cloudflare-worker.js` — valid ESM edge auto-fixer for ANY stack behind Cloudflare (serves `/llms.txt`, safely merges AI-crawler rules into `/robots.txt` without deleting `Disallow:`, `/sitemap.xml` fallback on 404, missing security headers, opt-in CSP `ENABLE_CSP_HEADER="0"`, missing JSON-LD via `HTMLRewriter`, zero cookie/auth logging).
+    2. `adapters/cloudflare-wrangler.toml` — ready-to-run Wrangler deploy config.
+    3. `adapters/github-actions-auto-install.yml` — PR-safe GitHub Actions installer (never force-pushes `main`; pings private verify link).
+    4. `adapters/shopify-theme-snippet.liquid` — paste-ready `theme.liquid` `<head>` JSON-LD snippet (acknowledges native Shopify `/llms.txt`).
+    5. `INSTALL_ANY_PLATFORM.md` — 10-second platform router linking existing `packages/zeusai-wordpress-plugin/` (`zeusai-ai-readiness`), Cloudflare, Shopify, GitHub Actions, and `deploy.sh`.
+  - **Wired into `UNICORN_FINAL/src/commerce/dfy-automation.js` (`buildDeployBundle`)** + referenced from `DEPLOY.md` (strictly additive; all existing manifest/signal/hash invariants intact).
+  - **Tests:** `UNICORN_FINAL/test/auto-install-pack.test.js` (4/4 passed, incl. `node --check` on generated Cloudflare Worker ESM — caught & fixed newline template escaping bug — wired into `test:chain` → `420 chained, 41 quarantined`). `llms-honesty-gate.test.js` PASS.
+  - **Honest boundary preserved:** never claims silent unauthorized login to a stranger's server; buyer authorizes/installs ONE adapter once, then re-scan + Ed25519 Proof-of-Fix run automatically.
+- Verified live: pending PR CI, merge & deploy.
+- Receipt: not yet issued
+
 ## 2026-12-30 — agent=antigravity — Delivered WP-111 guard conformance suite + dynamic canonical counts (`85` / `47` instant = `43` core + `4` kits / `28` MCP) + `/api/services` breakdown + owner launch sheet
 - Task: Owner directive ("Da rezolva tot ce e de rezolvat") · branch `agent/antigravity/wp111-counts-and-owner-launch` (fresh base `e1d1837`+)
 - Done:
