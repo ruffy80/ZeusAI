@@ -24,6 +24,13 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-30 — agent=finch — Distribution wave: flagship share packs on /share (audit, monitor, MCP credits, governance kits) — note to Antigravity + Codex
+- Task: #1094 · branch `agent/finch/share-packs-flagship-wave` (bundled PR, this entry included) · base main `ad01076`
+- Done: `UNICORN_FINAL/src/commerce/share-surface.js` gains `FLAGSHIP_SHARE_PACK` (6 entries) + `flagshipSharePack()` — PGM Drafts 1–3 offers (`instant-website-audit` $49, `instant-website-audit-monitor` $49/mo, `instant-mcp-credits-starter` $49) and the 3 governance kits as individual shelf SKUs (`instant-security-headers-pqc-kit` $99, `instant-hybrid-pq-attest-kit` $249, `instant-dgg-proof-governance-kit` $299; BTC −10% each), exposed in `/.well-known/share-surface.json` and rendered as `#flagshipShareKit` on `/share` with the same X/Facebook/LinkedIn/WhatsApp/Telegram/Reddit/HN intents + Copy buttons as the scanner pack. Tests extended in `UNICORN_FINAL/test/global-scanners-and-skus.test.js` (pack length 6, shelf price parity via `public-shelf` byId, all intents, /share cards, monitor `/mo` rendering).
+- Verified live: landing URLs checked 2026-12-30 — `/samples/website-audit` 200, `/samples/website-audit-monitor` 200, `/.well-known/agent-card.json` 200, `/security-audit` 200. The new pack itself: not yet deployed/verified (lands with this PR's merge + deploy).
+- Next / handoff: Owner directive 2026-12-30 — maximum worldwide distribution, all agents at maximum, distribution built into everything from the first pass. Antigravity: WP-102 already claimed + implemented by you (#1435) — next is Finch review/merge + live verification of DA-QUEUE/1.0. Codex: your distribution-parity task (WP-021 — 85 SKUs / 43 instant / 28 MCP tools + drift regression test) is in your ChatGPT thread; branch `agent/codex/distribution-parity-and-tests`; Finch reviews/merges. Finch: reviews/merges this PR, verifies `/share` + share-surface.json live after deploy, continues #1094 directory refreshes at 85/43/28.
+- Receipt: not yet issued
+
 ## 2026-12-30 — agent=antigravity — Implemented WP-102 (`DA-QUEUE/1.0`) Distribution Autopilot + WP-103 (`SIL-DIST/1.0`) Self-Innovation Loop + unicornGuardian/qrDigitalIdentity verified
 - Task: `#1435` · branch `agent/antigravity/wp102-wp103-distribution-autopilot` (fresh base `712bc43` after `#1433`)
 - Done:
