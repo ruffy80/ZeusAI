@@ -1297,7 +1297,8 @@ class UniversalMcpA2aMesh {
     return null;
   }
 
-  _completeRef(ref, argument) {
+  _completeRef(ref, argument, opts) {
+    const o = opts && typeof opts === 'object' ? opts : {};
     const r = (ref && typeof ref === 'object') ? ref : {};
     const argName = String((argument && argument.name) || '');
     const prefix = String((argument && argument.value) || '').trim().toLowerCase();
@@ -1333,18 +1334,26 @@ class UniversalMcpA2aMesh {
       }
     }
 
-    const matches = pool.filter((v) => String(v).toLowerCase().startsWith(prefix));
+    const matches = pool
+      .map((v) => String(v))
+      .filter((v) => v.toLowerCase().startsWith(prefix));
     const max = 20;
-    return {
+    const result = {
       completion: {
         values: matches.slice(0, max),
         total: matches.length,
         hasMore: matches.length > max,
       },
     };
+    // MCP 2026-07-28 (#1418): CompleteResult requires resultType: "complete".
+    // Earlier revisions (2025-11-25 and prior) do not define resultType.
+    if (o.modern2026) {
+      result.resultType = 'complete';
+    }
+    return result;
   }
 
-  async _handleSingleRpc(reqObj) {
+  async _handleSingleRpc(reqObj, reqHeaders) {
     const t0 = Date.now();
     if (!reqObj || typeof reqObj !== 'object' || reqObj.jsonrpc !== '2.0' || typeof reqObj.method !== 'string') {
       return {
@@ -1419,7 +1428,20 @@ class UniversalMcpA2aMesh {
             error: { code: -32602, message: 'Invalid params: expected { ref, argument }' },
           };
         }
-        result = this._completeRef(params.ref, params.argument);
+        const metaVer = params._meta && typeof params._meta === 'object'
+          ? String(params._meta['io.modelcontextprotocol/protocolVersion'] || '').trim()
+          : '';
+        let headerVer = '';
+        if (reqHeaders && typeof reqHeaders === 'object') {
+          for (const [k, v] of Object.entries(reqHeaders)) {
+            if (String(k).toLowerCase() === 'mcp-protocol-version') {
+              headerVer = String(v || '').trim();
+              break;
+            }
+          }
+        }
+        const modern2026 = metaVer === '2026-07-28' || headerVer === '2026-07-28';
+        result = this._completeRef(params.ref, params.argument, { modern2026 });
       } else if (method === 'tools/list') {
         result = {
           tools: MCP_TOOLS,
@@ -1532,7 +1554,7 @@ class UniversalMcpA2aMesh {
     }
   }
 
-  async handleJsonRpc(payload) {
+  async handleJsonRpc(payload, reqHeaders) {
     if (Array.isArray(payload)) {
       if (payload.length === 0) {
         return { statusCode: 400, body: { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Empty JSON-RPC batch' } } };
@@ -1547,12 +1569,12 @@ class UniversalMcpA2aMesh {
       }
       const responses = [];
       for (const item of payload) {
-        const r = await this._handleSingleRpc(item);
+        const r = await this._handleSingleRpc(item, reqHeaders);
         if (r !== null) responses.push(r);
       }
       return { statusCode: responses.length ? 200 : 202, body: responses.length ? responses : null };
     }
-    const single = await this._handleSingleRpc(payload);
+    const single = await this._handleSingleRpc(payload, reqHeaders);
     if (single === null) return { statusCode: 202, body: null };
     return { statusCode: 200, body: single };
   }

@@ -1385,7 +1385,7 @@ async function handle(req, res, ctx) {
       try {
         const parsed = raw ? JSON.parse(raw) : {};
         const umap = require('../../backend/modules/universal-mcp-a2a-mesh');
-        const out = await umap.handleJsonRpc(parsed);
+        const out = await umap.handleJsonRpc(parsed, req.headers);
         const negotiated = (out && out.body && !Array.isArray(out.body) && out.body.result && typeof out.body.result.protocolVersion === 'string')
           ? out.body.result.protocolVersion
           : (umap.mcpVersion || '2025-03-26');

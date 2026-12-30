@@ -126,6 +126,36 @@ async function main() {
 
     const bad = await umap.handleJsonRpc({ jsonrpc: '2.0', id: 7, method: 'completion/complete', params: {} });
     assert.strictEqual(bad.body.error.code, -32602);
+
+    // #1418: 2025-11-25 omits resultType; 2026-07-28 requires resultType: 'complete'.
+    assert.strictEqual(svc.body.result.resultType, undefined);
+    const v2026Meta = await umap.handleJsonRpc({
+      jsonrpc: '2.0',
+      id: 71,
+      method: 'completion/complete',
+      params: {
+        ref: { type: 'ref/prompt', name: 'autonomous_procurement_brief' },
+        argument: { name: 'serviceId', value: 'instant-security-pqc' },
+        _meta: { 'io.modelcontextprotocol/protocolVersion': '2026-07-28' },
+      },
+    });
+    assert.strictEqual(v2026Meta.statusCode, 200);
+    assert.strictEqual(v2026Meta.body.result.resultType, 'complete');
+    assert.strictEqual(typeof v2026Meta.body.result.completion.total, 'number');
+    assert.strictEqual(typeof v2026Meta.body.result.completion.hasMore, 'boolean');
+
+    const v2026Hdr = await umap.handleJsonRpc({
+      jsonrpc: '2.0',
+      id: 72,
+      method: 'completion/complete',
+      params: {
+        ref: { type: 'ref/resource', uri: 'zeus://service/{serviceId}' },
+        argument: { name: 'serviceId', value: 'instant-' },
+      },
+    }, { 'MCP-Protocol-Version': '2026-07-28' });
+    assert.strictEqual(v2026Hdr.body.result.resultType, 'complete');
+    assert.ok(v2026Hdr.body.result.completion.values.every((v) => typeof v === 'string'));
+    assert.ok(v2026Hdr.body.result.completion.values.length <= 100);
   });
 
   await check('MCP resources/templates/list & parameterized resources/read resolve live SKUs and tiers', async () => {
