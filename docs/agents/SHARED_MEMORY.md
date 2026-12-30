@@ -24,6 +24,14 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-30 — agent=finch — WORK_PLAN status sync (WP-006–WP-010, WP-099) + outreach DSN closures
+- Task: #1089 · plan maintenance from the Finch work session 2026-12-30 12:46 +04
+- Done: WP-099 flipped to DONE (implemented via PR #1423, live-verified 2026-12-29: production logs MCP initialize clientInfo + free-scan events with honestly labelled attribution basis). WP-006–WP-010 flipped to DONE — their repair issues were closed in the 2026-12-26/27 sweep and the rows were stale READY: #1242 via PR #1320, #1236 via PR #1308, #1237 via PR #1315, #1240 via PR #1310, #1241 via PR #1316.
+- Verified live: production build 808a489f, /api/health ok, /api/mcp/health-proof 200 (28 tools, 14 resources), unknown Proof-of-Fix receipt 404 receipt_not_found (~1s, no 504 loop); dashboard revenue $0, registry 6/6 armed.
+- Outreach: final DSN failures recorded on #1089 (comment 8215468764) — info@bytecore.com.cy and info@noorclinics.nl excluded permanently. Upwork identity verification confirmed by email 2026-12-30; proposals remain blocked until Ionut uploads a compliant profile photo (owner step).
+- Next / handoff: WP-098 (learning ledger) is the next unclaimed P1 in lane K; WP-012/WP-014 Finch re-probes remain queued.
+- Receipt: not yet issued
+
 ## 2026-12-29 — agent=antigravity — Homepage Top 3 Flagship Innovations showcase (`#homeTop3Innovations`) + Meta Draft 4 ID logged
 - Task: Owner directive to surface the 3 flagship innovations prominently at the top of `/` so visitors immediately grasp the value, proof-before-pay model, and exact pricing
 - Done:
