@@ -107,8 +107,80 @@ function shareTargets(opts) {
   ];
 }
 
+const GLOBAL_SCANNER_SHARE_PACK = [
+  {
+    id: 'draft-4-security-audit',
+    sku: 'instant-security-pqc-governance-bundle',
+    title: 'Free HTTP Security & PQC Readiness Verifier',
+    path: '/security-audit',
+    listPriceUsd: 499,
+    btcPriceUsd: 449.1,
+    metaPageId: '533480963480688',
+    metaDraftId: '533480963480688_1214393494497935',
+    metaStatus: 'draft_saved',
+    message: 'Before buying any security or post-quantum tooling, test our free stateless verifier at https://zeusai.pro/security-audit (HTTP headers, TLS 1.3 X25519MLKEM768 readiness, HYBRID-PQ-ATTEST/1.0 Ed25519+ML-DSA-65 envelopes). Full 3-kit bundle: $499 one-time ($449.10 with Bitcoin, -10%). File delivery is $0.',
+  },
+  {
+    id: 'draft-5-ai-skill-safety',
+    sku: 'instant-ai-skill-safety-kit',
+    title: 'Free AI Skill & MCP Server Safety Scanner',
+    path: '/ai-skill-safety',
+    listPriceUsd: 99,
+    btcPriceUsd: 89.1,
+    metaPageId: '533480963480688',
+    metaDraftId: '533480963480688_1214972007773417',
+    metaStatus: 'draft_saved',
+    message: 'Before installing an untrusted SKILL.md, MCP server config, or agent prompt, scan it free in 5 seconds (zero code execution, zero outbound calls): prompt-injection, pipe-to-shell, credential probing & MCP annotations + SHA-256 digest. Zero-dep Node.js CI gate kit: $99 one-time ($89.10 with Bitcoin, -10%). Free scanner: https://zeusai.pro/ai-skill-safety',
+  },
+  {
+    id: 'draft-6-scam-shield',
+    sku: 'instant-scam-clone-shield-kit',
+    title: 'Free Scam, Phishing & Clone Link Checker',
+    path: '/scam-shield',
+    listPriceUsd: 79,
+    btcPriceUsd: 71.1,
+    metaPageId: '533480963480688',
+    metaDraftId: '533480963480688_1214972024440082',
+    metaStatus: 'draft_saved',
+    message: 'Suspicious checkout link, invoice URL, or cloned store? Check it free before you click or pay — offline, zero SSRF: IDN/homograph spoofs, @ credential masking, raw IPs, abusive TLDs, typosquatting & official-domain JSON generator. Offline CLI kit: $79 one-time ($71.10 with Bitcoin, -10%). Free checker: https://zeusai.pro/scam-shield',
+  },
+  {
+    id: 'draft-7-accessibility-audit',
+    sku: 'instant-eaa-wcag-fix-kit',
+    title: 'Free EAA / BFSG & WCAG 2.2 AA Source-Code Audit',
+    path: '/accessibility-audit',
+    listPriceUsd: 79,
+    btcPriceUsd: 71.1,
+    metaPageId: '533480963480688',
+    metaDraftId: '533480963480688_1214972101106741',
+    metaStatus: 'draft_saved',
+    message: 'Selling into the EU? Skip fake JavaScript overlays — fix the real HTML/CSS. Paste your HTML for measurable WCAG 2.2 AA findings, real luminance contrast ratio math, and copy-paste patches (not legal advice or EAA certification). CI gate kit: $79 one-time ($71.10 with Bitcoin, -10%). Free audit: https://zeusai.pro/accessibility-audit',
+  },
+];
+
+function globalScannerSharePack() {
+  const enc = encodeURIComponent;
+  return GLOBAL_SCANNER_SHARE_PACK.map((item) => {
+    const url = PUBLIC_URL + item.path;
+    return {
+      ...item,
+      url,
+      intents: {
+        x: `https://twitter.com/intent/tweet?text=${enc(item.message)}`,
+        facebook: `https://www.facebook.com/sharer/sharer.php?u=${enc(url)}&quote=${enc(item.message)}`,
+        linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}`,
+        whatsapp: `https://wa.me/?text=${enc(item.message)}`,
+        telegram: `https://t.me/share/url?url=${enc(url)}&text=${enc(item.message)}`,
+        reddit: `https://www.reddit.com/submit?url=${enc(url)}&title=${enc(item.title)}`,
+        hackernews: `https://news.ycombinator.com/submitlink?u=${enc(url)}&t=${enc(item.title)}`,
+      },
+    };
+  });
+}
+
 function discovery() {
   const targets = shareTargets();
+  const scannerPack = globalScannerSharePack();
   let paidHumans = 0;
   let originOpen = true;
   try {
@@ -132,6 +204,7 @@ function discovery() {
       landing: t.landing,
       requiresToken: t.requiresToken,
     })),
+    globalScannerSharePack: scannerPack,
     nativeShareApi: 'navigator.share on the device — opens the OS share sheet',
     inventsVisitors: false,
     inventsUsers: false,
@@ -164,6 +237,31 @@ function shareHtml() {
         <span class="hint">${_esc(t.hint)}</span>
       </a>`).join('\n      ');
 
+  const scannerCards = globalScannerSharePack().map((item) => {
+    const preId = 'copy-' + item.id;
+    const taps = [
+      ['X', item.intents.x],
+      ['Facebook', item.intents.facebook],
+      ['LinkedIn', item.intents.linkedin],
+      ['WhatsApp', item.intents.whatsapp],
+      ['Telegram', item.intents.telegram],
+      ['Reddit', item.intents.reddit],
+      ['HN', item.intents.hackernews],
+    ].map(([label, href]) => `<a class="chip" href="${_esc(href)}" target="_blank" rel="noopener noreferrer">${_esc(label)}</a>`).join(' ');
+    return `<section class="pack-card" id="${_esc(item.id)}">
+        <div class="pack-head">
+          <strong>${_esc(item.title)}</strong>
+          <span class="note">$${_esc(item.listPriceUsd)} list · $${_esc(item.btcPriceUsd.toFixed(2))} BTC (-10%)</span>
+        </div>
+        <p class="note" style="margin:4px 0 8px">Live tool: <a class="link" href="${_esc(item.path)}">${_esc(item.url)}</a> · Meta Draft ID: <code>${_esc(item.metaDraftId)}</code> (draft, unpublished)</p>
+        <pre class="copy" id="${_esc(preId)}">${_esc(item.message)}</pre>
+        <div class="pack-actions">
+          <button class="chip-btn" type="button" data-copy-id="${_esc(preId)}">Copy post</button>
+          ${taps}
+        </div>
+      </section>`;
+  }).join('\n      ');
+
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -171,7 +269,7 @@ ${head}
   <style>
     :root{color-scheme:dark}
     body{margin:0;background:#07080f;color:#e8eef8;font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
-    main{max-width:680px;margin:0 auto;padding:40px 18px 80px}
+    main{max-width:740px;margin:0 auto;padding:40px 18px 80px}
     .kicker{letter-spacing:.12em;text-transform:uppercase;font-size:11px;color:#00e8a0;margin:0}
     h1{font-size:clamp(26px,6vw,40px);line-height:1.1;margin:8px 0 12px}
     p.sub{color:#9aa6bd;margin:0 0 24px}
@@ -186,6 +284,11 @@ ${head}
       background:#0e1220;color:#e8eef8;cursor:pointer;margin-top:10px}
     pre.copy{white-space:pre-wrap;word-break:break-word;background:#0b0e1a;border:1px solid #1a2340;
       border-radius:12px;padding:14px;font:13px/1.5 ui-monospace,SFMono-Regular,monospace;color:#cdd6e4}
+    .pack-card{margin-top:14px;padding:14px 16px;border-radius:14px;background:#0e1220;border:1px solid #1e2740}
+    .pack-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline}
+    .pack-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+    .chip,.chip-btn{padding:6px 10px;border-radius:8px;border:1px solid #263352;background:#131b30;color:#e8eef8;font:600 12px/1.2 system-ui,-apple-system,sans-serif;text-decoration:none;cursor:pointer}
+    .chip:hover,.chip-btn:hover{border-color:#2de2e6;color:#2de2e6}
     .note{font-size:13px;color:#7d8aa3}
     a.link{color:#7aa9ff}
     [hidden]{display:none!important}
@@ -206,6 +309,12 @@ ${head}
     <div class="grid">
       ${buttons}
     </div>
+
+    <section id="globalScannerShareKit" style="margin-top:34px">
+      <h2 style="font-size:20px;margin:0 0 6px">Free Global Scanners — Ready-to-Share Launch Kit (Drafts 4–7)</h2>
+      <p class="note" style="margin:0 0 12px">Saved as unpublished drafts in Meta Business Suite (<code>Zeusai Unicorn</code>) and exposed for agents/Muse at <a class="link" href="/.well-known/share-surface.json">/.well-known/share-surface.json</a>. Copy any summary or open a network composer in one tap.</p>
+      ${scannerCards}
+    </section>
 
     <h2 style="font-size:17px;margin:32px 0 8px">What happens after the tap</h2>
     <ul class="note" style="padding-left:18px">
@@ -242,6 +351,22 @@ ${head}
         }
       });
     }
+    var packBtns = document.querySelectorAll('button[data-copy-id]');
+    packBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var el = document.getElementById(btn.getAttribute('data-copy-id'));
+        if (!el) return;
+        var txt = el.textContent || '';
+        var done = function () {
+          var prev = btn.textContent;
+          btn.textContent = 'Copied';
+          setTimeout(function () { btn.textContent = prev; }, 1600);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(done, function () {});
+        }
+      });
+    });
   }());
   </script>
 </body>
@@ -279,6 +404,8 @@ module.exports = {
   PROTOCOL,
   NAME,
   PUBLIC_URL,
+  GLOBAL_SCANNER_SHARE_PACK,
+  globalScannerSharePack,
   shareCopy,
   shareTargets,
   discovery,
