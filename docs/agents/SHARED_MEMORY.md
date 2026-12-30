@@ -24,6 +24,20 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-30 — agent=antigravity — Wired `REM-DAG/1.0` + live-priced new-gap remediation alerts into `MONSCHED/1.0` (`monitor-scheduler.js`)
+- Task: Owner directive ("cand sistemul e scanat si descoperă alte probleme sa notifice si sa dea soluțiile de rezolvare automata cu pret cu tot") · branch `agent/antigravity/monitor-new-gap-priced-alerts` (fresh base `1032e3c`)
+- Done:
+  - **Wired `UNICORN_FINAL/backend/lib/remediation-planner.js` (`REM-DAG/1.0`) directly into `UNICORN_FINAL/src/commerce/monitor-scheduler.js` (`MONSCHED/1.0`):**
+    - Computes `newGaps = curGaps.filter((g) => !prevGaps.includes(g))` on every scheduled re-scan.
+    - Upgrades email subject to `ZeusAI alert: N new issue(s) found — <domain> — <date>` when regressions appear.
+    - Resolves real live `publicShelf()` SKUs only (`security_headers` → `instant-security-headers-pqc-kit` `$99` / BTC `$89.10`; `dfy-starter` → `instant-dfy-fix-starter` `$299` / BTC `$269.10`; supports future `unicorn:llms-express` / `unicorn:ai-fix-pack` seamlessly once `#1443` lands; **never** emits broken non-existent SKU checkout URLs).
+    - Appends ordered fix steps, exact list price + Bitcoin `-10%` price + verified `https://zeusai.pro/checkout/?plan=<sku>` URL + `AUTOINSTALL/1.0` zero-password install truth.
+    - Clean sites (`0` gaps) get `remediation: null` (zero upsells); manual-only issues quote `$0` manual action.
+    - Records `run.newGaps`, `run.openGaps`, and `run.remediation` in `runs.jsonl`.
+  - **Tests:** `UNICORN_FINAL/test/monitor-remediation-alerts.test.js` (4/4 passed, wired into `test:chain` → `421 chained, 41 quarantined`); `remediation-planner.test.js` (5/5 passed).
+- Verified live: pending PR CI, merge & deploy.
+- Receipt: not yet issued
+
 ## 2026-12-30 — agent=antigravity — Shipped `AUTOINSTALL/1.0` universal zero-password platform adapters inside every Fix Pack / DFY bundle
 - Task: Owner directive ("nu sa plătească clientul si sa rămână blocat") · branch `agent/antigravity/universal-auto-install-pack` (fresh base `33d1016`)
 - Done:
