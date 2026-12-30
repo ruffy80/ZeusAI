@@ -72,6 +72,7 @@ function _normalize(item, defaults) {
     deliveryDays: item.deliveryDays != null ? Number(item.deliveryDays) : undefined,
     requiresHumanFulfillment: requiresHuman,
     buyMode: /^ent-/i.test(String(item.id || '')) ? 'reserve' : (tier === 'enterprise' ? 'contact' : (tier === 'professional' ? 'reserve' : 'btc')),
+    checkoutPlan: item.checkoutPlan ? String(item.checkoutPlan) : undefined,
   };
   try {
     const omega = _omega();

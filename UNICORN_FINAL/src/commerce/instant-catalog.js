@@ -6,6 +6,39 @@
 // Exports: byId(id), publicView(), all()
 
 const SEED = [
+  // ---------- ENTRY TIERS (WP-113) — the promoted ladder's first rungs ----------
+  // These two products previously existed only as checkout plans
+  // (unicorn:llms-express, unicorn:ai-fix-pack): no catalog SKU under
+  // $39 existed, so /api/services could not sell them and the homepage
+  // ladder pointed the $19 Fix Pack at a bundles anchor with no buy
+  // button. They are real catalog SKUs now; checkoutPlan routes every
+  // buy surface to the existing plan that already fulfills them.
+  {
+    id: 'instant-llms-express',
+    title: 'Express /llms.txt + AI-Crawler robots.txt Starter Pack',
+    tier: 'instant',
+    priceUSD: 9,
+    deliveryMinutes: 5,
+    checkoutPlan: 'unicorn:llms-express',
+    description: 'Zero-friction starter files tailored to your website so ChatGPT Search, Perplexity, Claude, and Gemini index your core pages cleanly: a production /llms.txt and an AI-crawler allow robots.txt, delivered with a live verification guide and an Ed25519-signed receipt. The entry rung of the ZeusAI ladder — the two files only, no audit.',
+    inputs: [
+      { key: 'url', label: 'Website URL', required: true, type: 'url' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-ai-fix-pack',
+    title: 'AI-Readiness Drop-In Fix Pack',
+    tier: 'instant',
+    priceUSD: 19,
+    deliveryMinutes: 5,
+    checkoutPlan: 'unicorn:ai-fix-pack',
+    description: 'Complete production-ready 5-file remediation pack tailored to your scanned domain so ChatGPT, Perplexity, Claude, and Google cite your site accurately: tailored /llms.txt, AI-crawler robots.txt, Organization/FAQ schema (JSON-LD), Nginx/Vercel/Cloudflare HSTS/CSP security headers, and a GitHub Action quality gate — delivered with an Ed25519-signed receipt. Drop the files in; no audit required first.',
+    inputs: [
+      { key: 'url', label: 'Website URL', required: true, type: 'url' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
   // ---------- INSTANT (10) — end-to-end deliverables & live ASPE workspace in minutes ----------
   {
     id: 'instant-website-audit',

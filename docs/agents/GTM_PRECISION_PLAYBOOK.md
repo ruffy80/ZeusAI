@@ -1,8 +1,8 @@
-# GTM_PRECISION_PLAYBOOK.md — ZeusAI 85-SKU Precision Marketing Matrix (PGM/1.0)
+# GTM_PRECISION_PLAYBOOK.md — ZeusAI 87-SKU Precision Marketing Matrix (PGM/1.0)
 
 > **Generated deterministically from live `public-shelf.js` via `UNICORN_FINAL/backend/lib/gtm-precision-router.js`.**
 > Live machine API: `GET /api/gtm/catalog-matrix` · `GET /api/gtm/product/:serviceId` · `POST /api/gtm/match`
-> Total SKUs: **85/85 (100%)** · BTC discount: **-10%**
+> Total SKUs: **87/87 (100%)** · BTC discount: **-10%**
 
 ## Honesty & Anti-Spam Rules (mandatory for Finch/Muse, Codex, Antigravity & Ionut)
 
@@ -21,10 +21,12 @@
 | **Codex** | Locks proven flows & GTM/funnel contracts into permanent CI suites | Reviews regressions on pricing/shelf/GTM sync |
 | **Ionut (owner)** | Approves outbound sends, owns `#1092` (2FA/rotation), completes `WP-062` GPT Store browser steps | Signs off on pricing, partnerships & high-ticket deals |
 
-## Tier: `instant` (43 SKUs)
+## Tier: `instant` (45 SKUs)
 
 | SKU | List / BTC (-10%) | Exact ICP | Trigger Signal | Best Channels | Entry Wedge | Upsells | Cold Pitch? |
 |---|---|---|---|---|---|---|---|
+| `instant-llms-express` | $9 / $8.1 | Site owners, indie founders & SMBs whose site is invisible to AI search engines | Missing /llms.txt | Free MCP tool zeus_free_ai_visibility_check, Free scan follow-up, MCP directories | Free 12-point AI-visibility check showing the missing /llms.txt on their own domain | `instant-ai-fix-pack` → `instant-website-audit` | Proof-first |
+| `instant-ai-fix-pack` | $19 / $17.1 | Site owners with measured AI-readiness gaps from a free scan or audit | Free scan reports missing llms.txt / robots / schema / security headers | Post-scan dossier, Post-audit upsell, Free MCP tool zeus_free_ai_visibility_check | Live fix-preview diff of the exact files for their domain (before/after) | `instant-website-audit` → `instant-dfy-fix-starter` | Proof-first |
 | `instant-resume-makeover` | $39 / $35.1 | Job seekers, engineers, operators & executives actively interviewing | Open-to-work signal | r/resumes (rules-checked), r/jobs (rules-checked) | Sample ATS score checklist & headline rewrite preview | `instant-social-media-kit` → `instant-landing-page` | Proof-first |
 | `instant-website-audit` | $49 / $44.1 | SMBs, SaaS founders, e-commerce sites & agencies whose site lacks AI-search/security basics | Missing /llms.txt | Free MCP tool zeus_free_ai_visibility_check, Targeted agency outreach (#1089) | Free 12-point AI-visibility check + public passport link (/audit/<domain>) | `instant-website-audit-monitor` → `instant-dfy-fix-starter` → `instant-agency-audit-5` | Proof-first |
 | `instant-website-audit-monitor` | $49 / $44.1 | Site owners who already ran a first audit and want monthly regression/drift alerts | Completed instant-website-audit | Post-audit checkout upsell, Email follow-up to free-scan users | First measured audit baseline with exact regressions to watch | `instant-citation-monitor-starter` → `instant-dfy-fix-starter` → `instant-agency-audit-5` | Proof-first |
@@ -71,7 +73,7 @@
 
 ## Security and governance kits (4 SKUs)
 
-These three kits and their bundle are listed separately from the 43 instant offers above. The API classifies all four as instant.
+These three kits and their bundle are listed separately from the 45 instant offers above. The API classifies all four as instant.
 
 | SKU | List / BTC (-10%) | Exact ICP | Trigger Signal | Best Channels | Entry Wedge | Upsells | Cold Pitch? |
 |---|---|---|---|---|---|---|---|

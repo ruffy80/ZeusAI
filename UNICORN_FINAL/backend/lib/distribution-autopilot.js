@@ -20,7 +20,7 @@
  *     weekends, and outside local 09:00–17:00.
  *   - Never auto-publishes externally unless standing owner approval env is set
  *     (ZEUS_DISTRIBUTION_APPROVED=1, plus ZEUS_SOCIAL_AUTO_POST=1 for social_meta).
- *   - Canonical figures enforced: 85 SKUs / 43 instant / 28 MCP tools.
+ *   - Canonical figures enforced: 87 SKUs / 45 instant / 28 MCP tools.
  *   - Prep-only rows never pollute MLL/1.0 conversion denominators or demote
  *     `marketplace_fiverr_upwork` from priority #1 while unmeasured.
  */
@@ -60,9 +60,9 @@ function computeCanonicalCounts() {
     // Fallback below only if shelf module cannot load.
   }
   return Object.freeze({
-    skus: 85,
-    instantSkus: 47,
-    instantCoreSkus: 43,
+    skus: 87,
+    instantSkus: 49,
+    instantCoreSkus: 45,
     instantSecurityKits: 4,
     mcpTools: 28,
   });

@@ -19,8 +19,8 @@ delete process.env.BACKEND_API_URL;
 
 function checkPlaybook(shelf) {
   const doc = fs.readFileSync(path.join(__dirname, '../../docs/agents/GTM_PRECISION_PLAYBOOK.md'), 'utf8');
-  assert.match(doc, /^# .*\b85-SKU /);
-  assert.match(doc, /Total SKUs: \*\*85\/85 \(100%\)/);
+  assert.match(doc, /^# .*\b87-SKU /);
+  assert.match(doc, /Total SKUs: \*\*87\/87 \(100%\)/);
   const ids = text => Array.from(text.matchAll(/^\| `([^`]+)` \|/gm), m => m[1]).sort();
   assert.deepEqual(ids(doc), shelf.map(row => row.id).sort(), 'GTM must list every SKU once');
 
@@ -28,10 +28,10 @@ function checkPlaybook(shelf) {
   const kits = ['instant-security-headers-pqc-kit', 'instant-hybrid-pq-attest-kit',
     'instant-dgg-proof-governance-kit', 'instant-security-pqc-governance-bundle'];
   const instant = shelf.filter(row => row.tier === 'instant' && !kits.includes(row.id));
-  assert.equal(instant.length, 43);
+  assert.equal(instant.length, 45); // WP-113: +2 entry-tier SKUs are instant non-kit offers
   assert.ok(kits.every(id => shelf.some(row => row.id === id && row.tier === 'instant')));
   const sections = doc.split(/^## /m);
-  const offers = sections.find(section => section.startsWith('Tier: `instant` (43 SKUs)'));
+  const offers = sections.find(section => section.startsWith('Tier: `instant` (45 SKUs)'));
   const security = sections.find(section => section.startsWith('Security and governance kits (4 SKUs)'));
   assert.ok(offers && security, 'GTM instant and kit counts');
   assert.deepEqual(ids(offers), instant.map(row => row.id).sort());
@@ -40,7 +40,7 @@ function checkPlaybook(shelf) {
 
 async function main() {
   const shelf = require('../src/commerce/public-shelf').publicShelf();
-  assert.equal(shelf.length, 85);
+  assert.equal(shelf.length, 87);
   checkPlaybook(shelf);
   const server = require('../src/index').createServer();
   server.listen(0, '127.0.0.1');
@@ -54,20 +54,20 @@ async function main() {
 
   try {
     const gpt = JSON.parse(await get('/openapi-gpt.json'));
-    assert.match(gpt.paths['/catalog.json'].get.description, /\b85 services\b/);
+    assert.match(gpt.paths['/catalog.json'].get.description, /\b87 services\b/);
     const mcp = JSON.parse(await get('/.well-known/mcp.json'));
     assert.equal(mcp.toolsCount, 28);
     assert.equal(mcp.tools.length, 28);
     const llms = await get('/llms.txt');
-    assert.match(llms, /85 Cryptographically Verified AI Services/);
-    assert.match(llms, /85\/85 shelf SKUs/);
-    assert.match(llms, /canonical 85-SKU shelf/);
+    assert.match(llms, /87 Cryptographically Verified AI Services/);
+    assert.match(llms, /87\/87 shelf SKUs/);
+    assert.match(llms, /canonical 87-SKU shelf/);
     assert.match(llms, /28 Live MCP Tools/);
     const registry = require('../src/site/module-registry-public').pageHtml();
-    assert.match(registry, /Canonical shelf \(85 SKUs\)/);
+    assert.match(registry, /Canonical shelf \(87 SKUs\)/);
     assert.match(registry, /MCP discovery \(28 tools\)/);
     const install = await get('/install/mcp');
-    assert.match(install, /85-SKU Live Preview/);
+    assert.match(install, /87-SKU Live Preview/);
 
     const { globalScannerSharePack: pack } = JSON.parse(await get('/.well-known/share-surface.json'));
     const copies = [llms, registry, install, JSON.stringify(gpt)];
@@ -79,7 +79,7 @@ async function main() {
       const html = await get(new URL(item.url).pathname);
       if (item.path === '/security-audit') {
         copies.push(html);
-        assert.match(html, /Explore All 85 Services/);
+        assert.match(html, /Explore All 87 Services/);
         continue;
       }
       const card = html.match(/<section\b[^>]*id="shareFreeTool"[^>]*>[\s\S]*?<\/section>/)?.[0];
@@ -98,7 +98,7 @@ async function main() {
         assert.equal(Number(count), mcp.tools.length, claim);
       }
     }
-    console.log('WP-021: 85 SKUs, 43 instant offers + 4 kits, 28 MCP tools; 4 HTTP 200s, 3 share cards');
+    console.log('WP-021: 87 SKUs, 45 instant offers + 4 kits, 28 MCP tools; 4 HTTP 200s, 3 share cards');
   } finally {
     server.close();
   }
