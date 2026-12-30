@@ -34,15 +34,15 @@ function check(name, fn) {
 
 const data = mapping.sheet();
 
-check('canonical shelf is 85 SKUs and every one is mapped buyable', () => {
+check('canonical shelf is 87 SKUs and every one is mapped buyable', () => {
   assert.strictEqual(data.protocol, 'BUYMAP/1.0');
   assert.strictEqual(data.inventsSkus, false);
-  assert.strictEqual(data.shelfCount, 85, `shelfCount=${data.shelfCount}`);
-  assert.strictEqual(data.buyableCount, 85, `buyableCount=${data.buyableCount}`);
-  assert.strictEqual(new Set(data.skus.map((r) => r.sku)).size, 85);
+  assert.strictEqual(data.shelfCount, 87, `shelfCount=${data.shelfCount}`);
+  assert.strictEqual(data.buyableCount, 87, `buyableCount=${data.buyableCount}`);
+  assert.strictEqual(new Set(data.skus.map((r) => r.sku)).size, 87);
   for (const row of data.skus) assert.ok(row.cluster, `${row.sku} unmapped`);
   const clustered = data.clusters.reduce((acc, c) => acc + c.skuCount, 0);
-  assert.strictEqual(clustered, 85);
+  assert.strictEqual(clustered, 87);
   for (const cluster of data.clusters) {
     assert.ok(cluster.entrySku, cluster.id);
     assert.strictEqual(cluster.bundleCheckoutHref, '/checkout/?plan=' + encodeURIComponent(cluster.entrySku));
@@ -74,7 +74,7 @@ check('sample and checkout links resolve by pattern for every SKU', () => {
     } else {
       assert.strictEqual(row.sampleHref, '/samples', row.sku);
     }
-    assert.strictEqual(row.checkoutHref, '/checkout/?plan=' + encodeURIComponent(row.sku), row.sku);
+    assert.strictEqual(row.checkoutHref, '/checkout/?plan=' + encodeURIComponent(row.checkoutPlan || row.sku), row.sku); // WP-113: plan-fulfilled SKUs link their checkout plan
     assert.strictEqual(row.serviceHref, '/services/' + encodeURIComponent(row.sku), row.sku);
     assert.strictEqual(row.quoteHref, null, row.sku);
   }
@@ -151,7 +151,7 @@ check('audit passes and the test is wired into the CI chain', () => {
   const report = mapping.audit();
   assert.deepStrictEqual(report.failures, []);
   assert.strictEqual(report.ok, true);
-  assert.strictEqual(report.shelfCount, 85);
+  assert.strictEqual(report.shelfCount, 87);
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
   assert.ok(String(pkg.scripts['test:chain']).includes('buyable-mapping.test.js'));
 });

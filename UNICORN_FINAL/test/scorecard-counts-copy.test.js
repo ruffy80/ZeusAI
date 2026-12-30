@@ -1,6 +1,6 @@
 'use strict';
 
-// Scorecard PR-2: derived counts, no stale 87/84/107/34 claims on the
+// Scorecard PR-2: derived counts, no stale 85/84/107/34 claims on the
 // llms-full, MCP manifest, lang-door, AODE and ZACC surfaces.
 
 process.env.NODE_ENV = 'test';
@@ -51,13 +51,13 @@ check('MCP manifest tools/resources are the real registries (27/12 derived)', as
   assert.ok(!manifest.tools.some((t) => t.name === 'origin_gravity'), 'legacy not counted as MCP tool');
 });
 
-check('lang doors: derived count, no 87/84, no universal autonomous/<60s claim', () => {
+check('lang doors: derived count, no 85/84, no universal autonomous/<60s claim', () => {
   const doors = require('../src/site/global-lang-doors');
   assert.equal(doors.serviceCount(), catalogCount);
   for (const code of doors.getSupportedLangDoorCodes()) {
     const html = doors.renderLangDoorHtml(code, 'nonce123');
     assert.ok(html.includes(String(catalogCount)), code + ' shows derived count');
-    assert.ok(!/\b87\b/.test(html), code + ' stale 87');
+    assert.ok(!/\b85\b/.test(html), code + ' stale 85');
     assert.ok(!/84-SKU/.test(html), code + ' stale 84-SKU');
     assert.ok(!/<60|60 Segundos|60 Sekunden|60 Secondes|60 de Secunde|60 Secondi/.test(html),
       code + ' universal <60s delivery claim');
@@ -103,7 +103,7 @@ check('source surfaces carry no stale count claims', () => {
   ];
   for (const f of files) {
     const src = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-    assert.ok(!/84-SKU|84 Live Autonomous|\b87 (Servicios|Autonome|Services|Serviços|Servicii|Servizi)/.test(src), f);
+    assert.ok(!/84-SKU|84 Live Autonomous|\b85 (Servicios|Autonome|Services|Serviços|Servicii|Servizi)/.test(src), f);
   }
 });
 

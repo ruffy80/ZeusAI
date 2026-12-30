@@ -118,6 +118,22 @@ const SKU_GTM_MAP = {
   },
 
   // ── Core SEO, AI-Search, Audit & DFY Fix Ladder ───────────────────────────
+  'instant-llms-express': {
+    icp: 'Site owners, indie founders & SMBs whose site is invisible to AI search engines',
+    triggers: ['Missing /llms.txt', 'AI crawlers blocked or unaddressed in robots.txt'],
+    channels: ['Free MCP tool zeus_free_ai_visibility_check', 'Free scan follow-up', 'MCP directories'],
+    wedge: 'Free 12-point AI-visibility check showing the missing /llms.txt on their own domain',
+    upsells: ['instant-ai-fix-pack', 'instant-website-audit'],
+    tags: ['startup_smb', 'ecommerce_retail', 'ai_search', 'llms_txt', 'entry', 'MISSING_LLMS_TXT', 'AI_CRAWLERS_BLOCKED'],
+  },
+  'instant-ai-fix-pack': {
+    icp: 'Site owners with measured AI-readiness gaps from a free scan or audit',
+    triggers: ['Free scan reports missing llms.txt / robots / schema / security headers', 'Completed instant-website-audit'],
+    channels: ['Post-scan dossier', 'Post-audit upsell', 'Free MCP tool zeus_free_ai_visibility_check'],
+    wedge: 'Live fix-preview diff of the exact files for their domain (before/after)',
+    upsells: ['instant-website-audit', 'instant-dfy-fix-starter'],
+    tags: ['startup_smb', 'ecommerce_retail', 'fix_pack', 'ai_search', 'entry', 'MISSING_LLMS_TXT'],
+  },
   'instant-website-audit': {
     icp: 'SMBs, SaaS founders, e-commerce sites & agencies whose site lacks AI-search/security basics',
     triggers: ['Missing /llms.txt', 'Missing JSON-LD Offer/Schema', 'Weak HSTS/CSP', 'ATS/1.0 blockers'],

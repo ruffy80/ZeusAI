@@ -142,7 +142,7 @@ function coordination(env) {
       health: ORIGIN + '/api/health',
     },
     teamLanes: {
-      antigravity: { focus: 'backend/src builders, CI/deploy repairs, protocol upgrades (A2A v1.0, WP-048 JWS, HYBRID-PQ-ATTEST/1.0, DGG-PROOF/1.0, ATS/1.0, PGM/1.0, 85 SKUs)', branchPrefix: 'agent/antigravity/' },
+      antigravity: { focus: 'backend/src builders, CI/deploy repairs, protocol upgrades (A2A v1.0, WP-048 JWS, HYBRID-PQ-ATTEST/1.0, DGG-PROOF/1.0, ATS/1.0, PGM/1.0, 87 SKUs)', branchPrefix: 'agent/antigravity/' },
       finch: { focus: 'Muse external oversight, PR review, registry re-probes/promotions, MCP conformance (#1346), targeted GTM drafts (#1089/#1093/#1094)', branchPrefix: 'agent/finch/' },
       codex: { focus: 'permanent CI isolation test conversion, shelf/GTM parity regression suites', branchPrefix: 'agent/codex/' },
       handoffBoard: REPO + '/actions/workflows/agent-handoff-board.yml',

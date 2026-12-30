@@ -34,9 +34,9 @@ function check(name, fn) {
   }
 }
 
-check('canonical shelf now lists 85 SKUs including all 3 kits + $499 bundle + 3 global CLI kits at exact prices', () => {
+check('canonical shelf now lists 87 SKUs including all 3 kits + $499 bundle + 3 global CLI kits at exact prices', () => {
   const all = shelf.publicShelf();
-  assert.strictEqual(all.length, 85, `expected 85 SKUs, got ${all.length}`);
+  assert.strictEqual(all.length, 87, `expected 87 SKUs, got ${all.length}`);
   for (const s of NEW_SKUS) {
     const item = shelf.byId(s.id);
     assert.ok(item, `missing SKU ${s.id}`);
@@ -124,7 +124,7 @@ check('/security-audit and /services#bundles link directly to all kits, $499 bun
     assert.ok(html.includes(`/api/catalog/deliverable-manifest/${s.id}`), `missing manifest link for ${s.id}`);
   }
   assert.ok(html.includes('id="deliverable-manifest-preview"'));
-  assert.ok(html.includes('Explore All 85 Services'));
+  assert.ok(html.includes('Explore All 87 Services'));
   assert.ok(html.includes('Save $148'));
 
   const R = require('../src/site/rearrangement');

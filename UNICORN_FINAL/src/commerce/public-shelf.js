@@ -157,6 +157,7 @@ function toRecord(raw) {
     deliveryMinutes: raw.deliveryMinutes != null ? Number(raw.deliveryMinutes) : null,
     deliveryDays: raw.deliveryDays != null ? Number(raw.deliveryDays) : null,
     livePrice: priced.livePrice,
+    checkoutPlan: raw.checkoutPlan ? String(raw.checkoutPlan) : null,
     priceBtcPayUsd: btcPayUsd(priced.priceUsd),
     priceBtc: priced.priceUsd > 0 ? Number((btcPayUsd(priced.priceUsd) / spotUsd()).toFixed(8)) : 0,
     listPriceBtc: priced.priceUsd > 0 ? Number((priced.priceUsd / spotUsd()).toFixed(8)) : 0,

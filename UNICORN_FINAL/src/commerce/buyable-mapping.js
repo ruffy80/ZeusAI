@@ -79,6 +79,7 @@ function skuRow(item) {
   const foundingAssisted = cluster ? cluster.foundingAssisted === true : false;
   return {
     sku: id,
+    checkoutPlan: item.checkoutPlan ? String(item.checkoutPlan) : null,
     title: String(item.title || id),
     cluster: cluster ? cluster.id : null,
     tier: String(item.tier || ''),
@@ -263,7 +264,10 @@ function audit() {
       failures.push(row.sku + ':sample_category_unknown');
     }
     if (row.buyable) {
-      if (row.checkoutHref !== checkoutHrefFor(row.sku)) failures.push(row.sku + ':checkout_link_pattern');
+      // WP-113: a SKU fulfilled behind an existing checkout plan buys
+      // through that plan; every other SKU through the plan named
+      // after the SKU itself.
+      if (row.checkoutHref !== checkoutHrefFor(row.checkoutPlan || row.sku)) failures.push(row.sku + ':checkout_link_pattern');
     } else if (row.checkoutHref) {
       failures.push(row.sku + ':unbuyable_opened_a_cart');
     }
