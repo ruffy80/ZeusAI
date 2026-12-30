@@ -2,7 +2,7 @@
 
 > **Generated deterministically from live `public-shelf.js` via `UNICORN_FINAL/backend/lib/gtm-precision-router.js`.**
 > Live machine API: `GET /api/gtm/catalog-matrix` · `GET /api/gtm/product/:serviceId` · `POST /api/gtm/match`
-> Total SKUs: **82/82 (100%)** · BTC discount: **-10%**
+> Total SKUs: **85/85 (100%)** · BTC discount: **-10%**
 
 ## Honesty & Anti-Spam Rules (mandatory for Finch/Muse, Codex, Antigravity & Ionut)
 
@@ -21,7 +21,7 @@
 | **Codex** | Locks proven flows & GTM/funnel contracts into permanent CI suites | Reviews regressions on pricing/shelf/GTM sync |
 | **Ionut (owner)** | Approves outbound sends, owns `#1092` (2FA/rotation), completes `WP-062` GPT Store browser steps | Signs off on pricing, partnerships & high-ticket deals |
 
-## Tier: `instant` (40 SKUs)
+## Tier: `instant` (43 SKUs)
 
 | SKU | List / BTC (-10%) | Exact ICP | Trigger Signal | Best Channels | Entry Wedge | Upsells | Cold Pitch? |
 |---|---|---|---|---|---|---|---|
@@ -58,6 +58,9 @@
 | `instant-hybrid-pq-attest-kit` | $249 / $224.1 | Backend/security engineers adding hybrid Ed25519 + ML-DSA-65 signing to APIs, receipts & releases | Preparing FIPS 204 post-quantum roadmap, Need downgrade-resistant dual signatures | Free /security-audit verifier, r/crypto & AppSec communities, LinkedIn Staff Engineers | Public spec at /.well-known/hybrid-pq-attest.json + free online verifier | `instant-security-pqc-governance-bundle` → `ent-engagement-kickoff` | Proof-first |
 | `instant-dgg-proof-governance-kit` | $299 / $269.1 | AI engineering teams shipping autonomous agents needing auditable safety invariants & anti-oscillation guards | Agents flapping/looping in prod, Need tamper-evident counterfactual decision receipts | AI engineering communities, MCP developer directories, LinkedIn AI Platform leads | Public status at /api/occ/governance-proof/status + safety invariant spec | `instant-security-pqc-governance-bundle` → `professional-ai-agent` | Proof-first |
 | `instant-security-pqc-governance-bundle` | $499 / $449.1 | CTOs, security leads & AI platform teams adopting edge hardening, hybrid PQC signing & agent safety together | Evaluating 2+ kits on /security-audit, Shipping AI agents with security & audit requirements | Featured bundle on /security-audit, Fiverr/Upwork Security Gig #2, LinkedIn Engineering Leaders | Save $148 vs buying $99 + $249 + $299 separately ($499 list / $449.10 BTC) + free /security-audit check | `instant-security-program` → `ent-engagement-kickoff` | Proof-first |
+| `instant-ai-skill-safety-kit` | $99 / $89.1 | Developers, agencies & SMBs installing untrusted AI skills, SKILL.md files or MCP servers | Installing third-party MCP servers/skills, Shadow AI security review, CI/CD supply-chain gate | Free /ai-skill-safety scanner, MCP directories, GitHub/Reddit dev threads, Fiverr/Upwork | Free instant scan at https://zeusai.pro/ai-skill-safety + SHA-256 manifest preview before checkout | `instant-security-pqc-governance-bundle` → `instant-dgg-proof-governance-kit` | Proof-first |
+| `instant-scam-clone-shield-kit` | $79 / $71.1 | E-commerce stores, fintech/crypto SMBs & agencies protecting buyers from phishing clones | Lookalike domain reports, Customer phishing complaints, Launching a public checkout | Free /scam-shield checker, E-commerce & SMB communities, LinkedIn founders | Free offline link & homograph check at https://zeusai.pro/scam-shield + official-domain JSON snippet | `instant-brand-monitor-starter` → `instant-security-headers-pqc-kit` | Proof-first |
+| `instant-eaa-wcag-fix-kit` | $79 / $71.1 | EU and EU-selling SMBs, agencies & online stores preparing for EAA / BFSG / WCAG 2.2 AA | EAA / BFSG enforcement exposure, Replacing fake accessibility overlays with source fixes | Free /accessibility-audit scanner, EU agency networks, Fiverr/Upwork accessibility gigs | Free static HTML/CSS + contrast scan at https://zeusai.pro/accessibility-audit (zero fake overlays) | `instant-dfy-fix-starter` → `instant-website-audit-monitor` | Proof-first |
 | `instant-brand-monitor-starter` | $349 / $314.1 | Crypto/fintech startups, SaaS brands & e-commerce stores exposed to lookalike domains | Active paid ads or brand search volume | Security/founder communities, r/Bitcoin | Domain hygiene & security-header snapshot | `instant-brand-monitor-growth` → `instant-security-program` | Proof-first |
 | `instant-pitch-deck` | $499 / $449.1 | Pre-seed/seed founders preparing investor meetings or accelerator applications | YC/accelerator deadline | r/startups, Indie Hackers | Slide-by-slide narrative structure outline | `professional-investor-package` → `instant-landing-page` → `professional-saas-mvp` | Proof-first |
 | `instant-landing-page` | $499 / $449.1 | Founders, consultants & agencies launching a new offer that needs higher clarity | Slow/cluttered homepage | r/SaaS, r/SideProject | Free scan showing concrete CTA/schema/HTML conversion blockers | `instant-dfy-fix-starter` → `instant-seo-content-pack` → `professional-saas-mvp` | Proof-first |

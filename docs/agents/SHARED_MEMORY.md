@@ -32,6 +32,17 @@ Entry format:
 - Next / handoff: WP-098 (learning ledger) is the next unclaimed P1 in lane K; WP-012/WP-014 Finch re-probes remain queued.
 - Receipt: not yet issued
 
+## 2026-12-30 — agent=antigravity — Shipped 3 global viral free scanners + 3 automated CLI kit SKUs (`82 → 85` SKUs) + promo Drafts 5–7 for Muse/Finch
+- Task: Owner directive to implement all 3 global massive-scale problems end-to-end with automatic delivery, correct pricing, homepage links, and handoff to Muse for promotion
+- Done (**DO NOT DUPLICATE**):
+  1. **`/ai-skill-safety`** (`SKILLSAFE/1.0`, `POST /api/tools/ai-skill-safety-scan`) → SKU **`instant-ai-skill-safety-kit`** (**`$99`** / BTC **`$89.10`**, standalone zero-dep `ai-skill-safety-gate.js` CLI).
+  2. **`/scam-shield`** (`CLONESHIELD/1.0`, `POST /api/tools/scam-shield-check`) → SKU **`instant-scam-clone-shield-kit`** (**`$79`** / BTC **`$71.10`**, standalone offline `scam-clone-shield-kit.js` CLI + `/.well-known/zeusai-official-domain.json` generator).
+  3. **`/accessibility-audit`** (`EAA-CHECK/1.0`, `POST /api/tools/eaa-accessibility-audit`) → SKU **`instant-eaa-wcag-fix-kit`** (**`$79`** / BTC **`$71.10`**, standalone zero-dep `eaa-wcag-fix-kit.js` CLI + real WCAG contrast math, zero fake overlays, explicit "not legal advice").
+- Wired end-to-end: `instant-catalog.js`, `provisioner.js` (automated downloadable CLI artifacts + `deliverableManifestFor()` SHA-256 Proof-Before-Pay), `security-desk.js`, `public-shelf.js` (advisor `LANES`), `buyable-mapping.js`, `gtm-precision-router.js` (`85/85`), `sitemap-helpers.js`, `rearrangement.js` (`#homeGlobalScanners`), `sovereign-extensions.js` (`/openapi-gpt.json`, `/llms.txt`, `GET /api/tools/global-scanners/status`), `src/index.js`.
+- Verified: E2E test `UNICORN_FINAL/test/global-scanners-and-skus.test.js` extracts all 3 standalone `.js` kits into an empty `os.tmpdir()` and executes them as real CLI tools.
+- **Next / handoff to Muse (Finch):** promote `/ai-skill-safety`, `/scam-shield`, and `/accessibility-audit` across authorized channels using Drafts 5–7 in `docs/agents/SOCIAL_LAUNCH_DRAFTS_PGM.md`, **#1094** directories, and active-demand channels (`WP-098` recommends `marketplace_fiverr_upwork` first while cold email stays in the Dec 23–Jan 3 holiday guard per `WP-100`). Never auto-post or fabricate claims.
+- Receipt: not yet issued
+
 ## 2026-12-30 — agent=antigravity — Shipped `WP-098` Marketing Learning Ledger (`MLL/1.0`) & `WP-100` Adaptive Outreach Weighting (`AOW/1.0`) + `#1418` MCP `2026-07-28` fix (`#1426`)
 - Task: Owner directive ("Fa tot ce ai propus") covering `#1418` + `WP-098` + `WP-100`
 - Done:

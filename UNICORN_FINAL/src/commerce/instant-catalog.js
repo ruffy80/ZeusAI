@@ -318,6 +318,45 @@ const SEED = [
       { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
     ]
   },
+  {
+    id: 'instant-ai-skill-safety-kit',
+    title: 'AI Skill & MCP Safety Scanner CLI Kit (SKILLSAFE/1.0)',
+    tier: 'instant',
+    priceUSD: 99,
+    deliveryMinutes: 5,
+    when: 'Downloadable zero-dep Node.js CLI scanner & CI gate in ~5 min',
+    description: 'Standalone zero-dependency Node.js CLI gate (ai-skill-safety-gate.js) for developers, agencies, and teams installing untrusted AI skills, SKILL.md files, or MCP server configs. Flags prompt-injection overrides, hidden zero-width Unicode, pipe-to-shell commands, credential/token probing, obfuscated Base64, dynamic exec/eval, and missing MCP tool annotations; emits SHA-256 report digests and exits non-zero on high/critical findings for CI/CD. Static heuristic inspection only — does not guarantee zero malware. $99 one-time (Bitcoin pays $89.10, −10%), $0 file delivery, keep forever.',
+    inputs: [
+      { key: 'stack', label: 'Agent/MCP runtime (Claude, Cursor, Codex, custom)', required: false, type: 'text' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-scam-clone-shield-kit',
+    title: 'Scam & Clone Anti-Impersonation Kit (CLONESHIELD/1.0)',
+    tier: 'instant',
+    priceUSD: 79,
+    deliveryMinutes: 5,
+    when: 'Downloadable offline lookalike checker CLI + official-domain manifest in ~5 min',
+    description: 'Standalone zero-dependency Node.js CLI tool (scam-clone-shield-kit.js) that checks suspicious links and customer-reported URLs offline for Punycode/IDN homographs, mixed Latin+Cyrillic/Greek scripts, @ credential masking, raw IP hosts, abusive TLDs, subdomain impersonation, and Levenshtein typosquatting against your brand domain — plus a ready-to-host /.well-known/zeusai-official-domain.json template. Zero outbound fetching (zero SSRF). Heuristic check only; does not guarantee zero fraud. $79 one-time (Bitcoin pays $71.10, −10%), $0 file delivery, keep forever.',
+    inputs: [
+      { key: 'officialDomain', label: 'Your official brand domain (optional)', required: false, type: 'text' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
+  {
+    id: 'instant-eaa-wcag-fix-kit',
+    title: 'EAA / BFSG & WCAG 2.2 AA Quick-Fix CLI Kit (EAA-CHECK/1.0)',
+    tier: 'instant',
+    priceUSD: 79,
+    deliveryMinutes: 5,
+    when: 'Downloadable static HTML/CSS CI gate + source-code patch pack in ~5 min',
+    description: 'Standalone zero-dependency Node.js accessibility auditor CLI (eaa-wcag-fix-kit.js) aligned to key European Accessibility Act (EAA / BFSG) and WCAG 2.2 AA static HTML/CSS rules — real WCAG luminance contrast ratio math, missing alt/label/lang/title/h1/landmark detection, empty buttons, duplicate IDs, and outline:none focus checks, plus concrete source-code patches (zero fake JavaScript overlay widgets) and SHA-256 report digests. Not legal advice or certification of EAA immunity. $79 one-time (Bitcoin pays $71.10, −10%), $0 file delivery, keep forever.',
+    inputs: [
+      { key: 'domain', label: 'Target website domain (optional)', required: false, type: 'text' },
+      { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
+    ]
+  },
 
 
   // ---------- MONEY SERVICES (9) — audit-adjacent recurring + DFY (PR-A) ----------

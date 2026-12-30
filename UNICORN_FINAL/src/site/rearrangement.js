@@ -250,6 +250,11 @@ function top3FlagshipInnovationsHtml() {
       'rgba(255,224,138,.48)'
     )
     + '</div>'
+    + '<div id="homeGlobalScanners" aria-label="Three free global scanners and automated CLI kits" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px;margin-top:14px">'
+    + '<a href="/ai-skill-safety" style="display:block;padding:10px 12px;border-radius:12px;border:1px solid rgba(92,255,192,.35);background:rgba(5,11,24,.9);text-decoration:none;color:#ebf1ff;font-size:12.5px;line-height:1.45"><b style="color:#5cffc0;display:block">AI Skill &amp; MCP Safety ($0 → $99 kit)</b>Check SKILL.md &amp; MCP JSON for injection, pipe-to-shell &amp; secrets.</a>'
+    + '<a href="/scam-shield" style="display:block;padding:10px 12px;border-radius:12px;border:1px solid rgba(125,211,252,.35);background:rgba(5,11,24,.9);text-decoration:none;color:#ebf1ff;font-size:12.5px;line-height:1.45"><b style="color:#7dd3fc;display:block">Scam &amp; Clone Shield ($0 → $79 kit)</b>Offline check for Punycode, mixed-script spoofs &amp; lookalike links.</a>'
+    + '<a href="/accessibility-audit" style="display:block;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,224,138,.35);background:rgba(5,11,24,.9);text-decoration:none;color:#ebf1ff;font-size:12.5px;line-height:1.45"><b style="color:#ffe08a;display:block">EAA / WCAG 2.2 AA Audit ($0 → $79 kit)</b>Source-code HTML/CSS &amp; contrast fixes — zero fake overlays.</a>'
+    + '</div>'
     + '<p class="zpa-top3-foot">'
     + '<b>Proof before pay:</b> inspect dated samples, SHA-256 file manifests, and signed receipts before checkout. '
     + 'Bitcoin (−10%) · PayPal · NOWPayments (card/crypto) live · File delivery $0 · fix-or-refund within 14 days.'

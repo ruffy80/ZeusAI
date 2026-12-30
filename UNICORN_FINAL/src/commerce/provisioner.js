@@ -254,6 +254,100 @@ function starterPackFor(productId) {
       ].join('\n'),
     };
   }
+  if (id === 'instant-ai-skill-safety-kit') {
+    const fs = require('fs');
+    const path = require('path');
+    const engineSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'backend', 'lib', 'ai-skill-safety-scanner.js'), 'utf8');
+    const cliTail = [
+      '',
+      '// ── CLI entry: node ai-skill-safety-gate.js <path-to-skill-or-mcp-json> ──',
+      'if (require.main === module) {',
+      '  const target = process.argv[2];',
+      '  if (!target) { console.error("Usage: node ai-skill-safety-gate.js <file>"); process.exit(2); }',
+      '  const text = require("fs").readFileSync(target, "utf8");',
+      '  const report = scanSkillContent(text, { label: target });',
+      '  console.log(JSON.stringify(report, null, 2));',
+      '  if (report.riskLevel === "high" || report.riskLevel === "critical") process.exit(1);',
+      '}',
+      '',
+    ].join('\n');
+    return {
+      filename: 'ai-skill-safety-gate.js',
+      body: [
+        '/**',
+        ' * ZeusAI AI Skill & MCP Safety Scanner CLI Kit (SKILLSAFE/1.0)',
+        ' * Zero npm dependencies. Node.js >= 18.',
+        ' * Usage: node ai-skill-safety-gate.js ./SKILL.md',
+        ' * Free online tester: https://zeusai.pro/ai-skill-safety',
+        ' */',
+        engineSrc,
+        cliTail,
+      ].join('\n'),
+    };
+  }
+  if (id === 'instant-scam-clone-shield-kit') {
+    const fs = require('fs');
+    const path = require('path');
+    const engineSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'backend', 'lib', 'scam-clone-shield.js'), 'utf8');
+    const cliTail = [
+      '',
+      '// ── CLI entry: node scam-clone-shield-kit.js <suspect-url> [official-domain] ──',
+      'if (require.main === module) {',
+      '  const url = process.argv[2];',
+      '  const officialDomain = process.argv[3] || "";',
+      '  if (!url) { console.error("Usage: node scam-clone-shield-kit.js <suspect-url> [official-domain]"); process.exit(2); }',
+      '  const report = checkLink({ url, officialDomain });',
+      '  console.log(JSON.stringify(report, null, 2));',
+      '  if (report.verdict === "high_risk") process.exit(1);',
+      '}',
+      '',
+    ].join('\n');
+    return {
+      filename: 'scam-clone-shield-kit.js',
+      body: [
+        '/**',
+        ' * ZeusAI Scam & Clone Anti-Impersonation Kit (CLONESHIELD/1.0)',
+        ' * Zero npm dependencies. Offline (zero SSRF). Node.js >= 18.',
+        ' * Usage: node scam-clone-shield-kit.js "https://suspect.example" "yourbrand.com"',
+        ' * Free online tester: https://zeusai.pro/scam-shield',
+        ' */',
+        engineSrc,
+        cliTail,
+      ].join('\n'),
+    };
+  }
+  if (id === 'instant-eaa-wcag-fix-kit') {
+    const fs = require('fs');
+    const path = require('path');
+    const engineSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'backend', 'lib', 'eaa-accessibility-scanner.js'), 'utf8');
+    const cliTail = [
+      '',
+      '// ── CLI entry: node eaa-wcag-fix-kit.js <path-to-html> [fgHex] [bgHex] ──',
+      'if (require.main === module) {',
+      '  const target = process.argv[2];',
+      '  if (!target) { console.error("Usage: node eaa-wcag-fix-kit.js <file.html> [fgHex] [bgHex]"); process.exit(2); }',
+      '  const html = require("fs").readFileSync(target, "utf8");',
+      '  const report = auditHtml({ html, fgColor: process.argv[3] || "", bgColor: process.argv[4] || "" });',
+      '  console.log(JSON.stringify(report, null, 2));',
+      '  if (report.counts.high > 0) process.exit(1);',
+      '}',
+      '',
+    ].join('\n');
+    return {
+      filename: 'eaa-wcag-fix-kit.js',
+      body: [
+        '/**',
+        ' * ZeusAI EAA / BFSG & WCAG 2.2 AA Quick-Fix CLI Kit (EAA-CHECK/1.0)',
+        ' * Zero npm dependencies. Source-code checks & patches only (zero fake overlay).',
+        ' * Not legal advice or certification of EAA compliance.',
+        ' * Usage: node eaa-wcag-fix-kit.js ./index.html "#333333" "#ffffff"',
+        ' * Free online tester: https://zeusai.pro/accessibility-audit',
+        ' */',
+        engineSrc,
+        cliTail,
+      ].join('\n'),
+    };
+  }
   if (/seo|content-pack|keyword/.test(id)) {
     return {
       filename: 'seo-starter-pack.md',

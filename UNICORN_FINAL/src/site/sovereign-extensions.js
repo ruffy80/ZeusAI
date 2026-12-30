@@ -82,7 +82,7 @@ const GPT_ACTIONS_OPENAPI = {
       get: {
         operationId: 'listServiceCatalog',
         summary: 'Read the public ZeusAI service catalog',
-        description: 'Returns the full public ZeusAI catalog (82 services with list prices in USD, Ed25519-signed). Read-only information for answering what ZeusAI offers and what it costs; ordering happens only on https://zeusai.pro, never through this API.',
+        description: 'Returns the full public ZeusAI catalog (85 services with list prices in USD, Ed25519-signed). Read-only information for answering what ZeusAI offers and what it costs; ordering happens only on https://zeusai.pro, never through this API.',
         'x-openai-isConsequential': false,
         responses: {
           '200': { description: 'Signed catalog JSON.', content: { 'application/json': { schema: { type: 'object', additionalProperties: true } } } },
@@ -1003,7 +1003,10 @@ async function handle(req, res, ctx) {
       `- Enterprise B2B Compliance Pack (GDPR DPA & SLA): ${OWNER.domain}/.well-known/enterprise-compliance.json`,
       `- A2A Agent Card JWS Verification (WP-048 / RFC 8785 + EdDSA): GET/POST ${OWNER.domain}/witness/agent-card/verify (verifies signatures[] against ${OWNER.domain}/witness.json when witness key is active)`,
       `- Deterministic Agent-Task Simulation Audit (ATS/1.0, scripted simulation — not a live LLM agent): GET ${OWNER.domain}/api/audit/agent-simulation/status & POST ${OWNER.domain}/api/audit/agent-simulation`,
-      `- Precision GTM Router (PGM/1.0, 82/82 shelf SKUs mapped to ICP, triggers, Proof-Before-Pay wedge & cold-pitch gate): GET ${OWNER.domain}/api/gtm/catalog-matrix & POST ${OWNER.domain}/api/gtm/match`,
+      `- Precision GTM Router (PGM/1.0, 85/85 shelf SKUs mapped to ICP, triggers, Proof-Before-Pay wedge & cold-pitch gate): GET ${OWNER.domain}/api/gtm/catalog-matrix & POST ${OWNER.domain}/api/gtm/match`,
+      `- Free AI Skill & MCP Safety Scanner (SKILLSAFE/1.0, zero execution, zero SSRF): ${OWNER.domain}/ai-skill-safety (CLI kit: instant-ai-skill-safety-kit, $99 list / $89.10 BTC)`,
+      `- Free Scam & Clone Link Checker (CLONESHIELD/1.0, offline IDN/homograph/typosquat check): ${OWNER.domain}/scam-shield (CLI kit: instant-scam-clone-shield-kit, $79 list / $71.10 BTC)`,
+      `- Free EAA / BFSG & WCAG 2.2 AA Static Audit (EAA-CHECK/1.0, source patches, zero fake overlays, not legal advice): ${OWNER.domain}/accessibility-audit (CLI kit: instant-eaa-wcag-fix-kit, $79 list / $71.10 BTC)`,
       `- MCP Trust Envelope (MCP-TRUST-ENVELOPE/1.0 — tool-result SHA-256 provenance, SEP-2549-style cache hints & heuristic prompt-injection boundary flags; optional HYBRID-PQ-ATTEST/1.0 signing): GET ${OWNER.domain}/api/mcp/trust-envelope/status & POST ${OWNER.domain}/api/mcp/verify-trust-envelope`,
     ].join('\n');
     return sendCacheableCanonical(req, res, {
@@ -1547,6 +1550,68 @@ async function handle(req, res, ctx) {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
     res.end(body);
     recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  // ── 3 Global Stateless Public Scanners (SKILLSAFE / CLONESHIELD / EAA-CHECK) ──
+  if (urlPath === '/api/tools/global-scanners/status' && req.method === 'GET') {
+    const body = JSON.stringify({
+      ok: true,
+      scanners: {
+        aiSkillSafety: require('../../backend/lib/ai-skill-safety-scanner').getStatus(),
+        scamCloneShield: require('../../backend/lib/scam-clone-shield').getStatus(),
+        eaaAccessibility: require('../../backend/lib/eaa-accessibility-scanner').getStatus(),
+      },
+      pages: ['/ai-skill-safety', '/scam-shield', '/accessibility-audit'],
+    }, null, 2);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+    res.end(body);
+    recordMetric(urlPath, 200, body.length);
+    return true;
+  }
+
+  if (
+    (urlPath === '/api/tools/ai-skill-safety-scan'
+      || urlPath === '/api/tools/scam-shield-check'
+      || urlPath === '/api/tools/eaa-accessibility-audit')
+    && req.method === 'POST'
+  ) {
+    let raw = '';
+    let tooLarge = false;
+    req.on('data', (chunk) => {
+      if (raw.length + chunk.length > 262144) { tooLarge = true; return; }
+      raw += chunk;
+    });
+    req.on('end', () => {
+      if (tooLarge) {
+        const b = JSON.stringify({ ok: false, error: 'payload_too_large', maxBytes: 262144 });
+        res.writeHead(413, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(b);
+        recordMetric(urlPath, 413, b.length);
+        return;
+      }
+      let parsed = {};
+      try { parsed = raw ? JSON.parse(raw) : {}; } catch (_) {
+        const b = JSON.stringify({ ok: false, error: 'invalid_json' });
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(b);
+        recordMetric(urlPath, 400, b.length);
+        return;
+      }
+      let out;
+      if (urlPath === '/api/tools/ai-skill-safety-scan') {
+        out = require('../../backend/lib/ai-skill-safety-scanner').scanSkillContent(parsed);
+      } else if (urlPath === '/api/tools/scam-shield-check') {
+        out = require('../../backend/lib/scam-clone-shield').checkLink(parsed);
+      } else {
+        out = require('../../backend/lib/eaa-accessibility-scanner').auditHtml(parsed);
+      }
+      const code = out && out.ok === false ? 400 : 200;
+      const body = JSON.stringify(out, null, 2);
+      res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(body);
+      recordMetric(urlPath, code, body.length);
+    });
     return true;
   }
 

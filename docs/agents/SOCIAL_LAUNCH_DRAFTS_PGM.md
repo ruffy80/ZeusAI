@@ -1,6 +1,6 @@
 # Social Launch Draft Pack (`PGM/1.0` — Meta Business Suite Drafts)
 
-Status: **DRAFT ONLY — NOT PUBLISHED.** Every price, URL, and capability below is derived verbatim from live `public-shelf.js` and `backend/lib/gtm-precision-router.js` (`82/82` SKUs). No fabricated customer counts, GMV, Lighthouse scores, or outcome guarantees.
+Status: **DRAFT ONLY — NOT PUBLISHED.** Every price, URL, and capability below is derived verbatim from live `public-shelf.js` and `backend/lib/gtm-precision-router.js` (`85/85` SKUs). No fabricated customer counts, GMV, Lighthouse scores, or outcome guarantees.
 
 Target Facebook Page (verified via Zapier): **`Zeusai Unicorn`** (`533480963480688`).
 Save mode when approved: **`Create Page Post as Draft`** (saves in Meta Business Suite → Content → Drafts; nothing is published live without owner review).
@@ -60,6 +60,53 @@ Save mode when approved: **`Create Page Post as Draft`** (saves in Meta Business
   > Want all 3 downloadable engineering kits (`Headers/TLS` + `HYBRID-PQ-ATTEST/1.0` + `DGG-PROOF/1.0` agent safety ledger)? One-time bundle is $499 ($449.10 with Bitcoin, -10%, save $148 vs $647 separate). File delivery is $0.
   >
   > Free tool: https://zeusai.pro/security-audit
+
+---
+
+## Draft 5 — Free AI Skill & MCP Safety Scanner (`instant-ai-skill-safety-kit`)
+- **Status:** **DRAFT ONLY — NOT PUBLISHED.** Ready for owner approval / Meta Business Suite draft / Muse promo wave.
+- **SKU:** `instant-ai-skill-safety-kit` · List: **$99** (one-time) · Bitcoin (`-10%`): **$89.10**
+- **Link URL:** `https://zeusai.pro/ai-skill-safety`
+- **Message:**
+  > Before installing an untrusted `SKILL.md`, MCP server config, or agent prompt, scan it free in 5 seconds (zero code execution, zero outbound calls):
+  > - Detects prompt-injection overrides & hidden zero-width Unicode
+  > - Flags `curl | bash`, `rm -rf`, `.env`/SSH credential probing & obfuscated Base64
+  > - Checks MCP `readOnlyHint` / `destructiveHint` annotations + emits a SHA-256 report digest
+  >
+  > Want the zero-dependency Node.js CLI gate (`ai-skill-safety-gate.js`) for your CI/CD pipeline? $99 one-time ($89.10 with Bitcoin, −10%). File delivery is $0.
+  >
+  > Free scanner: https://zeusai.pro/ai-skill-safety
+
+---
+
+## Draft 6 — Free Scam, Phishing & Clone Link Checker (`instant-scam-clone-shield-kit`)
+- **Status:** **DRAFT ONLY — NOT PUBLISHED.** Ready for owner approval / Meta Business Suite draft / Muse promo wave.
+- **SKU:** `instant-scam-clone-shield-kit` · List: **$79** (one-time) · Bitcoin (`-10%`): **$71.10**
+- **Link URL:** `https://zeusai.pro/scam-shield`
+- **Message:**
+  > Suspicious checkout link, invoice URL, or cloned store? Check it free before you click or pay — offline, zero SSRF, zero account needed:
+  > - Flags Punycode/IDN homographs & mixed Latin + Cyrillic/Greek lookalike spoofs
+  > - Catches `@` credential-masking URLs, raw IP hosts, abusive TLDs & typosquatting
+  > - Generates a ready-to-host `/.well-known/zeusai-official-domain.json` manifest
+  >
+  > Want the offline CLI tool for your support/security team? $79 one-time ($71.10 with Bitcoin, −10%). File delivery is $0.
+  >
+  > Free checker: https://zeusai.pro/scam-shield
+
+---
+
+## Draft 7 — Free EU Accessibility Act (EAA / BFSG) Source-Code Audit (`instant-eaa-wcag-fix-kit`)
+- **Status:** **DRAFT ONLY — NOT PUBLISHED.** Ready for owner approval / Meta Business Suite draft / Muse promo wave.
+- **SKU:** `instant-eaa-wcag-fix-kit` · List: **$79** (one-time) · Bitcoin (`-10%`): **$71.10**
+- **Link URL:** `https://zeusai.pro/accessibility-audit`
+- **Message:**
+  > Selling into the EU? Skip fake JavaScript accessibility overlays — fix the real HTML/CSS.
+  >
+  > Paste your page HTML (and optional text/background hex colors) into our free static scanner for measurable WCAG 2.2 AA findings, real luminance contrast ratio math, and copy-paste source patches. (Not legal advice or EAA compliance certification.)
+  >
+  > Want the zero-dependency CI gate (`eaa-wcag-fix-kit.js`) to catch regressions before every deploy? $79 one-time ($71.10 with Bitcoin, −10%). File delivery is $0.
+  >
+  > Free audit: https://zeusai.pro/accessibility-audit
 
 ---
 
