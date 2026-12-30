@@ -98,7 +98,7 @@ function shelfCount() {
     const rows = shelf.publicShelf() || [];
     if (rows.length) return rows.length;
   } catch (_) { /* fallback below */ }
-  return 77;
+  return 85;
 }
 
 const MCP_TOOLS = [

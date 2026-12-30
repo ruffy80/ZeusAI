@@ -35,11 +35,40 @@ const sil = require('./distribution-experiments');
 const { autonomyKillSwitch, socialAutoPostEnabled } = require('../modules/autonomy-kill-switch');
 
 const PROTOCOL = 'DA-QUEUE/1.0';
-const CANONICAL_COUNTS = Object.freeze({
-  skus: 85,
-  instantSkus: 43,
-  mcpTools: 28,
-});
+const SECURITY_KIT_IDS = Object.freeze([
+  'instant-security-headers-pqc-kit',
+  'instant-hybrid-pq-attest-kit',
+  'instant-dgg-proof-governance-kit',
+  'instant-security-pqc-governance-bundle',
+]);
+
+function computeCanonicalCounts() {
+  try {
+    const shelf = require('../../src/commerce/public-shelf').publicShelf() || [];
+    if (shelf.length > 0) {
+      const instantAll = shelf.filter((r) => r && r.tier === 'instant');
+      const instantSecurityKits = instantAll.filter((r) => SECURITY_KIT_IDS.includes(r.id)).length;
+      return Object.freeze({
+        skus: shelf.length,
+        instantSkus: instantAll.length,
+        instantCoreSkus: instantAll.length - instantSecurityKits,
+        instantSecurityKits,
+        mcpTools: 28,
+      });
+    }
+  } catch (_) {
+    // Fallback below only if shelf module cannot load.
+  }
+  return Object.freeze({
+    skus: 85,
+    instantSkus: 47,
+    instantCoreSkus: 43,
+    instantSecurityKits: 4,
+    mcpTools: 28,
+  });
+}
+
+const CANONICAL_COUNTS = computeCanonicalCounts();
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..', '..');
 const DEFAULT_MARKETPLACE_PACK = path.join(REPO_ROOT, 'docs', 'agents', 'MARKETPLACE_LAUNCH_PACKS_2026-12-29.md');
@@ -333,6 +362,16 @@ function buildDistributionPlan(opts) {
       blocked.push({ packId: item.packId, channel: item.channel, reason: 'already_queued_or_dispatched' });
       continue;
     }
+    // WP-111(b): permanent exclusions apply on EVERY channel, not just email.
+    const excl = aow.isPermanentlyExcluded({
+      email: item.targetEmail || item.email,
+      domain: item.targetDomain || item.domain,
+      name: item.targetRecipient || item.name || item.company,
+    }, o.extraExclusions);
+    if (excl.excluded) {
+      blocked.push({ packId: item.packId, channel: item.channel, reason: excl.reason });
+      continue;
+    }
     if (modifiers.blockedPatterns.includes(item.actionPattern)) {
       blocked.push({ packId: item.packId, channel: item.channel, reason: `wp103_dropped_pattern:${item.actionPattern}` });
       continue;
@@ -342,11 +381,15 @@ function buildDistributionPlan(opts) {
       continue;
     }
     const chInfo = recByChannel[item.channel];
-    if (!chInfo || chInfo.weeklyRemaining <= 0) {
+    if (!chInfo) {
+      blocked.push({ packId: item.packId, channel: item.channel, reason: 'missing_mll_intent_row' });
+      continue;
+    }
+    if (chInfo.weeklyRemaining <= 0) {
       blocked.push({
         packId: item.packId,
         channel: item.channel,
-        reason: chInfo && chInfo.weeklyCap === 0 ? `channel_paused:${chInfo.action}` : 'weekly_allocation_cap_reached',
+        reason: chInfo.weeklyCap === 0 ? `channel_paused:${chInfo.action}` : 'weekly_allocation_cap_reached',
       });
       continue;
     }
@@ -391,10 +434,19 @@ function buildDistributionPlan(opts) {
       title: cand.title,
       sku: cand.sku,
       targetUrl: cand.targetUrl,
+      targetEmail: cand.targetEmail || cand.email || null,
+      targetDomain: cand.targetDomain || cand.domain || null,
+      targetRecipient: cand.targetRecipient || cand.name || cand.company || null,
       externalDraftId: cand.externalDraftId,
       actionPattern: cand.actionPattern,
       effectivePriority: cand.effectivePriority,
       weeklyCap: chInfo.weeklyCap,
+      mllIntentRow: {
+        channel: chInfo.channel,
+        action: chInfo.action,
+        basePriority: chInfo.basePriority,
+        weeklyCap: chInfo.weeklyCap,
+      },
       mode,
       autoPublished: false, // External connector publishing stays owned by Finch/owner.
       requiresOwnerApproval: !cand.autoPublishAllowed,
@@ -431,6 +483,49 @@ function buildDistributionPlan(opts) {
 }
 
 /**
+ * WP-111 executor guard: an action without a valid MLL intent row, or aimed
+ * at a permanently excluded recipient, or violating the kill switch/holiday
+ * window NEVER reaches the executor or writes to disk.
+ */
+function executeActionSafely(act, opts) {
+  const o = opts && typeof opts === 'object' ? opts : {};
+  const env = o.env || process.env;
+  if (autonomyKillSwitch(env)) return { executed: false, reason: 'autonomy_kill_switch' };
+  if (!act || typeof act !== 'object') return { executed: false, reason: 'invalid_action' };
+  if (!act.mllIntentRow || typeof act.mllIntentRow !== 'object' || act.mllIntentRow.channel !== act.channel || Number(act.mllIntentRow.weeklyCap) <= 0) {
+    return { executed: false, reason: 'missing_mll_intent_row' };
+  }
+  const excl = aow.isPermanentlyExcluded({
+    email: act.targetEmail || act.email,
+    domain: act.targetDomain || act.domain,
+    name: act.targetRecipient || act.name || act.company,
+  }, o.extraExclusions);
+  if (excl.excluded) return { executed: false, reason: excl.reason };
+  if (act.channel === 'outreach_email') {
+    const win = aow.checkDispatchWindow({ now: o.now || act.at || new Date().toISOString(), country: o.country || 'RO' });
+    if (!win.open) return { executed: false, reason: win.reason };
+  }
+
+  const actionsPath = o.actionsFilePath || actionsFilePath(o.dataDir);
+  const ledgerPath = o.ledgerFilePath || mll.ledgerFilePath(o.ledgerDataDir);
+  appendActionLog(act, actionsPath);
+
+  const isPrep = act.mode !== 'dispatched_approved';
+  const ledgerRes = mll.recordEvent({
+    at: act.at,
+    channel: act.channel,
+    type: 'agent_event',
+    campaignId: isPrep ? 'wp102_queue_prep' : 'wp102_da_queue',
+    serviceId: act.sku || null,
+    sourceRef: `wp102:${act.actionId}:${act.packId}:${act.mode}`,
+    dedupKey: `wp102:${act.actionId}`,
+    basis: 'observed_event',
+  }, { filePath: ledgerPath, deduplicate: true });
+
+  return { executed: true, reason: null, ledgerRecorded: ledgerRes.recorded };
+}
+
+/**
  * Executes one distribution-autopilot cycle.
  * In dry-run mode (default false in tick, true in HTTP GET previews) no files
  * are written. Every queued action is recorded to actions.jsonl, and every
@@ -451,22 +546,14 @@ function runDue(opts) {
   const recordedActions = [];
 
   for (const act of plan.planned) {
-    appendActionLog(act, actionsPath);
+    const res = executeActionSafely(act, { ...o, actionsFilePath: actionsPath, ledgerFilePath: ledgerPath });
+    if (!res.executed) {
+      plan.blocked.push({ packId: act.packId, channel: act.channel, reason: res.reason });
+      continue;
+    }
     executed += 1;
     recordedActions.push(act);
-
-    const isPrep = act.mode !== 'dispatched_approved';
-    const ledgerRes = mll.recordEvent({
-      at: act.at,
-      channel: act.channel,
-      type: 'agent_event',
-      campaignId: isPrep ? 'wp102_queue_prep' : 'wp102_da_queue',
-      serviceId: act.sku || null,
-      sourceRef: `wp102:${act.actionId}:${act.packId}:${act.mode}`,
-      dedupKey: `wp102:${act.actionId}`,
-      basis: 'observed_event',
-    }, { filePath: ledgerPath, deduplicate: true });
-    if (ledgerRes.recorded) ledgerLogged += 1;
+    if (res.ledgerRecorded) ledgerLogged += 1;
   }
 
   return {
@@ -504,8 +591,10 @@ function getStatus(opts) {
 
 module.exports = {
   PROTOCOL,
+  SECURITY_KIT_IDS,
   CANONICAL_COUNTS,
   WEEKLY_CAP_BY_ACTION,
+  computeCanonicalCounts,
   actionsFilePath,
   isStandingApprovalGranted,
   canAutoPublishChannel,
@@ -516,6 +605,7 @@ module.exports = {
   readActionLog,
   buildEffectiveLedgerEvents,
   buildDistributionPlan,
+  executeActionSafely,
   runDue,
   getStatus,
 };
