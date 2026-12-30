@@ -3408,6 +3408,22 @@ function getSiteFallbackModuleRegistry() {
   };
 }
 
+// WP-112: the single rule for the BTC amount a buyer actually pays —
+// COMMERCE_BTC_DISCOUNT_PCT (default 10%) under the USD list price,
+// delegated to priceNegotiator.btcPayUsd (the checkout rule). The
+// inline fallback replicates the identical cents math if the backend
+// module cannot load, so the discount can never silently disappear.
+function _btcPayUsd(listUsd) {
+  try {
+    const negotiator = require('../backend/modules/priceNegotiator');
+    if (negotiator && typeof negotiator.btcPayUsd === 'function') return negotiator.btcPayUsd(listUsd);
+  } catch (_) { /* fall through to the replicated rule */ }
+  const pct = Math.max(0, Math.min(50, +(process.env.COMMERCE_BTC_DISCOUNT_PCT || 10)));
+  const cents = Math.round(Number(listUsd) * 100);
+  if (!Number.isFinite(cents) || cents <= 0) return 0;
+  return Math.round(cents * (100 - pct) / 100) / 100;
+}
+
 async function buildMasterCatalog() {
   const usdPerBtc = await getBtcUsdSpot().catch(() => 95000);
   if (process.env.BACKEND_API_URL) await refreshBackendRuntimeState(true).catch(() => {});
@@ -3451,6 +3467,7 @@ async function buildMasterCatalog() {
       kpi: p.kpi || '',
       description: p.description || ('ZeusAI ' + (p.title || p.id)),
       segment: tier,
+      checkoutPlan: p.checkoutPlan || undefined,
     };
   });
 
@@ -3533,9 +3550,11 @@ async function buildMasterCatalog() {
   let commerceBuyability = null;
   try { commerceBuyability = require('./commerce/commerce-buyability'); } catch (_) { commerceBuyability = null; }
   for (const item of all) {
-    item.priceBtc = usdToBtc(item.priceUsd, usdPerBtc);
+    item.priceBtc = usdToBtc(_btcPayUsd(item.priceUsd), usdPerBtc); // WP-112: the payable (discounted) amount, never the full-list conversion
     item.currency = 'USD';
-    item.buyUrl = `/checkout?serviceId=${encodeURIComponent(item.id)}&plan=${encodeURIComponent(item.id)}`;
+    item.buyUrl = item.checkoutPlan
+      ? `/checkout?plan=${encodeURIComponent(item.checkoutPlan)}`
+      : `/checkout?serviceId=${encodeURIComponent(item.id)}&plan=${encodeURIComponent(item.id)}`;
     item.btcUri = item.priceUsd > 0 ? buildBtcUri(BTC_WALLET, item.priceBtc, 'ZeusAI-' + item.id) : null;
     item.checkout = item.checkout || { btcAddress: BTC_WALLET, priceUsd: item.priceUsd, priceBtc: item.priceBtc };
     if (publicCatalogFilter.isSyntheticCatalogItem(item)) item.synthetic = true;
@@ -3763,12 +3782,20 @@ async function enrichServicesWithLivePricing(services) {
     if (dynamicPrice == null) {
       logTransactionEvent('pricing_fallback', { serviceId: service.id, fallbackUsd: priceUsd, reason: 'dynamic_pricing_missing_or_timeout' });
     }
-    const priceBtc = usdToBtc(priceUsd, usdPerBtc);
+    // WP-112: ONE payable BTC amount — the discounted payable
+    // (btcPayUsd: list less COMMERCE_BTC_DISCOUNT_PCT, default 10%),
+    // the same rule checkout (priceNegotiator) and the shelf's
+    // priceBtc already apply. priceBtc, dynamicPrice.btc and
+    // paymentOptions[].btcAmount all carry this single amount; the
+    // full-list conversion must never reach the payment path.
+    const priceBtc = usdToBtc(_btcPayUsd(priceUsd), usdPerBtc);
     return {
       ...service,
       price: priceUsd,
       priceUsd,
       priceUSD: priceUsd,
+      priceBtc,
+      btcUri: priceUsd > 0 ? buildBtcUri(BTC_WALLET, priceBtc, 'ZeusAI-' + service.id) : null,
       dynamicPrice: { usd: priceUsd, btc: priceBtc, usdPerBtc, source: dynamicPrice != null ? 'unicorn-dynamic-pricing' : 'safe-fallback', cacheTtlMs: 2000 },
       paymentOptions: [{ method: 'BTC', btcAddress: BTC_WALLET, btcAmount: priceBtc, btcUri: priceUsd > 0 ? buildBtcUri(BTC_WALLET, priceBtc, 'ZeusAI-' + service.id) : null }]
     };
