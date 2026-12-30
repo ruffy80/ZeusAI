@@ -7116,6 +7116,36 @@ app.post('/api/tools/agent-visits/parse', express.json({ limit: '512kb' }), (req
   }
 });
 
+// WP-098: read-only marketing learning ledger reallocation report (zero disk writes, zero fabricated metrics).
+app.get('/api/marketing/reallocation-report', (_req, res) => {
+  try {
+    const mll = require('./lib/marketing-learning-ledger');
+    const da = require('./lib/distribution-autopilot');
+    const effective = da.buildEffectiveLedgerEvents(mll.readEvents());
+    const report = mll.buildWeeklyReallocationReport(effective);
+    res.set('Cache-Control', 'no-store');
+    return res.json({ ok: true, ...report });
+  } catch (e) {
+    return res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
+// WP-102 + WP-103: read-only distribution autopilot queue preview & experiment evaluations (dry-run only).
+app.get('/api/marketing/distribution-queue', (_req, res) => {
+  try {
+    const mll = require('./lib/marketing-learning-ledger');
+    const da = require('./lib/distribution-autopilot');
+    const sil = require('./lib/distribution-experiments');
+    const effective = da.buildEffectiveLedgerEvents(mll.readEvents());
+    const plan = da.buildDistributionPlan({ ledgerEvents: effective, maxActions: 5 });
+    const experiments = sil.evaluateAllExperiments(effective);
+    res.set('Cache-Control', 'no-store');
+    return res.json({ ...plan, experiments });
+  } catch (e) {
+    return res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
 // Stateless HTTP security headers + TLS/PQC edge readiness audit (no outbound fetch / SSRF).
 app.post('/api/security/headers-audit', express.json({ limit: '64kb' }), (req, res) => {
   try {
