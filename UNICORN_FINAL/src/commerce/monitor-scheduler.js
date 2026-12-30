@@ -218,6 +218,106 @@ function resolveDeps(injected) {
   return d;
 }
 
+function resolveLiveSku(tier, curGaps, shelf) {
+  const rows = Array.isArray(shelf) ? shelf : [];
+  const find = (id) => rows.find((r) => r && r.id === id && r.buyable !== false && Number.isFinite(Number(r.priceUsd)));
+
+  // Security-headers-only: prefer the dedicated $99 kit if present on the shelf.
+  if (Array.isArray(curGaps) && curGaps.length === 1 && curGaps[0] === 'security_headers') {
+    const kit = find('instant-security-headers-pqc-kit');
+    if (kit) return kit;
+  }
+
+  const candidateMap = {
+    'unicorn:llms-express': ['unicorn:llms-express', 'instant-website-audit', 'instant-dfy-fix-starter'],
+    'fix-pack': ['unicorn:ai-fix-pack', 'fix-pack', 'instant-website-audit', 'instant-dfy-fix-starter'],
+    'instant-website-audit': ['instant-website-audit', 'instant-dfy-fix-starter'],
+    'dfy-starter': ['instant-dfy-fix-starter', 'dfy-starter', 'instant-website-audit'],
+  };
+  const candidates = candidateMap[tier] || [];
+  for (const id of candidates) {
+    const hit = find(id);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function buildRemediationAlert({ domain, curGaps, newGaps, shelf }) {
+  const openGaps = Array.isArray(curGaps) ? curGaps.filter(Boolean) : [];
+  const opened = Array.isArray(newGaps) ? newGaps.filter(Boolean) : [];
+  if (openGaps.length === 0) return null;
+
+  let plan;
+  try {
+    plan = require('../../backend/lib/remediation-planner').planRemediation({
+      domain,
+      failingCheckIds: openGaps,
+      shelf,
+    });
+  } catch (_) {
+    return null;
+  }
+  if (!plan || !plan.recommendation || plan.recommendation.tier === 'none') return null;
+
+  const liveShelf = Array.isArray(shelf)
+    ? shelf
+    : (() => { try { return require('./public-shelf').publicShelf() || []; } catch (_) { return []; } })();
+
+  const matched = plan.recommendation.tier === 'free_manual'
+    ? null
+    : resolveLiveSku(plan.recommendation.tier, openGaps, liveShelf);
+
+  const listPriceUsd = matched ? Number(matched.priceUsd) : 0;
+  const btcPriceUsd = matched && Number.isFinite(Number(matched.priceBtcPayUsd))
+    ? Number(matched.priceBtcPayUsd)
+    : Math.round(listPriceUsd * 0.9 * 100) / 100;
+  const checkoutUrl = matched
+    ? (String(matched.ctaHref || '').startsWith('http')
+      ? String(matched.ctaHref)
+      : 'https://zeusai.pro' + (matched.ctaHref || ('/checkout/?plan=' + encodeURIComponent(matched.id))))
+    : null;
+
+  const lines = [];
+  lines.push('');
+  lines.push('---');
+  if (opened.length > 0) {
+    lines.push('ALERT: ' + opened.length + ' NEW issue(s) detected on ' + domain + ': ' + opened.join(', '));
+  } else {
+    lines.push('Open issues detected on ' + domain + ': ' + openGaps.join(', '));
+  }
+  lines.push('');
+  lines.push('Recommended minimal remediation plan (REM-DAG/1.0):');
+  for (const step of plan.steps) {
+    const tag = opened.includes(step.id) ? '[NEW] ' : '';
+    lines.push('  ' + step.order + '. ' + tag + step.id + ' — ' + step.summary);
+  }
+  lines.push('');
+  if (matched && checkoutUrl) {
+    lines.push('Cheapest sufficient automated solution on zeusai.pro:');
+    lines.push('  Service: ' + matched.title + ' (' + matched.id + ')');
+    lines.push('  Price: $' + listPriceUsd.toFixed(2) + ' list (Bitcoin -10%: $' + btcPriceUsd.toFixed(2) + ') · Digital delivery: $0');
+    lines.push('  Order & generate fix pack: ' + checkoutUrl);
+    lines.push('  How install works (zero passwords): download your pack + AUTOINSTALL/1.0 adapters (Cloudflare Worker, WordPress plugin, Shopify Liquid, GitHub Actions PR, or deploy.sh), install once, and ZeusAI automatically re-scans and issues an Ed25519 Proof-of-Fix receipt when FAIL -> PASS.');
+  } else {
+    lines.push('Recommended action: manual owner verification only ($0 — no paid pack needed).');
+  }
+  lines.push('Live audit report: https://zeusai.pro/audit/' + domain);
+  lines.push('Honest note: technical readiness fixes do not guarantee AI citations or search rankings.');
+
+  return {
+    sku: matched ? matched.id : null,
+    title: matched ? matched.title : null,
+    tier: plan.recommendation.tier,
+    listPriceUsd,
+    btcPriceUsd,
+    checkoutUrl,
+    stepCount: plan.stepCount,
+    newGaps: opened,
+    openGaps,
+    text: lines.join('\n'),
+  };
+}
+
 /**
  * Run every due enrollment (or all when force). Deps are injectable for
  * tests. Returns per-domain run records; each is also appended to runs.jsonl.
@@ -257,7 +357,10 @@ async function runDue(options) {
         const prevGaps = gapsOf(previous);
         const curGaps = gapsOf(current);
         const flips = prevGaps.filter((g) => !curGaps.includes(g));
+        const newGaps = curGaps.filter((g) => !prevGaps.includes(g));
         run.flips = flips;
+        run.newGaps = newGaps;
+        run.openGaps = curGaps;
         run.receipts = [];
         for (const gapId of flips) {
           const issued = deps.issueReceipt({
@@ -272,15 +375,36 @@ async function runDue(options) {
               + ' (' + gapId + ') — verify at https://zeusai.pro/witness/proof-of-fix/verify';
           }
         }
+        // Attach honest, live-priced remediation plan when open or newly detected gaps exist.
+        const shelfForQuote = Array.isArray(deps.shelf)
+          ? deps.shelf
+          : (() => { try { return require('./public-shelf').publicShelf() || []; } catch (_) { return []; } })();
+        const rem = buildRemediationAlert({ domain, curGaps, newGaps, shelf: shelfForQuote });
+        if (rem) {
+          run.remediation = {
+            sku: rem.sku,
+            tier: rem.tier,
+            listPriceUsd: rem.listPriceUsd,
+            btcPriceUsd: rem.btcPriceUsd,
+            checkoutUrl: rem.checkoutUrl,
+            stepCount: rem.stepCount,
+          };
+          report += '\n' + rem.text;
+        } else {
+          run.remediation = null;
+        }
         run.reportChars = report ? report.length : 0;
         if (rec.email) {
+          const subject = newGaps.length > 0
+            ? 'ZeusAI alert: ' + newGaps.length + ' new issue(s) found — ' + domain + ' — ' + run.ranAt.slice(0, 10)
+            : 'ZeusAI monitor report — ' + domain + ' — ' + run.ranAt.slice(0, 10);
           const mail = await deps.sendMail({
             to: rec.email,
-            subject: 'ZeusAI monitor report — ' + domain + ' — ' + run.ranAt.slice(0, 10),
+            subject,
             text: report,
           });
           run.email = mail && mail.ok ? 'sent' : (mail && mail.queued ? 'queued' : 'attempted');
-          run.emailDetail = mail ? String(mail.reason || mail.provider || mail.id || '') .slice(0, 80) : '';
+          run.emailDetail = mail ? String(mail.reason || mail.provider || mail.id || '').slice(0, 80) : '';
         } else {
           run.email = 'skipped_no_email';
         }
@@ -311,5 +435,6 @@ function start(intervalMs) {
 module.exports = {
   PROTOCOL, SUPPORTED, WEEK_MS,
   enroll, enrollFromReceipt, cancel, listEnrollments, runDue, start,
+  buildRemediationAlert, resolveLiveSku,
   normalizeDomain, enrollmentId, storeDir, _loadState: loadState,
 };
