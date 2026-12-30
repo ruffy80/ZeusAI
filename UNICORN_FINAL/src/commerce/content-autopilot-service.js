@@ -889,6 +889,26 @@ async function sendCycleReport(rec, deps, fresh) {
     'Pages verified live: ' + verified.length + ' of ' + (rec.pages || []).length + '.',
   ];
   for (const p of rec.pages || []) lines.push('- ' + p.path + ': ' + p.status + (p.verifiedAt ? ' (verified ' + p.verifiedAt + ')' : ''));
+  let extraAlert = null;
+  if (fresh && Array.isArray(fresh.detectedGaps) && fresh.detectedGaps.length > 0) {
+    const freshGapIds = fresh.detectedGaps.map((g) => String((g && g.id) || '')).filter(Boolean);
+    const baselineSet = new Set(Array.isArray(rec.baselineGaps) ? rec.baselineGaps : []);
+    const extraGaps = freshGapIds.filter((g) => !baselineSet.has(g));
+    if (extraGaps.length > 0) {
+      try {
+        const mon = require('./monitor-scheduler');
+        const shelfForQuote = Array.isArray(deps.shelf)
+          ? deps.shelf
+          : (() => { try { return require('./public-shelf').publicShelf() || []; } catch (_) { return []; } })();
+        extraAlert = mon.buildRemediationAlert({
+          domain: rec.domain,
+          curGaps: extraGaps,
+          newGaps: extraGaps,
+          shelf: shelfForQuote,
+        });
+      } catch (_) { extraAlert = null; }
+    }
+  }
   lines.push(
     '',
     'Baseline score: ' + rec.baselineScore + (fresh ? ' · Latest scan score: ' + fresh.score : ''),
@@ -898,10 +918,12 @@ async function sendCycleReport(rec, deps, fresh) {
     '',
     'AI citations are not measured and are never claimed.',
   );
+  if (extraAlert) lines.push(extraAlert.text);
   try {
+    const subjectSuffix = extraAlert ? ' + ' + extraAlert.newGaps.length + ' additional issue(s) found' : '';
     await deps.sendMail({
       to: rec.email,
-      subject: 'Content Autopilot report — ' + rec.domain + ': ' + verified.length + '/' + (rec.pages || []).length + ' pages verified live',
+      subject: 'Content Autopilot report — ' + rec.domain + ': ' + verified.length + '/' + (rec.pages || []).length + ' pages verified live' + subjectSuffix,
       text: lines.join('\n'),
       type: 'capwatch_report',
     });

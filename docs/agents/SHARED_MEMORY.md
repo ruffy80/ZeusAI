@@ -24,6 +24,16 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-30 — agent=antigravity — Extended live-priced extra-gap alerts (`REM-DAG/1.0` + `AUTOINSTALL/1.0`) to `DFYWATCH/1.0` & `CAPWATCH/1.0`
+- Task: Owner directive ("atunci cand un client plătește un serviciu, rezolva sistemul problema si daca descoperă si alte probleme anunta atunci clientul, spune si ca poate rezolva automat si pretul pentru problemele noi") · branch `agent/antigravity/dfy-capwatch-extra-gap-alerts` (fresh base `98e367f`)
+- Done:
+  - Reused `monitor-scheduler.js#buildRemediationAlert()` (zero duplicate pricing logic) in both:
+    - `UNICORN_FINAL/src/commerce/dfy-automation.js` (`DFYWATCH/1.0`): attaches newly discovered gaps outside `rec.baselineGaps` directly inside the verification receipt email (live list price USD, Bitcoin `-10%`, verified checkout URL, `AUTOINSTALL/1.0` zero-password install truth). When `flips.length === 0`, sends **one deduplicated** alert (`notifiedExtraGapsKey`). Clean sites (`0` extra gaps) get `upsellRemediation: null` and byte-identical receipt emails.
+    - `UNICORN_FINAL/src/commerce/content-autopilot-service.js` (`CAPWATCH/1.0`): `sendCycleReport()` appends extra-gap live-priced remediation offers when fresh scans reveal gaps outside `rec.baselineGaps`.
+  - **Tests:** `UNICORN_FINAL/test/dfy-extra-gap-alerts.test.js` (3/3 passed, wired into `test:chain` → `422 chained, 41 quarantined`).
+- Verified live: pending PR CI, merge & deploy.
+- Receipt: not yet issued
+
 ## 2026-12-30 — agent=antigravity — Wired `REM-DAG/1.0` + live-priced new-gap remediation alerts into `MONSCHED/1.0` (`monitor-scheduler.js`)
 - Task: Owner directive ("cand sistemul e scanat si descoperă alte probleme sa notifice si sa dea soluțiile de rezolvare automata cu pret cu tot") · branch `agent/antigravity/monitor-new-gap-priced-alerts` (fresh base `1032e3c`)
 - Done:

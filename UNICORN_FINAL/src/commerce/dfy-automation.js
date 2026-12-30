@@ -680,23 +680,67 @@ async function runDue(options) {
           } catch (_) { /* delta issuance is best-effort per run */ }
         }
         const remaining = rec.baselineGaps.filter((g) => !rec.verifiedGaps.includes(g));
+        const newlyDiscovered = curGaps.filter((g) => !rec.baselineGaps.includes(g));
         run.remainingGaps = remaining;
+        run.newlyDiscoveredGaps = newlyDiscovered;
+        const extraKey = newlyDiscovered.slice().sort().join(',');
+        let extraAlert = null;
+        if (newlyDiscovered.length > 0) {
+          try {
+            const mon = require('./monitor-scheduler');
+            const shelfForQuote = Array.isArray(deps.shelf)
+              ? deps.shelf
+              : (() => { try { return require('./public-shelf').publicShelf() || []; } catch (_) { return []; } })();
+            extraAlert = mon.buildRemediationAlert({
+              domain: rec.domain,
+              curGaps: newlyDiscovered,
+              newGaps: newlyDiscovered,
+              shelf: shelfForQuote,
+            });
+          } catch (_) { extraAlert = null; }
+        }
+        run.upsellRemediation = extraAlert ? {
+          sku: extraAlert.sku,
+          tier: extraAlert.tier,
+          listPriceUsd: extraAlert.listPriceUsd,
+          btcPriceUsd: extraAlert.btcPriceUsd,
+          checkoutUrl: extraAlert.checkoutUrl,
+          stepCount: extraAlert.stepCount,
+        } : null;
+
         if (flips.length && rec.email) {
           const done = remaining.length === 0;
+          const extraSuffix = newlyDiscovered.length > 0
+            ? ' + ' + newlyDiscovered.length + ' additional issue(s) found'
+            : '';
           const mail = await deps.sendMail({
             to: rec.email,
             subject: done
-              ? 'ZeusAI DFY — all fixes verified for ' + rec.domain
-              : 'ZeusAI DFY — ' + flips.length + ' fix(es) verified for ' + rec.domain,
+              ? 'ZeusAI DFY — all fixes verified' + extraSuffix + ' for ' + rec.domain
+              : 'ZeusAI DFY — ' + flips.length + ' fix(es) verified' + extraSuffix + ' for ' + rec.domain,
             text: 'Automatic verification by DFYWATCH/1.0 from the dated rescan of ' + rec.domain
               + ' (' + run.ranAt.slice(0, 10) + ', score ' + (run.score == null ? 'not recorded' : run.score + '/100') + ').'
               + '\n\nVerified closed this run: ' + flips.join(', ')
               + '\nSigned Proof-of-Fix receipts: ' + run.receipts.join(', ')
               + '\nVerify any receipt at https://zeusai.pro/witness/proof-of-fix/verify'
               + '\nStill open: ' + (remaining.join(', ') || 'none — every baseline gap is verified closed.')
-              + '\nLive report: https://zeusai.pro/audit/' + rec.domain,
+              + '\nLive report: https://zeusai.pro/audit/' + rec.domain
+              + (extraAlert ? '\n' + extraAlert.text : ''),
           });
+          if (extraAlert) rec.notifiedExtraGapsKey = extraKey;
           run.email = mail && mail.ok ? 'sent' : (mail && mail.queued ? 'queued' : 'attempted');
+        } else if (extraAlert && rec.email && rec.notifiedExtraGapsKey !== extraKey) {
+          const mail = await deps.sendMail({
+            to: rec.email,
+            subject: 'ZeusAI alert: ' + newlyDiscovered.length + ' additional issue(s) found — ' + rec.domain,
+            text: 'During the scheduled DFYWATCH/1.0 re-scan of ' + rec.domain
+              + ' (' + run.ranAt.slice(0, 10) + ', score ' + (run.score == null ? 'not recorded' : run.score + '/100') + '),'
+              + ' we detected additional issue(s) outside your original order.'
+              + '\nOriginal order gaps still open: ' + (remaining.join(', ') || 'none.')
+              + '\n' + extraAlert.text,
+          });
+          rec.notifiedExtraGapsKey = extraKey;
+          run.email = mail && mail.ok ? 'sent_extra_alert' : (mail && mail.queued ? 'queued_extra_alert' : 'attempted_extra_alert');
         } else {
           run.email = rec.email ? 'no_flips' : 'skipped_no_email';
         }
