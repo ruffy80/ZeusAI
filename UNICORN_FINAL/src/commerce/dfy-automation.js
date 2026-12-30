@@ -399,8 +399,25 @@ function buildDeployBundle(input) {
     '',
     'No credentials: ZeusAI never asks for passwords, hosting logins or API keys, and this bundle does not access your site.',
     '',
+    '## Don\'t use SSH? Pick your platform in 10 seconds',
+    '',
+    'See `INSTALL_ANY_PLATFORM.md` for ready-to-use zero-password adapters:',
+    '- Cloudflare Worker (`adapters/cloudflare-worker.js` — works on any stack behind Cloudflare)',
+    '- WordPress plugin (`packages/zeusai-wordpress-plugin/` / `zeusai-ai-readiness`)',
+    '- Shopify Liquid snippet (`adapters/shopify-theme-snippet.liquid`)',
+    '- GitHub Actions PR-safe installer (`adapters/github-actions-auto-install.yml`)',
+    '',
   ].join('\n');
   files.push({ path: 'DEPLOY.md', title: 'Deploy instructions', content: deployDoc });
+  try {
+    const autoInstall = require('./auto-install-pack');
+    const adapters = autoInstall.buildAutoInstallAdapters({ domain, files, signalUrl });
+    for (const adapter of adapters) {
+      if (!files.some((f) => f.path === adapter.path)) files.push(adapter);
+    }
+  } catch (_) {
+    // Keep core deploy bundle working even if adapter pack fails to load.
+  }
   const manifest = {
     protocol: PROTOCOL,
     bundleId,
