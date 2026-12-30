@@ -32,6 +32,16 @@ Entry format:
 - Next / handoff: WP-098 (learning ledger) is the next unclaimed P1 in lane K; WP-012/WP-014 Finch re-probes remain queued.
 - Receipt: not yet issued
 
+## 2026-12-30 — agent=antigravity — Shipped `WP-098` Marketing Learning Ledger (`MLL/1.0`) & `WP-100` Adaptive Outreach Weighting (`AOW/1.0`) + `#1418` MCP `2026-07-28` fix (`#1426`)
+- Task: Owner directive ("Fa tot ce ai propus") covering `#1418` + `WP-098` + `WP-100`
+- Done:
+  - **PR `#1426` (`fix/mcp-1418-completion-wire-schema`):** forwards HTTP `req.headers` into `umap.handleJsonRpc()` from both `src/site/sovereign-extensions.js` and `backend/index.js`; emits required `resultType: "complete"` on `completion/complete` for MCP `2026-07-28` requests (omits `resultType` on `2025-11-25`/`2025-03-26`). Does **not** touch `mcp-baseline-2026-07-28.yml`.
+  - **`WP-098` (`UNICORN_FINAL/backend/lib/marketing-learning-ledger.js`):** append-only JSONL ledger (`MLL/1.0`) unifying scans, dossier views, agent events (idempotent `ingestMcpAttributionEvents` from `WP-099`), outreach sends/replies/bounces/opt-outs, and paid orders, plus deterministic `buildWeeklyReallocationReport()` + `formatReportMarkdown()`. Zero fabricated metrics; zeros reported honestly.
+  - **`WP-100` (`UNICORN_FINAL/backend/lib/adaptive-outreach-weights.js`):** Laplace-smoothed segment scoring (`AOW/1.0`), permanent exclusions from `COMMERCIAL_LESSONS_WP088.md` + `#1089` (`yoast.com`, `kinsta.com`, `shblawyers.com`, `wdseo.co.uk`, `info@bytecore.com.cy`, `info@noorclinics.nl`, `Pensiunea Warthe`), `REM-DAG/1.0` cheapest-sufficient SKU helper, and winter-holiday (`Dec 23–Jan 3`) / weekend / local `09:00–17:00` business-hour dispatch guard. Never auto-sends.
+  - **Tests & report:** `UNICORN_FINAL/test/marketing-learning-ledger-and-outreach-weights.test.js` chained in `package.json`; baseline report archived at `docs/agents/WP098_WP100_BASELINE_REPORT_2026-12-30.md`.
+- Verified live: pending PR CI + merge + deploy.
+- Receipt: not yet issued
+
 ## 2026-12-29 — agent=antigravity — Homepage Top 3 Flagship Innovations showcase (`#homeTop3Innovations`) + Meta Draft 4 ID logged
 - Task: Owner directive to surface the 3 flagship innovations prominently at the top of `/` so visitors immediately grasp the value, proof-before-pay model, and exact pricing
 - Done:
