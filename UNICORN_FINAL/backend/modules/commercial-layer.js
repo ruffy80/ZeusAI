@@ -320,7 +320,7 @@ function priceServices(services) {
   const priced = list.map((service) => {
     const rawList = service.priceUsd == null && service.priceUSD == null ? Number(service.price) : 0;
     const quote = quoteSync(service.id, rawList > 0 ? { basePrice: rawList } : {});
-    return Object.assign({}, service, {
+    const out = Object.assign({}, service, {
       priceUsd: quote.usd,
       priceUSD: quote.usd,
       price: quote.usd,
@@ -329,6 +329,25 @@ function priceServices(services) {
       category: service.category || service.tier || service.group || service.segment || 'service',
       priceSource: quote.source,
     });
+    // WP-112: ONE payable BTC amount. quote.btc (set as priceBtc above)
+    // is the discounted payable from priceNegotiator. If an upstream
+    // builder already attached dynamicPrice / paymentOptions carrying
+    // a different (full-list) amount, realign them to the payable
+    // amount so the machine-readable payment path can never charge
+    // more than priceBtc documents.
+    const payableBtc = Number(quote.btc);
+    if (Number.isFinite(payableBtc) && payableBtc > 0) {
+      if (service.dynamicPrice) {
+        out.dynamicPrice = Object.assign({}, service.dynamicPrice, { usd: quote.usd, btc: payableBtc });
+      }
+      if (Array.isArray(service.paymentOptions) && service.paymentOptions.length) {
+        out.paymentOptions = service.paymentOptions.map((opt) => Object.assign({}, opt, {
+          btcAmount: payableBtc,
+          btcUri: quote.btcUri,
+        }));
+      }
+    }
+    return out;
   });
   if (!priced.some((row) => row.id === 'website-audit')) {
     const source = priced.find((row) => row.id === 'instant-website-audit');

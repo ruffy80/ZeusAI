@@ -135,7 +135,7 @@ async function main() {
       ['instant-scam-clone-shield-kit', 79, 71.1, 'scam-clone-shield-kit.js'],
       ['instant-eaa-wcag-fix-kit', 79, 71.1, 'eaa-wcag-fix-kit.js'],
     ];
-    assert.strictEqual(shelf.publicShelf().length, 85);
+    assert.strictEqual(shelf.publicShelf().length, 87); // WP-113: +2 entry-tier SKUs (instant-llms-express $9, instant-ai-fix-pack $19)
 
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'zeus-3kits-'));
     try {

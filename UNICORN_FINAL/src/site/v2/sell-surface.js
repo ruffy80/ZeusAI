@@ -31,6 +31,7 @@ function _loadBuyable() {
         reason: p.mode || 'shelf',
         ctaLabel: p.ctaLabel,
         ctaHref: p.ctaHref || ('/checkout/?plan=' + encodeURIComponent(p.id)),
+        buyId: p.checkoutPlan || p.id,
       }));
     }
   } catch (_) { /* unified catalog fallback */ }
@@ -79,8 +80,9 @@ function _loadBuyable() {
       buyable,
       reason,
       ctaLabel,
+      buyId: p.checkoutPlan || p.id,
       ctaHref: buyable
-        ? ('/checkout/?plan=' + encodeURIComponent(p.id))
+        ? ('/checkout/?plan=' + encodeURIComponent(p.checkoutPlan || p.id))
         : (mode === 'contact' ? '/enterprise#enterprise-contact' : '/services'),
     });
   }
@@ -132,7 +134,7 @@ function pageBuy() {
     const href = p.ctaHref;
     const btnClass = p.buyable ? 'btn btn-primary' : 'btn btn-ghost';
     const sov = p.buyable
-      ? ` data-sovereign-buy="${_esc(p.id)}" data-buy-mode="checkout"`
+      ? ` data-sovereign-buy="${_esc(p.buyId || p.id)}" data-buy-mode="checkout"`
       : '';
     return `<article class="card" data-product-id="${_esc(p.id)}" style="padding:18px;display:flex;flex-direction:column;gap:10px;border-color:${(p.mode === 'btc' || p.mode === 'checkout') ? 'rgba(247,147,26,.35)' : 'var(--stroke)'}">
   <div style="display:flex;flex-wrap:wrap;gap:8px">${modeTag}${mins}</div>
