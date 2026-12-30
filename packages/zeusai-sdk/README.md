@@ -1,6 +1,6 @@
 # @zeusai/sdk
 
-Official zero-dependency Node.js & Browser SDK for **[ZeusAI Unicorn](https://zeusai.pro)** — 21 Live MCP Tools, Proof-Before-Pay Website Audits, HTTP 402 M2M Commerce, Multi-LLM Council, Weekly Drift Watch & 18-Industry Autonomous Services.
+Official zero-dependency Node.js & Browser SDK for **[ZeusAI Unicorn](https://zeusai.pro)** — 28 Live MCP Tools, Proof-Before-Pay Website Audits, HTTP 402 M2M Commerce, Multi-LLM Council, Weekly Drift Watch & 18-Industry Autonomous Services.
 
 ## Quick Start
 
@@ -17,7 +17,7 @@ console.log(audit.liveScore, audit.detectedGaps);
 const match = await zeus.findSolution({ industry: 'fintech' });
 console.log(match.bundleOffer.checkoutUrls.btc);
 
-// 3. Call any of the 21 live MCP tools via JSON-RPC 2.0
+// 3. Call any of the 28 live MCP tools via JSON-RPC 2.0
 const atlas = await zeus.mcpCall('zeus_unicorn_module_atlas', { organ: 'cro_conversion' });
 ```
 

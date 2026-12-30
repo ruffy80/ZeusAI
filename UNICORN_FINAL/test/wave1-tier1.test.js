@@ -9,8 +9,6 @@ const { spawnSync } = require('node:child_process');
 const { Readable } = require('node:stream');
 
 if (process.env.WAVE1_FIXTURE !== process.cwd()) {
-  // WP-005 shares this test:chain entry, with its own disposable child.
-  require('./wave3-tier1.js');
   const cwd = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'wave1-'));
   try {
     const result = spawnSync(process.execPath, [__filename], {

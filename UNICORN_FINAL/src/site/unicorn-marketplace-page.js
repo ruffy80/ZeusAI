@@ -126,7 +126,7 @@ function renderMarketplaceHtml(nonce) {
     <a href="/">Home</a>
     <a href="/flagship" style="color:var(--acc);font-weight:800">⭐ Top 3 Flagship</a>
     <a href="/index/ai-readiness" style="color:#7dd3fc;font-weight:700">🌍 World Index</a>
-    <a href="/install/mcp">🤖 MCP (27)</a>
+    <a href="/install/mcp">🤖 MCP (28)</a>
     <a href="/install/github-action">⚙️ GitHub Action</a>
     <a href="/services">Services</a>
     <a href="/social-network">Social</a>

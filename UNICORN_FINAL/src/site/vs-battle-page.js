@@ -390,7 +390,7 @@ function renderVsBattleHtml(rawPair, nonce = '') {
   <nav class="nav">
     <a href="/index/ai-readiness" style="color:#7dd3fc">🌍 World Index</a>
     <a href="/flagship" style="color:#00ffa3">⭐ Top 3 Flagship</a>
-    <a href="/install/mcp">🤖 MCP (27 Tools)</a>
+    <a href="/install/mcp">🤖 MCP (28 Tools)</a>
     <a href="/install/github-action">⚙️ GitHub Action</a>
     <a href="/services#bundles">Services &amp; Bundles</a>
   </nav>

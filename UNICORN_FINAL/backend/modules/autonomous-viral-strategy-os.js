@@ -7,7 +7,7 @@
 // Statistics-driven, multi-pillar, anti-ban autonomous viral engine:
 //  1. 6 classified product pillars covering 100% of ZeusAI:
 //     - ai_readiness_index   (Live 500+ domain World Index & free audit)
-//     - mcp_devtools         (27-tool live MCP server, npm CLI, CI action)
+//     - mcp_devtools         (28-tool live MCP server, npm CLI, CI action)
 //     - verifiable_academy   (6-campus Academy + Ed25519 certs on /witness)
 //     - autonomous_store     (All 87 buyable digital SKUs from $9 up)
 //     - sovereign_crypto     (Self-custody BTC -10%, multi-rail, /witness)
@@ -42,7 +42,7 @@ const DEFAULT_STATE_FILE = path.join(STATE_DIR, 'avse-state.json');
 
 const PILLARS = Object.freeze([
   { id: 'ai_readiness_index', label: 'AI-Readiness World Index', path: '/index/ai-readiness', tags: ['AI', 'SEO', 'llmsTxt', 'AEO'] },
-  { id: 'mcp_devtools', label: '27-Tool Live MCP Server & CLI', path: '/install/mcp', tags: ['MCP', 'DevTools', 'AIAgents', 'OpenSource'] },
+  { id: 'mcp_devtools', label: '28-Tool Live MCP Server & CLI', path: '/install/mcp', tags: ['MCP', 'DevTools', 'AIAgents', 'OpenSource'] },
   { id: 'verifiable_academy', label: 'Verifiable 6-Campus Academy', path: '/academy', tags: ['AIAcademy', 'DeFi', 'Ed25519', 'Web3'] },
   { id: 'autonomous_store', label: 'Autonomous Digital Services', path: '/services', tags: ['AIAutomation', 'SaaS', 'IndieHackers'] },
   { id: 'sovereign_crypto', label: 'Self-Custody BTC (-10%) & Proofs', path: '/witness', tags: ['Bitcoin', 'Crypto', 'SelfCustody', 'Ed25519'] },
@@ -527,9 +527,9 @@ function composeStrategicPost(channel = 'web', opts = {}) {
       longBody = `We continuously scan 313+ production websites for AI-search readiness (/llms.txt, GPTBot/ClaudeBot/PerplexityBot crawler access, JSON-LD & security headers).\n\nLatest live finding: ${dom.host} currently scores ${dom.score}/100 (${dom.gaps}). Explore our 2026 Open Study (${APP_URL}/research/state-of-ai-search), Verified Platinum Hall of Fame (${APP_URL}/hall-of-fame), or claim a free 1-line Shadow-DOM Trust Seal (${APP_URL}/badges):`;
     } else if (pick.pillar === 'mcp_devtools') {
       targetPath = '/install/mcp';
-      title = '27 Live MCP Tools + `npx zeusai-audit` CLI for AI-Readiness & Automation';
-      shortBody = `Developers: run 27 live MCP tools directly in browser (zero signup), install \`npx zeusai-audit\` from npm, or drop our zero-dependency Shadow-DOM audit widget on any site:`;
-      longBody = `ZeusAI exposes 27 production MCP tools you can test interactively in the browser or wire into Claude/Cursor/IDEs via MCP, plus \`npx zeusai-audit\` CLI and a GitHub Action CI gate to prevent AI-search regressions before merging:`;
+      title = '28 Live MCP Tools + `npx zeusai-audit` CLI for AI-Readiness & Automation';
+      shortBody = `Developers: run 28 live MCP tools directly in browser (zero signup), install \`npx zeusai-audit\` from npm, or drop our zero-dependency Shadow-DOM audit widget on any site:`;
+      longBody = `ZeusAI exposes 28 production MCP tools you can test interactively in the browser or wire into Claude/Cursor/IDEs via MCP, plus \`npx zeusai-audit\` CLI and a GitHub Action CI gate to prevent AI-search regressions before merging:`;
     } else if (pick.pillar === 'verifiable_academy') {
       const campus = ACADEMY_CAMPUSES[cursor % ACADEMY_CAMPUSES.length];
       targetPath = '/academy';
@@ -703,7 +703,7 @@ function buildRotatingSocialJsonFeed(opts = {}) {
     title: 'ZeusAI Unicorn · Autonomous Multi-Channel Social Syndication Feed',
     home_page_url: `${APP_URL}/`,
     feed_url: `${APP_URL}/social/autoviral-feed.json`,
-    description: 'Auto-rotating 6-hour verified social posts across AI-Readiness Research, 27-Tool MCP, Verifiable Academy, Autonomous Services, Sovereign BTC & Live Rival Duels.',
+    description: 'Auto-rotating 6-hour verified social posts across AI-Readiness Research, 28-Tool MCP, Verifiable Academy, Autonomous Services, Sovereign BTC & Live Rival Duels.',
     language: 'en',
     updated: updatedIso,
     items: items.map((it) => ({

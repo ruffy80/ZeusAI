@@ -211,7 +211,7 @@ function buildSmitheryManifest() {
   return {
     name: 'zeusai-sovereign-mcp',
     displayName: `ZeusAI Platform & ${skuLabel} Commerce MCP`,
-    description: `27 live MCP tools for AI-Readiness Seismograph movers, Before/After Fix-Pack diff previews, Self-Evolving CEGO/2.0 growth bandit, Competitor AI Duels, live ${skuLabel} previews, synergy bundles (-15%/-25%), Ed25519 proofs, and multi-rail BTC (-10%) / PayPal / NOWPayments settlement.`,
+    description: `28 live MCP tools for AI-Readiness Seismograph movers, Before/After Fix-Pack diff previews, Self-Evolving CEGO/2.0 growth bandit, Competitor AI Duels, live ${skuLabel} previews, synergy bundles (-15%/-25%), Ed25519 proofs, and multi-rail BTC (-10%) / PayPal / NOWPayments settlement.`,
     homepage: PUBLIC_BASE,
     flagshipUrl: `${PUBLIC_BASE}/flagship`,
     worldIndexUrl: `${PUBLIC_BASE}/index/ai-readiness`,
@@ -269,7 +269,7 @@ function buildJsonFeed() {
     {
       id: `${PUBLIC_BASE}/install/mcp`,
       url: `${PUBLIC_BASE}/install/mcp`,
-      title: 'Install ZeusAI Remote MCP Server (24 Live Tools) & 1-Line Viral Partner Audit Widget',
+      title: 'Install ZeusAI Remote MCP Server (28 Live Tools) & 1-Line Viral Partner Audit Widget',
       content_text: '1-click copy configs for Claude Desktop/Code, Cursor, ChatGPT, Windsurf, Node.js (@zeusai/sdk) & Python (zeusai) plus 1-line affiliate audit widget earning 10% BTC commissions.',
       tags: ['mcp', 'claude', 'cursor', 'chatgpt', 'embed-widget'],
     },
@@ -290,7 +290,7 @@ function buildJsonFeed() {
     {
       id: `${PUBLIC_BASE}/api/mcp`,
       url: `${PUBLIC_BASE}/api/mcp`,
-      title: 'ZeusAI Sovereign MCP & A2A Server Endpoint (27 Live Tools)',
+      title: 'ZeusAI Sovereign MCP & A2A Server Endpoint (28 Live Tools)',
       content_text: 'Live Model Context Protocol JSON-RPC 2.0 server, Glama & Smithery discovery cards, x402/APEL pay-per-call execution & Singularity Matrix.',
       tags: ['mcp', 'a2a', 'x402', 'agents'],
     },

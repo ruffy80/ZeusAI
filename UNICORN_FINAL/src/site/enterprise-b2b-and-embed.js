@@ -285,7 +285,7 @@ function getSdkAndEmbedManifest(refCode) {
       endpoint: `${DOMAIN}/api/mcp`,
       installPageUrl: `${DOMAIN}/install/mcp`,
       transport: 'streamable-http',
-      toolsCount: 27,
+      toolsCount: 28,
     },
     sdks: {
       nodejs: {

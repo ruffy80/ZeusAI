@@ -417,7 +417,7 @@ class SocialMediaViralizer {
     } catch (_) { /* fall through to factual live tool copy */ }
     const url = 'https://zeusai.pro/tools/ai-readiness-audit?utm_source=' + encodeURIComponent(String(channel || 'web')) + '&utm_medium=social';
     return {
-      text: 'Free live AI-Readiness check (/llms.txt, GPTBot/ClaudeBot access, JSON-LD) + 27 live MCP tools & 6-Campus Verifiable Academy:\n' + url,
+      text: 'Free live AI-Readiness check (/llms.txt, GPTBot/ClaudeBot access, JSON-LD) + 28 live MCP tools & 6-Campus Verifiable Academy:\n' + url,
       url,
       hashtags: ['AI', 'MCP', 'ZeusAI'],
       channel: String(channel || 'web'),

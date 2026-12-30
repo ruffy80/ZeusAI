@@ -54,7 +54,7 @@ const EXPERIMENTS_SCHEMA = Object.freeze({
         copy: {
           kicker: '⚡ Sovereign Autonomous AI · -10% BTC · -15% Synergy Bundles',
           h1: 'Verify Live Output First. Deploy Autonomous Revenue Modules Without Subscriptions.',
-          sub: 'Test our live 12-point scanner, deterministic ROI calculator, and 27-tool MCP server before paying a cent — then activate verifiable Ed25519 workspaces via Bitcoin (-10%), PayPal, or NOWPayments (Card & 300+ Crypto).',
+          sub: 'Test our live 12-point scanner, deterministic ROI calculator, and 28-tool MCP server before paying a cent — then activate verifiable Ed25519 workspaces via Bitcoin (-10%), PayPal, or NOWPayments (Card & 300+ Crypto).',
           ctaLabel: '⚡ Deploy Now · Bitcoin -10% ($17.10)',
         },
       },

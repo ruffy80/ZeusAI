@@ -91,7 +91,7 @@ const UNIVERSAL_PERSONAS = {
     headline: 'White-Label Autonomous Audit, MCP Tools & API Stack',
     primaryServiceId: 'instant-website-audit',
     bundleIds: ['instant-website-audit', 'instant-landing-page'],
-    why: 'Connect 20 live MCP tools directly in Claude/Cursor/VS Code, earn 10% A2A affiliate commissions, and deploy client sites fast.',
+    why: 'Connect 28 live MCP tools directly in Claude/Cursor/VS Code, earn 10% A2A affiliate commissions, and deploy client sites fast.',
   },
   ecommerce_retail: {
     label: 'E-Commerce & Retail',

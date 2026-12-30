@@ -171,7 +171,7 @@ function buildLiveResearchStudy(opts = {}) {
     `- **12-Point Live Website AI-Readiness Scorecard:** ${DOMAIN}/tools/ai-readiness-audit`,
     `- **Live 73+ Domain World Index & RSS Feed:** ${DOMAIN}/index/ai-readiness`,
     `- **2026 Multi-LLM Cost Calculator (GPT-4o / Claude 3.7 / Gemini 2.5 / DeepSeek V3):** ${DOMAIN}/tools/llm-cost-calculator`,
-    `- **Remote Streamable-HTTP MCP Server (27 Live Tools for Claude, Cursor & ChatGPT):** ${DOMAIN}/install/mcp`,
+    `- **Remote Streamable-HTTP MCP Server (28 Live Tools for Claude, Cursor & ChatGPT):** ${DOMAIN}/install/mcp`,
     '',
     '```json',
     '{',

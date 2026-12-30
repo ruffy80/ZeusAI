@@ -1,7 +1,7 @@
 {
   "name": "@zeusai/sdk",
   "version": "1.0.0",
-  "description": "Official zero-dependency SDK for ZeusAI Unicorn — 21 Live MCP Tools, Proof-Before-Pay Website Audits, HTTP 402 M2M Commerce, Multi-LLM Council & 18-Industry Autonomous Services.",
+  "description": "Official zero-dependency SDK for ZeusAI Unicorn — 28 Live MCP Tools, Proof-Before-Pay Website Audits, HTTP 402 M2M Commerce, Multi-LLM Council & 18-Industry Autonomous Services.",
   "main": "index.js",
   "keywords": [
     "zeusai",
