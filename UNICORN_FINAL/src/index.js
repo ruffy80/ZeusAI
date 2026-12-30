@@ -1448,7 +1448,7 @@ app.get(['/.well-known/llm-routing-benchmark.json', '/api/llm-routing-benchmark'
     return res.json(require('./site/llm-routing-benchmark-public').report());
   } catch (e) { return res.status(500).json({ ok: false, error: 'llm_routing_benchmark_unavailable' }); }
 });
-// SDKD/1.0 SDK docs/examples: zeusai-sdk 1.1.0 (PyPI) + 27 MCP tools.
+// SDKD/1.0 SDK docs/examples: zeusai-sdk 1.1.0 (PyPI) + 28 MCP tools.
 app.get(['/.well-known/sdk.json', '/api/sdk-docs'], (req, res) => {
   try {
     res.set('Cache-Control', 'public, max-age=60');
@@ -10900,7 +10900,7 @@ ${secretFeatures ? `<table><tr><th>Feature group</th><th>Configured</th><th>Miss
       }
     } catch(_){}
     if (items.length === 0) {
-      items.push({ title:'ZeusAI Global AI-Readiness World Index & Free /llms.txt Generator', link:APP+'/index/ai-readiness', desc:'Live 12-point AI-Search, /llms.txt, robots.txt & Security scanner across 73+ global leaders plus 27 live MCP tools.', date:new Date().toISOString() });
+      items.push({ title:'ZeusAI Global AI-Readiness World Index & Free /llms.txt Generator', link:APP+'/index/ai-readiness', desc:'Live 12-point AI-Search, /llms.txt, robots.txt & Security scanner across 73+ global leaders plus 28 live MCP tools.', date:new Date().toISOString() });
     }
     const escapeXml = s => String(s).replace(/[<>&'"]/g, c => ({ '<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;' }[c]));
     const xmlItems = items.reverse().map(it => `<item><title>${escapeXml(it.title)}</title><link>${escapeXml(it.link)}</link><guid isPermaLink="false">${escapeXml(it.link+'#'+it.date)}</guid><pubDate>${new Date(it.date).toUTCString()}</pubDate><description>${escapeXml(it.desc)}</description></item>`).join('');

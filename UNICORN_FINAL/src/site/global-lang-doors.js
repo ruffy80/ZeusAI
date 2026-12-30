@@ -64,7 +64,7 @@ const LANG_DOORS = {
     cards: [
       { badge: '#1 · SOFORT-AUDIT + FIX PACK', title: 'AI-Search, SEO & Security Audit + Produktions-Fix-Pack', desc: 'Maßgeschneiderte /llms.txt, AI-Crawler robots.txt, Schema JSON-LD, OpenGraph & Nginx/Cloudflare-Sicherheitsheader.', price: '$49', btc: '$44.10 BTC (-10%)', plan: 'instant-website-audit' },
       { badge: '#2 · B2B UMSATZ-SUITE', title: 'Autonomer AI CFO + AI SDR Umsatz-Bundle', desc: 'Live-Finanz-Agent + Outbound-Vertriebs-Agent als versiegeltes Bundle (-15% Bundle + -10% Bitcoin).', price: '$678', btc: '$572.22 BTC', plan: 'unicorn:ai-cfo-agent', add: 'unicorn:ai-sdr-sales-agent' },
-      { badge: '#3 · MCP & ED25519 API', title: 'Souveräne MCP-API (27 Tools) & Ed25519-Beweisnotar', desc: 'Verbinde ChatGPT, Claude & Cursor direkt über MCP JSON-RPC 2.0 mit öffentlich verifizierbaren Ed25519-Zertifikaten.', price: '$79', btc: '$71.10 BTC (-10%)', plan: 'unicorn:witness-notary-api' },
+      { badge: '#3 · MCP & ED25519 API', title: 'Souveräne MCP-API (28 Tools) & Ed25519-Beweisnotar', desc: 'Verbinde ChatGPT, Claude & Cursor direkt über MCP JSON-RPC 2.0 mit öffentlich verifizierbaren Ed25519-Zertifikaten.', price: '$79', btc: '$71.10 BTC (-10%)', plan: 'unicorn:witness-notary-api' },
     ],
     ctaBtc: '⚡ Mit Bitcoin Zahlen (-10%)',
     ctaPp: 'PayPal',
@@ -214,7 +214,7 @@ const LANG_DOORS = {
     cards: [
       { badge: '#1 · فحص + حزمة إصلاح جاهزة', title: 'فحص جاهزية الذكاء الاصطناعي والأمان + حزمة الإصلاح الفورية', desc: 'ملف /llms.txt مخصص، وإعدادات robots.txt لبوتات الذكاء الاصطناعي، وSchema JSON-LD، وترويسات الحماية HSTS/CSP.', price: '$49', btc: '$44.10 BTC (-10%)', plan: 'instant-website-audit' },
       { badge: '#2 · حزمة إيرادات الأعمال', title: 'حزمة AI CFO + AI SDR المستقلة للمبيعات والمالية', desc: 'وكيل مالي ووكيل مبيعات في باقة موحدة بخصم -15% بالإضافة إلى -10% عند الدفع بالبيتكوين.', price: '$678', btc: '$572.22 BTC', plan: 'unicorn:ai-cfo-agent', add: 'unicorn:ai-sdr-sales-agent' },
-      { badge: '#3 · واجهة MCP و Ed25519', title: 'واجهة MCP المستقلة (27 أداة) وتوثيق Ed25519 التشفيري', desc: 'اربط ChatGPT وClaude وCursor مباشرة عبر MCP JSON-RPC 2.0 مع إيصالات تشفير قابلة للتحقق علناً.', price: '$79', btc: '$71.10 BTC (-10%)', plan: 'unicorn:witness-notary-api' },
+      { badge: '#3 · واجهة MCP و Ed25519', title: 'واجهة MCP المستقلة (28 أداة) وتوثيق Ed25519 التشفيري', desc: 'اربط ChatGPT وClaude وCursor مباشرة عبر MCP JSON-RPC 2.0 مع إيصالات تشفير قابلة للتحقق علناً.', price: '$79', btc: '$71.10 BTC (-10%)', plan: 'unicorn:witness-notary-api' },
     ],
     ctaBtc: '⚡ الدفع بالبيتكوين (-10%)',
     ctaPp: 'PayPal',

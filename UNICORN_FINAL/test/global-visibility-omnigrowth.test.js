@@ -253,7 +253,7 @@ test('HTML Pages (/index/ai-readiness, /install/mcp, 8x /lang/:code, /marketplac
   const widgetJs = b2bEmbed.buildEmbedWidgetJs();
   assert.ok(widgetJs.includes('/api/magnet/instant-audit-teaser'));
   assert.ok(widgetJs.includes('12-point'));
-  assert.equal(b2bEmbed.getSdkAndEmbedManifest('zeus_test').mcpServer.toolsCount, 27);
+  assert.equal(b2bEmbed.getSdkAndEmbedManifest('zeus_test').mcpServer.toolsCount, 28);
 });
 
 test('Discovery & Sitemap Invariants: MARKETING_PAGES marketing set (7), TOOL_HUB_PAGES & AODE expanded', () => {

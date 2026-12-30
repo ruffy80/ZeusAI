@@ -33,7 +33,7 @@ Every scan prints a copy-paste live SVG badge pointing to your verified scorecar
 [![ZeusAI AI-Readiness](https://zeusai.pro/badge/yourdomain.com.svg)](https://zeusai.pro/audit/yourdomain.com)
 ```
 
-## Free Web Tools & Remote MCP Server (27 Live Tools)
+## Free Web Tools & Remote MCP Server (28 Live Tools)
 
 - **Free Instant `/llms.txt` Generator:** https://zeusai.pro/tools/llms-txt-generator
 - **Global AI-Readiness World Index (73+ Leaders):** https://zeusai.pro/index/ai-readiness

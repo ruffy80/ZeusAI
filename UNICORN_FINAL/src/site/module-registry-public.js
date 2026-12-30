@@ -4,7 +4,7 @@
  * PUBLIC MODULE REGISTRY — MREG/1.0
  *
  * One honest, comparable sheet over three existing sources of truth:
- * BUYMAP/1.0 (src/commerce/buyable-mapping.js — canonical 77-SKU shelf,
+ * BUYMAP/1.0 (src/commerce/buyable-mapping.js — canonical 85-SKU shelf,
  * clusters, checkout/sample links), MCO/1.0 census
  * (backend/modules/module-census-os.js — every module file/registry
  * name) and MDT/1.0 duty (completed customer/support modules).
@@ -399,7 +399,7 @@ function llmsLines(domain) {
   const d = String(domain || 'https://zeusai.pro').replace(/\/+$/, '');
   return [
     `- Public module registry (MREG/1.0, honest live/prototype/dormant/shim; checkout only for live canonical shelf rows, waitlist/quote otherwise): ${d}/modules — JSON ${d}/.well-known/module-registry.json`,
-    `- Buyable mapping (BUYMAP/1.0, canonical 77-SKU shelf clusters with sample + checkout links): ${d}/.well-known/buyable.json`,
+    `- Buyable mapping (BUYMAP/1.0, canonical 85-SKU shelf clusters with sample + checkout links): ${d}/.well-known/buyable.json`,
   ];
 }
 
