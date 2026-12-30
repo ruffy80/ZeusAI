@@ -168,6 +168,10 @@ function assessBuyability(itemOrId, opts = {}) {
   const tier = _tier(item, id);
   const group = String((item && (item.group || item.segment)) || tier || '').toLowerCase();
   const price = _price(item);
+  // WP-113: a SKU whose fulfillment already lives behind an existing
+  // checkout plan (e.g. unicorn:ai-fix-pack) buys through that plan,
+  // not through a plan named after the SKU id.
+  const planId = (item && item.checkoutPlan) ? String(item.checkoutPlan) : id;
 
   if (!id) {
     return {
@@ -293,7 +297,7 @@ function assessBuyability(itemOrId, opts = {}) {
     return {
       mode: 'btc', buyable: true, reason: 'digital_deliverable',
       ctaLabel: 'Buy → choose payment',
-      ctaHref: '/checkout/?plan=' + encodeURIComponent(id),
+      ctaHref: '/checkout/?plan=' + encodeURIComponent(planId),
       deliveryTruth: dt,
     };
   }

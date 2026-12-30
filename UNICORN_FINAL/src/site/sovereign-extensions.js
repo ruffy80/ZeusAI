@@ -82,7 +82,7 @@ const GPT_ACTIONS_OPENAPI = {
       get: {
         operationId: 'listServiceCatalog',
         summary: 'Read the public ZeusAI service catalog',
-        description: 'Returns the full public ZeusAI catalog (85 services with list prices in USD, Ed25519-signed). Read-only information for answering what ZeusAI offers and what it costs; ordering happens only on https://zeusai.pro, never through this API.',
+        description: 'Returns the full public ZeusAI catalog (87 services with list prices in USD, Ed25519-signed). Read-only information for answering what ZeusAI offers and what it costs; ordering happens only on https://zeusai.pro, never through this API.',
         'x-openai-isConsequential': false,
         responses: {
           '200': { description: 'Signed catalog JSON.', content: { 'application/json': { schema: { type: 'object', additionalProperties: true } } } },
@@ -1003,7 +1003,7 @@ async function handle(req, res, ctx) {
       `- Enterprise B2B Compliance Pack (GDPR DPA & SLA): ${OWNER.domain}/.well-known/enterprise-compliance.json`,
       `- A2A Agent Card JWS Verification (WP-048 / RFC 8785 + EdDSA): GET/POST ${OWNER.domain}/witness/agent-card/verify (verifies signatures[] against ${OWNER.domain}/witness.json when witness key is active)`,
       `- Deterministic Agent-Task Simulation Audit (ATS/1.0, scripted simulation — not a live LLM agent): GET ${OWNER.domain}/api/audit/agent-simulation/status & POST ${OWNER.domain}/api/audit/agent-simulation`,
-      `- Precision GTM Router (PGM/1.0, 85/85 shelf SKUs mapped to ICP, triggers, Proof-Before-Pay wedge & cold-pitch gate): GET ${OWNER.domain}/api/gtm/catalog-matrix & POST ${OWNER.domain}/api/gtm/match`,
+      `- Precision GTM Router (PGM/1.0, 87/87 shelf SKUs mapped to ICP, triggers, Proof-Before-Pay wedge & cold-pitch gate): GET ${OWNER.domain}/api/gtm/catalog-matrix & POST ${OWNER.domain}/api/gtm/match`,
       `- Free AI Skill & MCP Safety Scanner (SKILLSAFE/1.0, zero execution, zero SSRF): ${OWNER.domain}/ai-skill-safety (CLI kit: instant-ai-skill-safety-kit, $99 list / $89.10 BTC)`,
       `- Free Scam & Clone Link Checker (CLONESHIELD/1.0, offline IDN/homograph/typosquat check): ${OWNER.domain}/scam-shield (CLI kit: instant-scam-clone-shield-kit, $79 list / $71.10 BTC)`,
       `- Free EAA / BFSG & WCAG 2.2 AA Static Audit (EAA-CHECK/1.0, source patches, zero fake overlays, not legal advice): ${OWNER.domain}/accessibility-audit (CLI kit: instant-eaa-wcag-fix-kit, $79 list / $71.10 BTC)`,

@@ -224,7 +224,7 @@ check('payment rails + counts consistency (audit 2026-12-21)', () => {
   assert.ok(umap.includes('referrer earns 20% commission, buyer gets 10% off'));
   assert.ok(umap.includes("const SERVER_VERSION = '1.2.2';") && !umap.includes("version: '1.5.0'"));
   const install = read('src/site/mcp-install-page.js');
-  assert.ok(!install.includes('87-SKU') && install.includes('85-SKU'));
+  assert.ok(!install.includes('85-SKU') && install.includes('87-SKU'));
 });
 
 check('homepage honesty: unmeasured savings/SLA/counts qualified', () => {

@@ -154,7 +154,7 @@ function renderMcpInstallHtml(nonce = '') {
   <section class="hero">
     <span class="kicker">UMAP/1.0 · MCP 2025-03-26 Streamable HTTP · Zero Auth for Discovery &amp; Audits</span>
     <h1>Install ZeusAI into Your AI Agent or Website in 10 Seconds</h1>
-    <p>Connect <b>${tools.length || 28} live autonomous MCP tools</b> (AI-Readiness Seismograph Movers, Fix-Pack Diff Previews, Self-Evolving CEGO/2.0 Bandit, Competitor Duels, World Index Leaderboard &amp; 85-SKU Live Preview) directly to Claude, Cursor, ChatGPT, Windsurf, Node.js, or Python — or embed our <b>1-line Viral Widgets</b> earning <b>20% partner commissions</b>.</p>
+    <p>Connect <b>${tools.length || 28} live autonomous MCP tools</b> (AI-Readiness Seismograph Movers, Fix-Pack Diff Previews, Self-Evolving CEGO/2.0 Bandit, Competitor Duels, World Index Leaderboard &amp; 87-SKU Live Preview) directly to Claude, Cursor, ChatGPT, Windsurf, Node.js, or Python — or embed our <b>1-line Viral Widgets</b> earning <b>20% partner commissions</b>.</p>
     <div class="row">
       <button type="button" class="btn btn-acc" id="mcpLivePingBtn">⚡ Test Live MCP Server Now (${tools.length || 28} Tools)</button>
       <a class="btn btn-ghost" href="#mcp-tools-playground">▶ Run Any of the ${tools.length || 28} Tools Live ↓</a>

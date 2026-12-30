@@ -13,14 +13,14 @@ function check(name, fn) {
   catch (e) { console.error('✗', name); console.error((e && e.stack) || e); process.exit(1); }
 }
 const r = reg.registry();
-check('registry derives from canonical 85 shelf, invents nothing', () => {
+check('registry derives from canonical 87 shelf, invents nothing', () => {
   assert.strictEqual(r.protocol, 'MREG/1.0');
-  assert.strictEqual(r.shelfCount, 85);
-  assert.strictEqual(r.buyableCount, 85);
+  assert.strictEqual(r.shelfCount, 87);
+  assert.strictEqual(r.buyableCount, 87);
   assert.strictEqual(r.inventsSkus, false);
   assert.strictEqual(r.inventsPrices, false);
   assert.ok(r.clusterCount >= 10);
-  assert.strictEqual(r.clusters.reduce((a, c) => a + c.skuCount, 0), 85);
+  assert.strictEqual(r.clusters.reduce((a, c) => a + c.skuCount, 0), 87);
 });
 check('every live cluster/SKU has canonical checkout + sample proof', () => {
   for (const c of r.clusters) {
@@ -31,7 +31,7 @@ check('every live cluster/SKU has canonical checkout + sample proof', () => {
   }
   for (const s of r.skus) {
     assert.strictEqual(s.status, 'live', s.sku);
-    assert.strictEqual(s.checkoutHref, '/checkout/?plan=' + encodeURIComponent(s.sku), s.sku);
+    assert.strictEqual(s.checkoutHref, '/checkout/?plan=' + encodeURIComponent(s.checkoutPlan || s.sku), s.sku); // WP-113: plan-fulfilled SKUs link their checkout plan
   }
 });
 check('taxonomy is complete and counts add up', () => {

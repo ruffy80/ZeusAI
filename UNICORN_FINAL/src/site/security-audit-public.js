@@ -236,7 +236,7 @@ function pageHtml(opts = {}) {
       <p class="note" style="margin:0;color:var(--muted)">Upgrade to a done-for-you fix pack or request a custom hybrid PQC + DGG-PROOF integration quote.</p>
     </div>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-      <a class="btn" href="/services">Explore All 85 Services</a>
+      <a class="btn" href="/services">Explore All 87 Services</a>
       <a class="link" href="/enterprise#enterprise-contact">Request Enterprise Quote</a>
     </div>
   </section>
