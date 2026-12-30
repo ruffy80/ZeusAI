@@ -7718,6 +7718,21 @@ seedSsrMap();if(document.getElementById("ds-sort")&&!document.getElementById("ds
     }
   }
 
+  if (urlPath === '/ai-skill-safety' || urlPath === '/scam-shield' || urlPath === '/accessibility-audit') {
+    try {
+      const cspNonce = String(res.getHeader('X-CSP-Nonce') || '');
+      const gs = require('./site/global-scanners-public');
+      const html = urlPath === '/ai-skill-safety'
+        ? gs.aiSkillSafetyHtml({ cspNonce })
+        : (urlPath === '/scam-shield' ? gs.scamShieldHtml({ cspNonce }) : gs.accessibilityAuditHtml({ cspNonce }));
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=60' });
+      return res.end(html);
+    } catch (e) {
+      res.writeHead(302, { Location: '/services', 'Cache-Control': 'no-store' });
+      return res.end('Redirecting to /services');
+    }
+  }
+
   if (urlPath === '/agency-tenants') {
     try {
       const html = require('./site/agency-tenant-isolation').pageHtml();

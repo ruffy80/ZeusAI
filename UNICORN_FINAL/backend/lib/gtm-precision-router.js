@@ -340,6 +340,30 @@ const SKU_GTM_MAP = {
     upsells: ['instant-security-program', 'ent-engagement-kickoff'],
     tags: ['agency_developer', 'enterprise_industry', 'security', 'pqc', 'governance', 'bundle'],
   },
+  'instant-ai-skill-safety-kit': {
+    icp: 'Developers, agencies & SMBs installing untrusted AI skills, SKILL.md files or MCP servers',
+    triggers: ['Installing third-party MCP servers/skills', 'Shadow AI security review', 'CI/CD supply-chain gate'],
+    channels: ['Free /ai-skill-safety scanner', 'MCP directories', 'GitHub/Reddit dev threads', 'Fiverr/Upwork'],
+    wedge: 'Free instant scan at https://zeusai.pro/ai-skill-safety + SHA-256 manifest preview before checkout',
+    upsells: ['instant-security-pqc-governance-bundle', 'instant-dgg-proof-governance-kit'],
+    tags: ['agency_developer', 'startup_smb', 'security', 'mcp', 'ai_safety', 'skills'],
+  },
+  'instant-scam-clone-shield-kit': {
+    icp: 'E-commerce stores, fintech/crypto SMBs & agencies protecting buyers from phishing clones',
+    triggers: ['Lookalike domain reports', 'Customer phishing complaints', 'Launching a public checkout'],
+    channels: ['Free /scam-shield checker', 'E-commerce & SMB communities', 'LinkedIn founders'],
+    wedge: 'Free offline link & homograph check at https://zeusai.pro/scam-shield + official-domain JSON snippet',
+    upsells: ['instant-brand-monitor-starter', 'instant-security-headers-pqc-kit'],
+    tags: ['startup_smb', 'ecommerce', 'security', 'phishing', 'anti_clone'],
+  },
+  'instant-eaa-wcag-fix-kit': {
+    icp: 'EU and EU-selling SMBs, agencies & online stores preparing for EAA / BFSG / WCAG 2.2 AA',
+    triggers: ['EAA / BFSG enforcement exposure', 'Replacing fake accessibility overlays with source fixes'],
+    channels: ['Free /accessibility-audit scanner', 'EU agency networks', 'Fiverr/Upwork accessibility gigs'],
+    wedge: 'Free static HTML/CSS + contrast scan at https://zeusai.pro/accessibility-audit (zero fake overlays)',
+    upsells: ['instant-dfy-fix-starter', 'instant-website-audit-monitor'],
+    tags: ['startup_smb', 'ecommerce', 'agency_developer', 'accessibility', 'eaa', 'wcag'],
+  },
 
   // ── MCP Credits, Hosted Agents & RAG Chatbots ─────────────────────────────
   'instant-mcp-credits-starter': {

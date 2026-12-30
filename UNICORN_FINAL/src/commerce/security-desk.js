@@ -382,6 +382,43 @@ function securityPqcGovernanceBundle(lines) {
   ].join('\n');
 }
 
+function aiSkillSafetyKit(lines) {
+  const stack = field(lines, 'stack') || 'MCP / Claude / Cursor / Codex';
+  return [
+    '## AI Skill & MCP Safety Scanner CLI Kit (`SKILLSAFE/1.0`)',
+    `**Runtime stack:** ${stack}`,
+    '- Downloadable zero-dependency CLI: `ai-skill-safety-gate.js` (delivered alongside this receipt).',
+    '- Usage: `node ai-skill-safety-gate.js ./SKILL.md` (exits non-zero on high/critical findings for CI/CD).',
+    '- Free online verifier: https://zeusai.pro/ai-skill-safety',
+    '- Honesty note: static heuristic scan only — does not guarantee zero malware or replace sandboxing.',
+  ].join('\n');
+}
+
+function scamCloneShieldKit(lines) {
+  const dom = field(lines, 'officialDomain') || 'your-brand.example';
+  return [
+    '## Scam & Clone Anti-Impersonation Kit (`CLONESHIELD/1.0`)',
+    `**Official domain:** ${dom}`,
+    '- Downloadable zero-dependency offline CLI: `scam-clone-shield-kit.js` (delivered alongside this receipt).',
+    `- Usage: \`node scam-clone-shield-kit.js "https://suspect.example" "${dom}"\``,
+    '- Free online verifier: https://zeusai.pro/scam-shield',
+    '- Optional upgrade: continuous monitoring via `instant-brand-monitor-starter` ($349/mo).',
+    '- Honesty note: offline heuristic check only (zero SSRF); does not guarantee zero fraud.',
+  ].join('\n');
+}
+
+function eaaWcagFixKit(lines) {
+  const dom = field(lines, 'domain') || 'your-site.example';
+  return [
+    '## EAA / BFSG & WCAG 2.2 AA Quick-Fix CLI Kit (`EAA-CHECK/1.0`)',
+    `**Target domain:** ${dom}`,
+    '- Downloadable zero-dependency static HTML/CSS CLI: `eaa-wcag-fix-kit.js` (delivered alongside this receipt).',
+    '- Usage: `node eaa-wcag-fix-kit.js ./index.html "#333333" "#ffffff"` (source patches only, zero fake overlays).',
+    '- Free online verifier: https://zeusai.pro/accessibility-audit',
+    '- Honesty note: automated static checks only; NOT legal advice or certification of EAA/BFSG compliance.',
+  ].join('\n');
+}
+
 const WRITERS = {
   'instant-endpoint-ledger': endpointLedger,
   'instant-control-evidence': controlEvidence,
@@ -393,6 +430,9 @@ const WRITERS = {
   'instant-hybrid-pq-attest-kit': hybridPqAttestKit,
   'instant-dgg-proof-governance-kit': dggProofGovernanceKit,
   'instant-security-pqc-governance-bundle': securityPqcGovernanceBundle,
+  'instant-ai-skill-safety-kit': aiSkillSafetyKit,
+  'instant-scam-clone-shield-kit': scamCloneShieldKit,
+  'instant-eaa-wcag-fix-kit': eaaWcagFixKit,
 };
 
 function deliver(serviceId, lines) {
