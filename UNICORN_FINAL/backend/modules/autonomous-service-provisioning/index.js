@@ -260,7 +260,7 @@ const SERVICE_BLUEPRINTS = {
   'instant-eaa-wcag-fix-kit': {
     category: 'accessibility-autonomous',
     executionMode: 'EAA-CHECK/1.0 EAA / BFSG & WCAG 2.2 AA Accessibility Quick-Fix CLI Kit',
-    modules: ['witness'],
+    modules: ['brand-spectrum-os', 'witness'],
     capabilities: ['accessibility_static_html_audit', 'wcag_contrast_ratio_math', 'source_code_accessibility_patches', 'zero_fake_overlay_policy'],
     schedule: 'immediate downloadable zero-dep Node.js accessibility CLI kit + free /accessibility-audit scanner',
     deliverableSummary: 'Standalone Node.js eaa-wcag-fix-kit.js accessibility CI gate + WCAG 2.2 AA source-code patches + signed brief',
