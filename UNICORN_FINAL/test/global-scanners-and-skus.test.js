@@ -212,6 +212,23 @@ async function main() {
     assert.ok(sharePage.includes('533480963480688_1214972024440082'));
     assert.ok(sharePage.includes('533480963480688_1214972101106741'));
 
+    assert.ok(Array.isArray(disc.flagshipSharePack) && disc.flagshipSharePack.length === 6);
+    for (const p of disc.flagshipSharePack) {
+      const item = shelf.byId(p.sku);
+      assert.ok(item && item.buyable === true, `flagship SKU not buyable: ${p.sku}`);
+      assert.strictEqual(p.listPriceUsd, item.priceUsd, `flagship list price drift for ${p.sku}`);
+      assert.strictEqual(p.btcPriceUsd, item.priceBtcPayUsd, `flagship BTC price drift for ${p.sku}`);
+      assert.ok(p.url.startsWith('https://zeusai.pro/'), `bad flagship URL for ${p.id}`);
+      for (const net of ['x', 'facebook', 'linkedin', 'whatsapp', 'telegram', 'reddit', 'hackernews']) {
+        assert.ok(p.intents && p.intents[net], `missing ${net} intent for ${p.id}`);
+      }
+      assert.ok(sharePage.includes(`id="${p.id}"`), `missing flagship card ${p.id} on /share`);
+    }
+    assert.ok(sharePage.includes('id="flagshipShareKit"'));
+    const monitorPack = disc.flagshipSharePack.find((p) => p.sku === 'instant-website-audit-monitor');
+    assert.strictEqual(monitorPack.billing, 'monthly');
+    assert.ok(sharePage.includes('$49/mo list'));
+
     const st = await callRoute('GET', '/api/tools/global-scanners/status');
     assert.strictEqual(st.statusCode, 200);
     assert.strictEqual(JSON.parse(st.body).ok, true);

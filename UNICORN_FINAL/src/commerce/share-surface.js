@@ -158,6 +158,72 @@ const GLOBAL_SCANNER_SHARE_PACK = [
   },
 ];
 
+/**
+ * Flagship offers share pack — the PGM Drafts 1–3 offers (audit, MCP
+ * credits, monitor) plus the three governance kits as individual shelf
+ * SKUs. Prices are the public-shelf.js list prices (BTC = list −10%);
+ * copy follows docs/agents/SOCIAL_LAUNCH_DRAFTS_PGM.md for Drafts 1–3.
+ * Drafts 1–3 were never saved as Meta drafts (no Meta Draft ID exists);
+ * the kits' free verifier landing is /security-audit.
+ */
+const FLAGSHIP_SHARE_PACK = [
+  {
+    id: 'draft-1-instant-audit',
+    sku: 'instant-website-audit',
+    title: 'Instant Website SEO, AI-Search & Security Audit',
+    path: '/samples/website-audit',
+    listPriceUsd: 49,
+    btcPriceUsd: 44.1,
+    message: 'Most sites still block or confuse AI search engines without knowing it — missing /llms.txt, weak JSON-LD Offer schema, or missing security headers. Before you pay anything, run the free 12-point AI-readiness check on your domain and inspect a real public report sample. If you want the full one-time diagnostic: Instant Website SEO, AI-Search & Security Audit is $49 list ($44.10 with Bitcoin, -10%). File delivery is $0. Sample report: https://zeusai.pro/samples/website-audit',
+  },
+  {
+    id: 'draft-2-mcp-credits',
+    sku: 'instant-mcp-credits-starter',
+    title: 'MCP API Paid Credits — Starter Pack',
+    path: '/.well-known/agent-card.json',
+    listPriceUsd: 49,
+    btcPriceUsd: 44.1,
+    message: 'Building AI agents with Claude, Cursor, or your own orchestrator? ZeusAI exposes a live Streamable HTTP MCP server (/api/mcp) with 28 annotated tools plus a dual-stack A2A v1.0 & v0.2.5 endpoint at /a2a. Free tier works without auth to test website AI-visibility checks. Need higher volume? MCP API Paid Credits — Starter Pack is $49 list ($44.10 with Bitcoin, -10%). Agent Card: https://zeusai.pro/.well-known/agent-card.json',
+  },
+  {
+    id: 'draft-3-audit-monitor',
+    sku: 'instant-website-audit-monitor',
+    title: 'Website Audit Monthly Monitor',
+    path: '/samples/website-audit-monitor',
+    listPriceUsd: 49,
+    btcPriceUsd: 44.1,
+    billing: 'monthly',
+    message: 'One deploy can silently wipe your meta tags, break JSON-LD pricing, or block AI crawlers in robots.txt. Website Audit Monthly Monitor tracks your measured baseline and alerts you when regressions appear — $49/mo list ($44.10/mo with Bitcoin, -10%). See the sample monitor report before deciding: https://zeusai.pro/samples/website-audit-monitor',
+  },
+  {
+    id: 'kit-security-headers-pqc',
+    sku: 'instant-security-headers-pqc-kit',
+    title: 'HTTP Security Headers & PQC TLS Readiness Hardening Kit',
+    path: '/security-audit',
+    listPriceUsd: 99,
+    btcPriceUsd: 89.1,
+    message: 'Grade your HTTP security headers and post-quantum TLS readiness free at https://zeusai.pro/security-audit (HSTS, CSP, TLS 1.3 X25519MLKEM768). The hardening kit — copy-paste nginx/Cloudflare/Express pack + checker script: $99 one-time ($89.10 with Bitcoin, -10%). File delivery is $0.',
+  },
+  {
+    id: 'kit-hybrid-pq-attest',
+    sku: 'instant-hybrid-pq-attest-kit',
+    title: 'Hybrid Post-Quantum Signing & Anti-Downgrade Kit (HYBRID-PQ-ATTEST/1.0)',
+    path: '/security-audit',
+    listPriceUsd: 249,
+    btcPriceUsd: 224.1,
+    message: 'Dual-sign with Ed25519 + ML-DSA-65 (FIPS 204) and block downgrade attacks: the HYBRID-PQ-ATTEST/1.0 standalone Node.js SDK with canonical JSON hashing and domain separation. $249 one-time ($224.10 with Bitcoin, -10%). Verify envelopes free first: https://zeusai.pro/security-audit',
+  },
+  {
+    id: 'kit-dgg-proof-governance',
+    sku: 'instant-dgg-proof-governance-kit',
+    title: 'AI Agent Governance & Anti-Oscillation Safety Kit (DGG-PROOF/1.0)',
+    path: '/security-audit',
+    listPriceUsd: 299,
+    btcPriceUsd: 269.1,
+    message: 'Deploying autonomous AI agents in production? DGG-PROOF/1.0 adds hard pre-decision invariant gates, an anti-oscillation circuit breaker and signed decision receipts — standalone Node.js, zero vendor lock-in. $299 one-time ($269.10 with Bitcoin, -10%). File delivery is $0.',
+  },
+];
+
 function globalScannerSharePack() {
   const enc = encodeURIComponent;
   return GLOBAL_SCANNER_SHARE_PACK.map((item) => {
@@ -178,9 +244,30 @@ function globalScannerSharePack() {
   });
 }
 
+function flagshipSharePack() {
+  const enc = encodeURIComponent;
+  return FLAGSHIP_SHARE_PACK.map((item) => {
+    const url = PUBLIC_URL + item.path;
+    return {
+      ...item,
+      url,
+      intents: {
+        x: `https://twitter.com/intent/tweet?text=${enc(item.message)}`,
+        facebook: `https://www.facebook.com/sharer/sharer.php?u=${enc(url)}&quote=${enc(item.message)}`,
+        linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}`,
+        whatsapp: `https://wa.me/?text=${enc(item.message)}`,
+        telegram: `https://t.me/share/url?url=${enc(url)}&text=${enc(item.message)}`,
+        reddit: `https://www.reddit.com/submit?url=${enc(url)}&title=${enc(item.title)}`,
+        hackernews: `https://news.ycombinator.com/submitlink?u=${enc(url)}&t=${enc(item.title)}`,
+      },
+    };
+  });
+}
+
 function discovery() {
   const targets = shareTargets();
   const scannerPack = globalScannerSharePack();
+  const flagshipPack = flagshipSharePack();
   let paidHumans = 0;
   let originOpen = true;
   try {
@@ -205,6 +292,7 @@ function discovery() {
       requiresToken: t.requiresToken,
     })),
     globalScannerSharePack: scannerPack,
+    flagshipSharePack: flagshipPack,
     nativeShareApi: 'navigator.share on the device — opens the OS share sheet',
     inventsVisitors: false,
     inventsUsers: false,
@@ -254,6 +342,32 @@ function shareHtml() {
           <span class="note">$${_esc(item.listPriceUsd)} list · $${_esc(item.btcPriceUsd.toFixed(2))} BTC (-10%)</span>
         </div>
         <p class="note" style="margin:4px 0 8px">Live tool: <a class="link" href="${_esc(item.path)}">${_esc(item.url)}</a> · Meta Draft ID: <code>${_esc(item.metaDraftId)}</code> (draft, unpublished)</p>
+        <pre class="copy" id="${_esc(preId)}">${_esc(item.message)}</pre>
+        <div class="pack-actions">
+          <button class="chip-btn" type="button" data-copy-id="${_esc(preId)}">Copy post</button>
+          ${taps}
+        </div>
+      </section>`;
+  }).join('\n      ');
+
+  const flagshipCards = flagshipSharePack().map((item) => {
+    const preId = 'copy-' + item.id;
+    const per = item.billing === 'monthly' ? '/mo' : '';
+    const taps = [
+      ['X', item.intents.x],
+      ['Facebook', item.intents.facebook],
+      ['LinkedIn', item.intents.linkedin],
+      ['WhatsApp', item.intents.whatsapp],
+      ['Telegram', item.intents.telegram],
+      ['Reddit', item.intents.reddit],
+      ['HN', item.intents.hackernews],
+    ].map(([label, href]) => `<a class="chip" href="${_esc(href)}" target="_blank" rel="noopener noreferrer">${_esc(label)}</a>`).join(' ');
+    return `<section class="pack-card" id="${_esc(item.id)}">
+        <div class="pack-head">
+          <strong>${_esc(item.title)}</strong>
+          <span class="note">$${_esc(item.listPriceUsd)}${per} list · $${_esc(item.btcPriceUsd.toFixed(2))}${per} BTC (-10%)</span>
+        </div>
+        <p class="note" style="margin:4px 0 8px">Offer: <a class="link" href="${_esc(item.path)}">${_esc(item.url)}</a> · SKU: <code>${_esc(item.sku)}</code></p>
         <pre class="copy" id="${_esc(preId)}">${_esc(item.message)}</pre>
         <div class="pack-actions">
           <button class="chip-btn" type="button" data-copy-id="${_esc(preId)}">Copy post</button>
@@ -314,6 +428,12 @@ ${head}
       <h2 style="font-size:20px;margin:0 0 6px">Free Global Scanners — Ready-to-Share Launch Kit (Drafts 4–7)</h2>
       <p class="note" style="margin:0 0 12px">Saved as unpublished drafts in Meta Business Suite (<code>Zeusai Unicorn</code>) and exposed for agents/Muse at <a class="link" href="/.well-known/share-surface.json">/.well-known/share-surface.json</a>. Copy any summary or open a network composer in one tap.</p>
       ${scannerCards}
+    </section>
+
+    <section id="flagshipShareKit" style="margin-top:34px">
+      <h2 style="font-size:20px;margin:0 0 6px">Flagship Offers — Ready-to-Share Kit (Drafts 1–3 + Governance Kits)</h2>
+      <p class="note" style="margin:0 0 12px">The $49 audit, $49/mo monitor and MCP credits copy is the PGM Drafts 1–3 text (<code>docs/agents/SOCIAL_LAUNCH_DRAFTS_PGM.md</code>); the three governance kits are individual shelf SKUs. Prices are the live <code>public-shelf.js</code> list prices. Copy any summary or open a network composer in one tap.</p>
+      ${flagshipCards}
     </section>
 
     <h2 style="font-size:17px;margin:32px 0 8px">What happens after the tap</h2>
@@ -406,6 +526,8 @@ module.exports = {
   PUBLIC_URL,
   GLOBAL_SCANNER_SHARE_PACK,
   globalScannerSharePack,
+  FLAGSHIP_SHARE_PACK,
+  flagshipSharePack,
   shareCopy,
   shareTargets,
   discovery,
