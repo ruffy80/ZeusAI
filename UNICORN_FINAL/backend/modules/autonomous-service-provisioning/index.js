@@ -241,6 +241,30 @@ const SERVICE_BLUEPRINTS = {
     schedule: 'immediate downloadable 3-kit bundle + stateless verifiers',
     deliverableSummary: 'Combined hardening templates + HYBRID-PQ-ATTEST/1.0 SDK + DGG-PROOF/1.0 governance kit + signed brief',
   },
+  'instant-ai-skill-safety-kit': {
+    category: 'security-autonomous',
+    executionMode: 'SKILLSAFE/1.0 AI Skill & MCP Safety Scanner CLI Kit',
+    modules: ['QuantumSecurityLayer', 'witness'],
+    capabilities: ['prompt_injection_static_scan', 'mcp_annotation_hygiene', 'secret_exfil_pattern_check', 'sha256_report_digest'],
+    schedule: 'immediate downloadable zero-dep Node.js CLI kit + free /ai-skill-safety scanner',
+    deliverableSummary: 'Standalone runnable Node.js ai-skill-safety-gate.js CI gate + SHA-256 report digest + signed brief',
+  },
+  'instant-scam-clone-shield-kit': {
+    category: 'security-autonomous',
+    executionMode: 'CLONESHIELD/1.0 Scam & Clone Anti-Impersonation Kit',
+    modules: ['QuantumSecurityLayer', 'witness'],
+    capabilities: ['idn_homograph_detection', 'typosquat_levenshtein_check', 'official_domain_manifest_generator', 'offline_zero_ssrf_scan'],
+    schedule: 'immediate downloadable offline Node.js CLI kit + free /scam-shield checker',
+    deliverableSummary: 'Standalone offline Node.js scam-clone-shield-kit.js CLI + official-domain JSON manifest + signed brief',
+  },
+  'instant-eaa-wcag-fix-kit': {
+    category: 'accessibility-autonomous',
+    executionMode: 'EAA-CHECK/1.0 EAA / BFSG & WCAG 2.2 AA Accessibility Quick-Fix CLI Kit',
+    modules: ['witness'],
+    capabilities: ['accessibility_static_html_audit', 'wcag_contrast_ratio_math', 'source_code_accessibility_patches', 'zero_fake_overlay_policy'],
+    schedule: 'immediate downloadable zero-dep Node.js accessibility CLI kit + free /accessibility-audit scanner',
+    deliverableSummary: 'Standalone Node.js eaa-wcag-fix-kit.js accessibility CI gate + WCAG 2.2 AA source-code patches + signed brief',
+  },
 
   // ── C. Autonomous Commerce / Dropship (1) ──
   'dropship-listing-desk': {
