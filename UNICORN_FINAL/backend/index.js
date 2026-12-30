@@ -21268,13 +21268,26 @@ if (require.main === module) {
     }
   });
 
-  // ─── C9: Graceful shutdown (SIGTERM/SIGINT drain, max 30s) ──────────
+  // ─── C9: Graceful shutdown (SIGTERM/SIGINT drain, hard ceiling < PM2 kill_timeout) ──
+  // Measured root cause (lag diagnosis, 2026-12-30): PM2 kill_timeout is
+  // 8000ms, but the old drain waited 2s, called server.close() with NO
+  // connection teardown, and allowed a 30s ceiling — so every PM2 stop
+  // burned the full 8s, ended in SIGKILL, and left /api/mcp degraded
+  // ~14s per restart (nginx saw connect-refused / 405 windows).
+  // Contract now:
   // 1. Flip _drainMode → /health/ready returns 503 (LB stops sending new traffic)
-  // 2. Wait 2s so LB sees the 503 before we close
-  // 3. server.close() — finishes in-flight requests, refuses new sockets
-  // 4. Hard exit after 30s ceiling regardless
+  // 2. Short drain delay (GRACEFUL_DRAIN_MS, default 250ms) so the 503 lands first
+  // 3. server.close() + closeIdleConnections() at once; closeAllConnections()
+  //    after GRACEFUL_CLOSE_ALL_MS (default 750ms) so keep-alive / SSE
+  //    sockets cannot hold the shutdown open
+  // 4. Hard exit at GRACEFUL_SHUTDOWN_MAX_MS (default 3000ms) regardless —
+  //    always below PM2 kill_timeout (8000ms), so PM2 never needs SIGKILL.
+  // A second signal while draining exits immediately.
+  const _DRAIN_MS = Math.max(0, Number(process.env.GRACEFUL_DRAIN_MS || 250) || 0);
+  const _CLOSE_ALL_MS = Math.max(_DRAIN_MS, Number(process.env.GRACEFUL_CLOSE_ALL_MS || 750) || 0);
+  const _SHUTDOWN_MAX_MS = Math.max(_CLOSE_ALL_MS + 250, Number(process.env.GRACEFUL_SHUTDOWN_MAX_MS || 3000) || 0);
   function _gracefulShutdown(signal) {
-    if (_drainMode) return; // already draining
+    if (_drainMode) { process.exit(0); } // second signal while draining → exit now
     _drainMode = true;
     try {
       const hyperMeshModule = require('./modules/autonomousSynapticHyperMesh');
@@ -21294,17 +21307,21 @@ if (require.main === module) {
     try { if (tenantGateway && typeof tenantGateway.stop === 'function') tenantGateway.stop(); } catch (_) { /* isolate */ }
     try { if (_moduleRanker && typeof _moduleRanker.stop === 'function') _moduleRanker.stop(); } catch (_) { /* isolate */ }
     try { if (gect && typeof gect.stop === 'function') gect.stop(); } catch (_) { /* isolate */ }
-    console.log(`[graceful] ${signal} received → draining (max 30s)`);
+    console.log(`[graceful] ${signal} received → draining (max ${_SHUTDOWN_MAX_MS}ms)`);
     setTimeout(() => {
       try { _httpServer.close(() => {
         console.log('[graceful] http server closed');
         process.exit(0);
       }); } catch (_) { process.exit(0); }
-    }, 2000);
+      try { if (typeof _httpServer.closeIdleConnections === 'function') _httpServer.closeIdleConnections(); } catch (_) { /* isolate */ }
+      setTimeout(() => {
+        try { if (typeof _httpServer.closeAllConnections === 'function') _httpServer.closeAllConnections(); } catch (_) { /* isolate */ }
+      }, Math.max(0, _CLOSE_ALL_MS - _DRAIN_MS)).unref?.();
+    }, _DRAIN_MS);
     setTimeout(() => {
-      console.warn('[graceful] 30s ceiling — force exit');
+      console.warn(`[graceful] ${_SHUTDOWN_MAX_MS}ms ceiling — force exit`);
       process.exit(0);
-    }, 30_000).unref?.();
+    }, _SHUTDOWN_MAX_MS).unref?.();
   }
   process.on('SIGTERM', () => _gracefulShutdown('SIGTERM'));
   process.on('SIGINT',  () => _gracefulShutdown('SIGINT'));
