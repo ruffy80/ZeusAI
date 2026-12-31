@@ -617,6 +617,29 @@ async function runDue(options) {
           });
           run.email = mail && mail.ok ? 'sent' : (mail && mail.queued ? 'queued' : 'attempted');
         }
+        // FULFIL/1.0 (WP-125): the acceptance gate renders the final
+        // verdict for the closed window from the last measured audit.
+        // A FAIL verdict (nothing claimed measures closed, or nothing
+        // was ever measured) goes to the team escalation queue instead
+        // of waiting on a founding-assisted review.
+        try {
+          const lastAudit = typeof deps.getAudit === 'function' ? deps.getAudit(rec.domain) : null;
+          const acc = await require('./fulfil-acceptance').recordAcceptance({
+            serviceId: rec.serviceId, orderId: rec.orderId, domain: rec.domain,
+            enrollmentId: rec.enrollmentId,
+            claimedGaps: Array.isArray(rec.baselineGaps) ? rec.baselineGaps : [],
+            beforeAudit: rec.baselineAudit || { score: rec.baselineScore, scannedAt: rec.baselineAt },
+            afterAudit: lastAudit, scanOk: !!lastAudit,
+            scanError: lastAudit ? null : 'no_measured_audit_at_window_close',
+            bundleManifestSha256: rec.bundleManifestSha256 || null,
+          }, { deps });
+          if (acc) {
+            rec.acceptanceVerdict = acc.verdict;
+            rec.acceptanceId = acc.acceptanceId;
+            run.acceptance = acc.verdict;
+            if (acc.escalated) run.acceptanceEscalated = true;
+          }
+        } catch (_) { /* best-effort: the expiry record above stands */ }
         results.push(run); appendRun(run);
         continue;
       }
@@ -767,6 +790,30 @@ async function runDue(options) {
           run.email = rec.email ? 'no_flips' : 'skipped_no_email';
         }
         if (remaining.length === 0 && rec.baselineGaps.length > 0) rec.status = 'verified';
+        // FULFIL/1.0 (WP-125): on the verified transition the
+        // acceptance gate re-derives the delivery verdict from the
+        // baseline and this run's fresh scan and records it — the
+        // founding-assisted review is replaced by the measured
+        // verdict; a defensive FAIL escalates to the team queue.
+        if (rec.status === 'verified' && !rec.acceptanceVerdict) {
+          try {
+            const acc = await require('./fulfil-acceptance').recordAcceptance({
+              serviceId: rec.serviceId, orderId: rec.orderId, domain: rec.domain,
+              enrollmentId: rec.enrollmentId,
+              claimedGaps: rec.baselineGaps,
+              beforeAudit: rec.baselineAudit || { score: rec.baselineScore, scannedAt: rec.baselineAt },
+              afterAudit: current, scanOk: true,
+              bundleManifestSha256: rec.bundleManifestSha256 || null,
+              deltaReceiptId: run.deltaReceipt || null,
+            }, { deps });
+            if (acc) {
+              rec.acceptanceVerdict = acc.verdict;
+              rec.acceptanceId = acc.acceptanceId;
+              run.acceptance = acc.verdict;
+              if (acc.escalated) run.acceptanceEscalated = true;
+            }
+          } catch (_) { /* best-effort: receipts already issued above */ }
+        }
         run.ok = true;
         results.push(run); appendRun(run);
       }
