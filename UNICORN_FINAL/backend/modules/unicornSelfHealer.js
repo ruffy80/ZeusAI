@@ -47,6 +47,9 @@ const state = {
   active: true
 };
 
+let _ledgerCache = null; // { mtimeMs, size, data }
+const _moduleScanCache = new Map(); // filename -> { size, mtimeMs, ok }
+
 // ---- Ledger (persistent) ----
 function ensureLedger() {
   try {
@@ -57,11 +60,26 @@ function ensureLedger() {
 function appendLedger(entry) {
   try {
     ensureLedger();
-    const raw = fs.readFileSync(LEDGER_PATH, 'utf8');
-    const data = JSON.parse(raw);
+    let data = null;
+    try {
+      const st = fs.statSync(LEDGER_PATH);
+      if (_ledgerCache && _ledgerCache.size === st.size && _ledgerCache.mtimeMs === st.mtimeMs) {
+        data = _ledgerCache.data;
+      } else {
+        data = JSON.parse(fs.readFileSync(LEDGER_PATH, 'utf8'));
+      }
+    } catch (_) {
+      data = { events: [] };
+    }
+    if (!data || !Array.isArray(data.events)) data = { events: [] };
     data.events.push({ ...entry, ts: new Date().toISOString() });
     if (data.events.length > 1000) data.events = data.events.slice(-1000);
-    fs.writeFileSync(LEDGER_PATH, JSON.stringify(data, null, 2));
+    const body = JSON.stringify(data, null, 2);
+    fs.writeFileSync(LEDGER_PATH, body);
+    try {
+      const stAfter = fs.statSync(LEDGER_PATH);
+      _ledgerCache = { size: stAfter.size, mtimeMs: stAfter.mtimeMs, data };
+    } catch (_) { _ledgerCache = null; }
   } catch (_) { /* fallback silent */ }
 }
 
@@ -73,7 +91,10 @@ function moduleScanner() {
     const modDir = path.resolve(__dirname);
     const files = fs.readdirSync(modDir).filter(f => f.endsWith('.js'));
     state.modules = {};
-    files.forEach(f => { state.modules[f] = { ok: true, size: fs.statSync(path.join(modDir, f)).size }; });
+    files.forEach(f => {
+      const st = fs.statSync(path.join(modDir, f));
+      state.modules[f] = { ok: true, size: st.size, mtimeMs: st.mtimeMs };
+    });
     return Object.keys(state.modules).length;
   } catch (e) {
     state.errors++;
@@ -81,18 +102,25 @@ function moduleScanner() {
   }
 }
 
-// healerCore — verifică integritatea modulelor (sursă: self-healing-engine.js)
+// healerCore — verifică integritatea modulelor (cu cache stat pentru a evita readFileSync repetat)
 function healerCore() {
   let fixed = 0;
   Object.keys(state.modules).forEach(f => {
     try {
-      const p = path.resolve(__dirname, f);
-      const src = fs.readFileSync(p, 'utf8');
-      if (!src.includes('module.exports') && !src.includes('export ')) {
-        state.modules[f].ok = false;
-      } else {
-        state.modules[f].ok = true;
+      const info = state.modules[f];
+      const cached = _moduleScanCache.get(f);
+      if (cached && info && cached.size === info.size && cached.mtimeMs === info.mtimeMs) {
+        info.ok = cached.ok;
+        return;
       }
+      const p = path.resolve(__dirname, f);
+      const st = fs.statSync(p);
+      const src = fs.readFileSync(p, 'utf8');
+      const ok = src.includes('module.exports') || src.includes('export ');
+      info.size = st.size;
+      info.mtimeMs = st.mtimeMs;
+      info.ok = ok;
+      _moduleScanCache.set(f, { size: st.size, mtimeMs: st.mtimeMs, ok });
     } catch (_) { state.modules[f].ok = false; }
   });
   return fixed;

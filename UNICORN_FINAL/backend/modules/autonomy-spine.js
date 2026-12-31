@@ -378,7 +378,11 @@ class AutonomySpine {
    */
   verifyChain() {
     try {
-      if (!fs.existsSync(LEDGER)) return { ok: true, secure: true, length: 0, head: 'GENESIS', tamperBreaks: [], linkBreaks: [] };
+      let st;
+      try { st = fs.statSync(LEDGER); } catch (_) { return { ok: true, secure: true, length: 0, head: 'GENESIS', tamperBreaks: [], linkBreaks: [] }; }
+      if (this._verifyCache && this._verifyCache.size === st.size && this._verifyCache.mtimeMs === st.mtimeMs) {
+        return this._verifyCache.result;
+      }
       const lines = fs.readFileSync(LEDGER, 'utf8').split('\n').filter(Boolean);
       let prev = 'GENESIS';
       const tamperBreaks = [];
@@ -408,7 +412,7 @@ class AutonomySpine {
         prev = a.payloadHash;
       }
       const secure = tamperBreaks.length === 0;
-      return {
+      const result = {
         ok: secure,                 // ok reflects the real security guarantee
         secure,
         length: lines.length,
@@ -418,6 +422,8 @@ class AutonomySpine {
         restartBoundaries: linkBreaks.length,
         alg: pub ? 'ed25519' : 'sha256-chain',
       };
+      this._verifyCache = { size: st.size, mtimeMs: st.mtimeMs, result };
+      return result;
     } catch (e) {
       return { ok: false, secure: false, error: String(e && e.message || e) };
     }

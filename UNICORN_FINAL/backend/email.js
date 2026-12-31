@@ -430,9 +430,10 @@ async function replayOutbox({ limit = 10, outboxFile = OUTBOX_FILE, sendFn = nul
   }
   let lines = [];
   try {
-    if (!_fs.existsSync(outboxFile)) return { ok: true, replayed: 0, remaining: 0, expired: 0, deduped: 0 };
-    lines = _fs.readFileSync(outboxFile, 'utf8').split(/\n/).filter(Boolean);
+    const raw = await _fs.promises.readFile(outboxFile, 'utf8');
+    lines = raw.split(/\n/).filter(Boolean);
   } catch (e) {
+    if (e && e.code === 'ENOENT') return { ok: true, replayed: 0, remaining: 0, expired: 0, deduped: 0 };
     return { ok: false, error: e.message, replayed: 0 };
   }
   const keep = [];
@@ -501,8 +502,10 @@ async function replayOutbox({ limit = 10, outboxFile = OUTBOX_FILE, sendFn = nul
   }
   const boundedKeep = keep.length > OUTBOX_MAX_LINES ? keep.slice(-OUTBOX_MAX_LINES) : keep;
   try {
-    _fs.mkdirSync(_path.dirname(outboxFile), { recursive: true });
-    _fs.writeFileSync(outboxFile, boundedKeep.length ? boundedKeep.join('\n') + '\n' : '', 'utf8');
+    await _fs.promises.mkdir(_path.dirname(outboxFile), { recursive: true });
+    const tmpOut = `${outboxFile}.tmp-${process.pid}-${Date.now()}`;
+    await _fs.promises.writeFile(tmpOut, boundedKeep.length ? boundedKeep.join('\n') + '\n' : '', 'utf8');
+    await _fs.promises.rename(tmpOut, outboxFile);
   } catch (e) {
     return { ok: false, error: e.message, replayed, remaining: boundedKeep.length };
   }

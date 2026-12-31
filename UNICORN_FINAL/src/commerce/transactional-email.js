@@ -368,20 +368,29 @@ function _writeJson0600(file, value) {
 // passed the block check and read-modify-write lost increments, so real
 // Resend usage ran to 200% of the free daily cap while local state lagged.
 // Reserve (increment) BEFORE the API call, under an atomic mkdir lock.
-function _withQuotaLock(fn) {
+async function _withQuotaLock(fn) {
   const dir = _quotaDir();
-  fs.mkdirSync(dir, { recursive: true });
+  await fs.promises.mkdir(dir, { recursive: true });
   const lock = path.join(dir, 'resend-quota.lock');
   const deadline = Date.now() + 5000;
   for (;;) {
-    try { fs.mkdirSync(lock); break; } catch (e) {
-      if (e.code !== 'EEXIST') throw e;
-      try { if (Date.now() - fs.statSync(lock).mtimeMs > 30000) { fs.rmdirSync(lock); continue; } } catch (_) {}
+    try {
+      await fs.promises.mkdir(lock);
+      break;
+    } catch (e) {
+      if (!e || e.code !== 'EEXIST') throw e;
+      try {
+        const st = await fs.promises.stat(lock);
+        if (Date.now() - st.mtimeMs > 30000) {
+          await fs.promises.rmdir(lock);
+          continue;
+        }
+      } catch (_) {}
       if (Date.now() > deadline) throw new Error('resend_quota_lock_timeout');
-      const end = Date.now() + 10; while (Date.now() < end) { /* spin briefly */ }
+      await new Promise((resolve) => setTimeout(resolve, 15));
     }
   }
-  try { return fn(); } finally { try { fs.rmdirSync(lock); } catch (_) {} }
+  try { return await fn(); } finally { try { await fs.promises.rmdir(lock); } catch (_) {} }
 }
 function _quotaState() {
   const st = _readJson(_quotaFile(), null);
@@ -441,9 +450,9 @@ function _afterReserve(crossed) {
 // Provider is truth: a 429/daily-quota error means local state undercounted
 // (another process/key consumer). Sync local used to the limit so every
 // later sender defers instead of hammering Resend and inflating usage.
-function _markResendExhausted() {
+async function _markResendExhausted() {
   try {
-    _withQuotaLock(() => {
+    await _withQuotaLock(() => {
       const st = _quotaState();
       st.used = Math.max(st.used, resendDailyLimit());
       if (!st.alertedThresholds.includes(100)) st.alertedThresholds.push(100);
@@ -555,7 +564,7 @@ async function sendViaResend({ to, subject, text, html, headers, category }) {
   if (!apiKey) return null;
   const cat = category || 'non_transactional';
   let reservation;
-  try { reservation = _reserveResendSend(cat); } catch (e) {
+  try { reservation = await _reserveResendSend(cat); } catch (e) {
     return { ok: false, provider: 'resend', quotaBlocked: true, reason: 'resend_quota_lock_timeout', error: e && e.message };
   }
   if (reservation.block) return { ok: false, provider: 'resend', quotaBlocked: true, ...reservation.block };
@@ -578,7 +587,7 @@ async function sendViaResend({ to, subject, text, html, headers, category }) {
   }
   const error = fmtHttpError(r);
   if (r.status === 429 || /quota|rate.?limit|too many/i.test(error)) {
-    _markResendExhausted();
+    await _markResendExhausted();
     return { ok: false, provider: 'resend', quotaBlocked: true, reason: 'resend_daily_quota_exhausted', error };
   }
   return { ok: false, provider: 'resend', error };
@@ -731,7 +740,7 @@ async function _cascadeSend(fields, category, opts = {}) {
   }
   if (quotaBlock && category !== 'outreach' && !opts.fromQueue) {
     try {
-      const item = _enqueueRetry({ ...fields, category, reason: quotaBlock.reason });
+      const item = await _enqueueRetry({ ...fields, category, reason: quotaBlock.reason });
       return {
         ok: false, queued: true, deferred: category !== 'transactional',
         reason: quotaBlock.reason, queueId: item.id, category,
