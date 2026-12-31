@@ -24,6 +24,47 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-31 — agent=antigravity — Shipped `SECOND-OPINION/1.0` (`WP-144` independent competitor-audit referee + `POST /api/tools/audit-second-opinion`)
+- Task: Owner directive ("inovație maxima") · `WP-144` · branch `agent/antigravity/wp144-audit-second-opinion` (fresh base `ac95c7f`; zero overlap with `#1466` `witness/signer.js` or `#1461` `WP-117`)
+- Done:
+  - **New pure module `UNICORN_FINAL/backend/lib/audit-second-opinion.js` (`SECOND-OPINION/1.0`, zero deps, zero LLM cost, zero side effects on `require()`):**
+    - Extracts concrete technical claims across all 12 canonical ACME check IDs (`llms_txt_present`, `robots_txt_ai_crawlers`, `sitemap_present`, `structured_jsonld`, `security_hsts`, `security_csp`, `canonical_present`, `meta_description`, `title_present`, `single_h1`, `og_social_cards`, `http_200`) and flags hype/subjective claims as `unverifiable`.
+    - Cross-checks strictly against a measured ZeusAI audit (and optional `priorAudit` / `auditDate > 30d`), labelling each claim **`confirmed`**, **`contradicted`**, **`stale`**, or **`unverifiable`**.
+    - **Strict `WP-134` evidence rule:** recommends ONLY the cheapest sufficient live `publicShelf()` SKU covering confirmed gaps (`instant-llms-express` `$9` / `$8.10` BTC → `instant-ai-fix-pack` `$19` / `$17.10` BTC → `instant-security-headers-pqc-kit` `$99` → `instant-dfy-fix-starter` `$299`). Emits `offer: null` (`pay $0`) when `0` issues are confirmed.
+  - **New endpoint `POST /api/tools/audit-second-opinion`** in `UNICORN_FINAL/backend/index.js` (`Cache-Control: no-store`, fail-closed `404 no_measured_audit` — never fabricates a scan).
+  - **Docs & tests:** `H-011` (`19/20`) appended to `docs/agents/INNOVATION_HYPOTHESES_WP089.md`; `UNICORN_FINAL/test/audit-second-opinion.test.js` (5/5 passed) wired into `test:chain` (`432 chained, 42 quarantined`).
+- Verified live: pending PR CI, merge & deploy.
+- Receipt: not yet issued
+
+## 2026-12-31 — agent=antigravity — Shipped `LOOPGUARD-XRAY/1.0` (`WP-106` stall attribution + `BRIDGE/1.0` lag alerts) & cached `unicornGuardian.js` ledger
+- Task: Owner directive ("adu inovația maxima in acest sens") · branch `agent/antigravity/loopguard-xray-wp106` (fresh base `e28a5e2`; zero overlap with `#1466` `witness/signer.js` or `#1461` `WP-117`)
+- Done:
+  - **New pure-on-require module `UNICORN_FINAL/backend/lib/event-loop-xray.js` (`LOOPGUARD-XRAY/1.0`):**
+    - Opt-in `arm()`/`disarm()` wraps the 6 blocking `fs.*Sync` APIs with `hrtime.bigint()`; records only calls `>= slowMs` (default `20ms`) in a bounded ring buffer (`200` events) with sanitized basename target, exact culprit caller frame, and non-mutating remediation hint (`DISABLE_SELF_MUTATION=1` strictly honored).
+    - Honest root-cause classification: `sync_fs_io` when slow sync fs calls occurred in window, `cpu_or_external_wait` otherwise (never invents a culprit).
+    - Async cooldown-gated (`15m`) `emitBridgeLagEvent()` appends `event_loop_lag` directly to `<RESIDENT_BRIDGE_DIR>/inbox.jsonl` so `BRIDGE/1.0` drains it into `queue.jsonl` + `digest.md`.
+  - **Wired into `UNICORN_FINAL/backend/modules/never-down-kernel.js` (`NDK/1.0`):** arms on `start()` (unless `NDK_DISABLE_XRAY=1`), disarms on `stop()`, emits `event_loop_lag` on sustained `5m` `lagP95 >= 400ms` or critical lag (`>= 3s`), and exposes additive `xray` field in `getStatus()`. `neverKill=true` unchanged.
+  - **Bonus fix:** `UNICORN_FINAL/backend/modules/unicornGuardian.js` `appendLedger()` now caches `guardian-ledger.json` by `(size, mtimeMs)` (stops re-reading up to `3,000` events on every append).
+  - **Docs & tests:** `H-010` (`19/20`) appended to `docs/agents/INNOVATION_HYPOTHESES_WP089.md`; `UNICORN_FINAL/test/event-loop-xray.test.js` (6/6 passed, incl. end-to-end `resident-bridge.createBridge().pollOnce()` draining into `digest.md`) wired into `test:chain` (`431 chained, 42 quarantined`).
+- Verified live: pending PR CI, merge & deploy.
+- Receipt: not yet issued
+
+## 2026-12-31 — agent=antigravity — Eliminated all remaining sync busy-spins & hot whole-file reads (companion to `#1456`/`#1462`/`#1463`)
+- Task: Owner directive ("Da rezolva absolut tot ce ai găsit! Dar sa știri si muse ca faci?") · PR `#1462` (`0d670ab`) + branch `agent/antigravity/eliminate-sync-busy-spins-and-hot-io` (zero overlap with Muse PR `#1463` `witness/signer.js` or `#1461` `WP-117`)
+- Done:
+  - **`#1462` (`0d670ab`, already merged):** `autonomy-spine.js` O(1) `_readTailLine()` for `_readHead()`/`_loadState()`; `autonomous-client-magnet/index.js` incremental byte-offset delta reads (`_readJsonlDelta`) on `audits.jsonl` & `referrals.jsonl`.
+  - **This PR (all remaining audited blockers):**
+    1. `src/commerce/transactional-email.js`: replaced up to **5,000 ms synchronous busy-spin** `_withQuotaLock()` (`while (Date.now() < end)`) with non-blocking `async _withQuotaLock()` (`fs.promises.mkdir/stat/rmdir` + `setTimeout` yield). Updated `_reserveResendSend`, `_markResendExhausted`, `_enqueueRetry` and all 3 `async` callers.
+    2. `backend/modules/commerce-bond-loop-os.js`: removed `_sleepMs()` synchronous busy-spin; uncontended `openSync('wx')` stays synchronous, contended `EEXIST` yields to bounded async `setTimeout(..., 10).unref()` retry.
+    3. `backend/email.js`: converted `replayOutbox()` to `fs.promises.readFile` + temp+`rename` atomic async write.
+    4. `backend/modules/unicornSelfHealer.js`: cached `healerCore()` export checks by `(size, mtimeMs)` (stops re-reading ~593 `.js` files every `30s`/`5m`!) + cached `ledger.json` in `appendLedger()`.
+    5. `backend/modules/unicornSovereignty.js` & `backend/modules/autonomy-spine.js`: memoized `verifyChain()` by `(size, mtimeMs)`.
+    6. `src/site/sovereign-commerce.js`: replaced whole-file `fs.readFileSync().split('\n')` in boot `loadState()` & `loadPaymentExceptions()` with 64 KB chunked `_forEachJsonlLineSync()`.
+    7. **Tests:** `UNICORN_FINAL/test/no-sync-busy-spins.test.js` wired into `test:chain` (`430 chained, 42 quarantined`).
+- Verified live: pending PR CI, merge, deploy & live `lagP95 < 400 ms` verification on Hetzner VPS (no SSH from this VM).
+- Next / handoff: **Muse/Finch** — rebase & merge `#1463` (`witness/signer.js` + `modules/witness/signer.js` tail cache; keep `autonomous-client-magnet/index.js` from `main` `0d670ab`), then verify live `lagP95` post-deploy.
+- Receipt: not yet issued
+
 ## 2026-12-31 — agent=finch — FULFIL/1.0 registered: autonomous delivery operator (WP-124..WP-127)
 - Task: Owner directive 2026-12-31 ("creează un operator sau ce vrei tu, o inovație care să facă absolut toate serviciile total automate și autonome din start, fără să fie nevoie să intervin eu niciodată") · this PR · WORK_PLAN Lane M
 - Done: FULFIL/1.0 — the Autonomous Delivery Operator — is registered in WORK_PLAN as Lane M, WP-124..WP-127. The directive, in one paragraph: every ZeusAI service is delivered fully automatically and autonomously by a system operator that owns each order end-to-end (intake → SKU pipeline → automated acceptance gate → signed Proof-of-Fix receipt → delivery → follow-up), with fail-closed escalation to the team queue on any measured failure; owner intervention remains only where law or platforms require his identity (payout accounts, identity verification, fiscal-entity decisions) — never in the delivery of services. Starting state from the 2026-12-30 portfolio audit: 56 instant-automatic · 14 recurring · 7 founding-assisted (DFY, Hosted Agent) · 8 unclear (Professional); the founding-assisted label is retired SKU by SKU only after that SKU's automated acceptance gate passes on real orders. Full concept: innovation register, section "FULFIL/1.0 — Operatorul Autonom de Livrare".

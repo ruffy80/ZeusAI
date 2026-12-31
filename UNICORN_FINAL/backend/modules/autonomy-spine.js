@@ -378,7 +378,11 @@ class AutonomySpine {
    */
   verifyChain() {
     try {
-      if (!fs.existsSync(LEDGER)) return { ok: true, secure: true, length: 0, head: 'GENESIS', tamperBreaks: [], linkBreaks: [] };
+      let st;
+      try { st = fs.statSync(LEDGER); } catch (_) { return { ok: true, secure: true, length: 0, head: 'GENESIS', tamperBreaks: [], linkBreaks: [] }; }
+      if (this._verifyCache && this._verifyCache.size === st.size && this._verifyCache.mtimeMs === st.mtimeMs) {
+        return this._verifyCache.result;
+      }
       const lines = fs.readFileSync(LEDGER, 'utf8').split('\n').filter(Boolean);
       let prev = 'GENESIS';
       const tamperBreaks = [];
@@ -408,7 +412,7 @@ class AutonomySpine {
         prev = a.payloadHash;
       }
       const secure = tamperBreaks.length === 0;
-      return {
+      const result = {
         ok: secure,                 // ok reflects the real security guarantee
         secure,
         length: lines.length,
@@ -418,18 +422,59 @@ class AutonomySpine {
         restartBoundaries: linkBreaks.length,
         alg: pub ? 'ed25519' : 'sha256-chain',
       };
+      this._verifyCache = { size: st.size, mtimeMs: st.mtimeMs, result };
+      return result;
     } catch (e) {
       return { ok: false, secure: false, error: String(e && e.message || e) };
+    }
+  }
+
+  /** Read only the last non-empty line of a file (O(1) tail read, expands only if line > 16 KB). */
+  _readTailLine(filePath) {
+    let fd = null;
+    try {
+      const stat = fs.statSync(filePath);
+      const size = stat.size;
+      if (!(size > 0)) return '';
+      fd = fs.openSync(filePath, 'r');
+      let chunkSize = Math.min(size, 16384);
+      for (;;) {
+        const start = size - chunkSize;
+        const buf = Buffer.allocUnsafe(chunkSize);
+        let read = 0;
+        while (read < chunkSize) {
+          const n = fs.readSync(fd, buf, read, chunkSize - read, start + read);
+          if (n <= 0) break;
+          read += n;
+        }
+        // Trim trailing CR/LF bytes without decoding the whole chunk.
+        let end = read;
+        while (end > 0 && (buf[end - 1] === 0x0a || buf[end - 1] === 0x0d)) end -= 1;
+        if (end === 0) {
+          if (start === 0) return '';
+          chunkSize = Math.min(size, chunkSize * 2);
+          continue;
+        }
+        const slice = buf.subarray(0, end);
+        const lastNl = slice.lastIndexOf(0x0a);
+        if (lastNl >= 0 || start === 0) {
+          return slice.subarray(lastNl + 1).toString('utf8').trim();
+        }
+        chunkSize = Math.min(size, chunkSize * 2);
+      }
+    } catch (_) {
+      return '';
+    } finally {
+      if (fd !== null) {
+        try { fs.closeSync(fd); } catch (_) {}
+      }
     }
   }
 
   /** Read the true current head {seq, payloadHash} from the ledger tail. */
   _readHead() {
     try {
-      if (!fs.existsSync(LEDGER)) return null;
-      const buf = fs.readFileSync(LEDGER, 'utf8');
-      const idx = buf.lastIndexOf('\n', buf.length - 2);
-      const lastLine = (idx >= 0 ? buf.slice(idx + 1) : buf).trim();
+      const lastLine = this._readTailLine(LEDGER);
       if (!lastLine) return null;
       const a = JSON.parse(lastLine);
       if (a && a.payloadHash && Number.isFinite(a.seq)) return { seq: a.seq, payloadHash: a.payloadHash };
@@ -451,12 +496,10 @@ class AutonomySpine {
         }
       }
       // Source of truth for the chain head is the last ledger line (forward-only).
-      if (fs.existsSync(LEDGER)) {
-        const lines = fs.readFileSync(LEDGER, 'utf8').split('\n').filter(Boolean);
-        if (lines.length) {
-          const last = JSON.parse(lines[lines.length - 1]);
-          if (last && last.payloadHash) { this.prevHash = last.payloadHash; this.seq = Number(last.seq) || this.seq; }
-        }
+      const lastLine = this._readTailLine(LEDGER);
+      if (lastLine) {
+        const last = JSON.parse(lastLine);
+        if (last && last.payloadHash) { this.prevHash = last.payloadHash; this.seq = Number(last.seq) || this.seq; }
       }
     } catch (e) { console.warn('[AutonomySpine] state load failed, starting fresh:', e.message); }
   }

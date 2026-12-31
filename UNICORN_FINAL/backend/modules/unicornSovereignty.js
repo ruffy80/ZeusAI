@@ -144,10 +144,16 @@ function attest() {
   return attestation;
 }
 
+let _verifyChainCache = null; // { size, mtimeMs, result }
+
 /** Verify the entire ledger chain. Returns { ok, length, brokenAt? }. */
 function verifyChain() {
   try {
-    if (!fs.existsSync(LEDGER)) return { ok: true, length: 0, reason: 'empty' };
+    let st;
+    try { st = fs.statSync(LEDGER); } catch (_) { return { ok: true, length: 0, reason: 'empty' }; }
+    if (_verifyChainCache && _verifyChainCache.size === st.size && _verifyChainCache.mtimeMs === st.mtimeMs) {
+      return _verifyChainCache.result;
+    }
     const lines = fs.readFileSync(LEDGER, 'utf8').split('\n').filter(Boolean);
     let prev = 'GENESIS';
     let breaks = [];
@@ -163,13 +169,15 @@ function verifyChain() {
       }
       prev = a.payloadHash;
     }
-    return {
+    const result = {
       ok: breaks.length === 0,
       length: lines.length,
       head: prev,
       breaks,
       currentChain: { from: currentChainStart, length: lines.length - currentChainStart, head: prev },
     };
+    _verifyChainCache = { size: st.size, mtimeMs: st.mtimeMs, result };
+    return result;
   } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
 }
 

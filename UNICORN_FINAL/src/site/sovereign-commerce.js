@@ -237,6 +237,38 @@ function pendingReportTx(order) {
     Array.isArray(order.txids) && order.txids.some(isBitcoinTxid);
 }
 
+function _forEachJsonlLineSync(filePath, onLine) {
+  let fd = null;
+  try {
+    fd = fs.openSync(filePath, 'r');
+    const chunk = Buffer.allocUnsafe(64 * 1024);
+    let carry = Buffer.alloc(0);
+    for (;;) {
+      const n = fs.readSync(fd, chunk, 0, chunk.length, null);
+      if (n <= 0) break;
+      const data = carry.length ? Buffer.concat([carry, chunk.subarray(0, n)]) : chunk.subarray(0, n);
+      const lastNl = data.lastIndexOf(0x0a);
+      if (lastNl < 0) {
+        carry = Buffer.from(data);
+        continue;
+      }
+      carry = Buffer.from(data.subarray(lastNl + 1));
+      const text = data.subarray(0, lastNl).toString('utf8');
+      for (const line of text.split('\n')) {
+        if (line) onLine(line);
+      }
+    }
+    if (carry.length) {
+      const tail = carry.toString('utf8');
+      if (tail) onLine(tail);
+    }
+  } finally {
+    if (fd !== null) {
+      try { fs.closeSync(fd); } catch (_) {}
+    }
+  }
+}
+
 function loadState() {
   try {
     if (fs.existsSync(STATE_FILE)) {
@@ -244,14 +276,13 @@ function loadState() {
       for (const t of (s.seenTxids || [])) SEEN_TXIDS.add(t);
     }
   } catch {}
-  // Replay orders from JSONL
+  // Replay orders from JSONL in 64 KB chunks (keeps boot sync without giant string split).
   try {
     if (fs.existsSync(ORDERS_FILE)) {
-      const lines = fs.readFileSync(ORDERS_FILE, 'utf8').split('\n').filter(Boolean);
       const latest = new Map();
-      for (const l of lines) {
+      _forEachJsonlLineSync(ORDERS_FILE, (l) => {
         try { const o = JSON.parse(l); if (o && o.orderId) latest.set(o.orderId, o); } catch {}
-      }
+      });
       for (const o of latest.values()) {
         ORDERS.set(o.orderId, o);
         if ((o.status === 'pending' && Date.now() < o.expires_at_ms) || pendingReportTx(o)) {
@@ -264,13 +295,12 @@ function loadState() {
 function loadPaymentExceptions() {
   try {
     if (!fs.existsSync(EXCEPTIONS_FILE)) return;
-    const lines = fs.readFileSync(EXCEPTIONS_FILE, 'utf8').split('\n').filter(Boolean);
-    for (const line of lines) {
+    _forEachJsonlLineSync(EXCEPTIONS_FILE, (line) => {
       try {
         const ex = JSON.parse(line);
         if (ex && ex.txid) PAYMENT_EXCEPTIONS.set(String(ex.txid), ex);
       } catch (_) {}
-    }
+    });
   } catch (e) { console.warn('[commerce] exception replay error:', e.message); }
 }
 function persistOrder(order) {

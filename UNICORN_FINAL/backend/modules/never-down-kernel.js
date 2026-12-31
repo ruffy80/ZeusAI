@@ -33,6 +33,11 @@ const ACTION_COOLDOWN_MS = Math.max(30000, Number(process.env.NDK_ACTION_COOLDOW
 const HISTORY_MAX = 120;
 const HEALER_FAIL_SAMPLES = Math.max(2, Number(process.env.NDK_HEALER_FAIL_SAMPLES || 3));
 const BOOT_GRACE_MS = Math.max(0, Number(process.env.NDK_BOOT_GRACE_MS || 90000));
+const LAG_ALERT_SUSTAIN_MS = Math.max(1000, Number(process.env.NDK_LAG_ALERT_SUSTAIN_MS || 5 * 60 * 1000));
+
+function _getXray() {
+  try { return require('../lib/event-loop-xray'); } catch (_) { return null; }
+}
 
 const cleaners = new Map(); // name → async|sync fn → { ok, freed? }
 const state = {
@@ -42,6 +47,7 @@ const state = {
   lagMs: 0,
   lagP95Ms: 0,
   lagSamples: [],
+  lagWindowStartedAt: null,
   diskUsedPct: 0,
   health: 'good', // good | degraded | critical
   reasons: [],
@@ -199,6 +205,25 @@ function sampleOnce() {
       state.samples += 1;
       state.lastSampleAt = new Date().toISOString();
       const evaled = _reevaluate();
+      const nowMs = Date.now();
+      if (state.lagP95Ms >= LAG_WARN_MS) {
+        if (!state.lagWindowStartedAt) state.lagWindowStartedAt = nowMs;
+      } else {
+        state.lagWindowStartedAt = null;
+      }
+      const sustainedMs = state.lagWindowStartedAt ? (nowMs - state.lagWindowStartedAt) : 0;
+      if (evaled.lagCritical || (!evaled.bootGrace && sustainedMs >= LAG_ALERT_SUSTAIN_MS)) {
+        const xray = _getXray();
+        if (xray && typeof xray.emitBridgeLagEvent === 'function') {
+          xray.emitBridgeLagEvent({
+            lagMs: state.lagMs,
+            lagP95Ms: state.lagP95Ms,
+            thresholdMs: LAG_WARN_MS,
+            windowMs: Math.max(LAG_ALERT_SUSTAIN_MS, sustainedMs),
+            nowMs,
+          }).catch(() => {});
+        }
+      }
       if (evaled.reasons.includes('disk_critical') || evaled.reasons.includes('ram_critical')) {
         try { await runCleaners(evaled.reasons.join(',')); } catch (_) { /* never throw */ }
         // Ask memory guardian to trim if present
@@ -216,6 +241,13 @@ function start() {
   if (state.running) return getStatus();
   state.running = true;
   state.startedAt = new Date().toISOString();
+  state.lagWindowStartedAt = null;
+  if (process.env.NDK_DISABLE_XRAY !== '1') {
+    const xray = _getXray();
+    if (xray && typeof xray.arm === 'function') {
+      try { xray.arm({ slowMs: Number(process.env.NDK_XRAY_SLOW_MS || 20) }); } catch (_) {}
+    }
+  }
   const tick = () => { sampleOnce().catch(() => {}); };
   state.interval = setInterval(tick, SAMPLE_MS);
   if (state.interval.unref) state.interval.unref();
@@ -228,9 +260,14 @@ function stop() {
   if (state.interval) clearInterval(state.interval);
   state.interval = null;
   state.running = false;
+  const xray = _getXray();
+  if (xray && typeof xray.disarm === 'function') {
+    try { xray.disarm(); } catch (_) {}
+  }
 }
 
 function getStatus() {
+  const xray = _getXray();
   return {
     ok: true,
     name: NAME,
@@ -242,6 +279,8 @@ function getStatus() {
     lagP95Ms: state.lagP95Ms,
     lagWarnMs: LAG_WARN_MS,
     lagFailMs: LAG_FAIL_MS,
+    lagAlertSustainMs: LAG_ALERT_SUSTAIN_MS,
+    lagWindowStartedAt: state.lagWindowStartedAt ? new Date(state.lagWindowStartedAt).toISOString() : null,
     healerFailSamples: HEALER_FAIL_SAMPLES,
     bootGraceMs: BOOT_GRACE_MS,
     diskUsedPct: state.diskUsedPct,
@@ -257,6 +296,7 @@ function getStatus() {
     startedAt: state.startedAt,
     running: state.running,
     uptimeSec: Math.floor(process.uptime()),
+    xray: xray && typeof xray.getStatus === 'function' ? xray.getStatus() : null,
   };
 }
 
