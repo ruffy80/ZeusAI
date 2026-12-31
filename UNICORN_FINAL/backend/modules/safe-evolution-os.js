@@ -144,6 +144,22 @@ async function _runTickInner() {
     out.cognitiveEvolution = { ok: false, error: e && e.message };
   }
 
+  try {
+    const pipe = require('../lib/safe-evolution-pipeline');
+    if (pipe && typeof pipe.runCycle === 'function') {
+      const pr = pipe.runCycle();
+      out.pipeline = {
+        ok: pr.ok,
+        protocol: pr.protocol,
+        totalQueued: pr.totalQueued,
+        blockedOwnerOnlyCount: pr.blockedOwnerOnlyCount,
+        persisted: Boolean(pr.persisted),
+      };
+    }
+  } catch (e) {
+    out.pipeline = { ok: false, error: e && e.message };
+  }
+
   state.last = {
     at: out.at,
     innovatorCycles: out.innovator && out.innovator.cycles,
@@ -153,6 +169,8 @@ async function _runTickInner() {
     rolledBack: out.apply && out.apply.rolledBack,
     healerCycles: out.healer && out.healer.cycles,
     modulesScanned: out.healer && out.healer.modulesScanned,
+    pipelineQueued: out.pipeline && out.pipeline.totalQueued,
+    pipelineBlocked: out.pipeline && out.pipeline.blockedOwnerOnlyCount,
   };
   state.lastError = null;
   record({
@@ -168,6 +186,8 @@ async function _runTickInner() {
     rolledBack: state.last.rolledBack,
     healerCycles: state.last.healerCycles,
     modulesScanned: state.last.modulesScanned,
+    pipelineQueued: state.last.pipelineQueued,
+    pipelineBlocked: state.last.pipelineBlocked,
   });
   return { ok: true, protocol: PROTOCOL, ...out };
 }
