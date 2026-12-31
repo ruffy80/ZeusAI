@@ -352,7 +352,7 @@ const RECIPE_OUTLINE = {
   'ai-fix-pack': ['/llms.txt', 'Organization + WebSite Schema', 'Security Headers', 'GitHub Action CI Quality Gate', 'Verify Your Install'],
   'citation-competitor-monitor': ['Tracked queries/topics', 'Four-engine xray', 'Competitor duel', 'Alert rules', 'Alert resolution', 'Signed Proof-of-Fix Receipts'],
   'hosted-agent-runtime': ['Runtime workspace config', 'Usage limits', 'Run log', 'Status and next steps'],
-  'rag-hosted': ['Corpus intake', 'Eval report', 'What repeats monthly'],
+  'rag-hosted': ['Corpus intake', 'Eval report', 'What repeats each prepaid term'],
   'brand-impersonation-monitor': ['Brand domains and keywords', 'Typosquat variants checked', 'Presence alerts', 'Method and limits'],
   'mcp-api-credits': ['MCP API Paid Credits — account record', 'Credit costs', 'API usage instructions'],
   'content-autopilot': ['Content Autopilot enrollment record', 'Baseline audit', 'Your pages this cycle', 'How publishing works', 'Verification, provenance and monthly report', 'Signed Proof-of-Fix Receipts'],

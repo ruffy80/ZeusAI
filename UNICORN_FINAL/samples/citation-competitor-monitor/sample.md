@@ -2,8 +2,8 @@
 
 > **Sample deliverable excerpt · 2026-12-20 · ZeusAI**
 > Queries and competitor domains below are examples. This is an excerpt
-> in the same structure as the paid weekly report ($99/mo Starter ·
-> $149/mo Growth · $249/mo Scale).
+> in the same structure as the paid weekly report ($99 per prepaid
+> 30-day term Starter · $149 Growth · $249 Scale).
 
 ## 1. Tracked queries/topics (example)
 
@@ -37,7 +37,7 @@ weekly: crawler access per engine, /llms.txt, JSON-LD, and the
 - /llms.txt, JSON-LD, or sitemap signal lost.
 
 Monitor enrollment record (JSON) is included in the paid report.
-Cancel any time from /cancel.
+Billing is a prepaid term (MONBILL/1.0): ZeusAI stores no payment mandate and never charges automatically — renewal is manual by emailed invoice before the term ends, with a 7-day grace period, and monitoring pauses if a term is unpaid. To stop, simply do not renew.
 
 ## 5. Honesty notes
 

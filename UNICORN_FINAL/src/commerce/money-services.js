@@ -226,7 +226,7 @@ function monitorEnrollment(serviceId, receipt, subject, cadence, alertRules) {
     }, null, 2),
     '```',
     '',
-    'Cancel any time from /cancel; cancelling stops future monthly billing and future reports. Reports already delivered stay yours.',
+    'Billing is a prepaid 30-day term (MONBILL/1.0): ZeusAI stores no payment mandate and cannot rebill you — renewal is manual by emailed invoice before the term ends, with a 7-day grace period, and the service pauses if a term is unpaid. To stop, simply do not renew. Reports already delivered stay yours.',
   ];
 }
 
@@ -623,7 +623,7 @@ function citationReport(serviceId, lines, receipt, opts) {
   const out = [
     '## AI Citation & Competitor Monitor — ' + domain,
     '',
-    'Plan: up to ' + tier.queries + ' tracked queries/topics · up to ' + tier.competitors + ' competitors · $' + tier.priceUSD + '/month.',
+    'Plan: up to ' + tier.queries + ' tracked queries/topics · up to ' + tier.competitors + ' competitors · $' + tier.priceUSD + ' per prepaid 30-day term · no auto-charge: renewal is manual by emailed invoice before the term ends, 7-day grace, monitoring pauses if a term is unpaid (MONBILL/1.0).',
     '',
     '## Tracked queries/topics',
     '',
@@ -721,7 +721,7 @@ function hostedAgentPack(serviceId, lines, receipt, opts) {
   const out = [
     '## Hosted Agent Runtime workspace — ' + agentName,
     '',
-    'Plan: up to ' + tier.agents + ' agent(s) · up to ' + tier.runsPerMonth + ' runs/month · $' + tier.priceUSD + '/month, cancel any time.',
+    'Plan: up to ' + tier.agents + ' agent(s) · up to ' + tier.runsPerMonth + ' runs/month · $' + tier.priceUSD + ' per prepaid 30-day term · no auto-charge: renewal is manual by emailed invoice before the term ends, 7-day grace, the workspace pauses if a term is unpaid (MONBILL/1.0).',
     '',
     'Use case on the order: ' + (useCase || '(none supplied — reply to the delivery email with the agent job description; the workspace below is enrolled either way)'),
     '',
@@ -754,7 +754,7 @@ function hostedAgentPack(serviceId, lines, receipt, opts) {
     '',
     '- Workspace status and run log: sign in at https://zeusai.pro/account with the delivery email; reference workspace ' + workspaceId + '.',
     '- Automated supervision labelling: provisioning, configuration, run metering and supervision are automatic under HAGENT/1.0 — real per-run USD costs from the ai-cost ledger, with run-cap and margin alerts. The config, limits and run-log above are the real deliverable issued now.',
-    '- Cancel any time from /cancel; cancelling stops future monthly billing and future runs. Run logs already delivered stay yours.',
+    '- Billing is a prepaid 30-day term (MONBILL/1.0): no auto-charge and nothing to cancel — to stop, simply do not renew. Run logs already delivered stay yours.',
     '',
     ...monitorEnrollment(serviceId, receipt, workspaceId, 'monthly', [
       'runs_used >= 80% of monthly limit',
@@ -778,7 +778,7 @@ function ragHostedReport(serviceId, lines, receipt, opts) {
   const out = [
     '## RAG Chatbot Hosted — corpus update + eval report',
     '',
-    'Plan: up to ' + tier.pages + ' corpus pages · ' + tier.refresh + ' refresh · $' + tier.priceUSD + '/month, cancel any time. This is the hosted add-on to the $1,499 RAG Chatbot setup (professional-ai-chatbot); the setup itself is not included in this monthly price.',
+    'Plan: up to ' + tier.pages + ' corpus pages · ' + tier.refresh + ' refresh · $' + tier.priceUSD + ' per prepaid 30-day term · no auto-charge: renewal is manual by emailed invoice before the term ends, 7-day grace, corpus hosting pauses if a term is unpaid (MONBILL/1.0). This is the hosted add-on to the $1,499 RAG Chatbot setup (professional-ai-chatbot); the setup itself is not included in this price.',
     '',
     '## Corpus intake',
     '',
@@ -808,7 +808,7 @@ function ragHostedReport(serviceId, lines, receipt, opts) {
   }
   out.push(
     '',
-    '## What repeats monthly',
+    '## What repeats each prepaid term',
     '',
     '- Corpus refresh on the cadence above with a dated change manifest.',
     '- Eval re-run on the same question set; grounded rate and unanswered list compared with the previous dated report.',
@@ -837,7 +837,7 @@ function brandMonitorReport(serviceId, lines, receipt, opts) {
   const out = [
     '## Brand Impersonation & Phishing Monitor — ' + brandName,
     '',
-    'Plan: up to ' + tier.brandDomains + ' brand domain(s) · up to ' + tier.variants + ' variants checked · ' + tier.cadence + ' checks · $' + tier.priceUSD + '/month, cancel any time.',
+    'Plan: up to ' + tier.brandDomains + ' brand domain(s) · up to ' + tier.variants + ' variants checked · ' + tier.cadence + ' checks · $' + tier.priceUSD + ' per prepaid 30-day term · no auto-charge: renewal is manual by emailed invoice before the term ends, 7-day grace, monitoring pauses if a term is unpaid (MONBILL/1.0).',
     '',
     '## Brand domains and keywords',
     '',
@@ -965,7 +965,7 @@ function contentAutopilotReport(serviceId, lines, receipt, opts) {
       siteName: siteName || null,
       publishRoute,
       priceUSD: tier.priceUSD,
-      billing: 'monthly',
+      billing: 'prepaid_30d_term',
       pagesPerCycle: tier.pagesPerCycle,
       status: 'awaiting_install',
       enrolledAt: new Date().toISOString(),
@@ -973,7 +973,7 @@ function contentAutopilotReport(serviceId, lines, receipt, opts) {
     }, null, 2),
     '```',
     '',
-    'Cancel any time from /cancel; cancelling stops future monthly billing and future cycles. Pages and reports already delivered stay yours.',
+    'Billing is a prepaid 30-day term (MONBILL/1.0): ZeusAI stores no payment mandate and cannot rebill you — renewal is manual by emailed invoice before the term ends, with a 7-day grace period, and content cycles pause if a term is unpaid. To stop, simply do not renew. Pages and reports already delivered stay yours.',
     '',
   ];
   out.push('## Baseline audit', '', ...auditSummaryLines(domain, audit));
@@ -1040,7 +1040,7 @@ const FILE_SECTIONS = Object.freeze(Object.assign(
   ...Object.keys(DFY_TIERS).map((id) => ({ [id]: ['Fix checklist', 'Implementation files', 'Verification rescan', 'Signed Proof-of-Fix Receipts'] })),
   ...Object.keys(CITATION_TIERS).map((id) => ({ [id]: ['Tracked queries/topics', 'Four-engine xray', 'Competitor duel', 'Alert rules', 'Alert resolution', 'Signed Proof-of-Fix Receipts'] })),
   ...Object.keys(HOSTED_AGENT_TIERS).map((id) => ({ [id]: ['Runtime workspace config', 'Usage limits', 'Run log', 'Status and next steps'] })),
-  ...Object.keys(RAG_HOSTED_TIERS).map((id) => ({ [id]: ['Corpus intake', 'Eval report', 'What repeats monthly'] })),
+  ...Object.keys(RAG_HOSTED_TIERS).map((id) => ({ [id]: ['Corpus intake', 'Eval report', 'What repeats each prepaid term'] })),
   ...Object.keys(BRAND_MONITOR_TIERS).map((id) => ({ [id]: ['Brand domains and keywords', 'Typosquat variants checked', 'Presence alerts', 'Method and limits'] })),
   ...Object.keys(MCP_CREDIT_TIERS).map((id) => ({ [id]: ['MCP API Paid Credits — account record', 'Credit costs', 'API usage instructions'] })),
   ...Object.keys(CONTENT_AUTOPILOT_TIERS).map((id) => ({ [id]: ['Content Autopilot enrollment record', 'Baseline audit', 'Your pages this cycle', 'How publishing works', 'Verification, provenance and monthly report', 'Signed Proof-of-Fix Receipts'] })),
