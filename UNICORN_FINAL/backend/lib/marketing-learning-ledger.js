@@ -22,6 +22,8 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
+const jsonlStore = require('./jsonl-store');
+
 const PROTOCOL = 'MLL/1.0';
 
 const CHANNELS = Object.freeze([
@@ -135,22 +137,30 @@ function normalizeEvent(raw) {
   return event;
 }
 
+function _parseEventLine(line) {
+  const t = line.trim();
+  if (!t) return undefined;
+  try {
+    const obj = JSON.parse(t);
+    if (obj && typeof obj === 'object' && obj.channel && obj.type) return obj;
+  } catch (_) {
+    // Skip corrupted lines without crashing analytics reads.
+  }
+  return undefined;
+}
+
 function readEvents(filePath) {
   const fp = filePath || ledgerFilePath();
-  if (!fs.existsSync(fp)) return [];
-  const raw = fs.readFileSync(fp, 'utf8');
-  const events = [];
-  for (const line of raw.split(/\r?\n/)) {
-    const t = line.trim();
-    if (!t) continue;
-    try {
-      const obj = JSON.parse(t);
-      if (obj && typeof obj === 'object' && obj.channel && obj.type) events.push(obj);
-    } catch (_) {
-      // Skip corrupted lines without crashing analytics reads.
-    }
-  }
-  return events;
+  // WP-105: incremental offset-cached read (jsonl-store) — only bytes
+  // appended since the previous call are read and parsed; the previous
+  // whole-file sync scan on every call blocked the event loop as the
+  // ledger grew. Row set and order are identical to the old full read.
+  return jsonlStore.readParsedCached(fp, 'mll-events', _parseEventLine);
+}
+
+async function readEventsAsync(filePath) {
+  const fp = filePath || ledgerFilePath();
+  return jsonlStore.readParsedCachedAsync(fp, 'mll-events', _parseEventLine);
 }
 
 function recordEvent(raw, opts) {
@@ -172,44 +182,41 @@ function recordEvent(raw, opts) {
  * Idempotently ingests WP-099 MCP attribution JSONL events into MLL/1.0.
  * Never invents events; returns exact counts of ingested vs skipped rows.
  */
-function ingestMcpAttributionEvents(opts) {
-  const o = opts && typeof opts === 'object' ? opts : {};
-  const sourcePath = o.sourcePath || defaultMcpAttributionPath();
-  const targetPath = o.filePath || ledgerFilePath(o.dataDir);
-  if (!fs.existsSync(sourcePath)) {
-    return { ok: true, sourcePath, found: false, read: 0, ingested: 0, duplicates: 0, malformed: 0 };
+function _parseAttributionLine(line) {
+  const t = line.trim();
+  if (!t) return undefined;
+  let src;
+  try {
+    src = JSON.parse(t);
+  } catch (_) {
+    return { malformed: true };
   }
+  if (!src || typeof src !== 'object') return { malformed: true };
+  const dedupKey = 'mcp_attr:' + crypto.createHash('sha256').update(t).digest('hex').slice(0, 32);
+  return { malformed: false, dedupKey, src };
+}
 
-  const existing = readEvents(targetPath);
-  const seen = new Set(existing.map((e) => e.dedupKey).filter(Boolean));
-  const raw = fs.readFileSync(sourcePath, 'utf8');
+function _planIngest(sourceRows, existingEvents) {
+  const seen = new Set(existingEvents.map((e) => e.dedupKey).filter(Boolean));
   let readCount = 0;
   let ingested = 0;
   let duplicates = 0;
   let malformed = 0;
   const toAppend = [];
 
-  for (const line of raw.split(/\r?\n/)) {
-    const t = line.trim();
-    if (!t) continue;
+  for (const row of sourceRows) {
     readCount += 1;
-    let src;
-    try {
-      src = JSON.parse(t);
-    } catch (_) {
+    if (row.malformed) {
       malformed += 1;
       continue;
     }
-    if (!src || typeof src !== 'object') {
-      malformed += 1;
-      continue;
-    }
-    const isScan = src.type === 'free_scan';
-    const dedupKey = 'mcp_attr:' + crypto.createHash('sha256').update(t).digest('hex').slice(0, 32);
+    const src = row.src;
+    const dedupKey = row.dedupKey;
     if (seen.has(dedupKey)) {
       duplicates += 1;
       continue;
     }
+    const isScan = src.type === 'free_scan';
     const event = normalizeEvent({
       at: src.at,
       channel: 'mcp',
@@ -230,20 +237,67 @@ function ingestMcpAttributionEvents(opts) {
     toAppend.push(event);
     ingested += 1;
   }
+  return { readCount, ingested, duplicates, malformed, toAppend };
+}
 
-  if (toAppend.length > 0) {
+function ingestMcpAttributionEvents(opts) {
+  const o = opts && typeof opts === 'object' ? opts : {};
+  const sourcePath = o.sourcePath || defaultMcpAttributionPath();
+  const targetPath = o.filePath || ledgerFilePath(o.dataDir);
+  if (!fs.existsSync(sourcePath)) {
+    return { ok: true, sourcePath, found: false, read: 0, ingested: 0, duplicates: 0, malformed: 0 };
+  }
+
+  // WP-105: both stores are read through the incremental offset cache —
+  // only newly appended lines are parsed on repeat ingests, never a
+  // whole-file sync scan. Counts keep their whole-history semantics
+  // because the cache retains every previously parsed row.
+  const existing = readEvents(targetPath);
+  const sourceRows = jsonlStore.readParsedCached(sourcePath, 'mll-ingest-source', _parseAttributionLine);
+  const plan = _planIngest(sourceRows, existing);
+
+  if (plan.toAppend.length > 0) {
     fs.mkdirSync(path.dirname(targetPath), { recursive: true });
-    fs.appendFileSync(targetPath, toAppend.map((e) => JSON.stringify(e)).join('\n') + '\n', 'utf8');
+    fs.appendFileSync(targetPath, plan.toAppend.map((e) => JSON.stringify(e)).join('\n') + '\n', 'utf8');
   }
   return {
     ok: true,
     sourcePath,
     targetPath,
     found: true,
-    read: readCount,
-    ingested,
-    duplicates,
-    malformed,
+    read: plan.readCount,
+    ingested: plan.ingested,
+    duplicates: plan.duplicates,
+    malformed: plan.malformed,
+  };
+}
+
+async function ingestMcpAttributionEventsAsync(opts) {
+  const o = opts && typeof opts === 'object' ? opts : {};
+  const sourcePath = o.sourcePath || defaultMcpAttributionPath();
+  const targetPath = o.filePath || ledgerFilePath(o.dataDir);
+  try {
+    await fs.promises.stat(sourcePath);
+  } catch (_) {
+    return { ok: true, sourcePath, found: false, read: 0, ingested: 0, duplicates: 0, malformed: 0 };
+  }
+
+  const existing = await readEventsAsync(targetPath);
+  const sourceRows = await jsonlStore.readParsedCachedAsync(sourcePath, 'mll-ingest-source', _parseAttributionLine);
+  const plan = _planIngest(sourceRows, existing);
+
+  if (plan.toAppend.length > 0) {
+    await jsonlStore.appendLineQueued(targetPath, plan.toAppend.map((e) => JSON.stringify(e)).join('\n') + '\n');
+  }
+  return {
+    ok: true,
+    sourcePath,
+    targetPath,
+    found: true,
+    read: plan.readCount,
+    ingested: plan.ingested,
+    duplicates: plan.duplicates,
+    malformed: plan.malformed,
   };
 }
 
@@ -472,6 +526,25 @@ function getStatus(opts) {
   };
 }
 
+async function getStatusAsync(opts) {
+  const o = opts && typeof opts === 'object' ? opts : {};
+  const fp = o.filePath || ledgerFilePath(o.dataDir);
+  const events = await readEventsAsync(fp);
+  const summary = buildChannelSummary(events, o);
+  return {
+    ok: true,
+    protocol: PROTOCOL,
+    workPlanItem: 'WP-098',
+    eventCount: events.length,
+    totals: summary.totals,
+    honesty: {
+      worldFirstClaimed: false,
+      autoSends: false,
+      zeroFabricatedMetrics: true,
+    },
+  };
+}
+
 module.exports = {
   PROTOCOL,
   CHANNELS,
@@ -480,10 +553,13 @@ module.exports = {
   defaultMcpAttributionPath,
   normalizeEvent,
   readEvents,
+  readEventsAsync,
   recordEvent,
   ingestMcpAttributionEvents,
+  ingestMcpAttributionEventsAsync,
   buildChannelSummary,
   buildWeeklyReallocationReport,
   formatReportMarkdown,
   getStatus,
+  getStatusAsync,
 };

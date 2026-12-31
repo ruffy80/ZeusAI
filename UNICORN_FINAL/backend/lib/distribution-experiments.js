@@ -20,6 +20,7 @@
 const fs = require('fs');
 const path = require('path');
 const { CHANNELS } = require('./marketing-learning-ledger');
+const jsonlStore = require('./jsonl-store');
 
 const PROTOCOL = 'SIL-DIST/1.0';
 const VERDICTS = Object.freeze(['pending_data', 'adopt', 'iterate', 'drop']);
@@ -164,15 +165,33 @@ function validateExperiment(raw) {
   };
 }
 
+function _experimentsFromText(text) {
+  const parsed = JSON.parse(text);
+  const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.experiments) ? parsed.experiments : []);
+  return list.map((e) => validateExperiment(e));
+}
+
 function loadExperiments(opts) {
   const o = opts && typeof opts === 'object' ? opts : {};
   const fp = o.filePath || experimentsFilePath(o.dataDir);
-  if (!fs.existsSync(fp)) {
+  // WP-105: stat-invalidated text cache — the experiments file is small and
+  // static between registrations; the old code re-read and re-parsed it
+  // synchronously on every DA-QUEUE cycle.
+  const text = jsonlStore.readTextCached(fp);
+  if (text === null) {
     return SEED_EXPERIMENTS.map((e) => validateExperiment(e));
   }
-  const parsed = JSON.parse(fs.readFileSync(fp, 'utf8'));
-  const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.experiments) ? parsed.experiments : []);
-  return list.map((e) => validateExperiment(e));
+  return _experimentsFromText(text);
+}
+
+async function loadExperimentsAsync(opts) {
+  const o = opts && typeof opts === 'object' ? opts : {};
+  const fp = o.filePath || experimentsFilePath(o.dataDir);
+  const text = await jsonlStore.readTextCachedAsync(fp);
+  if (text === null) {
+    return SEED_EXPERIMENTS.map((e) => validateExperiment(e));
+  }
+  return _experimentsFromText(text);
 }
 
 function registerExperiment(raw, opts) {
@@ -187,6 +206,7 @@ function registerExperiment(raw, opts) {
   const next = [...current, exp];
   fs.mkdirSync(path.dirname(fp), { recursive: true });
   fs.writeFileSync(fp, JSON.stringify({ protocol: PROTOCOL, updatedAt: new Date().toISOString(), experiments: next }, null, 2) + '\n', 'utf8');
+  jsonlStore.invalidate(fp);
   return exp;
 }
 
@@ -392,6 +412,7 @@ module.exports = {
   experimentsFilePath,
   validateExperiment,
   loadExperiments,
+  loadExperimentsAsync,
   registerExperiment,
   evaluateExperimentVerdict,
   evaluateAllExperiments,
