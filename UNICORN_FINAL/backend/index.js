@@ -7103,6 +7103,39 @@ app.post('/api/tools/agent-readiness-v2', express.json({ limit: '256kb' }), (req
   }
 });
 
+// WP-144: SECOND-OPINION/1.0 competitor-audit referee (stateless; never fabricates a scan).
+app.post('/api/tools/audit-second-opinion', express.json({ limit: '256kb' }), (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const referee = require('./lib/audit-second-opinion');
+    const domain = referee.safeDomain(body.domain || body.url);
+    if (!domain) return res.status(400).json({ ok: false, error: 'invalid_domain' });
+    let freshAudit = (body.freshAudit && typeof body.freshAudit === 'object') ? body.freshAudit : null;
+    if (!freshAudit) {
+      try {
+        const magnet = require('./modules/autonomous-client-magnet');
+        if (magnet && typeof magnet.getPersistedAudit === 'function') {
+          freshAudit = magnet.getPersistedAudit(domain);
+        }
+      } catch (_) { freshAudit = null; }
+    }
+    if (!freshAudit) {
+      return res.status(404).json({ ok: false, error: 'no_measured_audit', domain, scanHint: '/tools/ai-readiness-audit' });
+    }
+    const out = referee.evaluateSecondOpinion({
+      domain,
+      auditText: body.auditText || body.text || '',
+      auditDate: body.auditDate || null,
+      freshAudit,
+      priorAudit: (body.priorAudit && typeof body.priorAudit === 'object') ? body.priorAudit : null,
+    });
+    res.set('Cache-Control', 'no-store');
+    return res.status(out.ok ? 200 : 400).json(out);
+  } catch (e) {
+    return res.status(400).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
 // WP-042 / WP-066: stateless nginx/combined access-log parser (observed AI crawler hits only).
 app.post('/api/tools/agent-visits/parse', express.json({ limit: '512kb' }), (req, res) => {
   try {
