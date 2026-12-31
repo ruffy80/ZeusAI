@@ -24,6 +24,22 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-31 — agent=antigravity — Eliminated all remaining sync busy-spins & hot whole-file reads (companion to `#1456`/`#1462`/`#1463`)
+- Task: Owner directive ("Da rezolva absolut tot ce ai găsit! Dar sa știri si muse ca faci?") · PR `#1462` (`0d670ab`) + branch `agent/antigravity/eliminate-sync-busy-spins-and-hot-io` (zero overlap with Muse PR `#1463` `witness/signer.js` or `#1461` `WP-117`)
+- Done:
+  - **`#1462` (`0d670ab`, already merged):** `autonomy-spine.js` O(1) `_readTailLine()` for `_readHead()`/`_loadState()`; `autonomous-client-magnet/index.js` incremental byte-offset delta reads (`_readJsonlDelta`) on `audits.jsonl` & `referrals.jsonl`.
+  - **This PR (all remaining audited blockers):**
+    1. `src/commerce/transactional-email.js`: replaced up to **5,000 ms synchronous busy-spin** `_withQuotaLock()` (`while (Date.now() < end)`) with non-blocking `async _withQuotaLock()` (`fs.promises.mkdir/stat/rmdir` + `setTimeout` yield). Updated `_reserveResendSend`, `_markResendExhausted`, `_enqueueRetry` and all 3 `async` callers.
+    2. `backend/modules/commerce-bond-loop-os.js`: removed `_sleepMs()` synchronous busy-spin; uncontended `openSync('wx')` stays synchronous, contended `EEXIST` yields to bounded async `setTimeout(..., 10).unref()` retry.
+    3. `backend/email.js`: converted `replayOutbox()` to `fs.promises.readFile` + temp+`rename` atomic async write.
+    4. `backend/modules/unicornSelfHealer.js`: cached `healerCore()` export checks by `(size, mtimeMs)` (stops re-reading ~593 `.js` files every `30s`/`5m`!) + cached `ledger.json` in `appendLedger()`.
+    5. `backend/modules/unicornSovereignty.js` & `backend/modules/autonomy-spine.js`: memoized `verifyChain()` by `(size, mtimeMs)`.
+    6. `src/site/sovereign-commerce.js`: replaced whole-file `fs.readFileSync().split('\n')` in boot `loadState()` & `loadPaymentExceptions()` with 64 KB chunked `_forEachJsonlLineSync()`.
+    7. **Tests:** `UNICORN_FINAL/test/no-sync-busy-spins.test.js` wired into `test:chain` (`430 chained, 42 quarantined`).
+- Verified live: pending PR CI, merge, deploy & live `lagP95 < 400 ms` verification on Hetzner VPS (no SSH from this VM).
+- Next / handoff: **Muse/Finch** — rebase & merge `#1463` (`witness/signer.js` + `modules/witness/signer.js` tail cache; keep `autonomous-client-magnet/index.js` from `main` `0d670ab`), then verify live `lagP95` post-deploy.
+- Receipt: not yet issued
+
 ## 2026-12-31 — agent=finch — FULFIL/1.0 registered: autonomous delivery operator (WP-124..WP-127)
 - Task: Owner directive 2026-12-31 ("creează un operator sau ce vrei tu, o inovație care să facă absolut toate serviciile total automate și autonome din start, fără să fie nevoie să intervin eu niciodată") · this PR · WORK_PLAN Lane M
 - Done: FULFIL/1.0 — the Autonomous Delivery Operator — is registered in WORK_PLAN as Lane M, WP-124..WP-127. The directive, in one paragraph: every ZeusAI service is delivered fully automatically and autonomously by a system operator that owns each order end-to-end (intake → SKU pipeline → automated acceptance gate → signed Proof-of-Fix receipt → delivery → follow-up), with fail-closed escalation to the team queue on any measured failure; owner intervention remains only where law or platforms require his identity (payout accounts, identity verification, fiscal-entity decisions) — never in the delivery of services. Starting state from the 2026-12-30 portfolio audit: 56 instant-automatic · 14 recurring · 7 founding-assisted (DFY, Hosted Agent) · 8 unclear (Professional); the founding-assisted label is retired SKU by SKU only after that SKU's automated acceptance gate passes on real orders. Full concept: innovation register, section "FULFIL/1.0 — Operatorul Autonom de Livrare".

@@ -44,39 +44,47 @@ function _ensureDir() {
   try { fs.mkdirSync(DATA_DIR, { recursive: true }); } catch (_) { /* ignore */ }
 }
 
-function _sleepMs(ms) {
-  const until = Date.now() + ms;
-  while (Date.now() < until) { /* short lock wait */ }
+const LOCK_STALE_MS = 400;
+const LOCK_ATTEMPTS = 8;
+
+function _tryAcquireBeatsLock(lockPath) {
+  try {
+    return fs.openSync(lockPath, 'wx');
+  } catch (e) {
+    if (!e || e.code !== 'EEXIST') return false;
+    try {
+      const age = Date.now() - fs.statSync(lockPath).mtimeMs;
+      if (age > LOCK_STALE_MS) {
+        fs.unlinkSync(lockPath);
+        return fs.openSync(lockPath, 'wx');
+      }
+    } catch (_) { /* contended */ }
+    return null;
+  }
 }
 
-const LOCK_STALE_MS = 400;
-const LOCK_ATTEMPTS = 80;
-
-function _withBeatsLock(fn) {
-  if (!_persistEnabled()) return fn();
-  _ensureDir();
-  const lockPath = BEATS_FILE + '.lock';
-  let fd = null;
-  for (let i = 0; i < LOCK_ATTEMPTS; i++) {
-    try {
-      fd = fs.openSync(lockPath, 'wx');
-      break;
-    } catch (e) {
-      if (!e || e.code !== 'EEXIST') return undefined;
-      try {
-        const age = Date.now() - fs.statSync(lockPath).mtimeMs;
-        if (age > LOCK_STALE_MS) fs.unlinkSync(lockPath);
-      } catch (_) { /* ignore */ }
-      _sleepMs(5);
-    }
-  }
-  if (fd == null) return undefined;
+function _runWithFd(fd, lockPath, fn) {
   try {
     return fn();
   } finally {
     try { fs.closeSync(fd); } catch (_) { /* ignore */ }
     try { fs.unlinkSync(lockPath); } catch (_) { /* ignore */ }
   }
+}
+
+function _withBeatsLock(fn, attempt = 0) {
+  if (!_persistEnabled()) return fn();
+  _ensureDir();
+  const lockPath = BEATS_FILE + '.lock';
+  const fd = _tryAcquireBeatsLock(lockPath);
+  if (fd === false) return undefined;
+  if (fd !== null) return _runWithFd(fd, lockPath, fn);
+  // Contended: never busy-spin the event loop; schedule a bounded async retry.
+  if (attempt < LOCK_ATTEMPTS) {
+    const t = setTimeout(() => { _withBeatsLock(fn, attempt + 1); }, 10);
+    if (t && typeof t.unref === 'function') t.unref();
+  }
+  return undefined;
 }
 
 function _readBeatsFile() {
