@@ -31,6 +31,19 @@
  *
  * Provisioning was already automatic at payment (ASPE); configuration
  * comes from the order inputs, so no operator config step remains.
+ *
+ * Billing — BILLSEM/1.0 (subscription_monthly archetype): a workspace
+ * is a PREPAID 30-day term, never a perpetual activation. The
+ * workspace record carries the MONBILL billing truth (paidThrough,
+ * payments folded by orderId, renewal = a repeat purchase of the
+ * same workspace), and admissionStatus() is the gate: the run
+ * admission point must ask it before executing a run, and a
+ * workspace past its 7-day grace without a renewal payment admits
+ * nothing (paused_unpaid). recordRun() stays pure accounting for
+ * runs that already executed — it is deliberately NOT the gate.
+ * The admission call site itself lives in the ASPE/runtime path
+ * outside this repo; this module owns the paid-through truth it
+ * must consult (BILLSEM declaration EXTERNAL_EXECUTION).
  */
 
 const fs = require('fs');
@@ -43,6 +56,14 @@ const SUPPORTED = money.HOSTED_AGENT_TIERS;
 const MARGIN_WATCH = 0.5;
 const MARGIN_CRITICAL = 0.8;
 const CAP_WARNING = 0.8;
+
+/* BILLSEM/1.0 subscription_monthly term parameters (mirror of the
+ * registry TERM_PARAMS and the MONBILL machine defaults). */
+const DAY_MS = 24 * 3600 * 1000;
+const TERM_MS = 30 * DAY_MS;
+const RENEWAL_REMIND_MS = 7 * DAY_MS;
+const GRACE_MS = 7 * DAY_MS;
+const BILLING_PROTOCOL = 'MONBILL/1.0';
 
 function storeDir() {
   const dir = process.env.HOSTED_AGENT_DIR
@@ -89,6 +110,105 @@ function readRuns() {
   } catch (_) { return []; }
 }
 
+/** Billing object for a freshly paid term starting at startMs —
+ *  the MONBILL shape, so every prepaid-term family reads the same. */
+function newBilling(orderId, startMs) {
+  const paidThrough = new Date(startMs + TERM_MS).toISOString();
+  return {
+    protocol: BILLING_PROTOCOL,
+    model: 'prepaid_term',
+    status: 'current', // current | grace | paused_unpaid | cancelled
+    termStartedAt: new Date(startMs).toISOString(),
+    paidThrough,
+    payments: [{ orderId: String(orderId), at: new Date(startMs).toISOString(), paidThrough }],
+  };
+}
+
+/**
+ * Backfill billing for workspaces created before BILLSEM/1.0: the
+ * original payment bought one term from the enrollment date. Never
+ * fabricates a payment beyond that single recorded order.
+ */
+function ensureBilling(ws) {
+  if (ws.billing && ws.billing.paidThrough) return ws.billing;
+  const startMs = Date.parse(ws.enrolledAt || '') || Date.now();
+  ws.billing = newBilling(ws.orderId, startMs);
+  if (ws.status === 'cancelled') ws.billing.status = 'cancelled';
+  return ws.billing;
+}
+
+/** Pure phase lookup: billing phase of a workspace at nowMs. */
+function billingStatusAt(ws, nowMs) {
+  if (!ws || ws.status === 'cancelled') return 'cancelled';
+  const billing = ws.billing && ws.billing.paidThrough ? ws.billing : ensureBilling(ws);
+  const paidThroughMs = Date.parse(billing.paidThrough);
+  if (nowMs <= paidThroughMs) {
+    return (paidThroughMs - nowMs <= RENEWAL_REMIND_MS) ? 'due_soon' : 'current';
+  }
+  if (nowMs <= paidThroughMs + GRACE_MS) return 'grace';
+  return 'paused_unpaid';
+}
+
+/**
+ * Apply a renewal payment inside an already-loaded state (no save).
+ * Idempotent per orderId. Extends from the later of the current
+ * paidThrough and the payment time — MONBILL semantics: early
+ * renewal stacks, grace days are never billed retroactively.
+ */
+function applyRenewalBilling(ws, payment) {
+  const billing = ensureBilling(ws);
+  const orderId = String((payment && payment.orderId) || '');
+  if (!orderId) return null;
+  if (billing.payments.some((p) => p.orderId === orderId)) return null;
+  const atMs = Number((payment && payment.atMs) || Date.now());
+  const base = Math.max(Date.parse(billing.paidThrough) || 0, atMs);
+  const paidThrough = new Date(base + TERM_MS).toISOString();
+  const record = { orderId, at: new Date(atMs).toISOString(), paidThrough };
+  billing.payments.push(record);
+  billing.paidThrough = paidThrough;
+  billing.status = 'current';
+  return record;
+}
+
+function findWorkspace(state, key) {
+  return state.workspaces.find((w) => w.workspaceId === String(key || ''))
+    || state.workspaces.find((w) => w.orderId === String(key || ''));
+}
+
+/** Record a renewal payment against a workspace (by workspaceId or
+ *  orderId). Returns the payment record, or null when the workspace
+ *  is unknown or the orderId was already recorded. */
+function recordRenewalPayment(workspaceKey, payment) {
+  const state = loadState();
+  const ws = findWorkspace(state, workspaceKey);
+  if (!ws) return null;
+  const applied = applyRenewalBilling(ws, payment || {});
+  if (applied) saveState(state);
+  return applied;
+}
+
+/**
+ * THE ADMISSION GATE (BILLSEM/1.0). The run-admission point must
+ * call this before executing a hosted-agent run: admit is true only
+ * while the workspace term is paid (current / due_soon) or inside
+ * the 7-day grace; a paused_unpaid or cancelled workspace admits
+ * nothing. Unknown workspace -> admit false (fail-closed).
+ */
+function admissionStatus(workspaceKey, nowMs) {
+  const state = loadState();
+  const ws = findWorkspace(state, workspaceKey);
+  if (!ws) return { admit: false, status: 'unknown_workspace', workspaceId: null, paidThrough: null };
+  const at = Number(nowMs || Date.now());
+  const status = billingStatusAt(ws, at);
+  const admit = status === 'current' || status === 'due_soon' || status === 'grace';
+  return {
+    admit,
+    status,
+    workspaceId: ws.workspaceId,
+    paidThrough: ws.billing && ws.billing.paidThrough ? ws.billing.paidThrough : null,
+  };
+}
+
 function enroll(input) {
   const opts = input || {};
   const serviceId = String(opts.serviceId || '');
@@ -98,9 +218,16 @@ function enroll(input) {
   if (!orderId) return null;
   const agentName = String(opts.agentName || 'hosted-agent').slice(0, 80);
   const workspaceId = workspaceIdFor(serviceId, orderId, agentName);
+  const nowMs = Number(opts.nowMs || Date.now());
   const state = loadState();
   const existing = state.workspaces.find((w) => w.workspaceId === workspaceId);
-  if (existing) return existing;
+  if (existing) {
+    // Idempotent per order: the same purchase never double-enrolls.
+    // A RENEWAL is a new order addressed to this workspace and lands
+    // through recordRenewalPayment(), never as a silent extension.
+    if (!existing.billing) { ensureBilling(existing); saveState(state); }
+    return existing;
+  }
   const record = {
     workspaceId,
     serviceId,
@@ -110,7 +237,8 @@ function enroll(input) {
     limits: { agents: tier.agents, runsPerMonth: tier.runsPerMonth },
     priceUSD: tier.priceUSD,
     status: 'active',
-    enrolledAt: new Date().toISOString(),
+    enrolledAt: new Date(nowMs).toISOString(),
+    billing: newBilling(orderId, nowMs),
     alertedKeys: [],
   };
   state.workspaces.push(record);
@@ -259,6 +387,13 @@ async function supervise(options) {
     if (ws.status !== 'active') continue;
     const stats = monthStats(ws.workspaceId, nowMs, runs);
     const candidates = [];
+    // BILLSEM/1.0: an unpaid workspace past grace is paused — the
+    // owner hears about it once a month until a renewal lands.
+    const phase = billingStatusAt(ws, nowMs);
+    if (ws.billing && phase !== 'cancelled') ws.billing.status = phase;
+    if (phase === 'paused_unpaid') {
+      candidates.push({ type: 'billing_paused_unpaid', severity: 'critical' });
+    }
     const capRatio = ws.limits.runsPerMonth > 0 ? stats.runs / ws.limits.runsPerMonth : 0;
     if (capRatio >= 1) candidates.push({ type: 'runs_cap_reached', severity: 'critical' });
     else if (capRatio >= CAP_WARNING) candidates.push({ type: 'runs_cap_warning', severity: 'warning' });
@@ -312,7 +447,9 @@ async function supervise(options) {
 
 module.exports = {
   PROTOCOL, SUPPORTED, MARGIN_WATCH, MARGIN_CRITICAL, CAP_WARNING,
+  TERM_MS, RENEWAL_REMIND_MS, GRACE_MS, BILLING_PROTOCOL,
   enroll, enrollFromReceipt, listWorkspaces, recordRun, monthStats,
   measureFromLedger, supervise, workspaceIdFor, monthKeyOf,
+  ensureBilling, billingStatusAt, recordRenewalPayment, admissionStatus,
   _loadState: loadState, _readRuns: readRuns,
 };

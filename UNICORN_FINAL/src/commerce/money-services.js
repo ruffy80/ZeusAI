@@ -208,6 +208,28 @@ function auditSummaryLines(domain, audit) {
   ];
 }
 
+/**
+ * BILLSEM/1.0: the runMode printed on a deliverable must name the
+ * mechanism that actually runs that family — never another family's
+ * scheduler. Before this map, every family printed MONSCHED/1.0,
+ * including families MONSCHED does not serve (citation, hosted) and
+ * families no scheduler serves at all (RAG, brand), whose honest
+ * label is founding-assisted.
+ */
+const MONITOR_RUN_MODES = Object.freeze({
+  'audit-monitor': 'autonomous weekly re-scan (monitor-scheduler MONSCHED/1.0: audit engine + permanent reports); each run is dated and labelled, cached results are never presented as fresh',
+  agency: 'autonomous weekly re-scan (monitor-scheduler MONSCHED/1.0: audit engine + permanent reports); each run is dated and labelled, cached results are never presented as fresh',
+  citation: 'autonomous scheduled citation-readiness checks (citation-runner CITRUN/1.0); each run is dated and labelled, cached results are never presented as fresh',
+  'hosted-agent': 'metered workspace supervision (hosted-agent-supervisor HAGENT/1.0): agent runs are executed by the ASPE runtime and every run is metered at its real cost; the workspace is a prepaid term and run admission is gated on paid-through status (BILLSEM/1.0)',
+  'rag-hosted': 'founding-assisted delivery — no autonomous scheduler owns this family yet: corpus refresh is performed by the ZeusAI team on the declared cadence until a scheduler exists; never presented as autonomous',
+  'brand-monitor': 'founding-assisted delivery — no autonomous scheduler owns this family yet: brand checks are performed by the ZeusAI team on the declared cadence until a scheduler exists; never presented as autonomous',
+});
+const MONITOR_RUN_MODE_FALLBACK = 'scheduled delivery as declared for this service; each run is dated and labelled, cached results are never presented as fresh';
+
+function monitorRunModeFor(serviceId) {
+  return MONITOR_RUN_MODES[familyOf(serviceId)] || MONITOR_RUN_MODE_FALLBACK;
+}
+
 function monitorEnrollment(serviceId, receipt, subject, cadence, alertRules) {
   return [
     '## Monitor enrollment record',
@@ -222,7 +244,7 @@ function monitorEnrollment(serviceId, receipt, subject, cadence, alertRules) {
       alertRules,
       status: 'enrolled',
       enrolledAt: new Date().toISOString(),
-      runMode: 'autonomous weekly re-scan (monitor-scheduler MONSCHED/1.0: audit engine + permanent reports); each run is dated and labelled, cached results are never presented as fresh',
+      runMode: monitorRunModeFor(serviceId),
     }, null, 2),
     '```',
     '',

@@ -52,6 +52,12 @@
  *     of creating a duplicate.
  * Sales copy states exactly this; nothing here or in the catalog may
  * claim automatic renewal.
+ *
+ * BILLSEM/1.0 parameterization: the 30 days above are the
+ * subscription_monthly archetype's parameters, not constants of the
+ * machine. enroll() accepts termDays / remindDays / graceDays (the
+ * subscription_annual archetype runs 365 / 14 / 7 on this same
+ * machine) and the chosen parameters are stored per billing record.
  */
 
 const fs = require('fs');
@@ -65,6 +71,43 @@ const DAY_MS = 24 * 3600 * 1000;
 const TERM_MS = 30 * DAY_MS;          // one prepaid monthly term
 const RENEWAL_REMIND_MS = 7 * DAY_MS; // renewal invoice emailed this long before term end
 const GRACE_MS = 7 * DAY_MS;          // runs continue this long past paidThrough, then pause
+
+/**
+ * BILLSEM/1.0 term parameters. The term machine is archetype-driven,
+ * never forked: subscription_monthly runs 30d / T-7 / 7d grace and
+ * subscription_annual runs 365d / T-14 / 7d grace on THIS machine.
+ * enroll() accepts termDays / remindDays / graceDays; the chosen
+ * parameters are stored on the billing record so renewals extend by
+ * the same term the buyer originally bought.
+ */
+const TERM_PARAMS = Object.freeze({
+  subscription_monthly: Object.freeze({ termDays: 30, remindDays: 7, graceDays: 7 }),
+  subscription_annual: Object.freeze({ termDays: 365, remindDays: 14, graceDays: 7 }),
+});
+
+function termParamsOf(opts) {
+  const o = opts || {};
+  const days = (v, fallback) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? n * DAY_MS : fallback;
+  };
+  return {
+    termMs: days(o.termDays, TERM_MS),
+    remindMs: days(o.remindDays, RENEWAL_REMIND_MS),
+    graceMs: days(o.graceDays, GRACE_MS),
+  };
+}
+
+/** Parameters a billing record actually runs on (stored at purchase;
+ *  legacy records predate parameterization and use the defaults). */
+function billingParams(billing) {
+  const b = billing || {};
+  return {
+    termMs: Number(b.termMs) > 0 ? Number(b.termMs) : TERM_MS,
+    remindMs: Number(b.remindMs) > 0 ? Number(b.remindMs) : RENEWAL_REMIND_MS,
+    graceMs: Number(b.graceMs) > 0 ? Number(b.graceMs) : GRACE_MS,
+  };
+}
 const SUPPORTED = {
   'instant-website-audit-monitor': { cadenceMs: WEEK_MS, maxDomains: 1 },
   'instant-agency-audit-5': { cadenceMs: WEEK_MS, maxDomains: 5 },
@@ -131,14 +174,20 @@ function priceUsdFor(serviceId) {
   return null;
 }
 
-/** Billing object for a freshly paid term starting at startMs. */
-function newBilling(orderId, startMs) {
-  const paidThrough = new Date(startMs + TERM_MS).toISOString();
+/** Billing object for a freshly paid term starting at startMs.
+ *  Term parameters default to the monthly archetype and are stored
+ *  on the record (BILLSEM/1.0 parameterization). */
+function newBilling(orderId, startMs, termOpts) {
+  const params = termParamsOf(termOpts);
+  const paidThrough = new Date(startMs + params.termMs).toISOString();
   return {
     protocol: BILLING_PROTOCOL,
     model: 'prepaid_term',
     status: 'current', // current | grace | paused_unpaid | cancelled
     termStartedAt: new Date(startMs).toISOString(),
+    termMs: params.termMs,
+    remindMs: params.remindMs,
+    graceMs: params.graceMs,
     paidThrough,
     remindedFor: null,
     graceNotifiedFor: null,
@@ -165,10 +214,11 @@ function billingStatusAt(rec, nowMs) {
   if (!rec || rec.status === 'cancelled') return 'cancelled';
   const billing = rec.billing && rec.billing.paidThrough ? rec.billing : ensureBilling(rec);
   const paidThroughMs = Date.parse(billing.paidThrough);
+  const params = billingParams(billing);
   if (nowMs <= paidThroughMs) {
-    return (paidThroughMs - nowMs <= RENEWAL_REMIND_MS) ? 'due_soon' : 'current';
+    return (paidThroughMs - nowMs <= params.remindMs) ? 'due_soon' : 'current';
   }
-  if (nowMs <= paidThroughMs + GRACE_MS) return 'grace';
+  if (nowMs <= paidThroughMs + params.graceMs) return 'grace';
   return 'paused_unpaid';
 }
 
@@ -186,7 +236,7 @@ function applyRenewal(rec, payment) {
   if (billing.payments.some((p) => p.orderId === orderId)) return null;
   const atMs = Number(payment.atMs || Date.now());
   const base = Math.max(Date.parse(billing.paidThrough) || 0, atMs);
-  const paidThrough = new Date(base + TERM_MS).toISOString();
+  const paidThrough = new Date(base + billingParams(billing).termMs).toISOString();
   const record = { orderId, at: new Date(atMs).toISOString(), paidThrough };
   billing.payments.push(record);
   billing.paidThrough = paidThrough;
@@ -273,7 +323,7 @@ function enroll(input) {
     cadenceMs: spec.cadenceMs,
     status: 'enrolled',
     runMode: 'autonomous weekly re-scan (monitor-scheduler MONSCHED/1.0); each run is dated and labelled, cached results are never presented as fresh',
-    billing: newBilling(orderId, nowMs),
+    billing: newBilling(orderId, nowMs, opts),
     enrolledAt: now,
     lastRunAt: null,
     nextRunAt: now, // baseline run is due immediately
@@ -692,7 +742,7 @@ function start(intervalMs) {
 
 module.exports = {
   PROTOCOL, BILLING_PROTOCOL, SUPPORTED, WEEK_MS,
-  TERM_MS, RENEWAL_REMIND_MS, GRACE_MS,
+  TERM_MS, RENEWAL_REMIND_MS, GRACE_MS, TERM_PARAMS,
   enroll, enrollFromReceipt, cancel, listEnrollments, runDue, start,
   recordRenewalPayment, runBillingCycle, billingStatusAt, ensureBilling, renewalUrl,
   buildRemediationAlert, resolveLiveSku,
