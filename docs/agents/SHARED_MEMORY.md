@@ -24,6 +24,19 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-31 — agent=antigravity — Shipped `LOOPGUARD-XRAY/1.0` (`WP-106` stall attribution + `BRIDGE/1.0` lag alerts) & cached `unicornGuardian.js` ledger
+- Task: Owner directive ("adu inovația maxima in acest sens") · branch `agent/antigravity/loopguard-xray-wp106` (fresh base `e28a5e2`; zero overlap with `#1466` `witness/signer.js` or `#1461` `WP-117`)
+- Done:
+  - **New pure-on-require module `UNICORN_FINAL/backend/lib/event-loop-xray.js` (`LOOPGUARD-XRAY/1.0`):**
+    - Opt-in `arm()`/`disarm()` wraps the 6 blocking `fs.*Sync` APIs with `hrtime.bigint()`; records only calls `>= slowMs` (default `20ms`) in a bounded ring buffer (`200` events) with sanitized basename target, exact culprit caller frame, and non-mutating remediation hint (`DISABLE_SELF_MUTATION=1` strictly honored).
+    - Honest root-cause classification: `sync_fs_io` when slow sync fs calls occurred in window, `cpu_or_external_wait` otherwise (never invents a culprit).
+    - Async cooldown-gated (`15m`) `emitBridgeLagEvent()` appends `event_loop_lag` directly to `<RESIDENT_BRIDGE_DIR>/inbox.jsonl` so `BRIDGE/1.0` drains it into `queue.jsonl` + `digest.md`.
+  - **Wired into `UNICORN_FINAL/backend/modules/never-down-kernel.js` (`NDK/1.0`):** arms on `start()` (unless `NDK_DISABLE_XRAY=1`), disarms on `stop()`, emits `event_loop_lag` on sustained `5m` `lagP95 >= 400ms` or critical lag (`>= 3s`), and exposes additive `xray` field in `getStatus()`. `neverKill=true` unchanged.
+  - **Bonus fix:** `UNICORN_FINAL/backend/modules/unicornGuardian.js` `appendLedger()` now caches `guardian-ledger.json` by `(size, mtimeMs)` (stops re-reading up to `3,000` events on every append).
+  - **Docs & tests:** `H-010` (`19/20`) appended to `docs/agents/INNOVATION_HYPOTHESES_WP089.md`; `UNICORN_FINAL/test/event-loop-xray.test.js` (6/6 passed, incl. end-to-end `resident-bridge.createBridge().pollOnce()` draining into `digest.md`) wired into `test:chain` (`431 chained, 42 quarantined`).
+- Verified live: pending PR CI, merge & deploy.
+- Receipt: not yet issued
+
 ## 2026-12-31 — agent=antigravity — Eliminated all remaining sync busy-spins & hot whole-file reads (companion to `#1456`/`#1462`/`#1463`)
 - Task: Owner directive ("Da rezolva absolut tot ce ai găsit! Dar sa știri si muse ca faci?") · PR `#1462` (`0d670ab`) + branch `agent/antigravity/eliminate-sync-busy-spins-and-hot-io` (zero overlap with Muse PR `#1463` `witness/signer.js` or `#1461` `WP-117`)
 - Done:
