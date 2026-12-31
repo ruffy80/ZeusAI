@@ -41,6 +41,8 @@ const REFERRAL_COMMISSION_PCT = 20;
 
 const MONBILL_NOTE = 'Prepaid 30-day term. No auto-charge: renewal invoice emailed 7 days before term end, 7-day grace period, pauses if unpaid (MONBILL/1.0).';
 const WCAG_HONESTY_NOTE = 'Basic automated HTML signals only; self-serve CLI kit, not manual legal or EAA certification.';
+const AGENTIC_HONESTY_NOTE = 'Automated static safety/governance kit for detected public agent manifests — not a manual penetration test.';
+const CONTENT_HONESTY_NOTE = 'Deterministic content structure signal (visible words / FAQ markup) — one-time pack, no recurring LLM charge.';
 
 const FIXABLE_ACME_GAPS = Object.freeze([
   'llms_txt_present',
@@ -60,6 +62,16 @@ const WCAG_BASIC_GAPS = Object.freeze([
   'wcag_missing_lang',
   'wcag_missing_img_alt',
   'wcag_unlabeled_inputs',
+]);
+
+const AGENTIC_MANIFEST_GAPS = Object.freeze(['agentic_manifest_present']);
+const CONTENT_SIGNAL_GAPS = Object.freeze(['thin_content_no_faq']);
+const PORTFOLIO_GAPS = Object.freeze(['multi_domain_portfolio']);
+
+const AGENCY_TIERS = Object.freeze([
+  { serviceId: 'instant-agency-audit-5', maxDomains: 5 },
+  { serviceId: 'instant-agency-audit-20', maxDomains: 20 },
+  { serviceId: 'instant-agency-audit-50', maxDomains: 50 },
 ]);
 
 /**
@@ -103,6 +115,39 @@ const EVIDENCE_RULES = Object.freeze([
     costCapEnforced: true,
     billingModel: 'one-time',
     honestyNote: WCAG_HONESTY_NOTE,
+  },
+  {
+    serviceId: 'instant-ai-skill-safety-kit',
+    role: 'direct_fix',
+    rank: 1,
+    triggers: AGENTIC_MANIFEST_GAPS,
+    usesLlm: false,
+    manualWork: false,
+    costCapEnforced: true,
+    billingModel: 'one-time',
+    honestyNote: AGENTIC_HONESTY_NOTE,
+  },
+  {
+    serviceId: 'instant-dgg-proof-governance-kit',
+    role: 'dfy',
+    rank: 2,
+    triggers: AGENTIC_MANIFEST_GAPS,
+    usesLlm: false,
+    manualWork: false,
+    costCapEnforced: true,
+    billingModel: 'one-time',
+    honestyNote: AGENTIC_HONESTY_NOTE,
+  },
+  {
+    serviceId: 'instant-seo-content-pack',
+    role: 'direct_fix',
+    rank: 1,
+    triggers: CONTENT_SIGNAL_GAPS,
+    usesLlm: false,
+    manualWork: false,
+    costCapEnforced: true,
+    billingModel: 'one-time',
+    honestyNote: CONTENT_HONESTY_NOTE,
   },
   {
     serviceId: 'instant-ai-fix-pack',
@@ -154,6 +199,42 @@ const EVIDENCE_RULES = Object.freeze([
     role: 'recurring_protection',
     rank: 3,
     triggerKinds: ['clean_scan', 'verified_fix', 'reappeared_gap'],
+    usesLlm: false,
+    manualWork: false,
+    costCapEnforced: true,
+    billingModel: 'prepaid_30d_term',
+    honestyNote: MONBILL_NOTE,
+  },
+  {
+    serviceId: 'instant-agency-audit-5',
+    role: 'recurring_protection',
+    rank: 3,
+    triggers: PORTFOLIO_GAPS,
+    maxDomains: 5,
+    usesLlm: false,
+    manualWork: false,
+    costCapEnforced: true,
+    billingModel: 'prepaid_30d_term',
+    honestyNote: MONBILL_NOTE,
+  },
+  {
+    serviceId: 'instant-agency-audit-20',
+    role: 'recurring_protection',
+    rank: 3,
+    triggers: PORTFOLIO_GAPS,
+    maxDomains: 20,
+    usesLlm: false,
+    manualWork: false,
+    costCapEnforced: true,
+    billingModel: 'prepaid_30d_term',
+    honestyNote: MONBILL_NOTE,
+  },
+  {
+    serviceId: 'instant-agency-audit-50',
+    role: 'recurring_protection',
+    rank: 3,
+    triggers: PORTFOLIO_GAPS,
+    maxDomains: 50,
     usesLlm: false,
     manualWork: false,
     costCapEnforced: true,
@@ -371,6 +452,123 @@ function inspectWcagBasics(html) {
 }
 
 /**
+ * Detector 2 (#1469): pure, zero-SSRF agentic manifest detector.
+ * Accepts already-fetched HTML and/or probeResults ({ '/.well-known/mcp.json': 200 }).
+ */
+function inspectAgenticManifests(input) {
+  const opts = input && typeof input === 'object' ? input : {};
+  const html = String(opts.html || '');
+  const probes = opts.probeResults && typeof opts.probeResults === 'object' ? opts.probeResults : {};
+  const detected = [];
+
+  const manifestPaths = [
+    '/.well-known/mcp',
+    '/.well-known/mcp.json',
+    '/.well-known/ai-plugin.json',
+    '/.well-known/agent.json',
+    '/.well-known/agents.json',
+  ];
+  for (const p of manifestPaths) {
+    const val = probes[p];
+    if (val === 200 || val === true || (val && typeof val === 'object' && val.status === 200)) {
+      detected.push(p);
+    }
+  }
+
+  if (html) {
+    const cleaned = html.replace(/<!--[\s\S]*?-->/g, ' ');
+    if (/<link\b[^>]*\brel\s*=\s*(?:"mcp"|'mcp'|mcp\b)/i.test(cleaned)) {
+      detected.push('<link rel="mcp">');
+    }
+    const wellKnownHit = cleaned.match(/\/\.well-known\/(?:mcp(?:\.json)?|ai-plugin\.json|agent\.json|agents\.json)/i);
+    if (wellKnownHit && !detected.includes(wellKnownHit[0].toLowerCase())) {
+      detected.push(wellKnownHit[0].toLowerCase());
+    }
+  }
+
+  if (detected.length === 0) return [];
+  return [{
+    id: 'agentic_manifest_present',
+    gapId: 'agentic_manifest_present',
+    issue: `Public agentic manifest detected (${detected.slice(0, 3).join(', ')})`,
+    remediation: 'Run static safety and governance checks on exposed MCP/agent tool descriptors.',
+    manifests: detected,
+  }];
+}
+
+/**
+ * Detector 3 (#1469): pure HTML thin-content & FAQ/Q&A structure signal inspector.
+ * Emits thin_content_no_faq when visible words < 250, or (< 450 and no FAQ/Q&A markup).
+ */
+function inspectContentSignals(html) {
+  const src = String(html || '');
+  if (!src.trim()) return [];
+  const cleaned = src
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<nav\b[^>]*>[\s\S]*?<\/nav>/gi, ' ')
+    .replace(/<footer\b[^>]*>[\s\S]*?<\/footer>/gi, ' ');
+
+  const text = cleaned
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&[a-z0-9#]+;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const words = text ? text.split(' ').filter((w) => /[a-z0-9]/i.test(w)) : [];
+  const wordCount = words.length;
+
+  const hasFaqJsonLd = /"@type"\s*:\s*"FAQPage"|"@type"\s*:\s*\[[^\]]*"FAQPage"/i.test(src);
+  const hasDetails = /<details\b/i.test(cleaned);
+  const hasQuestionHeading = /<h[2-4]\b[^>]*>[^<]*\?\s*<\/h[2-4]>/i.test(cleaned);
+  const hasFaq = hasFaqJsonLd || hasDetails || hasQuestionHeading;
+
+  if (wordCount < 250 || (wordCount < 450 && !hasFaq)) {
+    return [{
+      id: 'thin_content_no_faq',
+      gapId: 'thin_content_no_faq',
+      issue: hasFaq
+        ? `Thin visible copy (${wordCount} words; target >= 250 for clear topic coverage)`
+        : `Thin visible copy without FAQ/Q&A markup (${wordCount} words, no FAQPage/<details>/question heading)`,
+      remediation: 'Add concise, factual answer blocks or a structured FAQPage section addressing core buyer questions.',
+      wordCount,
+      hasFaq,
+    }];
+  }
+  return [];
+}
+
+/**
+ * Detector 4 (#1469): multi-domain portfolio detector (>= 3 unique valid domains).
+ */
+function inspectPortfolioDomains(domains) {
+  const list = Array.isArray(domains) ? domains : [];
+  const valid = new Set();
+  for (const raw of list) {
+    const s = String(raw || '')
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, '')
+      .replace(/^www\./, '')
+      .replace(/[/?#].*$/, '')
+      .replace(/[^a-z0-9.-]/g, '');
+    if (/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(s)) {
+      valid.add(s);
+    }
+  }
+  if (valid.size < 3) return [];
+  const uniqueDomains = Array.from(valid).sort();
+  return [{
+    id: 'multi_domain_portfolio',
+    gapId: 'multi_domain_portfolio',
+    issue: `Multi-domain portfolio detected (${uniqueDomains.length} scanned domains)`,
+    remediation: 'Consolidate weekly monitoring and white-label reports under an agency plan.',
+    domainCount: uniqueDomains.length,
+    domains: uniqueDomains.slice(0, 50),
+  }];
+}
+
+/**
  * Select ranked, evidence-backed, margin-guarded offers (max 3).
  *
  * input: {
@@ -398,6 +596,9 @@ function selectOffers(input) {
   const fixableIds = Array.from(new Set(fixable.map((f) => String(f.gapId || f.id))));
   const acmeFixable = fixable.filter((f) => FIXABLE_ACME_GAPS.includes(String(f.gapId || f.id || '')));
   const acmeFixableIds = Array.from(new Set(acmeFixable.map((f) => String(f.gapId || f.id))));
+  const agenticFindings = rawFindings.filter((f) => f && AGENTIC_MANIFEST_GAPS.includes(String(f.gapId || f.id || '')));
+  const contentFindings = rawFindings.filter((f) => f && CONTENT_SIGNAL_GAPS.includes(String(f.gapId || f.id || '')));
+  const portfolioFindings = rawFindings.filter((f) => f && PORTFOLIO_GAPS.includes(String(f.gapId || f.id || '')));
 
   const lookup = _makeLookup(opts);
   const offers = [];
@@ -502,6 +703,57 @@ function selectOffers(input) {
     }
   }
 
+  // Detector 2: public agentic manifest detected -> safety CLI ($99) & governance kit ($299).
+  if (agenticFindings.length > 0) {
+    const dateLabel = scannedAt ? String(scannedAt).slice(0, 10) : 'latest';
+    const agEv = agenticFindings.map((f) => ({
+      gapId: 'agentic_manifest_present',
+      issue: String(f.issue || 'Public agentic manifest detected'),
+      scannedAt,
+    }));
+    const safetyRule = EVIDENCE_RULES.find((r) => r.serviceId === 'instant-ai-skill-safety-kit');
+    const safetySku = safetyRule ? _normalizeSku(lookup(safetyRule.serviceId), safetyRule) : null;
+    pushOffer(safetyRule, safetySku, ['agentic_manifest_present'], agEv, 'Detected public agent manifest on the ' + dateLabel + ' scan — automated static safety scan.');
+
+    const govRule = EVIDENCE_RULES.find((r) => r.serviceId === 'instant-dgg-proof-governance-kit');
+    const govSku = govRule ? _normalizeSku(lookup(govRule.serviceId), govRule) : null;
+    pushOffer(govRule, govSku, ['agentic_manifest_present'], agEv, 'Detected public agent manifest on the ' + dateLabel + ' scan — governance & anti-oscillation kit.');
+  }
+
+  // Detector 3: thin content / missing FAQ markup -> one-time content pack ($79; autopilot stays gated off).
+  if (contentFindings.length > 0) {
+    const dateLabel = scannedAt ? String(scannedAt).slice(0, 10) : 'latest';
+    const ctEv = contentFindings.map((f) => ({
+      gapId: 'thin_content_no_faq',
+      issue: String(f.issue || 'Thin visible content / missing FAQ markup'),
+      scannedAt,
+    }));
+    const packRule = EVIDENCE_RULES.find((r) => r.serviceId === 'instant-seo-content-pack');
+    const packSku = packRule ? _normalizeSku(lookup(packRule.serviceId), packRule) : null;
+    pushOffer(packRule, packSku, ['thin_content_no_faq'], ctEv, 'Measured thin content/FAQ signal on the ' + dateLabel + ' scan — one-time pack.');
+  }
+
+  // Detector 4: multi-domain portfolio (>= 3 scanned domains) -> agency prepaid 30-day term.
+  if (portfolioFindings.length > 0 && !ownedMonitor) {
+    const pFinding = portfolioFindings[0];
+    const domainCount = Math.max(3, Number(pFinding.domainCount || 3));
+    const tier = AGENCY_TIERS.find((t) => t.maxDomains >= domainCount) || AGENCY_TIERS[AGENCY_TIERS.length - 1];
+    const agencyRule = EVIDENCE_RULES.find((r) => r.serviceId === tier.serviceId);
+    const agencySku = agencyRule ? _normalizeSku(lookup(agencyRule.serviceId), agencyRule) : null;
+    pushOffer(
+      agencyRule,
+      agencySku,
+      ['multi_domain_portfolio'],
+      [{
+        kind: 'multi_domain_portfolio',
+        gapId: 'multi_domain_portfolio',
+        issue: String(pFinding.issue || `${domainCount} scanned domains on record`),
+        scannedAt,
+      }],
+      domainCount + ' scanned domains on record — prepaid 30-day white-label monitoring.',
+    );
+  }
+
   // Rank 3: Monitor (MONBILL/1.0 prepaid 30-day term) on clean scan OR verified fix OR reappeared gap.
   if (!ownedMonitor) {
     const monRule = EVIDENCE_RULES.find((r) => r.serviceId === 'instant-website-audit-monitor');
@@ -564,9 +816,18 @@ module.exports = {
   REFERRAL_COMMISSION_PCT,
   MONBILL_NOTE,
   WCAG_HONESTY_NOTE,
+  AGENTIC_HONESTY_NOTE,
+  CONTENT_HONESTY_NOTE,
   FIXABLE_ACME_GAPS,
   WCAG_BASIC_GAPS,
+  AGENTIC_MANIFEST_GAPS,
+  CONTENT_SIGNAL_GAPS,
+  PORTFOLIO_GAPS,
+  AGENCY_TIERS,
   EVIDENCE_RULES,
   inspectWcagBasics,
+  inspectAgenticManifests,
+  inspectContentSignals,
+  inspectPortfolioDomains,
   selectOffers,
 };
