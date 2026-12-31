@@ -2225,7 +2225,8 @@ try {
   }
 } catch (e) { console.warn('[dynamic-pricing] catalog seeding skipped:', e && e.message); }
 
-let concierge50y = null; try { concierge50y = require('./concierge-50y-knowledge'); console.log('[concierge-50y-knowledge] loaded · ' + concierge50y.getKnowledgeSummary().capabilityCount + ' capabilities · masked-ad → autoviralizer'); } catch (e) { console.warn('[concierge-50y-knowledge] not loaded:', e.message); }
+let concierge50y = null; try { concierge50y = require('./concierge-50y-knowledge');
+let clientCompanion = null; try { clientCompanion = require('./commerce/client-companion'); console.log('[client-companion] loaded · ' + clientCompanion.PROTOCOL); } catch (e) { console.warn('[client-companion] not loaded:', e.message); } console.log('[concierge-50y-knowledge] loaded · ' + concierge50y.getKnowledgeSummary().capabilityCount + ' capabilities · masked-ad → autoviralizer'); } catch (e) { console.warn('[concierge-50y-knowledge] not loaded:', e.message); }
 let innov30 = null; try { innov30 = require('./innovations-30y'); console.log('[innovations-30y] loaded · constitution', innov30.getConstitution().hashShort); } catch (e) { console.warn('[innovations-30y] not loaded:', e.message); }
 let innov30v2 = null; try { innov30v2 = require('./innovations-30y-v2'); console.log('[innovations-30y-v2] loaded · 15 primitives'); } catch (e) { console.warn('[innovations-30y-v2] not loaded:', e.message); }
 let frontier = null; try { frontier = require('./frontier-engine'); console.log('[frontier] loaded · 12 sovereign inventions + commerce suite'); } catch (e) { console.warn('[frontier] not loaded:', e.message); }
@@ -2549,6 +2550,7 @@ const SITE_OWNED_MUTATIONS = [
   '/api/concierge/feedback',
   '/api/concierge/knowledge',
   '/api/concierge/personalize',
+  '/api/concierge/companion',
   '/api/services/buy',
   '/api/ai/use',
   '/api/uaic/order',
@@ -5599,7 +5601,7 @@ async function unicornHandler(req, res) {
     '/api/uaic/order', '/api/uaic/receipts',
     '/api/ai/registry', '/api/ai/use',
     '/api/payments/btc/confirm', '/api/payments/paypal/confirm',
-    '/api/activate', '/api/concierge', '/api/concierge/stream', '/api/concierge/feedback', '/api/concierge/knowledge', '/api/concierge/personalize',
+    '/api/activate', '/api/concierge', '/api/concierge/stream', '/api/concierge/feedback', '/api/concierge/knowledge', '/api/concierge/personalize', '/api/concierge/companion',
     '/api/secrets/status',
     '/api/build', '/api/version',
     '/api/status',
@@ -13725,6 +13727,35 @@ ${invoice.payer ? `<h2>Payer</h2><table><tr><th>Legal entity</th><td>${esc(invoi
           } catch (e) { /* never fail the chat path */ }
         }
 
+        // ---- Client Companion (COMPANION/1.0, additive): measured
+        // per-domain context — purchases + delivery state, findings,
+        // step-by-step next actions and evidence-backed offers only.
+        // A SKU is offered only against a measured finding on the
+        // client's own dated scan. Fail-soft: never breaks the chat.
+        let companionCtx = null;
+        if (clientCompanion) {
+          try {
+            const companionDomain = payload.domain || payload.url || clientCompanion.extractDomain(message);
+            if (companionDomain) {
+              companionCtx = clientCompanion.buildContext({ domain: companionDomain, orderId: payload.orderId || null, lang });
+              if (companionCtx) {
+                const companionText = clientCompanion.renderReply(companionCtx, lang);
+                if (companionText) reply = reply + '\n\n— — —\n' + companionText;
+                if (Array.isArray(companionCtx.offers) && companionCtx.offers.length) {
+                  const seen = new Set(recommendations.map(r => r.id));
+                  for (const o of companionCtx.offers) {
+                    if (!seen.has(o.serviceId)) {
+                      recommendations.push({ id: o.serviceId, title: o.title, price: o.priceUSD, billing: o.billing || 'one-time', currency: 'USD', url: o.url, reason: o.reason });
+                      seen.add(o.serviceId);
+                    }
+                  }
+                }
+                if (companionCtx.card) cards = cards.concat([companionCtx.card]);
+              }
+            }
+          } catch (e) { /* never fail the chat path */ }
+        }
+
         // ---- External model only for open-ended intents with a real provider key.
         // Routine sales intents keep the native composeReply above.
         const backendUrl = process.env.BACKEND_API_URL;
@@ -13766,6 +13797,7 @@ ${invoice.payer ? `<h2>Payer</h2><table><tr><th>Legal entity</th><td>${esc(invoi
             nativeOps: { protocol: nativeOpsProtocol, external: allowExternal, billable: !!billable },
             lang, intent, recommendations, actions, cards, quickReplies,
             plan50y: ext50y && ext50y.plan ? ext50y.plan : null,
+            companion: companionCtx || null,
             viralAd: ext50y && ext50y.viralAd ? ext50y.viralAd : null,
             personalization: customer ? { name: customer.name||customer.email, activeCount: activeServices.length, pendingCount: pendingOrders.length } : null
           }));
@@ -13797,6 +13829,7 @@ ${invoice.payer ? `<h2>Payer</h2><table><tr><th>Legal entity</th><td>${esc(invoi
         if (quickReplies && quickReplies.length) send('quickReplies', quickReplies);
         if (ext50y && ext50y.plan) send('plan50y', ext50y.plan);
         if (ext50y && ext50y.viralAd) send('viralAd', ext50y.viralAd);
+        if (companionCtx) send('companion', companionCtx);
         send('done', { messageId });
         res.end();
       } catch(e) {
@@ -13839,6 +13872,27 @@ ${invoice.payer ? `<h2>Payer</h2><table><tr><th>Legal entity</th><td>${esc(invoi
         });
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(out));
+      } catch(e) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: e.message }));
+      }
+    });
+    return;
+  }
+
+  // ── Client Companion context (COMPANION/1.0, additive) ──
+  // POST /api/concierge/companion — { domain|url, orderId? } -> measured
+  // per-domain context: purchases + delivery state, findings with
+  // repair paths, step-by-step next actions, evidence-backed offers.
+  if (clientCompanion && urlPath === '/api/concierge/companion' && req.method === 'POST') {
+    let body=''; req.on('data', c=>{ body+=c; if(body.length>32*1024) req.destroy(); });
+    req.on('end', () => {
+      try {
+        const p = JSON.parse(body||'{}');
+        const ctx = clientCompanion.buildContext({ domain: p.domain || p.url || '', orderId: p.orderId || null, lang: p.lang || 'en' });
+        if (!ctx) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ error: 'domain required' })); }
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(ctx));
       } catch(e) {
         res.writeHead(400, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: e.message }));

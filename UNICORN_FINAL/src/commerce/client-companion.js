@@ -1,0 +1,609 @@
+'use strict';
+
+/**
+ * CLIENT COMPANION — COMPANION/1.0 (WP-133 / WP-134, v1 core)
+ *
+ * A per-client context assembled from MEASURED data only, consumed by
+ * the Zeus Concierge (additive enrichment of POST /api/concierge and
+ * /api/concierge/stream, plus POST /api/concierge/companion). Given a
+ * domain (and an order id when the caller can present one) it builds:
+ *
+ *   (a) what the client bought + delivery state — DFYWATCH/1.0
+ *       enrollments (Fix Pack + DFY tiers) and MONSCHED/1.0 monitor
+ *       enrollments, with the FULFIL/1.0 acceptance verdict attached
+ *       when the gate has rendered one;
+ *   (b) their measured findings — the latest persisted ACME/1.0 audit
+ *       for the domain (12 canonical checks, dated, signed scanProof);
+ *   (c) step-by-step next actions for what they bought and for every
+ *       open finding (the check's own measured remediation text);
+ *   (d) ranked needs-based offers — catalog SKUs that close measured
+ *       gaps, each carrying the finding(s) as evidence.
+ *
+ * THE EVIDENCE RULE (non-negotiable): a SKU is offered only when a
+ * measured finding on a dated scan of the client's own domain calls
+ * for it. No audit -> no offers. A gap the delivery stack cannot fix
+ * (http_200 — hosting/DNS reachability) is guidance-only and is never
+ * attached to an offer. Prices always come from the live unified
+ * catalog at build time; nothing is priced from this file.
+ *
+ * REPAIR, NOT JUST ADVICE: every finding carries its repair path in
+ * the current delivery stack (see GAP_REPAIR): the Fix Pack autopilot
+ * (WP-063: deploy bundle -> install -> install signal -> watcher
+ * re-scan) or a DFY tier (DFYWATCH pack + FULFIL/1.0 acceptance
+ * gate), verified by re-scan with a signed POF-Δ receipt and a
+ * before/after score report. This module executes nothing itself in
+ * v1 — it exposes the path and its state; execution stays with the
+ * existing machinery. No parallel repair system is built here.
+ *
+ * PRIVACY SPLIT: with a domain only, purchases are listed with
+ * service + status + dates (no order id, no email, no install-signal
+ * token). Presenting the matching order id unlocks the owner view
+ * (order id + install signal URL) — the same trust level as the
+ * order status pages. Acceptance receipt ids are public verification
+ * handles and are shown in both views.
+ *
+ * Fail-soft by contract (same as concierge-50y-knowledge): public
+ * functions never throw; a missing data source degrades to an empty
+ * section, never to an invented one. Deps are injectable for tests,
+ * exactly like DFYWATCH / FULFIL.
+ */
+
+const PROTOCOL = 'COMPANION/1.0';
+const PUBLIC_ORIGIN = 'https://zeusai.pro';
+const VERIFY_URL = PUBLIC_ORIGIN + '/witness/proof-of-fix/verify';
+const AUDIT_URL = PUBLIC_ORIGIN + '/audit/';
+
+const FIX_PACK_CATALOG_ID = 'instant-ai-fix-pack';
+const FIX_PACK_PLAN_ID = 'unicorn:ai-fix-pack';
+const MONITOR_SERVICE_ID = 'instant-website-audit-monitor';
+const FIX_PACK_MAX_GAPS = 5;
+
+// DFY tiers by measured-gap capacity (mirrors DFYWATCH/1.0 SUPPORTED).
+const DFY_TIERS = Object.freeze([
+  { serviceId: 'instant-dfy-fix-starter', maxGaps: 5 },
+  { serviceId: 'instant-dfy-fix-growth', maxGaps: 12 },
+  { serviceId: 'instant-dfy-fix-scale', maxGaps: 20 },
+]);
+
+/**
+ * Repair coverage per canonical gap id (ACME/1.0 CANONICAL_CHECKS).
+ * `artefact` is the ready-to-publish file the existing packs deliver
+ * for the gap (dfy-automation FILE_PATHS / money-services FIX_FILES);
+ * null means the gap is a guided template edit in the DFY pack
+ * checklist (no standalone file). http_200 is deliberately ABSENT:
+ * hosting/DNS reachability has no in-stack repair — guidance only,
+ * never sold as fixable.
+ */
+const GAP_REPAIR = Object.freeze({
+  llms_txt_present: { artefact: 'llms.txt' },
+  robots_txt_ai_crawlers: { artefact: 'robots.txt' },
+  structured_jsonld: { artefact: 'snippets/schema-org-jsonld.html' },
+  security_hsts: { artefact: 'config/security-headers.nginx.conf' },
+  security_csp: { artefact: 'config/security-headers.nginx.conf' },
+  sitemap_present: { artefact: 'sitemap.xml' },
+  title_present: { artefact: null },
+  meta_description: { artefact: null },
+  single_h1: { artefact: null },
+  canonical_present: { artefact: null },
+  og_social_cards: { artefact: null },
+});
+
+const ACTIVE_FIX_STATUSES = Object.freeze(['awaiting_install', 'watching']);
+const FILE_EXT_TLDS = new Set(['js', 'json', 'html', 'htm', 'css', 'png', 'jpg', 'jpeg', 'gif', 'svg', 'pdf', 'txt', 'md', 'xml', 'zip', 'gz', 'php', 'asp', 'aspx', 'jsp']);
+
+/** Same normalization contract as DFYWATCH's normalizeDomain. */
+function normalizeDomain(raw) {
+  const s = String(raw || '').trim().toLowerCase()
+    .replace(/^https?:\/\//, '').split('/')[0].split('?')[0].split('#')[0];
+  return /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(s) ? s : '';
+}
+
+/** First plausible bare host in free text (emails and file names skipped). */
+function extractDomain(text) {
+  const s = String(text || '');
+  const re = /([a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+)/gi;
+  let m;
+  while ((m = re.exec(s)) !== null) {
+    const prev = m.index > 0 ? s[m.index - 1] : '';
+    if (prev === '@') continue; // an email's domain is not the client's site
+    const host = normalizeDomain(m[1]);
+    if (!host) continue;
+    const tld = host.split('.').pop();
+    if (!/^[a-z]{2,24}$/.test(tld) || FILE_EXT_TLDS.has(tld)) continue;
+    return host;
+  }
+  return '';
+}
+
+function safeCall(fn) { try { return fn(); } catch (_) { return null; } }
+function safeList(fn) { const v = safeCall(fn); return Array.isArray(v) ? v : []; }
+function safeCatalog(deps, id) {
+  if (!id) return null;
+  const svc = safeCall(() => deps.catalogById(id));
+  return svc && svc.id ? svc : null;
+}
+function safeSignal(deps, rec) {
+  if (typeof deps.signalUrlFor !== 'function') return null;
+  return safeCall(() => deps.signalUrlFor(rec));
+}
+
+function defaultDeps() {
+  const d = {};
+  try {
+    const magnet = require('../../backend/modules/autonomous-client-magnet');
+    d.getAudit = (domain) => magnet.getPersistedAudit(domain);
+  } catch (_) { d.getAudit = () => null; }
+  try {
+    const dfy = require('./dfy-automation');
+    d.listDfyEnrollments = () => dfy.listEnrollments();
+    d.signalUrlFor = (rec) => dfy.signalUrlFor(rec);
+  } catch (_) { d.listDfyEnrollments = () => []; d.signalUrlFor = () => null; }
+  try {
+    const mon = require('./monitor-scheduler');
+    d.listMonitorEnrollments = () => mon.listEnrollments();
+  } catch (_) { d.listMonitorEnrollments = () => []; }
+  try {
+    const fulfil = require('./fulfil-acceptance');
+    d.listAcceptance = () => fulfil.listAcceptance();
+  } catch (_) { d.listAcceptance = () => []; }
+  try {
+    const catalog = require('./unified-catalog');
+    d.catalogById = (id) => catalog.byId(id);
+  } catch (_) { d.catalogById = () => null; }
+  return d;
+}
+
+function resolveDeps(injected) {
+  const d = Object.assign({}, injected || {});
+  const need = ['getAudit', 'listDfyEnrollments', 'listMonitorEnrollments', 'listAcceptance', 'catalogById', 'signalUrlFor'];
+  if (need.some((k) => typeof d[k] !== 'function')) {
+    const def = defaultDeps();
+    for (const k of need) if (typeof d[k] !== 'function') d[k] = def[k];
+  }
+  return d;
+}
+
+/** Open measured findings of an audit, richest source first. */
+function findingsFromAudit(audit) {
+  if (!audit) return [];
+  const byId = new Map();
+  if (Array.isArray(audit.checks)) {
+    for (const c of audit.checks) {
+      if (c && c.id && !c.pass) {
+        byId.set(String(c.id), {
+          gapId: String(c.id),
+          issue: String(c.label || c.id),
+          remediation: String(c.fix || ''),
+        });
+      }
+    }
+  }
+  if (Array.isArray(audit.detectedGaps)) {
+    for (const g of audit.detectedGaps) {
+      if (!g || !g.id) continue;
+      const id = String(g.id);
+      const prev = byId.get(id) || { gapId: id, issue: String(g.issue || id), remediation: '' };
+      if (g.issue) prev.issue = String(g.issue);
+      if (g.remediation) prev.remediation = String(g.remediation);
+      byId.set(id, prev);
+    }
+  }
+  return Array.from(byId.values());
+}
+
+/**
+ * The repair path of one measured gap in the current delivery stack.
+ * opts: { fixableOpenCount, ownedFixActive }.
+ */
+function repairForGap(gapId, opts) {
+  const o = opts || {};
+  const spec = GAP_REPAIR[gapId] || null;
+  if (!spec) {
+    return {
+      gapId,
+      inStack: false,
+      artefact: null,
+      paths: [],
+      guidance: 'No in-stack repair exists for this gap: it is a hosting/DNS reachability problem. Restore a public HTTP 200 response for the domain first; the measured checks re-run on the next scan.',
+      verification: 'Re-scan (ACME/1.0) once the site answers 200.',
+    };
+  }
+  const count = Math.max(1, Number(o.fixableOpenCount || 1));
+  const dfyTier = DFY_TIERS.find((t) => t.maxGaps >= count) || DFY_TIERS[DFY_TIERS.length - 1];
+  const state = o.ownedFixActive ? 'owned_active' : 'available';
+  return {
+    gapId,
+    inStack: true,
+    artefact: spec.artefact,
+    paths: [
+      {
+        kind: 'fix_pack', serviceId: FIX_PACK_CATALOG_ID, checkoutPlan: FIX_PACK_PLAN_ID,
+        mode: 'self_install_bundle',
+        executor: 'DFYWATCH/1.0 Fix Pack autopilot (deploy bundle -> install -> install signal -> re-scan)',
+        state,
+      },
+      {
+        kind: 'dfy', serviceId: dfyTier.serviceId,
+        mode: 'prepared_pack_client_publishes',
+        executor: 'DFYWATCH/1.0 watcher + FULFIL/1.0 acceptance gate',
+        state,
+      },
+    ],
+    verification: 'Re-scan (ACME/1.0) -> FULFIL/1.0 verdict -> signed POF-Δ receipt with before/after scores',
+  };
+}
+
+function acceptanceIndex(records) {
+  const byOrder = new Map();
+  const byDomain = new Map();
+  for (const r of Array.isArray(records) ? records : []) {
+    if (!r) continue;
+    if (r.orderId) {
+      const prev = byOrder.get(r.orderId);
+      if (!prev || String(r.evaluatedAt || '') > String(prev.evaluatedAt || '')) byOrder.set(r.orderId, r);
+    }
+    if (r.domain) {
+      const prev = byDomain.get(r.domain);
+      if (!prev || String(r.evaluatedAt || '') > String(prev.evaluatedAt || '')) byDomain.set(r.domain, r);
+    }
+  }
+  return { byOrder, byDomain };
+}
+
+function acceptanceView(rec) {
+  if (!rec) return null;
+  return {
+    verdict: rec.verdict,
+    reason: rec.reason || null,
+    beforeScore: rec.beforeScore != null ? rec.beforeScore : null,
+    afterScore: rec.afterScore != null ? rec.afterScore : null,
+    closedGaps: Array.isArray(rec.closedGaps) ? rec.closedGaps.slice() : [],
+    residualGaps: Array.isArray(rec.residualGaps) ? rec.residualGaps.slice() : [],
+    evaluatedAt: rec.evaluatedAt || null,
+    deltaReceiptId: rec.deltaReceiptId || null,
+    verifyUrl: VERIFY_URL,
+  };
+}
+
+function deliveryStateOf(rec) {
+  switch (rec && rec.status) {
+    case 'awaiting_install': return 'awaiting_client_install';
+    case 'watching': return 'verification_in_progress';
+    case 'verified': return 'delivered_verified';
+    case 'expired_unverified': return 'expired_unverified';
+    case 'cancelled': return 'cancelled';
+    default: return String((rec && rec.status) || 'unknown');
+  }
+}
+
+function buildPurchases(domain, orderId, deps, accIdx) {
+  const out = [];
+  for (const rec of safeList(() => deps.listDfyEnrollments())) {
+    if (!rec || rec.domain !== domain) continue;
+    if (orderId && rec.orderId !== orderId) continue;
+    const ownerView = !!orderId && rec.orderId === orderId;
+    const svc = safeCatalog(deps, rec.serviceId === FIX_PACK_PLAN_ID ? FIX_PACK_CATALOG_ID : rec.serviceId);
+    const purchase = {
+      kind: 'fix',
+      serviceId: rec.serviceId,
+      catalogId: svc ? svc.id : null,
+      title: svc ? svc.title : rec.serviceId,
+      priceUSD: svc ? Number(svc.priceUSD || 0) : null,
+      status: rec.status,
+      deliveryState: deliveryStateOf(rec),
+      enrolledAt: rec.enrolledAt || null,
+      expiresAt: rec.expiresAt || null,
+      baselineScore: rec.baselineScore != null ? rec.baselineScore : null,
+      baselineGaps: Array.isArray(rec.baselineGaps) ? rec.baselineGaps.slice() : [],
+      verifiedGaps: Array.isArray(rec.verifiedGaps) ? rec.verifiedGaps.slice() : [],
+      acceptance: acceptanceView(accIdx.byOrder.get(rec.orderId) || null),
+    };
+    if (ownerView) {
+      purchase.orderId = rec.orderId;
+      if (rec.status === 'awaiting_install') {
+        const url = safeSignal(deps, rec);
+        if (url) purchase.installSignalUrl = url;
+      }
+    }
+    out.push(purchase);
+  }
+  for (const rec of safeList(() => deps.listMonitorEnrollments())) {
+    if (!rec || !Array.isArray(rec.domains) || !rec.domains.includes(domain)) continue;
+    if (orderId && rec.orderId !== orderId) continue;
+    const ownerView = !!orderId && rec.orderId === orderId;
+    const svc = safeCatalog(deps, rec.serviceId);
+    const purchase = {
+      kind: 'monitor',
+      serviceId: rec.serviceId,
+      catalogId: svc ? svc.id : null,
+      title: svc ? svc.title : rec.serviceId,
+      priceUSD: svc ? Number(svc.priceUSD || 0) : null,
+      billing: 'monthly',
+      status: rec.status,
+      deliveryState: rec.status === 'enrolled' ? 'active_monitoring' : String(rec.status || 'unknown'),
+      enrolledAt: rec.enrolledAt || null,
+      lastRunAt: rec.lastRunAt || null,
+      nextRunAt: rec.nextRunAt || null,
+      runs: rec.runs || 0,
+    };
+    if (ownerView) purchase.orderId = rec.orderId;
+    out.push(purchase);
+  }
+  return out;
+}
+
+/**
+ * Ranked needs-based offers. THE EVIDENCE RULE is enforced here by
+ * construction: an offer is emitted only with a non-empty evidence
+ * list drawn from the domain's own dated measured audit, and the
+ * final filter drops any offer whose evidence is empty.
+ */
+function buildOffers(domain, audit, findings, purchases, deps) {
+  if (!audit) return [];
+  const offers = [];
+  const scannedAt = audit.scannedAt || null;
+  const ownedFixActive = purchases.some((p) => p.kind === 'fix' && ACTIVE_FIX_STATUSES.includes(p.status));
+  const ownedMonitor = purchases.some((p) => p.kind === 'monitor' && p.status === 'enrolled');
+  const fixable = findings.filter((f) => GAP_REPAIR[f.gapId]);
+
+  if (fixable.length && !ownedFixActive) {
+    const evidence = fixable.map((f) => ({ gapId: f.gapId, issue: f.issue, scannedAt }));
+    const covers = fixable.map((f) => f.gapId);
+    const candidates = [];
+    if (fixable.length <= FIX_PACK_MAX_GAPS) candidates.push({ serviceId: FIX_PACK_CATALOG_ID, rank: 1 });
+    const dfy = DFY_TIERS.find((t) => t.maxGaps >= fixable.length);
+    if (dfy) candidates.push({ serviceId: dfy.serviceId, rank: 2 });
+    for (const c of candidates) {
+      const svc = safeCatalog(deps, c.serviceId);
+      if (!svc) continue;
+      offers.push({
+        serviceId: svc.id,
+        title: svc.title,
+        priceUSD: Number(svc.priceUSD || 0),
+        billing: svc.billing || 'one-time',
+        url: svc.checkoutPlan
+          ? '/checkout/?plan=' + encodeURIComponent(svc.checkoutPlan)
+          : '/checkout?service=' + encodeURIComponent(svc.id),
+        coversGapIds: covers,
+        evidence,
+        reason: 'Closes ' + covers.length + ' measured gap(s) from the '
+          + String(scannedAt || '').slice(0, 10) + ' scan of ' + domain + '.',
+        rank: c.rank,
+      });
+    }
+  }
+
+  if (!findings.length && !ownedMonitor) {
+    const svc = safeCatalog(deps, MONITOR_SERVICE_ID);
+    if (svc) {
+      offers.push({
+        serviceId: svc.id,
+        title: svc.title,
+        priceUSD: Number(svc.priceUSD || 0),
+        billing: svc.billing || 'monthly',
+        url: '/checkout?service=' + encodeURIComponent(svc.id),
+        coversGapIds: [],
+        evidence: [{
+          kind: 'clean_scan',
+          issue: 'All ' + (audit.checksTotal || 12) + ' measured checks passed on the dated scan; the monitor watches for drift.',
+          scannedAt,
+        }],
+        reason: 'Measured clean scan on ' + String(scannedAt || '').slice(0, 10)
+          + ' — protection against drift, not a fix.',
+        rank: 3,
+      });
+    }
+  }
+
+  return offers
+    .filter((o) => Array.isArray(o.evidence) && o.evidence.length > 0)
+    .sort((a, b) => (a.rank - b.rank) || (a.priceUSD - b.priceUSD));
+}
+
+function buildNextActions(input) {
+  const { domain, audit, findings, purchases, offers } = input;
+  const actions = [];
+  if (!audit) {
+    actions.push({
+      kind: 'scan',
+      title: 'Run the free measured scan',
+      detail: 'No measured audit exists for ' + domain + ' yet, so nothing is claimed and nothing is offered. The scan fetches your live pages and records dated, signed results.',
+      url: AUDIT_URL + encodeURIComponent(domain),
+    });
+    return actions.map((a, i) => Object.assign({ step: i + 1 }, a));
+  }
+  if (audit.stale) {
+    actions.push({
+      kind: 'rescan',
+      title: 'Refresh the scan before acting',
+      detail: 'The findings below are from ' + String(audit.scannedAt || '').slice(0, 10)
+        + ' and are stale (audits age out after 24h). A fresh scan re-measures the domain before any fix is verified against it.',
+      url: AUDIT_URL + encodeURIComponent(domain),
+    });
+  }
+  for (const p of purchases) {
+    if (p.kind === 'fix' && p.status === 'awaiting_install') {
+      const install = {
+        kind: 'install',
+        title: 'Install your ' + p.title,
+        detail: 'Your deploy bundle (deploy.sh + the exact files for your measured gaps + a sha256 manifest) was delivered with your order. Run the one-command deploy on your host, then signal the install — the watcher re-scans and verifies each fix automatically. ZeusAI never asks for your credentials.',
+      };
+      if (p.installSignalUrl) install.url = p.installSignalUrl;
+      actions.push(install);
+      actions.push({
+        kind: 'verify',
+        title: 'Watch for the verification verdict',
+        detail: 'After install, DFYWATCH re-scans on schedule and FULFIL/1.0 renders the verdict — before/after scores and a signed Proof-of-Fix receipt, emailed to you. Residual gaps are disclosed, never hidden.',
+      });
+    }
+    if (p.kind === 'fix' && p.status === 'watching') {
+      actions.push({
+        kind: 'verify',
+        title: 'Verification in progress for ' + p.title,
+        detail: 'The watcher re-scans every 3 days until every purchased gap measures closed or the 45-day window ends. Verdicts and signed receipts arrive by email as gaps flip.',
+      });
+    }
+    if (p.kind === 'fix' && p.status === 'verified') {
+      actions.push({
+        kind: 'result',
+        title: 'Delivered and verified: ' + p.title,
+        detail: p.acceptance
+          ? 'FULFIL/1.0 verdict ' + p.acceptance.verdict + ' — score '
+            + (p.acceptance.beforeScore == null ? 'not recorded' : p.acceptance.beforeScore)
+            + ' -> ' + (p.acceptance.afterScore == null ? 'not recorded' : p.acceptance.afterScore)
+            + '. Verify the signed receipt any time.'
+          : 'Every purchased gap measures closed on a dated re-scan.',
+        url: VERIFY_URL,
+      });
+    }
+    if (p.kind === 'fix' && p.status === 'expired_unverified') {
+      actions.push({
+        kind: 'attention',
+        title: 'Verification window ended for ' + p.title,
+        detail: 'The purchased gaps did not all measure closed inside the window. The fix-or-refund promise applies — reply to your delivery email and the team queue takes it from there. Nothing was marked fixed that did not measure fixed.',
+      });
+    }
+    if (p.kind === 'monitor' && p.status === 'enrolled') {
+      actions.push({
+        kind: 'monitor',
+        title: 'Monitor active for ' + domain,
+        detail: 'Weekly re-audits run automatically (MONSCHED/1.0); drift alerts and remediation notices arrive by email.',
+      });
+    }
+  }
+  for (const f of findings) {
+    const repair = f.repair || {};
+    actions.push({
+      kind: 'fix',
+      gapId: f.gapId,
+      title: 'Fix: ' + f.issue,
+      detail: (f.remediation || '')
+        + (repair.artefact ? ' Delivered artefact: ' + repair.artefact + '.' : '')
+        + (repair.inStack
+          ? ' Repair path: ' + repair.paths.map((p) => p.kind).join(' or ') + ' — verified by re-scan with a signed receipt.'
+          : ' ' + (repair.guidance || '')),
+    });
+  }
+  if (offers && offers.length) {
+    const top = offers[0];
+    actions.push({
+      kind: 'offer',
+      title: 'Close the measured gaps: ' + top.title + ' — $' + top.priceUSD + (top.billing === 'monthly' ? '/mo' : ''),
+      detail: top.reason,
+      url: top.url,
+    });
+  }
+  return actions.map((a, i) => Object.assign({ step: i + 1 }, a));
+}
+
+/**
+ * Assemble the full companion context. Returns null when the domain
+ * is unusable; never throws.
+ * input: { domain|url, orderId?, lang? }
+ */
+function buildContext(input, injectedDeps) {
+  try {
+    const opts = input || {};
+    const domain = normalizeDomain(opts.domain || opts.url || '');
+    if (!domain) return null;
+    const deps = resolveDeps(injectedDeps);
+    const orderId = opts.orderId ? String(opts.orderId) : null;
+
+    const audit = safeCall(() => deps.getAudit(domain)) || null;
+    const accIdx = acceptanceIndex(safeList(() => deps.listAcceptance()));
+    const purchases = buildPurchases(domain, orderId, deps, accIdx);
+
+    const rawFindings = findingsFromAudit(audit);
+    const fixableOpenCount = rawFindings.filter((f) => GAP_REPAIR[f.gapId]).length;
+    const ownedFixActive = purchases.some((p) => p.kind === 'fix' && ACTIVE_FIX_STATUSES.includes(p.status));
+    const findings = rawFindings.map((f) => Object.assign({}, f, {
+      repair: repairForGap(f.gapId, { fixableOpenCount, ownedFixActive }),
+    }));
+
+    const offers = buildOffers(domain, audit, findings, purchases, deps);
+    const nextActions = buildNextActions({ domain, audit, findings, purchases, offers });
+    const latestAcc = orderId
+      ? (accIdx.byOrder.get(orderId) || null)
+      : (accIdx.byDomain.get(domain) || null);
+
+    const ctx = {
+      protocol: PROTOCOL,
+      domain,
+      generatedAt: new Date().toISOString(),
+      audit: audit
+        ? {
+          found: true,
+          score: audit.score != null ? Number(audit.score) : (audit.liveScore != null ? Number(audit.liveScore) : null),
+          passedCount: audit.passedCount != null ? audit.passedCount : null,
+          checksTotal: audit.checksTotal != null ? audit.checksTotal : 12,
+          scannedAt: audit.scannedAt || null,
+          stale: !!audit.stale,
+          reportUrl: AUDIT_URL + encodeURIComponent(domain),
+        }
+        : { found: false, reportUrl: AUDIT_URL + encodeURIComponent(domain) },
+      findings,
+      purchases,
+      offers,
+      nextActions,
+      beforeAfter: latestAcc ? acceptanceView(latestAcc) : null,
+    };
+    ctx.card = {
+      kind: 'companion',
+      title: 'Site companion — ' + domain,
+      domain,
+      score: ctx.audit.found ? ctx.audit.score : null,
+      scannedAt: ctx.audit.found ? ctx.audit.scannedAt : null,
+      openFindings: findings.length,
+      offers: offers.map((o) => ({
+        id: o.serviceId, title: o.title, price: o.priceUSD, billing: o.billing,
+        url: o.url, coversGapIds: o.coversGapIds,
+      })),
+      nextActions: nextActions.slice(0, 5),
+    };
+    return ctx;
+  } catch (_) {
+    return null;
+  }
+}
+
+/** Compact deterministic chat text (EN/RO), appended by the concierge. */
+function renderReply(ctx, lang) {
+  if (!ctx) return '';
+  const ro = lang === 'ro';
+  const d = ctx.domain;
+  if (!ctx.audit || !ctx.audit.found) {
+    return ro
+      ? 'Nu există încă o scanare măsurată pentru ' + d + '. Rulează scanarea gratuită și lucrăm din constatări reale, nu din presupuneri: ' + AUDIT_URL + encodeURIComponent(d)
+      : 'No measured scan exists for ' + d + ' yet. Run the free scan and we work from real findings, not guesses: ' + AUDIT_URL + encodeURIComponent(d);
+  }
+  const lines = [];
+  lines.push(ro
+    ? '**Companion ' + d + '** — scor măsurat ' + ctx.audit.score + '/100 (' + String(ctx.audit.scannedAt || '').slice(0, 10) + '), ' + ctx.findings.length + ' constatări deschise.'
+    : '**Companion for ' + d + '** — measured score ' + ctx.audit.score + '/100 (' + String(ctx.audit.scannedAt || '').slice(0, 10) + '), ' + ctx.findings.length + ' open finding(s).');
+  if (ctx.beforeAfter) {
+    lines.push(ro
+      ? 'Verdict FULFIL/1.0: ' + ctx.beforeAfter.verdict + ' — scor ' + ctx.beforeAfter.beforeScore + ' → ' + ctx.beforeAfter.afterScore + '. Verifică chitanța semnată: ' + VERIFY_URL
+      : 'FULFIL/1.0 verdict: ' + ctx.beforeAfter.verdict + ' — score ' + ctx.beforeAfter.beforeScore + ' -> ' + ctx.beforeAfter.afterScore + '. Verify the signed receipt: ' + VERIFY_URL);
+  }
+  const steps = (ctx.nextActions || []).slice(0, 4);
+  if (steps.length) {
+    lines.push(ro ? 'Pașii următori:' : 'Next steps:');
+    for (const a of steps) lines.push(a.step + '. ' + a.title + (a.url ? ' — ' + (a.url.startsWith('/') ? PUBLIC_ORIGIN + a.url : a.url) : ''));
+  }
+  const top = (ctx.offers || [])[0];
+  if (top) {
+    lines.push(ro
+      ? 'Recomandare pe constatări măsurate: **' + top.title + '** — $' + top.priceUSD + (top.billing === 'monthly' ? '/lună' : '') + ' (' + top.reason + ') ' + PUBLIC_ORIGIN + top.url
+      : 'Measured recommendation: **' + top.title + '** — $' + top.priceUSD + (top.billing === 'monthly' ? '/mo' : '') + ' (' + top.reason + ') ' + PUBLIC_ORIGIN + top.url);
+  }
+  return lines.join('\n');
+}
+
+module.exports = {
+  PROTOCOL, VERIFY_URL, AUDIT_URL,
+  FIX_PACK_CATALOG_ID, FIX_PACK_PLAN_ID, MONITOR_SERVICE_ID,
+  DFY_TIERS, GAP_REPAIR, ACTIVE_FIX_STATUSES,
+  normalizeDomain, extractDomain,
+  findingsFromAudit, repairForGap, buildOffers, buildPurchases, buildNextActions,
+  buildContext, renderReply,
+};
