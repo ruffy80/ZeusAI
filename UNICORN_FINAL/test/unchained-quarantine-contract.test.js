@@ -72,6 +72,7 @@ const QUARANTINE = {
   'viral-growth-innovations': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'world-profit-os': 'large profit OS bundle; overlaps chained money suites, determinism unproven',
   'world-viral-graph-pr1039': 'PR-specific viral graph; overlaps chained viral suites, determinism unproven',
+  'wp105b-signer-tail-cache': 'WP-105b signer half — witness audit-chain tail cache (split from wp105b-sync-hotpaths after PR #1462 superseded the ACME half); new suite — quarantine explicitly, wire into test:chain after a green isolated run',
 };
 
 let passed = 0;
