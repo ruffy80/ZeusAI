@@ -363,7 +363,7 @@ function agencyBundle(serviceId, lines, receipt, opts) {
     '- Agency name: **' + agencyName + '**',
     '- Logo URL: ' + (logoUrl || '(none supplied — reports render the agency name as text; add a logo URL on the next order or reply to the delivery email)'),
     '- Brand color: `' + brandColor + '`',
-    '- Plan: ' + tier.sites + ' client sites · $' + tier.priceUSD + '/month · client domains enrolled: ' + domains.length + ' of ' + tier.sites,
+    '- Plan: ' + tier.sites + ' client sites · $' + tier.priceUSD + ' per prepaid 30-day term · no auto-charge: renewal is manual by emailed invoice before the term ends, 7-day grace, monitoring pauses if a term is unpaid (MONBILL/1.0) · client domains enrolled: ' + domains.length + ' of ' + tier.sites,
     '',
     'No ZeusAI branding appears on the client-facing report structure below; the audit engine and permanent report URLs are the measurement source.',
     '',

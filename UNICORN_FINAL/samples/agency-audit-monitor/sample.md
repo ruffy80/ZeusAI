@@ -13,7 +13,7 @@
 - Agency name: **Example Agency** (fictional)
 - Logo URL: https://example-agency.com/logo.svg (example)
 - Brand color: `#2563eb`
-- Plan: 20 client sites · $299/month · client domains enrolled: 2 of 20
+- Plan: 20 client sites · $299 per prepaid 30-day term · no auto-charge: renewal is manual by emailed invoice before the term ends, 7-day grace, monitoring pauses if a term is unpaid (MONBILL/1.0) · client domains enrolled: 2 of 20
 
 No ZeusAI branding appears on the client-facing report structure.
 
