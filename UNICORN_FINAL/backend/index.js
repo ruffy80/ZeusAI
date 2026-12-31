@@ -7151,6 +7151,28 @@ app.get('/api/evolution/pipeline', (req, res) => {
   }
 });
 
+// WORLD-INTEL/1.0: verified global intelligence summary & sourced signal ingestion.
+app.get('/api/world-intel/summary', (req, res) => {
+  try {
+    const wib = require('./lib/world-intel-bus');
+    res.set('Cache-Control', 'no-store');
+    return res.json(wib.summarize());
+  } catch (e) {
+    return res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
+app.post('/api/world-intel/record', express.json({ limit: '64kb' }), (req, res) => {
+  try {
+    const wib = require('./lib/world-intel-bus');
+    const out = wib.recordSignal(req.body || {});
+    res.set('Cache-Control', 'no-store');
+    return res.status(out.ok ? 200 : 400).json(out);
+  } catch (e) {
+    return res.status(400).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
 // WP-042 / WP-066: stateless nginx/combined access-log parser (observed AI crawler hits only).
 app.post('/api/tools/agent-visits/parse', express.json({ limit: '512kb' }), (req, res) => {
   try {

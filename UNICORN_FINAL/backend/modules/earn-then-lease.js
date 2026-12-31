@@ -134,6 +134,11 @@ function rung() {
   const maxPromptUsdPerMillion = open
     ? _round(cap == null ? remainingUsd : Math.min(cap, remainingUsd))
     : 0;
+  let worldIntel = null;
+  try {
+    const wib = require('../lib/world-intel-bus');
+    worldIntel = wib.evaluateSelfFundingFit({ confirmedBudgetUsd: remainingUsd });
+  } catch (_) { worldIntel = null; }
   return {
     protocol: PROTOCOL,
     inventsProfit: false,
@@ -153,11 +158,27 @@ function rung() {
     spendKnown,
     remainingUsd,
     maxPromptUsdPerMillion,
+    worldIntel,
     payers: ['ai-cost-ledger', 'ai-cfo-agent'],
     note: open
       ? 'Confirmed cash opened the earned lane. A priced catalog row is callable inside the remaining share. ai-cost-ledger records the spend. ai-cfo-agent reads the same paid ledger.'
       : 'No confirmed cash is left for AI. Only rows with prompt price 0 or a :free id are callable. Paid rows stay listed. The flat monthly budget does not open them.',
   };
+}
+
+function evaluateSelfFundingFit(opts = {}) {
+  const r = rung();
+  try {
+    const wib = require('../lib/world-intel-bus');
+    return wib.evaluateSelfFundingFit({
+      confirmedBudgetUsd: opts.confirmedBudgetUsd != null ? opts.confirmedBudgetUsd : r.remainingUsd,
+      serviceId: opts.serviceId,
+      category: opts.category,
+      signals: opts.signals,
+    });
+  } catch (_) {
+    return { approved: false, recommendation: 'world_intel_unavailable', marketBacked: false };
+  }
 }
 
 function providerCallable(name, costTier, modelId, promptPerM) {
@@ -190,5 +211,6 @@ module.exports = {
   isFreeRow,
   confirmedCash,
   rung,
+  evaluateSelfFundingFit,
   providerCallable,
 };

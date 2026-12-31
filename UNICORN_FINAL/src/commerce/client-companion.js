@@ -605,7 +605,13 @@ function buildContext(input, injectedDeps) {
 
     const allAccRecords = safeList(() => deps.listAcceptance());
     const learningWeights = zeusLearn ? zeusLearn.computeWeights(safeList(() => zeusLearn.readOutcomes())) : {};
-    const forwardRadar = zeusLearn ? zeusLearn.buildForwardRadarWarnings(findings, opts.externalChanges || []) : [];
+    let externalChanges = Array.isArray(opts.externalChanges) ? opts.externalChanges : null;
+    if (!externalChanges) {
+      try {
+        externalChanges = require('../../backend/lib/world-intel-bus').toForwardRadarChanges();
+      } catch (_) { externalChanges = []; }
+    }
+    const forwardRadar = zeusLearn ? zeusLearn.buildForwardRadarWarnings(findings, externalChanges) : [];
     const proofTimeline = zeusLearn ? zeusLearn.buildProofTimeline(domain, allAccRecords, opts.agencyBrand || null) : null;
     const companionUrl = zeusLearn ? zeusLearn.companionAccessUrl(domain, orderId) : (AUDIT_URL + encodeURIComponent(domain));
 
