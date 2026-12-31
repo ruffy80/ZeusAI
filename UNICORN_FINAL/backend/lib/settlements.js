@@ -2,8 +2,34 @@
 
 // Read only. The commerce writers append complete snapshots. An older UAIC
 // receipt must never override the final state of a sovereign order.
+//
+// WP-105c (2026-12-31 lag wave 3): latestRows() used to re-read and re-parse
+// the WHOLE orders.jsonl / uaic-receipts.jsonl on every call
+// (`fs.readFileSync` at the old line 29), and readCosts() did the same to
+// the AI cost ledger. readSettlementLedger() is called from status /
+// snapshot / refresh paths of reality-metrics, ai-cfo-agent (30-min timer
+// plus every getStatus/process call), profit-autopilot (15-min refresh),
+// earn-then-lease and the treasury reconciler, so the blocking cost grew
+// with the ledgers: BRIDGE measured 15–33 s cumulative over ~90–190 calls
+// with lagP95 peaks of 8.1 s after deploys.
+//
+// The ledgers are now folded incrementally with the WP-105b witness-signer
+// tail-cache pattern (stat signature + delta-only reads; see latestRows).
+// The shared jsonl-store readParsedCached was evaluated first and does
+// NOT fit here: it never re-validates bytes before its cached offset, so
+// a wholesale replacement of a ledger by a LARGER file is misread as an
+// append — while this module's semantics (and its chained economics
+// suite, which rewrites ledgers with writeFileSync) require a replaced
+// file to be read fresh. The tail fingerprint in latestRows() closes
+// exactly that gap. readCosts() uses the jsonl-store stat-invalidated
+// text cache, which is replacement-safe (size + mtime must both match
+// for a hit). Exported APIs, on-disk formats and result semantics are
+// unchanged; the fail-closed damaged-ledger rule is carried over
+// explicitly in the fold below.
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const { readTextCached } = require('./jsonl-store');
 
 const DATA = path.resolve(__dirname, '..', '..', 'data');
 const TEST_EMAIL = /^(smoke@zeusai\.pro|test@test\.com|example@example\.com)$/i;
@@ -23,22 +49,155 @@ function resolveCommerceDir() {
     || path.join(process.env.UNICORN_DATA_DIR || DATA, 'commerce');
 }
 
-function latestRows(file, receipt) {
-  const latest = new Map();
+// Incremental ledger fold (WP-105c), following the witness-signer tail
+// cache (WP-105b): per (file, kind) state remembers the consumed byte
+// offset, the folded latest-per-id Map and a fingerprint of the last
+// bytes before the offset. A steady-state call is one statSync; a growth
+// call re-checks the fingerprint (<= 512 B read) and consumes only the
+// appended delta. Truncation / rotation (size shrink), a same-size
+// rewrite (mtime change) or a fingerprint mismatch (wholesale replacement
+// by a larger file) force one full re-read from byte 0 — the old
+// whole-file read's "always see the current file" semantics.
+//
+// Fail-closed rule carried over exactly: the old read returned null for
+// the ENTIRE ledger when any single line was damaged or incomplete (a
+// damaged ledger may contain a lost refund, so no earlier paid rows may
+// be retained). The fold records that as `poisoned`, which persists
+// across later appends until the file is replaced and re-read fresh.
+// Missing file == empty Map, preserving the old ENOENT behaviour. The
+// unterminated tail segment is evaluated provisionally on the same
+// terms (see _consumeLedgerChunk): a torn append fails closed, exactly
+// as the old read failed on it — the economics suite pins this ("a
+// broken append cannot expose the previous success as current").
+const TAIL_FINGERPRINT_BYTES = 512;
+const _ledgerStates = new Map();
+const _ledgerIoStats = { bytesRead: 0, fullReads: 0, deltaReads: 0, fingerprintReads: 0 };
+
+function _readRange(file, start, len) {
+  const buf = Buffer.alloc(len);
+  const fd = fs.openSync(file, 'r');
   try {
-    for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
-      if (!line.trim()) continue;
-      const row = JSON.parse(line);
-      const id = text(row.orderId) || (receipt && text(row.id));
-      if (!id || !text(row.status)) throw new Error('incomplete_row');
-      latest.set(id, row);
-    }
-    return latest;
-  } catch (error) {
-    // One writer can be unused. A damaged ledger, however, may contain a
-    // lost refund. Do not retain earlier paid rows in that case.
-    return error.code === 'ENOENT' ? latest : null;
+    fs.readSync(fd, buf, 0, len, start);
+  } finally {
+    fs.closeSync(fd);
   }
+  _ledgerIoStats.bytesRead += len;
+  return buf;
+}
+
+function _tailFingerprint(file, size) {
+  const len = Math.min(size, TAIL_FINGERPRINT_BYTES);
+  if (!len) return null;
+  return crypto.createHash('sha256').update(_readRange(file, size - len, len)).digest('hex');
+}
+
+function _newLedgerState() {
+  return {
+    offset: 0, mtimeMs: null, bufferBytes: Buffer.alloc(0),
+    latest: new Map(), poisoned: false, tailHash: null,
+    tailRow: null, tailId: null, tailPoisoned: false,
+  };
+}
+
+function _resetLedgerState(st) {
+  st.offset = 0;
+  st.bufferBytes = Buffer.alloc(0);
+  st.latest = new Map();
+  st.poisoned = false;
+  st.tailHash = null;
+  st.tailRow = null;
+  st.tailId = null;
+  st.tailPoisoned = false;
+}
+
+function _parseLedgerRow(line, receipt) {
+  const row = JSON.parse(line);
+  const id = text(row.orderId) || (receipt && text(row.id));
+  if (!id || !text(row.status)) throw new Error('incomplete_row');
+  return { row, id };
+}
+
+function _consumeLedgerChunk(st, chunkBuf, receipt) {
+  // Work on raw bytes and decode only up to the last newline, so a UTF-8
+  // multi-byte character split across two deltas is never corrupted.
+  const data = Buffer.concat([st.bufferBytes, chunkBuf]);
+  const lastNl = data.lastIndexOf(0x0a);
+  if (lastNl >= 0) {
+    for (const line of data.subarray(0, lastNl).toString('utf8').split('\n')) {
+      if (!line.trim() || st.poisoned) continue;
+      try {
+        const { row, id } = _parseLedgerRow(line, receipt);
+        st.latest.set(id, row);
+      } catch (_) {
+        st.poisoned = true;
+      }
+    }
+    st.bufferBytes = data.subarray(lastNl + 1);
+  } else {
+    st.bufferBytes = data;
+  }
+  // The unterminated tail is evaluated as a line on every fold, exactly
+  // like the old split('\n') whole-file read evaluated its last segment:
+  // blank tail is ignored, a complete-JSON tail counts as a row, and
+  // anything else (torn append, damaged row) fails the ledger closed
+  // until the append is completed or the file is replaced. The tail row
+  // is kept provisional — never folded into `latest` — so completing or
+  // extending the line in a later delta re-evaluates it from scratch.
+  st.tailRow = null;
+  st.tailId = null;
+  st.tailPoisoned = false;
+  const tail = st.bufferBytes.toString('utf8');
+  if (tail.trim()) {
+    try {
+      const { row, id } = _parseLedgerRow(tail, receipt);
+      st.tailRow = row;
+      st.tailId = id;
+    } catch (_) {
+      st.tailPoisoned = true;
+    }
+  }
+}
+
+function latestRows(file, receipt) {
+  const key = String(file) + '::' + (receipt ? 'receipts' : 'orders');
+  let st = _ledgerStates.get(key);
+  if (!st) {
+    st = _newLedgerState();
+    _ledgerStates.set(key, st);
+  }
+  let stat;
+  try {
+    stat = fs.statSync(file);
+  } catch (_) {
+    // One writer can be unused: missing ledger == empty Map (old ENOENT).
+    _resetLedgerState(st);
+    st.mtimeMs = null;
+    return new Map();
+  }
+  const size = stat.size;
+  if (size < st.offset || (size === st.offset && st.mtimeMs !== null && st.mtimeMs !== stat.mtimeMs)) {
+    _resetLedgerState(st);
+  }
+  if (size > st.offset) {
+    if (st.offset > 0) _ledgerIoStats.fingerprintReads += 1;
+    if (st.offset > 0 && st.tailHash !== _tailFingerprint(file, st.offset)) {
+      // Bytes before the consumed offset changed under us: the file was
+      // replaced wholesale, not appended to. Re-read from byte 0.
+      _resetLedgerState(st);
+    }
+    if (st.offset === 0) _ledgerIoStats.fullReads += 1;
+    else _ledgerIoStats.deltaReads += 1;
+    const chunk = _readRange(file, st.offset, size - st.offset);
+    st.offset = size;
+    _consumeLedgerChunk(st, chunk, receipt);
+    _ledgerIoStats.fingerprintReads += 1;
+    st.tailHash = _tailFingerprint(file, size);
+  }
+  st.mtimeMs = stat.mtimeMs;
+  if (st.poisoned || st.tailPoisoned) return null;
+  const latest = new Map(st.latest);
+  if (st.tailRow) latest.set(st.tailId, st.tailRow);
+  return latest;
 }
 
 function latestOrders() {
@@ -75,7 +234,12 @@ function paymentProof(row, rail, receipt) {
 function readCosts(since, monthStart, now) {
   const file = process.env.ATRO_AI_COST_FILE || path.join(DATA, 'ai-cost', 'ledger.json');
   try {
-    const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+    // Stat-invalidated text cache (jsonl-store): unchanged file == no
+    // re-read; a rewrite is picked up on the next call, as before.
+    // Missing file returns null here, matching the old ENOENT -> null.
+    const rawText = readTextCached(file);
+    if (rawText == null) return null;
+    const raw = JSON.parse(rawText);
     // ai-cost-ledger writes a rolling array of {ts, costUsd}. Older single
     // totals can support a lifetime figure, never a monthly one.
     const entries = Array.isArray(raw) ? raw : raw?.entries;
@@ -230,4 +394,8 @@ function readSettlementLedger({ withCosts = true } = {}) {
   return { ok, totals, records, month, reversedServices };
 }
 
-module.exports = { readSettlementLedger, resolveCommerceDir, latestOrders };
+module.exports = {
+  readSettlementLedger, resolveCommerceDir, latestOrders,
+  // Diagnostic counters for the WP-105c incremental fold (tests / BRIDGE).
+  _ledgerIoStats: () => ({ ..._ledgerIoStats }),
+};
