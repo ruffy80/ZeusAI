@@ -1510,6 +1510,7 @@ async function fulfillService(receipt, serviceId) {
       try { require('../../commerce/dfy-automation').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
       try { require('../../commerce/content-autopilot-service').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
       try { require('../../commerce/citation-runner').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
+      try { require('../../commerce/brand-runner').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
       try { require('../../commerce/enterprise-pipeline').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
       try { require('../../commerce/hosted-agent-supervisor').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
       return artifact;
@@ -1527,6 +1528,7 @@ async function fulfillService(receipt, serviceId) {
   try { require('../../commerce/dfy-automation').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
   try { require('../../commerce/content-autopilot-service').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
   try { require('../../commerce/citation-runner').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
+  try { require('../../commerce/brand-runner').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
   try { require('../../commerce/enterprise-pipeline').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
   try { require('../../commerce/hosted-agent-supervisor').enrollFromReceipt(receipt, serviceId); } catch (_) { /* non-fatal */ }
   if (recipe && recipe.id === 'website-audit') {

@@ -72,6 +72,11 @@ const MECHANISMS = Object.freeze({
     module: 'src/commerce/monitor-scheduler.js',
     note: 'MONBILL/1.0 prepaid-term machine inside MONSCHED/1.0: paidThrough, T-remind renewal invoice, grace, paused_unpaid; term length and reminder offset are parameters (30d/T-7 monthly, 365d/T-14 annual).',
   }),
+  BRANDRUN_TERM: Object.freeze({
+    kind: 'prepaid_term_machine',
+    module: 'src/commerce/brand-runner.js',
+    note: 'BRANDRUN/1.0 mirrored MONBILL machine inside the brand-presence runner (tier cadence weekly/daily, baseline diffing, emailed run reports). Landed via the PROMISE/1.0 PR (WP-146); before it, no brand-monitor scheduler existed and the family was declared founding-assisted.',
+  }),
   CITRUN_TERM: Object.freeze({
     kind: 'prepaid_term_machine',
     module: 'src/commerce/citation-runner.js',
@@ -228,9 +233,9 @@ const SKUS = Object.freeze({
   'instant-rag-hosted-starter': { archetype: 'subscription_monthly', priceUSD: 149, enforcement: 'NONE', declaration: 'FOUNDING_ASSISTED_NO_SCHEDULER', cadence: 'none — no runner exists', note: 'Deliverable is labelled founding-assisted ("until the scheduler owns this"); nothing enrolls or refreshes on a cadence.' },
   'instant-rag-hosted-growth': { archetype: 'subscription_monthly', priceUSD: 299, enforcement: 'NONE', declaration: 'FOUNDING_ASSISTED_NO_SCHEDULER', cadence: 'none — no runner exists' },
   'instant-rag-hosted-scale': { archetype: 'subscription_monthly', priceUSD: 499, enforcement: 'NONE', declaration: 'FOUNDING_ASSISTED_NO_SCHEDULER', cadence: 'none — no runner exists' },
-  'instant-brand-monitor-starter': { archetype: 'subscription_monthly', priceUSD: 349, enforcement: 'NONE', declaration: 'FOUNDING_ASSISTED_NO_SCHEDULER', cadence: 'none — no runner exists', note: 'No brand-monitor scheduler exists anywhere in the repo (code-search verified); delivery is founding-assisted.' },
-  'instant-brand-monitor-growth': { archetype: 'subscription_monthly', priceUSD: 699, enforcement: 'NONE', declaration: 'FOUNDING_ASSISTED_NO_SCHEDULER', cadence: 'none — no runner exists' },
-  'instant-brand-monitor-scale': { archetype: 'subscription_monthly', priceUSD: 1299, enforcement: 'NONE', declaration: 'FOUNDING_ASSISTED_NO_SCHEDULER', cadence: 'none — no runner exists' },
+  'instant-brand-monitor-starter': { archetype: 'subscription_monthly', priceUSD: 349, enforcement: 'BRANDRUN_TERM', cadence: 'weekly brand-presence checks (BRANDRUN)', note: 'BRANDRUN/1.0 landed via the PROMISE/1.0 PR (WP-146); before it this family was declared FOUNDING_ASSISTED_NO_SCHEDULER.' },
+  'instant-brand-monitor-growth': { archetype: 'subscription_monthly', priceUSD: 699, enforcement: 'BRANDRUN_TERM', cadence: 'weekly brand-presence checks (BRANDRUN)' },
+  'instant-brand-monitor-scale': { archetype: 'subscription_monthly', priceUSD: 1299, enforcement: 'BRANDRUN_TERM', cadence: 'daily brand-presence checks (BRANDRUN)' },
 });
 
 /**

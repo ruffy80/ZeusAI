@@ -594,8 +594,8 @@ const SEED = [
     priceUSD: 149,
     billing: 'monthly',
     deliveryMinutes: 5,
-    when: 'Corpus intake + eval structure in ~5 min · monthly refresh',
-    description: 'Hosted add-on to the $1,499 RAG Chatbot setup: corpus hosting for up to 500 pages with monthly refresh, dated change manifest, and an eval report with citations and unanswered questions measured on your real corpus. No secrets in intake — public docs URLs only. $149 for the first prepaid 30-day term; no auto-charge — renewal is manual by emailed invoice before the term ends, with a 7-day grace period, and corpus hosting pauses if a term is unpaid.',
+    when: 'Corpus intake + eval structure in ~5 min · monthly founding-assisted refresh',
+    description: 'Hosted add-on to the $1,499 RAG Chatbot setup: corpus hosting record for up to 500 pages. Refreshes run monthly as founding-assisted, operator-run updates — each with a dated change manifest and an eval report (citations and unanswered questions) produced from that run; nothing is scored before your corpus is ingested, and refresh automation is tracked as RAGREFRESH/1.0. No secrets in intake — public docs URLs only. $149 for the first prepaid 30-day term; no auto-charge — renewal is manual by emailed invoice before the term ends, with a 7-day grace period, and corpus hosting pauses if a term is unpaid.',
     inputs: [
       { key: 'corpusSource', label: 'Corpus source (public docs URL or sitemap — no secrets)', required: true, type: 'url' },
       { key: 'evalQuestions', label: 'Eval questions (comma-separated)', required: false, type: 'textarea' },
@@ -610,8 +610,8 @@ const SEED = [
     priceUSD: 299,
     billing: 'monthly',
     deliveryMinutes: 5,
-    when: 'Corpus intake + eval structure in ~5 min · weekly refresh',
-    description: 'Hosted add-on to the $1,499 RAG Chatbot setup: corpus hosting for up to 2,500 pages with weekly refresh, dated change manifest, and an eval report with citations and unanswered questions measured on your real corpus. No secrets in intake — public docs URLs only. $299 for the first prepaid 30-day term; no auto-charge — renewal is manual by emailed invoice before the term ends, with a 7-day grace period, and corpus hosting pauses if a term is unpaid.',
+    when: 'Corpus intake + eval structure in ~5 min · weekly founding-assisted refresh',
+    description: 'Hosted add-on to the $1,499 RAG Chatbot setup: corpus hosting record for up to 2,500 pages. Refreshes run weekly as founding-assisted, operator-run updates — each with a dated change manifest and an eval report (citations and unanswered questions) produced from that run; nothing is scored before your corpus is ingested, and refresh automation is tracked as RAGREFRESH/1.0. No secrets in intake — public docs URLs only. $299 for the first prepaid 30-day term; no auto-charge — renewal is manual by emailed invoice before the term ends, with a 7-day grace period, and corpus hosting pauses if a term is unpaid.',
     inputs: [
       { key: 'corpusSource', label: 'Corpus source (public docs URL or sitemap — no secrets)', required: true, type: 'url' },
       { key: 'evalQuestions', label: 'Eval questions (comma-separated)', required: false, type: 'textarea' },
@@ -626,8 +626,8 @@ const SEED = [
     priceUSD: 499,
     billing: 'monthly',
     deliveryMinutes: 5,
-    when: 'Corpus intake + eval structure in ~5 min · daily refresh',
-    description: 'Hosted add-on to the $1,499 RAG Chatbot setup: corpus hosting for up to 10,000 pages with daily refresh, dated change manifest, and an eval report with citations and unanswered questions measured on your real corpus. No secrets in intake — public docs URLs only. $499 for the first prepaid 30-day term; no auto-charge — renewal is manual by emailed invoice before the term ends, with a 7-day grace period, and corpus hosting pauses if a term is unpaid.',
+    when: 'Corpus intake + eval structure in ~5 min · daily founding-assisted refresh',
+    description: 'Hosted add-on to the $1,499 RAG Chatbot setup: corpus hosting record for up to 10,000 pages. Refreshes run daily as founding-assisted, operator-run updates — each with a dated change manifest and an eval report (citations and unanswered questions) produced from that run; nothing is scored before your corpus is ingested, and refresh automation is tracked as RAGREFRESH/1.0. No secrets in intake — public docs URLs only. $499 for the first prepaid 30-day term; no auto-charge — renewal is manual by emailed invoice before the term ends, with a 7-day grace period, and corpus hosting pauses if a term is unpaid.',
     inputs: [
       { key: 'corpusSource', label: 'Corpus source (public docs URL or sitemap — no secrets)', required: true, type: 'url' },
       { key: 'evalQuestions', label: 'Eval questions (comma-separated)', required: false, type: 'textarea' },
