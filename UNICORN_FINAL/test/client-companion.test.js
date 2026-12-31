@@ -203,6 +203,25 @@ const acceptanceRec = {
   assert.ok(indexSrc.includes("'/api/concierge/companion'"), 'companion endpoint is registered + allowlisted');
   assert.ok(indexSrc.includes("send('companion', companionCtx)"), 'SSE stream emits the companion context');
   assert.ok(indexSrc.includes('companion: companionCtx || null'), 'JSON response carries the companion context');
+  // Scope contract: the boot binding must be a TOP-LEVEL declaration (line
+  // start, module scope) with the SAME identifier the handlers reference.
+  // A `let clientCompanion` nested inside another module's try block is
+  // block-scoped and invisible to unicornHandler (ReferenceError at runtime,
+  // CI run 52960206679) — the includes() checks above cannot see that.
+  const declMatches = indexSrc.match(/let clientCompanion\b/g) || [];
+  assert.strictEqual(declMatches.length, 1, 'exactly one clientCompanion declaration');
+  assert.ok(/\nlet clientCompanion = null; try \{ clientCompanion = require\('\.\/commerce\/client-companion'\)/.test(indexSrc),
+    'clientCompanion is declared at top level (line start) via the fail-soft boot-require pattern');
+  assert.ok(indexSrc.includes('clientCompanion.buildContext('), 'handlers reference the same clientCompanion identifier');
+  // Nesting contract: the concierge-50y boot statement must CLOSE before the
+  // clientCompanion declaration starts. In the buggy wiring the declaration
+  // sat between concierge-50y's `try {` and its closing catch — physically at
+  // a line start, but block-scoped inside the try, hence invisible at module
+  // level. Ordering of the two statements is what distinguishes the two.
+  const declIdx = indexSrc.indexOf('let clientCompanion = null;');
+  const conciergeCloseIdx = indexSrc.indexOf("console.warn('[concierge-50y-knowledge] not loaded:'");
+  assert.ok(conciergeCloseIdx !== -1 && conciergeCloseIdx < declIdx,
+    'concierge-50y boot block closes before the clientCompanion declaration (declaration is not nested inside it)');
 
   console.log('client-companion.test.js: all assertions passed');
 })();

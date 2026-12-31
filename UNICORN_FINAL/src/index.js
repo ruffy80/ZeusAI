@@ -2226,7 +2226,8 @@ try {
 } catch (e) { console.warn('[dynamic-pricing] catalog seeding skipped:', e && e.message); }
 
 let concierge50y = null; try { concierge50y = require('./concierge-50y-knowledge');
-let clientCompanion = null; try { clientCompanion = require('./commerce/client-companion'); console.log('[client-companion] loaded · ' + clientCompanion.PROTOCOL); } catch (e) { console.warn('[client-companion] not loaded:', e.message); } console.log('[concierge-50y-knowledge] loaded · ' + concierge50y.getKnowledgeSummary().capabilityCount + ' capabilities · masked-ad → autoviralizer'); } catch (e) { console.warn('[concierge-50y-knowledge] not loaded:', e.message); }
+console.log('[concierge-50y-knowledge] loaded · ' + concierge50y.getKnowledgeSummary().capabilityCount + ' capabilities · masked-ad → autoviralizer'); } catch (e) { console.warn('[concierge-50y-knowledge] not loaded:', e.message); }
+let clientCompanion = null; try { clientCompanion = require('./commerce/client-companion'); console.log('[client-companion] loaded · ' + clientCompanion.PROTOCOL); } catch (e) { console.warn('[client-companion] not loaded:', e.message); }
 let innov30 = null; try { innov30 = require('./innovations-30y'); console.log('[innovations-30y] loaded · constitution', innov30.getConstitution().hashShort); } catch (e) { console.warn('[innovations-30y] not loaded:', e.message); }
 let innov30v2 = null; try { innov30v2 = require('./innovations-30y-v2'); console.log('[innovations-30y-v2] loaded · 15 primitives'); } catch (e) { console.warn('[innovations-30y-v2] not loaded:', e.message); }
 let frontier = null; try { frontier = require('./frontier-engine'); console.log('[frontier] loaded · 12 sovereign inventions + commerce suite'); } catch (e) { console.warn('[frontier] not loaded:', e.message); }
