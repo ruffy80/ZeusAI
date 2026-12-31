@@ -2,8 +2,8 @@
 
 > **Sample deliverable excerpt · 2026-12-20 · ZeusAI**
 > Agent name below is a fictional example. This is an excerpt in the
-> same structure as the paid workspace pack ($99/mo Starter ·
-> $299/mo Growth · $999/mo Scale).
+> same structure as the paid workspace pack ($149 per prepaid
+> 30-day term Starter · $399 Growth · $1,299 Scale).
 
 ## 1. Runtime workspace config (excerpt format)
 
@@ -28,6 +28,8 @@
   the workspace.
 
 ## 3. Honesty notes
+
+- Billing is a prepaid term (MONBILL/1.0): ZeusAI stores no payment mandate and never charges automatically — renewal is manual by emailed invoice before the term ends, with a 7-day grace period, and the workspace pauses if a term is unpaid. To stop, simply do not renew.
 
 - Fix-or-refund within 14 days if the paid deliverable is not delivered,
   is the wrong product, or is materially not as described/sampled.

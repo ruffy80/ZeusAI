@@ -72,6 +72,7 @@ const QUARANTINE = {
   'viral-growth-innovations': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'world-profit-os': 'large profit OS bundle; overlaps chained money suites, determinism unproven',
   'world-viral-graph-pr1039': 'PR-specific viral graph; overlaps chained viral suites, determinism unproven',
+  'wp117b-prepaid-terms': 'WP-117b prepaid-term truth for the remaining 13 recurring SKUs (MONBILL/1.0 copy for all 13 + CITRUN/CAPWATCH prepaid-term billing walks); new suite — quarantine explicitly, wire into test:chain after a green isolated run',
 };
 
 let passed = 0;
