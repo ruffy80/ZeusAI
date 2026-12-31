@@ -131,14 +131,31 @@ function ensureLedger() {
     if (!fs.existsSync(ledgerPath)) fs.writeFileSync(ledgerPath, JSON.stringify({ events: [] }, null, 2));
   } catch (_) { /* silent */ }
 }
+let _ledgerCache = null; // { path, size, mtimeMs, data }
+
 function appendLedger(entry) {
   try {
     ensureLedger();
     const ledgerPath = getLedgerPath();
-    const data = JSON.parse(fs.readFileSync(ledgerPath, 'utf8') || '{"events":[]}');
+    let data = null;
+    try {
+      const st = fs.statSync(ledgerPath);
+      if (_ledgerCache && _ledgerCache.path === ledgerPath && _ledgerCache.size === st.size && _ledgerCache.mtimeMs === st.mtimeMs) {
+        data = _ledgerCache.data;
+      } else {
+        data = JSON.parse(fs.readFileSync(ledgerPath, 'utf8') || '{"events":[]}');
+      }
+    } catch (_) {
+      data = { events: [] };
+    }
+    if (!data || !Array.isArray(data.events)) data = { events: [] };
     data.events.push(Object.assign({ at: new Date().toISOString() }, entry));
     if (data.events.length > 3000) data.events = data.events.slice(-3000);
     fs.writeFileSync(ledgerPath, JSON.stringify(data, null, 2));
+    try {
+      const stAfter = fs.statSync(ledgerPath);
+      _ledgerCache = { path: ledgerPath, size: stAfter.size, mtimeMs: stAfter.mtimeMs, data };
+    } catch (_) { _ledgerCache = null; }
   } catch (_) { /* silent */ }
 }
 
