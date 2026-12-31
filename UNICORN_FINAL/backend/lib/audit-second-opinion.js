@@ -54,19 +54,7 @@ const PROBLEM_CUE_RE = /\b(missing|absent|no\s+|not\s+(?:found|present|configure
 const PASS_CUE_RE = /\b(present|configured|enabled|valid|found|passes|passed|ok|healthy|properly\s+set|already\s+exists|good)\b/i;
 const UNVERIFIABLE_CUE_RE = /\b(guarantee[ds]?\s+(?:#1|top|citations?|rankings?|traffic|revenue)|domain\s+authority|backlink\s+quality|brand\s+vibes?|design\s+feels?|ai\s+sentiment|share\s+of\s+voice|guaranteed\s+chatgpt)\b/i;
 
-const LLMS_EXPRESS_CHECKS = new Set(['llms_txt_present', 'robots_txt_ai_crawlers']);
-const SECURITY_KIT_CHECKS = new Set(['security_hsts', 'security_csp']);
-const FIX_PACK_CHECKS = new Set([
-  'llms_txt_present',
-  'robots_txt_ai_crawlers',
-  'sitemap_present',
-  'structured_jsonld',
-  'canonical_present',
-  'meta_description',
-  'title_present',
-  'single_h1',
-  'og_social_cards',
-]);
+const evidenceCatalog = require('../../src/commerce/evidence-catalog');
 
 function safeDomain(input) {
   const s = String(input || '')
@@ -139,66 +127,33 @@ function indexAuditChecks(audit) {
   return map;
 }
 
-function _loadShelf(passedShelf) {
-  if (Array.isArray(passedShelf)) return passedShelf;
-  try {
-    return require('../../src/commerce/public-shelf').publicShelf() || [];
-  } catch (_) {
-    return [];
-  }
-}
-
-function _pickSku(shelf, preferredIds) {
-  for (const id of preferredIds) {
-    const sku = shelf.find((r) => r && r.id === id && r.buyable !== false && Number.isFinite(Number(r.priceUsd)));
-    if (sku) {
-      const listPriceUsd = Number(sku.priceUsd);
-      const btcPriceUsd = Number.isFinite(Number(sku.priceBtcPayUsd))
-        ? Number(sku.priceBtcPayUsd)
-        : Math.round(listPriceUsd * 0.9 * 100) / 100;
-      const checkoutUrl = String(sku.ctaHref || '').startsWith('http')
-        ? String(sku.ctaHref)
-        : PUBLIC_ORIGIN + (sku.ctaHref || ('/checkout/?plan=' + encodeURIComponent(sku.id)));
-      return {
-        sku: sku.id,
-        title: sku.title,
-        listPriceUsd,
-        btcPriceUsd,
-        checkoutUrl,
-      };
-    }
-  }
-  return null;
-}
-
 /**
- * WP-134 evidence-rule offer mapper: picks the cheapest sufficient live SKU
- * covering ONLY confirmed failing check IDs. Returns null when confirmed = [].
+ * WP-134 v2 evidence-rule offer mapper: delegates to the single shared
+ * EVIDENCE-CATALOG/1.0 registry so both SECOND-OPINION/1.0 and COMPANION/1.0
+ * enforce identical evidence, floor, and variable-cost rules.
  */
 function selectEvidenceOffer(confirmedIds, passedShelf) {
   const ids = Array.isArray(confirmedIds) ? Array.from(new Set(confirmedIds.filter(Boolean))) : [];
   if (ids.length === 0) return null;
-  const shelf = _loadShelf(passedShelf);
-  const onlyLlms = ids.every((id) => LLMS_EXPRESS_CHECKS.has(id));
-  const onlySecurity = ids.every((id) => SECURITY_KIT_CHECKS.has(id));
-  const onlyFixPack = ids.every((id) => FIX_PACK_CHECKS.has(id));
-
-  let preferred;
-  if (onlyLlms) {
-    preferred = ['instant-llms-express', 'instant-ai-fix-pack', 'instant-dfy-fix-starter'];
-  } else if (onlySecurity) {
-    preferred = ['instant-security-headers-pqc-kit', 'instant-dfy-fix-starter'];
-  } else if (onlyFixPack) {
-    preferred = ['instant-ai-fix-pack', 'instant-dfy-fix-starter'];
-  } else {
-    preferred = ['instant-dfy-fix-starter', 'instant-ai-fix-pack'];
-  }
-  const picked = _pickSku(shelf, preferred);
-  if (!picked) return null;
+  const offers = evidenceCatalog.selectOffers({
+    audit: { checksTotal: 12 },
+    findings: ids.map((id) => ({ gapId: id, issue: id })),
+    shelf: passedShelf,
+  });
+  const top = offers[0] || null;
+  if (!top) return null;
   return {
-    ...picked,
+    sku: top.sku,
+    title: top.title,
+    listPriceUsd: top.listPriceUsd,
+    btcPriceUsd: top.btcPriceUsd,
+    floorUsd: top.floorUsd,
+    netAtBtcUsd: top.netAtBtcUsd,
+    couponStackAllowed: top.couponStackAllowed,
+    billingModel: top.billingModel,
+    checkoutUrl: top.checkoutUrl,
     evidenceCheckIds: ids,
-    evidenceRule: 'WP-134: mapped strictly to confirmed failing checks only',
+    evidenceRule: top.evidenceRule,
   };
 }
 

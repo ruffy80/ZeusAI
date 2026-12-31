@@ -37,14 +37,38 @@ const CATEGORY_FLOOR_PCT = {
   default: 60,
 };
 
+// Finch #1469: tighter per-SKU floors so low-ticket wedges cannot turn loss-making
+// after BTC -10% + 20% referral commission or coupon stacking.
+const EXACT_FLOOR_PCT = Object.freeze({
+  'instant-llms-express': 80, // $9 list -> $7.20 floor (no coupon stacking)
+});
+
+const NO_COUPON_STACK_IDS = new Set([
+  'instant-llms-express',
+]);
+
+// Minimum seller net USD after referral commission when a coupon/referral stacks.
+const MIN_NET_AFTER_REFERRAL_USD = Object.freeze({
+  'instant-ai-fix-pack': 10, // $10 net @ 20% ref -> $12.50 min payable when stacked
+});
+
 function _idOf(item) {
   return String((item && (item.id || item.serviceId)) || '').trim().toLowerCase();
+}
+
+function isCouponStackBlocked(item) {
+  const id = _idOf(item);
+  const svc = item || {};
+  return NO_COUPON_STACK_IDS.has(id) || svc.usesLlm === true || svc.manualWork === true;
 }
 
 function categoryFor(item) {
   const id = _idOf(item);
   const svc = item || {};
   if (HERO_AUDIT_IDS.has(id)) return 'hero_audit';
+  // General rule (#1469): any SKU that can touch LLM or manual work carries
+  // the 80% floor regardless of category.
+  if (svc.usesLlm === true || svc.manualWork === true) return 'hosted_rag_credits';
   // Agency/DFY and hosted/RAG/credits win over recurring: agency monitors
   // and hosted runtimes are monthly-billed but carry the stricter floor.
   if (/(^|[-:])(agency|dfy|done-for-you)([-:]|$)/.test(id)
@@ -68,9 +92,15 @@ function categoryFor(item) {
 function floorFor(item, listUsd) {
   const list = Number(listUsd);
   if (!Number.isFinite(list) || list <= 0) return 0;
+  const id = _idOf(item);
+  const exactPct = Object.prototype.hasOwnProperty.call(EXACT_FLOOR_PCT, id)
+    ? EXACT_FLOOR_PCT[id]
+    : null;
   const category = categoryFor(item);
   let floor;
-  if (category === 'hero_audit') {
+  if (exactPct != null) {
+    floor = list * (exactPct / 100);
+  } else if (category === 'hero_audit') {
     floor = HERO_AUDIT_FLOOR_USD;
   } else {
     floor = list * (CATEGORY_FLOOR_PCT[category] / 100);
@@ -79,15 +109,27 @@ function floorFor(item, listUsd) {
   return Math.min(list, Math.round(floor * 100) / 100);
 }
 
+// Minimum payable USD when a coupon/referral stacks on top of other discounts.
+function couponStackFloorFor(item, listUsd, payoutPct = 20) {
+  const list = Number(listUsd);
+  if (!Number.isFinite(list) || list <= 0) return 0;
+  const base = floorFor(item, list);
+  const id = _idOf(item);
+  if (Object.prototype.hasOwnProperty.call(MIN_NET_AFTER_REFERRAL_USD, id)) {
+    const targetNet = MIN_NET_AFTER_REFERRAL_USD[id];
+    const pct = Math.max(0, Math.min(99, Number(payoutPct) || 0));
+    const netFloor = Math.round((targetNet / (1 - pct / 100)) * 100) / 100;
+    return Math.min(list, Math.max(base, netFloor));
+  }
+  return base;
+}
+
 /**
  * Enforce the payable floor for an order.
- * items: [{ id, listUsd, billing?, tier?, group? }] — listUsd is the
- * per-unit list price; qty multiplies both list and floor.
- * Returns { payableUsd, floorUsd, listTotalUsd, capped, categoryFloorUsd,
- *           discountCapFloorUsd }.
- * Preorder orders pass through untouched (deposit semantics).
+ * items: [{ id, listUsd, billing?, tier?, group?, usesLlm?, manualWork? }]
+ * preorder orders pass through untouched (deposit semantics).
  */
-function enforcePayableFloor({ items, qty = 1, payableUsd, preorder = false } = {}) {
+function enforcePayableFloor({ items, qty = 1, payableUsd, preorder = false, couponStacked = false, payoutPct = 20 } = {}) {
   const q = Math.max(1, Number(qty) || 1);
   const rows = Array.isArray(items) ? items.filter((it) => it && Number(it.listUsd) > 0) : [];
   const listTotalUsd = Math.round(rows.reduce((acc, it) => acc + Number(it.listUsd), 0) * q * 100) / 100;
@@ -99,7 +141,9 @@ function enforcePayableFloor({ items, qty = 1, payableUsd, preorder = false } = 
     };
   }
   const categoryFloorUsd = Math.round(
-    rows.reduce((acc, it) => acc + floorFor(it, Number(it.listUsd)), 0) * q * 100
+    rows.reduce((acc, it) => acc + (couponStacked
+      ? couponStackFloorFor(it, Number(it.listUsd), payoutPct)
+      : floorFor(it, Number(it.listUsd))), 0) * q * 100
   ) / 100;
   const discountCapFloorUsd = Math.round(listTotalUsd * (1 - TOTAL_DISCOUNT_CAP_PCT / 100) * 100) / 100;
   const floorUsd = Math.min(listTotalUsd, Math.max(categoryFloorUsd, discountCapFloorUsd));
@@ -122,12 +166,27 @@ function netAfterReferralCommission(payableUsd, payoutPct = 20) {
   return Math.round(payable * (1 - pct / 100) * 100) / 100;
 }
 
+// Finch #1469: hard per-subscriber variable-cost cap = ratio (default 40%) of net@floor.
+function variableCostCapFor(item, listUsd, { payoutPct = 20, ratio = 0.4 } = {}) {
+  const floorUsd = floorFor(item, listUsd);
+  const netAtFloorUsd = netAfterReferralCommission(floorUsd, payoutPct);
+  const safeRatio = Math.max(0, Math.min(1, Number(ratio) || 0));
+  const maxVariableCostUsd = Math.round(netAtFloorUsd * safeRatio * 100) / 100;
+  return { floorUsd, netAtFloorUsd, maxVariableCostUsd, ratio: safeRatio };
+}
+
 module.exports = {
   categoryFor,
   floorFor,
+  couponStackFloorFor,
+  isCouponStackBlocked,
   enforcePayableFloor,
   netAfterReferralCommission,
+  variableCostCapFor,
   CATEGORY_FLOOR_PCT,
+  EXACT_FLOOR_PCT,
+  NO_COUPON_STACK_IDS,
+  MIN_NET_AFTER_REFERRAL_USD,
   HERO_AUDIT_FLOOR_USD,
   TOTAL_DISCOUNT_CAP_PCT,
   HOSTED_MIN_FLOOR_USD,

@@ -1249,25 +1249,34 @@ async function createOrder(ctx, input) {
       subtotalFiat = Number((unit * q).toFixed(2));
     }
     const refCode = affiliateRef;
-    const adj = commercial.previewReferral(refCode, subtotalFiat, email);
-    if (adj && adj.valid) {
-      subtotalFiat = adj.discountedUsd;
-      commercialRef = adj.code;
-    } else if (refCode && !(adj && adj.selfReferral)) {
-      // Referral discount only for legitimately ISSUED codes: tracking-only
-      // codes minted by the public ?ref= tracker (issued=0, discount_pct=0)
-      // are attribution-only and never honoured at checkout. Self-referral
-      // (code owner == buyer) never discounts.
-      try {
-        const row = require('../commerce/referral-engine-real').lookupCode(refCode);
-        const owner = String((row && row.owner_email) || '').trim().toLowerCase();
-        if (row && row.active && row.issued && Number(row.discount_pct) > 0
-          && !(email && owner && email === owner)) {
-          const pct = Math.max(0, Math.min(50, Number(row.discount_pct) || 0));
-          subtotalFiat = Number((subtotalFiat * (100 - pct) / 100).toFixed(2));
-          commercialRef = row.code;
-        }
-      } catch (_) {}
+    let blockCouponStack = false;
+    try {
+      const floorsGuard = require('../commerce/pricing-floors');
+      blockCouponStack = isBundle
+        ? bundleItems.some((it) => floorsGuard.isCouponStackBlocked(it))
+        : floorsGuard.isCouponStackBlocked({ id: serviceId, billing: svc.billing, tier: svc.tier, group: svc.group, usesLlm: svc.usesLlm, manualWork: svc.manualWork });
+    } catch (_) { blockCouponStack = false; }
+    if (!blockCouponStack) {
+      const adj = commercial.previewReferral(refCode, subtotalFiat, email);
+      if (adj && adj.valid) {
+        subtotalFiat = adj.discountedUsd;
+        commercialRef = adj.code;
+      } else if (refCode && !(adj && adj.selfReferral)) {
+        // Referral discount only for legitimately ISSUED codes: tracking-only
+        // codes minted by the public ?ref= tracker (issued=0, discount_pct=0)
+        // are attribution-only and never honoured at checkout. Self-referral
+        // (code owner == buyer) never discounts.
+        try {
+          const row = require('../commerce/referral-engine-real').lookupCode(refCode);
+          const owner = String((row && row.owner_email) || '').trim().toLowerCase();
+          if (row && row.active && row.issued && Number(row.discount_pct) > 0
+            && !(email && owner && email === owner)) {
+            const pct = Math.max(0, Math.min(50, Number(row.discount_pct) || 0));
+            subtotalFiat = Number((subtotalFiat * (100 - pct) / 100).toFixed(2));
+            commercialRef = row.code;
+          }
+        } catch (_) {}
+      }
     }
   } catch (_) { /* checkout keeps the shelf amount when the commercial layer is absent */ }
 
@@ -1283,7 +1292,10 @@ async function createOrder(ctx, input) {
       const items = isBundle
         ? bundleItems.map((it) => ({ id: it.id, listUsd: it.listPriceUsd, billing: it.billing, tier: it.tier, group: it.group }))
         : [{ id: serviceId, listUsd: listUnitUsd, billing: svc.billing, tier: svc.tier, group: svc.group }];
-      const enforced = floors.enforcePayableFloor({ items, qty: q, payableUsd: subtotalFiat, preorder: isPreorder });
+      const enforced = floors.enforcePayableFloor({
+        items, qty: q, payableUsd: subtotalFiat, preorder: isPreorder,
+        couponStacked: Boolean(commercialRef),
+      });
       pricingFloor = {
         floorUsd: enforced.floorUsd,
         listTotalUsd: enforced.listTotalUsd,

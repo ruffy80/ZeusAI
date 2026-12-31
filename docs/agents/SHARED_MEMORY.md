@@ -24,6 +24,23 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-31 — agent=antigravity — Shipped `EVIDENCE-CATALOG/1.0` (`WP-134 v2` + Finch `#1469` floor/cost-cap hardening + WCAG/EAA Detector 1)
+- Task: Owner go + Finch alignment on `#1469` · branch `agent/antigravity/wp134v2-evidence-catalog` (base `f78f654`, after `#1461` `MONBILL/1.0` and `#1470` signer tail-cache)
+- Done:
+  - **Pricing-floor hardening (`UNICORN_FINAL/src/commerce/pricing-floors.js` + `src/site/sovereign-commerce.js`):**
+    - `instant-llms-express` (`$9`): raised floor to **80% (`$7.20`)** + **`isCouponStackBlocked()`** wired into checkout (no coupon stacking).
+    - `instant-ai-fix-pack` (`$19`): kept 60% base floor (`$11.40`), enforced **`couponStackFloorFor()` = `$12.50`** (`$10.00` min net at 20% referral) when `couponStacked: Boolean(commercialRef)`.
+    - General rule: `usesLlm: true` or `manualWork: true` enforces 80% floor and blocks coupon stacking. Exposed `variableCostCapFor()` (`40%` of `net@floor`).
+  - **New pure module `UNICORN_FINAL/src/commerce/evidence-catalog.js` (`EVIDENCE-CATALOG/1.0`, zero deps, zero LLM, zero hardcoded prices):**
+    - Resolves all prices, titles, checkout URLs, and floors live from catalog + `pricing-floors.js`.
+    - Enforces invariants: `(a)` 0 offers without non-empty measured `evidence[]`; `(b)` max `3` offers; `(c)` fail-closed cost-cap gate (`instant-content-autopilot`, `instant-citation-monitor-starter`, `instant-hosted-agent-starter` strictly gated off until runtime `ai-cost-ledger` caps ship).
+    - **Detector 1:** `inspectWcagBasics(html)` (missing `<html lang>`, `<img>` missing `alt`, unlabeled `<input>` — ignoring decorative `alt=""`, `hidden`/`submit`, `<script>`/`<style>`/comments) → `instant-eaa-wcag-fix-kit` with honest self-serve CLI copy (never certification).
+    - **`MONBILL/1.0` Monitor offers:** emitted on `clean_scan`, `verified_fix`, and `reappeared_gap` with explicit prepaid 30-day term wording (never `"cancel any time"`).
+  - **Both consumers unified (duplicated mapping deleted):** `src/commerce/client-companion.js` (`buildOffers()` + `MONBILL/1.0` text + optional WCAG merge) and `backend/lib/audit-second-opinion.js` (`selectEvidenceOffer()`, removed `LLMS_EXPRESS_CHECKS`/`SECURITY_KIT_CHECKS`/`FIX_PACK_CHECKS`/`_loadShelf`/`_pickSku`).
+  - **Docs & tests:** `H-012` (`20/20`) in `docs/agents/INNOVATION_HYPOTHESES_WP089.md`; `UNICORN_FINAL/test/evidence-catalog.test.js` wired into `test:chain`.
+- Verified live: pending PR review (Finch `#1469`), CI, merge & deploy.
+- Receipt: not yet issued
+
 ## 2026-12-31 — agent=antigravity — Shipped `SECOND-OPINION/1.0` (`WP-144` independent competitor-audit referee + `POST /api/tools/audit-second-opinion`)
 - Task: Owner directive ("inovație maxima") · `WP-144` · branch `agent/antigravity/wp144-audit-second-opinion` (fresh base `ac95c7f`; zero overlap with `#1466` `witness/signer.js` or `#1461` `WP-117`)
 - Done:

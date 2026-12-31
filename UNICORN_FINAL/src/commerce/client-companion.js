@@ -64,6 +64,8 @@ const PROTOCOL = 'COMPANION/1.0';
 // context carries an explicit empty memory section, never a fake one.
 let companionMemory = null;
 try { companionMemory = require('./companion-memory'); } catch (_) { companionMemory = null; }
+let evidenceCatalog = null;
+try { evidenceCatalog = require('./evidence-catalog'); } catch (_) { evidenceCatalog = null; }
 const PUBLIC_ORIGIN = 'https://zeusai.pro';
 const VERIFY_URL = PUBLIC_ORIGIN + '/witness/proof-of-fix/verify';
 const AUDIT_URL = PUBLIC_ORIGIN + '/audit/';
@@ -203,6 +205,17 @@ function findingsFromAudit(audit) {
       if (g.issue) prev.issue = String(g.issue);
       if (g.remediation) prev.remediation = String(g.remediation);
       byId.set(id, prev);
+    }
+  }
+  if (Array.isArray(audit.wcagGaps)) {
+    for (const g of audit.wcagGaps) {
+      if (!g || !(g.gapId || g.id)) continue;
+      const id = String(g.gapId || g.id);
+      if (!byId.has(id)) byId.set(id, { gapId: id, issue: String(g.issue || id), remediation: String(g.remediation || '') });
+    }
+  } else if (evidenceCatalog && typeof audit.html === 'string' && audit.html.trim()) {
+    for (const g of evidenceCatalog.inspectWcagBasics(audit.html)) {
+      if (!byId.has(g.gapId)) byId.set(g.gapId, { gapId: g.gapId, issue: g.issue, remediation: g.remediation });
     }
   }
   return Array.from(byId.values());
@@ -382,78 +395,19 @@ function buildMemorySection(domain, audit, deps) {
  * final filter drops any offer whose evidence is empty.
  */
 function buildOffers(domain, audit, findings, purchases, deps, memory) {
-  if (!audit) return [];
-  const offers = [];
-  const scannedAt = audit.scannedAt || null;
+  if (!audit || !evidenceCatalog) return [];
   const ownedFixActive = purchases.some((p) => p.kind === 'fix' && ACTIVE_FIX_STATUSES.includes(p.status));
   const ownedMonitor = purchases.some((p) => p.kind === 'monitor' && p.status === 'enrolled');
-  const fixable = findings.filter((f) => GAP_REPAIR[f.gapId]);
-
-  if (fixable.length && !ownedFixActive) {
-    const evidence = fixable.map((f) => ({ gapId: f.gapId, issue: f.issue, scannedAt }));
-    const covers = fixable.map((f) => f.gapId);
-    const candidates = [];
-    if (fixable.length <= FIX_PACK_MAX_GAPS) candidates.push({ serviceId: FIX_PACK_CATALOG_ID, rank: 1 });
-    const dfy = DFY_TIERS.find((t) => t.maxGaps >= fixable.length);
-    if (dfy) candidates.push({ serviceId: dfy.serviceId, rank: 2 });
-    for (const c of candidates) {
-      const svc = safeCatalog(deps, c.serviceId);
-      if (!svc) continue;
-      const offer = {
-        serviceId: svc.id,
-        title: svc.title,
-        priceUSD: Number(svc.priceUSD || 0),
-        billing: svc.billing || 'one-time',
-        url: svc.checkoutPlan
-          ? '/checkout/?plan=' + encodeURIComponent(svc.checkoutPlan)
-          : '/checkout?service=' + encodeURIComponent(svc.id),
-        coversGapIds: covers,
-        evidence,
-        reason: 'Closes ' + covers.length + ' measured gap(s) from the '
-          + String(scannedAt || '').slice(0, 10) + ' scan of ' + domain + '.',
-        rank: c.rank,
-      };
-      // WP-139: a covered gap that REAPPEARED (measured closed on an
-      // earlier scan, open again on the latest) is named as such —
-      // recorded history only, dates from the stored scans.
-      if (memory && memory.gapChanges && Array.isArray(memory.gapChanges.reappeared)) {
-        const back = covers.filter((g) => memory.gapChanges.reappeared.includes(g));
-        if (back.length && memory.scans && memory.scans.length > 1) {
-          const prevAt = String(memory.scans[memory.scans.length - 2].scannedAt || '').slice(0, 10);
-          const latestAt = String(memory.scans[memory.scans.length - 1].scannedAt || '').slice(0, 10);
-          offer.historyNote = 'Includes ' + back.join(', ') + ' — measured closed on the '
-            + prevAt + ' scan and open again on the ' + latestAt + ' scan.';
-        }
-      }
-      offers.push(offer);
-    }
-  }
-
-  if (!findings.length && !ownedMonitor) {
-    const svc = safeCatalog(deps, MONITOR_SERVICE_ID);
-    if (svc) {
-      offers.push({
-        serviceId: svc.id,
-        title: svc.title,
-        priceUSD: Number(svc.priceUSD || 0),
-        billing: svc.billing || 'monthly',
-        url: '/checkout?service=' + encodeURIComponent(svc.id),
-        coversGapIds: [],
-        evidence: [{
-          kind: 'clean_scan',
-          issue: 'All ' + (audit.checksTotal || 12) + ' measured checks passed on the dated scan; the monitor watches for drift.',
-          scannedAt,
-        }],
-        reason: 'Measured clean scan on ' + String(scannedAt || '').slice(0, 10)
-          + ' — protection against drift, not a fix.',
-        rank: 3,
-      });
-    }
-  }
-
-  return offers
-    .filter((o) => Array.isArray(o.evidence) && o.evidence.length > 0)
-    .sort((a, b) => (a.rank - b.rank) || (a.priceUSD - b.priceUSD));
+  return evidenceCatalog.selectOffers({
+    domain,
+    audit,
+    findings,
+    purchases,
+    memory,
+    ownedFixActive,
+    ownedMonitor,
+    catalogById: (id) => safeCatalog(deps, id),
+  });
 }
 
 function buildNextActions(input) {
@@ -585,10 +539,13 @@ function buildNextActions(input) {
   }
   if (offers && offers.length) {
     const top = offers[0];
+    const billSuffix = top.billingModel === 'prepaid_30d_term' || top.billing === 'prepaid_30d_term'
+      ? ' (prepaid 30-day term)'
+      : (top.billing === 'monthly' ? '/mo' : '');
     actions.push({
       kind: 'offer',
-      title: 'Close the measured gaps: ' + top.title + ' — $' + top.priceUSD + (top.billing === 'monthly' ? '/mo' : ''),
-      detail: top.reason,
+      title: 'Close the measured gaps: ' + top.title + ' — $' + top.priceUSD + billSuffix,
+      detail: top.honestyNote ? top.reason + ' ' + top.honestyNote : top.reason,
       url: top.url,
     });
   }
@@ -718,9 +675,12 @@ function renderReply(ctx, lang) {
   }
   const top = (ctx.offers || [])[0];
   if (top) {
+    const isPrepaidTerm = top.billingModel === 'prepaid_30d_term' || top.billing === 'prepaid_30d_term';
+    const roBill = isPrepaidTerm ? ' (termen preplătit 30 zile)' : (top.billing === 'monthly' ? '/lună' : '');
+    const enBill = isPrepaidTerm ? ' (prepaid 30-day term)' : (top.billing === 'monthly' ? '/mo' : '');
     lines.push(ro
-      ? 'Recomandare pe constatări măsurate: **' + top.title + '** — $' + top.priceUSD + (top.billing === 'monthly' ? '/lună' : '') + ' (' + top.reason + ') ' + PUBLIC_ORIGIN + top.url
-      : 'Measured recommendation: **' + top.title + '** — $' + top.priceUSD + (top.billing === 'monthly' ? '/mo' : '') + ' (' + top.reason + ') ' + PUBLIC_ORIGIN + top.url);
+      ? 'Recomandare pe constatări măsurate: **' + top.title + '** — $' + top.priceUSD + roBill + ' (' + top.reason + ') ' + PUBLIC_ORIGIN + top.url
+      : 'Measured recommendation: **' + top.title + '** — $' + top.priceUSD + enBill + ' (' + top.reason + ') ' + PUBLIC_ORIGIN + top.url);
   }
   return lines.join('\n');
 }
