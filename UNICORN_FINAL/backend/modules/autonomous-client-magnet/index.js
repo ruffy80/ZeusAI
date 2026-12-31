@@ -178,6 +178,8 @@ class AutonomousClientMagnetEngine {
     this.pulses = [];
     this._lastAuditsSig = '';
     this._lastReferralsSig = '';
+    this._auditsDelta = { file: '', offset: 0, mtimeMs: null, buf: Buffer.alloc(0) };
+    this._referralsDelta = { file: '', offset: 0, mtimeMs: null, buf: Buffer.alloc(0) };
     this.isPrivateOrBlockedHost = isPrivateOrBlockedHost;
     this.isSafePublicUrl = isSafePublicUrl;
     this.validatePublicBattleHost = validatePublicBattleHost;
@@ -198,20 +200,76 @@ class AutonomousClientMagnetEngine {
     return path.join(resolveDataDir(), 'audits.jsonl');
   }
 
+  _readJsonlDelta(filePath, state, onLine, onReset) {
+    if (state.file !== filePath) {
+      state.file = filePath;
+      state.offset = 0;
+      state.mtimeMs = null;
+      state.buf = Buffer.alloc(0);
+      if (typeof onReset === 'function') onReset();
+    }
+    const st = fs.statSync(filePath);
+    const size = st.size;
+    if (size === state.offset && state.mtimeMs === st.mtimeMs && state.offset > 0) {
+      return;
+    }
+    if (size < state.offset || (size === state.offset && state.mtimeMs !== null && state.mtimeMs !== st.mtimeMs)) {
+      state.offset = 0;
+      state.buf = Buffer.alloc(0);
+      if (typeof onReset === 'function') onReset();
+    }
+    if (size > state.offset) {
+      const start = state.offset;
+      const len = size - start;
+      const chunk = Buffer.allocUnsafe(len);
+      let fd = null;
+      let bytesRead = 0;
+      try {
+        fd = fs.openSync(filePath, 'r');
+        while (bytesRead < len) {
+          const n = fs.readSync(fd, chunk, bytesRead, len - bytesRead, start + bytesRead);
+          if (n <= 0) break;
+          bytesRead += n;
+        }
+      } finally {
+        if (fd !== null) {
+          try { fs.closeSync(fd); } catch (_) {}
+        }
+      }
+      if (bytesRead > 0) {
+        const data = state.buf.length ? Buffer.concat([state.buf, chunk.subarray(0, bytesRead)]) : chunk.subarray(0, bytesRead);
+        const lastNl = data.lastIndexOf(0x0a);
+        if (lastNl < 0) {
+          state.buf = Buffer.from(data);
+        } else {
+          state.buf = Buffer.from(data.subarray(lastNl + 1));
+          const text = data.subarray(0, lastNl).toString('utf8');
+          for (const line of text.split('\n')) {
+            if (line) onLine(line);
+          }
+        }
+      }
+      state.offset = start + bytesRead;
+    }
+    state.mtimeMs = st.mtimeMs;
+  }
+
   _syncReferralsFromDisk() {
     try {
       const p = this._referralsPath();
       if (!fs.existsSync(p)) return;
-      const st = fs.statSync(p);
-      const sig = `${p}:${st.mtimeMs}:${st.size}`;
-      if (sig === this._lastReferralsSig) return;
-      this._lastReferralsSig = sig;
-      for (const line of fs.readFileSync(p, 'utf8').split('\n').filter(Boolean)) {
-        try {
-          const r = JSON.parse(line);
-          if (r && r.code) this.referrals.set(r.code, r);
-        } catch (_) {}
-      }
+      this._readJsonlDelta(
+        p,
+        this._referralsDelta,
+        (line) => {
+          try {
+            const r = JSON.parse(line);
+            if (r && r.code) this.referrals.set(r.code, r);
+          } catch (_) {}
+        },
+        () => { this.referrals.clear(); },
+      );
+      this._lastReferralsSig = `${p}:${this._referralsDelta.mtimeMs}:${this._referralsDelta.offset}`;
     } catch (_) {}
   }
 
@@ -219,17 +277,19 @@ class AutonomousClientMagnetEngine {
     try {
       const ap = this._auditsPath();
       if (!fs.existsSync(ap)) return;
-      const st = fs.statSync(ap);
-      const sig = `${ap}:${st.mtimeMs}:${st.size}`;
-      if (sig === this._lastAuditsSig) return;
-      this._lastAuditsSig = sig;
       let corrupt = 0;
-      for (const line of fs.readFileSync(ap, 'utf8').split('\n').filter(Boolean)) {
-        try {
-          const a = JSON.parse(line);
-          if (a && a.host) this.recentAudits.set(String(a.host).toLowerCase(), a);
-        } catch (_) { corrupt += 1; }
-      }
+      this._readJsonlDelta(
+        ap,
+        this._auditsDelta,
+        (line) => {
+          try {
+            const a = JSON.parse(line);
+            if (a && a.host) this.recentAudits.set(String(a.host).toLowerCase(), a);
+          } catch (_) { corrupt += 1; }
+        },
+        () => { this.recentAudits.clear(); },
+      );
+      this._lastAuditsSig = `${ap}:${this._auditsDelta.mtimeMs}:${this._auditsDelta.offset}`;
       if (corrupt > 0) console.error('[ACME] skipped corrupt audit records', { file: ap, corrupt });
     } catch (e) {
       if (!e || e.code !== 'ENOENT') {
@@ -247,8 +307,6 @@ class AutonomousClientMagnetEngine {
     try {
       const p = this._referralsPath();
       fs.appendFileSync(p, JSON.stringify(rec) + '\n', 'utf8');
-      const st = fs.statSync(p);
-      this._lastReferralsSig = `${p}:${st.mtimeMs}:${st.size}`;
     } catch (_) {}
   }
 
@@ -256,8 +314,6 @@ class AutonomousClientMagnetEngine {
     try {
       const ap = this._auditsPath();
       fs.appendFileSync(ap, JSON.stringify(rec) + '\n', 'utf8');
-      const st = fs.statSync(ap);
-      this._lastAuditsSig = `${ap}:${st.mtimeMs}:${st.size}`;
       return { persisted: true };
     } catch (e) {
       const error = String(e && e.message || e).slice(0, 200);
