@@ -24,6 +24,17 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-31 — agent=antigravity — Shipped `EVIDENCE-CATALOG/1.0` Phase 2 (Detectors 2–4 + fail-closed `COST-CAP/1.0`)
+- Task: Owner go ("poți începe implementarea acum") · stacked branch `agent/antigravity/wp134v2-detectors-2-3-4` (base `#1471` `54722ac`)
+- Done:
+  - **Detector 2 (`inspectAgenticManifests`):** zero-SSRF detection of `/.well-known/mcp*`, `/.well-known/ai-plugin.json`, `/.well-known/agent*.json`, and `<link rel="mcp">` → `instant-ai-skill-safety-kit` (`$99` live, static safety CLI — never manual pen-test) + `instant-dgg-proof-governance-kit` (`$299` live). `instant-hosted-agent-starter` stays gated off.
+  - **Detector 3 (`inspectContentSignals`):** visible word count + `FAQPage`/`<details>`/question-heading signal → `instant-seo-content-pack` (`$79` live, one-time pack). `instant-content-autopilot` stays gated off.
+  - **Detector 4 (`inspectPortfolioDomains`):** `>= 3` unique valid scanned domains → `instant-agency-audit-5/20/50` carrying `MONBILL/1.0` prepaid 30-day term wording.
+  - **New fail-closed guard `UNICORN_FINAL/src/commerce/subscriber-cost-guard.js` (`COST-CAP/1.0`):** per-subscriber monthly budget cap = `40%` of `net@floor` via `pricing-floors.js`, backed by `backend/modules/ai-cost-ledger.js` (`task = sub:<skuId>:<subscriberId>`). Fail-closed `deterministic_only` on cap overrun or ledger unavailability.
+  - **Tests:** `UNICORN_FINAL/test/evidence-detectors-and-cost-guard.test.js` wired into `test:chain`.
+- Verified live: pending stacked PR CI, `#1471` merge, retarget & deploy.
+- Receipt: not yet issued
+
 ## 2026-12-31 — agent=antigravity — Shipped `EVIDENCE-CATALOG/1.0` (`WP-134 v2` + Finch `#1469` floor/cost-cap hardening + WCAG/EAA Detector 1)
 - Task: Owner go + Finch alignment on `#1469` · branch `agent/antigravity/wp134v2-evidence-catalog` (base `f78f654`, after `#1461` `MONBILL/1.0` and `#1470` signer tail-cache)
 - Done:
