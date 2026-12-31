@@ -553,7 +553,7 @@ function websiteAuditMonitorReport(serviceId, lines, receipt, opts) {
   const out = [
     '## Website Audit Monthly Monitor — ' + domain,
     '',
-    'Plan: 1 website · weekly re-audit of the 12-check SEO, AI-search and security audit · $' + tier.priceUSD + '/month, cancel any time.',
+    'Plan: 1 website · weekly re-audit of the 12-check SEO, AI-search and security audit · $' + tier.priceUSD + ' per prepaid 30-day term · no auto-charge: renewal is manual by emailed invoice before the term ends, 7-day grace, monitoring pauses if a term is unpaid (MONBILL/1.0).',
     '',
     '## Baseline audit',
     '',

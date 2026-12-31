@@ -3,7 +3,8 @@
 > **Sample deliverable excerpt · 2026-12-20 · ZeusAI**
 > Agency name and client domains below are fictional examples, labelled
 > as such. This is an excerpt in the same structure as the paid bundle
-> ($149/mo for 5 sites · $299/mo for 20 · $499/mo for 50). A paid bundle
+> ($149 per prepaid 30-day term for 5 sites · $299 for 20 · $699 for 50;
+> no auto-charge — renewal is manual by emailed invoice). A paid bundle
 > carries YOUR agency name, logo and brand color, and a dated scan per
 > enrolled client domain. No score below is a promise about any site.
 
@@ -31,7 +32,9 @@ No ZeusAI branding appears on the client-facing report structure.
 - Weekly re-scan of every enrolled client domain (same 12-check engine).
 - Alerts: score drop >= 10 points, any engine flips to BLOCKED, new gap.
 - Monitor enrollment record (JSON) with enrollment id, cadence and alert
-  rules is included in the paid bundle. Cancel any time from /cancel.
+  rules is included in the paid bundle. Billing is a prepaid term
+  (MONBILL/1.0): no payment mandate is stored and nothing is charged
+  automatically — to stop, simply do not renew.
 
 ## 4. Honesty notes
 
