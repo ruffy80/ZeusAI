@@ -12,6 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { AUDIT_TTL_MS, isAuditStale, annotateAuditRecord, computeFourEngineXray } = require('../../../src/site/four-engine-xray');
+const jsonlStore = require('../../lib/jsonl-store');
 
 const PROTOCOL = 'ACME/1.0';
 const APP_ROOT = path.resolve(__dirname, '..', '..', '..');
@@ -176,8 +177,8 @@ class AutonomousClientMagnetEngine {
     this.recentAudits = new Map(); // normalized host -> { host, score, passedCount, checksTotal, scannedAt }
     this._scanInFlight = new Map(); // host -> Promise, coalesces concurrent scans (own-domain self-fetch)
     this.pulses = [];
-    this._lastAuditsSig = '';
-    this._lastReferralsSig = '';
+    this._auditsFolded = 0;    // rows of audits.jsonl already folded into recentAudits (WP-105b)
+    this._referralsFolded = 0; // rows of referrals.jsonl already folded into referrals (WP-105b)
     this.isPrivateOrBlockedHost = isPrivateOrBlockedHost;
     this.isSafePublicUrl = isSafePublicUrl;
     this.validatePublicBattleHost = validatePublicBattleHost;
@@ -199,38 +200,63 @@ class AutonomousClientMagnetEngine {
   }
 
   _syncReferralsFromDisk() {
+    // WP-105b: incremental fold over JSONL-STORE/1.0. The previous version
+    // re-read and re-parsed the WHOLE referrals.jsonl whenever its
+    // size/mtime signature changed; the store now stats the file and reads
+    // only the bytes appended since the previous sync, so the steady-state
+    // cost per call is O(delta), not O(file). Folding is idempotent and
+    // entries are never removed from the in-memory map — exactly the
+    // semantics of the old whole-file re-read.
     try {
       const p = this._referralsPath();
-      if (!fs.existsSync(p)) return;
-      const st = fs.statSync(p);
-      const sig = `${p}:${st.mtimeMs}:${st.size}`;
-      if (sig === this._lastReferralsSig) return;
-      this._lastReferralsSig = sig;
-      for (const line of fs.readFileSync(p, 'utf8').split('\n').filter(Boolean)) {
+      const rows = jsonlStore.readParsedCached(p, 'acme-referrals', (line) => {
+        const t = String(line || '').trim();
+        if (!t) return undefined;
         try {
-          const r = JSON.parse(line);
-          if (r && r.code) this.referrals.set(r.code, r);
-        } catch (_) {}
+          const r = JSON.parse(t);
+          return r && r.code ? r : undefined;
+        } catch (_) { return undefined; }
+      });
+      let from = this._referralsFolded || 0;
+      if (rows.length < from) from = 0; // store truncated/rotated: re-fold (map sets are idempotent)
+      for (let i = from; i < rows.length; i += 1) {
+        const r = rows[i];
+        if (r && r.code) this.referrals.set(r.code, r);
       }
+      this._referralsFolded = rows.length;
     } catch (_) {}
   }
 
   _syncAuditsFromDisk() {
+    // WP-105b: incremental fold over JSONL-STORE/1.0. The previous version
+    // re-read and re-parsed the WHOLE audits.jsonl (2,217+ full scan
+    // records and growing) on every getPersistedAudit/listPersistedAudits
+    // call whose signature check saw a changed file — and scans append
+    // constantly, so the signature was almost always dirty: O(file size)
+    // of blocking read+parse per request on the hottest read path in the
+    // system. The store now reads only appended bytes; the fold below
+    // replays only the new rows into recentAudits. A corrupt line is
+    // counted once, when its delta is first consumed (the old code
+    // recounted every corrupt line on every full re-read).
     try {
       const ap = this._auditsPath();
-      if (!fs.existsSync(ap)) return;
-      const st = fs.statSync(ap);
-      const sig = `${ap}:${st.mtimeMs}:${st.size}`;
-      if (sig === this._lastAuditsSig) return;
-      this._lastAuditsSig = sig;
       let corrupt = 0;
-      for (const line of fs.readFileSync(ap, 'utf8').split('\n').filter(Boolean)) {
+      const rows = jsonlStore.readParsedCached(ap, 'acme-audits', (line) => {
+        const t = String(line || '').trim();
+        if (!t) return undefined;
         try {
-          const a = JSON.parse(line);
-          if (a && a.host) this.recentAudits.set(String(a.host).toLowerCase(), a);
-        } catch (_) { corrupt += 1; }
-      }
+          const a = JSON.parse(t);
+          return a && a.host ? a : undefined;
+        } catch (_) { corrupt += 1; return undefined; }
+      });
       if (corrupt > 0) console.error('[ACME] skipped corrupt audit records', { file: ap, corrupt });
+      let from = this._auditsFolded || 0;
+      if (rows.length < from) from = 0; // store truncated/rotated: re-fold (map sets are idempotent)
+      for (let i = from; i < rows.length; i += 1) {
+        const a = rows[i];
+        if (a && a.host) this.recentAudits.set(String(a.host).toLowerCase(), a);
+      }
+      this._auditsFolded = rows.length;
     } catch (e) {
       if (!e || e.code !== 'ENOENT') {
         console.error('[ACME] audit store read failed', { error: String(e && e.message || e) });
@@ -247,8 +273,8 @@ class AutonomousClientMagnetEngine {
     try {
       const p = this._referralsPath();
       fs.appendFileSync(p, JSON.stringify(rec) + '\n', 'utf8');
-      const st = fs.statSync(p);
-      this._lastReferralsSig = `${p}:${st.mtimeMs}:${st.size}`;
+      // No signature bookkeeping (WP-105b): the jsonl-store detects the
+      // size change itself and consumes this line as a delta on next sync.
     } catch (_) {}
   }
 
@@ -256,8 +282,6 @@ class AutonomousClientMagnetEngine {
     try {
       const ap = this._auditsPath();
       fs.appendFileSync(ap, JSON.stringify(rec) + '\n', 'utf8');
-      const st = fs.statSync(ap);
-      this._lastAuditsSig = `${ap}:${st.mtimeMs}:${st.size}`;
       return { persisted: true };
     } catch (e) {
       const error = String(e && e.message || e).slice(0, 200);
