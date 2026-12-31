@@ -29,6 +29,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
+const jsonlStore = require('./jsonl-store');
 const mll = require('./marketing-learning-ledger');
 const aow = require('./adaptive-outreach-weights');
 const sil = require('./distribution-experiments');
@@ -232,31 +233,42 @@ function loadApprovedPackItems(opts) {
   const socialPath = o.socialPackPath || DEFAULT_SOCIAL_PACK;
   const items = [];
 
-  if (fs.existsSync(mpPath)) {
-    items.push(...parseMarketplacePack(fs.readFileSync(mpPath, 'utf8')));
+  // WP-105: the packs are static committed documents — read them through
+  // the stat-invalidated text cache instead of a fresh sync read per cycle.
+  const mpText = jsonlStore.readTextCached(mpPath);
+  if (mpText !== null) {
+    items.push(...parseMarketplacePack(mpText));
   }
-  if (fs.existsSync(socialPath)) {
-    items.push(...parseSocialDraftPack(fs.readFileSync(socialPath, 'utf8')));
+  const socialText = jsonlStore.readTextCached(socialPath);
+  if (socialText !== null) {
+    items.push(...parseSocialDraftPack(socialText));
   }
   return items;
 }
 
+function _parseActionLine(line) {
+  const t = line.trim();
+  if (!t) return undefined;
+  try {
+    const obj = JSON.parse(t);
+    if (obj && typeof obj === 'object' && obj.packId && obj.channel) return obj;
+  } catch (_) {
+    // Skip malformed line safely.
+  }
+  return undefined;
+}
+
 function readActionLog(filePath) {
   const fp = filePath || actionsFilePath();
-  if (!fs.existsSync(fp)) return [];
-  const raw = fs.readFileSync(fp, 'utf8');
-  const rows = [];
-  for (const line of raw.split(/\r?\n/)) {
-    const t = line.trim();
-    if (!t) continue;
-    try {
-      const obj = JSON.parse(t);
-      if (obj && typeof obj === 'object' && obj.packId && obj.channel) rows.push(obj);
-    } catch (_) {
-      // Skip malformed line safely.
-    }
-  }
-  return rows;
+  // WP-105: incremental offset-cached read (jsonl-store) — only bytes
+  // appended since the previous call are read and parsed, instead of a
+  // whole-file sync scan of the growing actions log on every cycle.
+  return jsonlStore.readParsedCached(fp, 'da-actions', _parseActionLine);
+}
+
+async function readActionLogAsync(filePath) {
+  const fp = filePath || actionsFilePath();
+  return jsonlStore.readParsedCachedAsync(fp, 'da-actions', _parseActionLine);
 }
 
 function appendActionLog(row, filePath) {
@@ -589,6 +601,28 @@ function getStatus(opts) {
   };
 }
 
+async function getStatusAsync(opts) {
+  const o = opts && typeof opts === 'object' ? opts : {};
+  const actions = await readActionLogAsync(o.actionsFilePath || actionsFilePath(o.dataDir));
+  const nowMs = o.now ? Date.parse(o.now) : Date.now();
+  return {
+    ok: true,
+    protocol: PROTOCOL,
+    workPlanItem: 'WP-102',
+    killSwitchActive: autonomyKillSwitch(o.env || process.env),
+    standingApprovalGranted: isStandingApprovalGranted(o.env || process.env),
+    totalRecordedActions: actions.length,
+    weeklyUsedByChannel: countWeeklyActionsByChannel(actions, nowMs),
+    canonicalCounts: CANONICAL_COUNTS,
+    honesty: {
+      zeroFabricatedMetrics: true,
+      autoPublishesWithoutApproval: false,
+      respectsHolidayGuard: true,
+      worldFirstClaimed: false,
+    },
+  };
+}
+
 module.exports = {
   PROTOCOL,
   SECURITY_KIT_IDS,
@@ -603,9 +637,11 @@ module.exports = {
   parseSocialDraftPack,
   loadApprovedPackItems,
   readActionLog,
+  readActionLogAsync,
   buildEffectiveLedgerEvents,
   buildDistributionPlan,
   executeActionSafely,
   runDue,
   getStatus,
+  getStatusAsync,
 };
