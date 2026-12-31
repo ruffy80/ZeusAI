@@ -72,6 +72,7 @@ const QUARANTINE = {
   'viral-growth-innovations': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'world-profit-os': 'large profit OS bundle; overlaps chained money suites, determinism unproven',
   'world-viral-graph-pr1039': 'PR-specific viral graph; overlaps chained viral suites, determinism unproven',
+  'wp105c-settlements-cache': 'WP-105c settlements incremental ledger fold suite (WP-105b-style tail cache + tail fingerprint in backend/lib/settlements.js); new suite — quarantine explicitly, wire into test:chain after a green isolated run',
 };
 
 let passed = 0;
