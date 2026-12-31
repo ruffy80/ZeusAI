@@ -7173,6 +7173,37 @@ app.post('/api/world-intel/record', express.json({ limit: '64kb' }), (req, res) 
   }
 });
 
+// DOC-RADAR/1.0: demand-driven official docs/spec discovery feeding WORLD-INTEL/1.0.
+app.get('/api/doc-radar/sources', (req, res) => {
+  try {
+    const radar = require('./lib/doc-radar');
+    const need = req.query && req.query.need ? String(req.query.need) : '';
+    res.set('Cache-Control', 'no-store');
+    return res.json({
+      ok: true,
+      protocol: radar.PROTOCOL,
+      sources: need ? radar.selectSourcesForNeed([need], { maxSources: 7 }) : radar.OFFICIAL_DOC_SOURCES,
+    });
+  } catch (e) {
+    return res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
+app.post('/api/doc-radar/poll', express.json({ limit: '16kb' }), async (req, res) => {
+  try {
+    const radar = require('./lib/doc-radar');
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const out = await radar.pollSources({
+      needs: Array.isArray(body.needs) ? body.needs : (body.need ? [String(body.need)] : null),
+      maxSources: body.maxSources,
+    });
+    res.set('Cache-Control', 'no-store');
+    return res.json(out);
+  } catch (e) {
+    return res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
 // WP-042 / WP-066: stateless nginx/combined access-log parser (observed AI crawler hits only).
 app.post('/api/tools/agent-visits/parse', express.json({ limit: '512kb' }), (req, res) => {
   try {
