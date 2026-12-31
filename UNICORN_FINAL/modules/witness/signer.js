@@ -61,18 +61,85 @@ function timingSafeB64Equal(a, b) {
 }
 
 // Append-only hash-chained audit log for signing events (tamper-evident).
+//
+// WP-105b: the previous implementation re-read and re-parsed the WHOLE
+// audit-chain.jsonl on every appendAuditChain call to find the last hash —
+// O(chain length) of blocking I/O per signature, on an unbounded file, and
+// signContract runs on hot paths (every ACME scan signs its payload). The
+// tail cache below keeps only { size, mtimeMs, readUpto, partialBytes,
+// lastHash }: one stat per call, and on growth only the appended bytes are
+// read to find the new last line — the same stat-signature + delta pattern
+// as JSONL-STORE/1.0 (backend/lib/jsonl-store), kept dependency-free here
+// because this file is mirrored across two trees. Truncation or a same-size
+// rewrite forces one full rescan. Semantics are unchanged: `prev` is the
+// hash of the last complete line on disk at call time (or 'genesis' when
+// that line has no hash / is unparseable / the file is absent), whoever
+// appended it.
+const _chainTail = { size: 0, mtimeMs: null, readUpto: 0, partialBytes: Buffer.alloc(0), lastHash: 'genesis' };
+
+function _chainLastHash(file) {
+  let st;
+  try {
+    st = fs.statSync(file);
+  } catch (_) {
+    _chainTail.size = 0; _chainTail.mtimeMs = null; _chainTail.readUpto = 0;
+    _chainTail.partialBytes = Buffer.alloc(0); _chainTail.lastHash = 'genesis';
+    return _chainTail.lastHash;
+  }
+  if (st.size === _chainTail.readUpto && _chainTail.mtimeMs === st.mtimeMs && _chainTail.readUpto > 0) {
+    return _chainTail.lastHash;
+  }
+  let start = _chainTail.readUpto;
+  if (st.size < start || (st.size === start && _chainTail.mtimeMs !== null && _chainTail.mtimeMs !== st.mtimeMs)) {
+    // Truncated / rotated / rewritten in place: one full rescan.
+    start = 0; _chainTail.partialBytes = Buffer.alloc(0); _chainTail.lastHash = 'genesis';
+  }
+  if (st.size > start) {
+    const len = st.size - start;
+    const buf = Buffer.alloc(len);
+    const fd = fs.openSync(file, 'r');
+    try { fs.readSync(fd, buf, 0, len, start); } finally { fs.closeSync(fd); }
+    // Decode only up to the last newline so a UTF-8 character or a line
+    // split across two appends is never corrupted; the tail stays buffered.
+    const data = Buffer.concat([_chainTail.partialBytes, buf]);
+    const lastNl = data.lastIndexOf(0x0a);
+    if (lastNl >= 0) {
+      _chainTail.partialBytes = data.subarray(lastNl + 1);
+      const text = data.subarray(0, lastNl).toString('utf8');
+      let candidate = _chainTail.lastHash;
+      for (const line of text.split('\n')) {
+        if (!line) continue; // matches the old filter(Boolean): only '' is skipped
+        try { candidate = JSON.parse(line).hash || 'genesis'; } catch (_) { candidate = 'genesis'; }
+      }
+      _chainTail.lastHash = candidate;
+    } else {
+      _chainTail.partialBytes = data;
+    }
+    _chainTail.readUpto = st.size;
+  }
+  _chainTail.size = st.size;
+  _chainTail.mtimeMs = st.mtimeMs;
+  return _chainTail.lastHash;
+}
+
 function appendAuditChain(event) {
   try {
     const file = path.join(STATE_DIR, 'audit-chain.jsonl');
-    let prev = 'genesis';
-    try {
-      const lines = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean);
-      if (lines.length) prev = JSON.parse(lines[lines.length - 1]).hash || prev;
-    } catch (_) {}
+    const prev = _chainLastHash(file);
     const entry = { at: new Date().toISOString(), prev, ...event };
     entry.hash = crypto.createHash('sha256').update(prev + canonical(entry)).digest('hex');
     fs.mkdirSync(STATE_DIR, { recursive: true });
+    const hadPartial = _chainTail.partialBytes.length > 0;
     fs.appendFileSync(file, JSON.stringify(entry) + '\n');
+    if (!hadPartial) {
+      // Our own append is the last complete line on disk: advance the tail
+      // cache so the next call is a stat-only hit.
+      try {
+        const st = fs.statSync(file);
+        _chainTail.size = st.size; _chainTail.mtimeMs = st.mtimeMs; _chainTail.readUpto = st.size;
+        _chainTail.partialBytes = Buffer.alloc(0); _chainTail.lastHash = entry.hash;
+      } catch (_) { /* next call re-derives from disk */ }
+    }
     return entry.hash;
   } catch (_) { return null; }
 }
