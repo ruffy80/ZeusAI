@@ -24,6 +24,20 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-31 — agent=antigravity — Shipped `WORLD-INTEL/1.0` (verified global intelligence bus across `EVOLVE-PIPE/1.0`, `ETL/1.0`, `ZEUS-LEARN/1.0`)
+- Task: Owner directive (learning, self-funding & self-development must also consult verified global analyses) · branch `agent/antigravity/world-intel-bus-v1` (base `31da138` after `#1479`)
+- Done:
+  - **New pure module `UNICORN_FINAL/backend/lib/world-intel-bus.js` (`WORLD-INTEL/1.0`, zero deps/timers/fetches/writes on `require()`):**
+    - Strict contract: valid public `https://` `sourceUrl` (blocks `http:`, `javascript:`, localhost, RFC1918/link-local IPs), valid ISO `publishedAt` (`stale > 90d`), allowed categories, SHA-256 deduplication.
+    - Reads existing repo sources fail-soft (`pipeline-memory.js`, `market-scanner-engine.js`, plus `signals.jsonl`).
+  - **Wired into all 3 engines:**
+    - `EVOLVE-PIPE/1.0` (`safe-evolution-pipeline.js`): source #5 (`world_intel`, fresh signals only).
+    - `ETL/1.0` (`earn-then-lease.js`): additive `worldIntel` fit check on `rung()` + exported `evaluateSelfFundingFit()` (`fund_within_cap` / `defer_no_cash` / `hold_no_world_evidence` / `refresh_stale_evidence`).
+    - `ZEUS-LEARN/1.0` (`client-companion.js`): automatically pulls `toForwardRadarChanges()` when `externalChanges` is omitted.
+  - **API & tests:** `GET /api/world-intel/summary` + `POST /api/world-intel/record` in `backend/index.js`; `H-015` (`20/20`) in `INNOVATION_HYPOTHESES_WP089.md`; `test/world-intel-bus.test.js` wired into `test:chain`.
+- Verified live: pending PR CI, merge & deploy.
+- Receipt: not yet issued
+
 ## 2026-12-31 — agent=antigravity — Shipped `EVOLVE-PIPE/1.0` (unified PR-gated safe self-evolution pipeline)
 - Task: Owner directive (safe continuous self-innovation & self-improvement pipeline without live source mutation) · branch `agent/antigravity/evolve-pipe-v1` (base `a99725e`; zero overlap with `#1478` `BILLSEM/1.0`)
 - Done:

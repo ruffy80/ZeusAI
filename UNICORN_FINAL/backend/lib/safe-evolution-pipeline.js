@@ -44,6 +44,7 @@ const BASE_SCORE_BY_CATEGORY = Object.freeze({
   cost_cap_gate: 72,
   saos_patch_proposal: 68,
   learning_regression: 76,
+  world_intel: 74,
 });
 
 function _dataRoot(override) {
@@ -319,6 +320,18 @@ function _collectCostCapBacklog(opts) {
   return out;
 }
 
+function _collectWorldIntel(opts) {
+  try {
+    const wib = require('./world-intel-bus');
+    const signals = Array.isArray(opts.worldSignals)
+      ? opts.worldSignals
+      : wib.collectFromRepoSources({ dir: opts.worldIntelDir });
+    return wib.toEvolutionSignals(signals);
+  } catch (_) {
+    return [];
+  }
+}
+
 /**
  * Pure builder: returns deduplicated, safety-classified, trust-weighted evolution queue.
  */
@@ -331,6 +344,7 @@ function buildEvolutionQueue(opts = {}) {
     ..._collectBridgeLagEvents(opts),
     ..._collectLearningRegressions(opts),
     ..._collectCostCapBacklog(opts),
+    ..._collectWorldIntel(opts),
   ];
 
   const byFp = new Map();
