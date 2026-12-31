@@ -48,7 +48,6 @@ const QUARANTINE = {
   'innovations-30y-v2': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'innovations-30y': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'launch-multiplier-suite': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
-  'monitor-billing': 'WP-117 MONBILL/1.0 prepaid-term billing state machine (hermetic, injected deps, passes in an isolated sandbox run); quarantine explicitly until Finch wires it into test:chain at merge',
   'native-stripe-and-ecosystem-perfection': 'perfection bundle overlapping chained payment suites; split critical assertions before wiring',
   'neural-swarm-and-client-magnet': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'obme-backlink-magnets-pr1042': 'PR-specific backlink/marketing surface; not yet proven deterministic in CI',
