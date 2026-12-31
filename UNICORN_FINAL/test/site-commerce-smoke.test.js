@@ -107,11 +107,12 @@ async function run() {
       'a contract figure is not a public product');
     const pricingPage = await request('/pricing');
     // /pricing is the public shelf. A monthly quota is not a product, but
-    // monthly monitor services are: their $X/month prices are real shelf
-    // prices (cancel any time), not quota plans.
+    // the recurring services are: their prices are real shelf prices for a
+    // prepaid 30-day term (MONBILL/1.0 — no auto-charge, renewal is manual
+    // by emailed invoice), not quota plans.
     // Bitcoin stays 10% under the list price of each file.
     assert.ok(pricingPage.text.includes('Monthly quotas are not a product'), '/pricing must not sell a monthly quota');
-    assert.ok(/\$149\/month/.test(pricingPage.text), 'monthly monitor services show their real $/month shelf price');
+    assert.ok(/\$149 for the first prepaid 30-day term/.test(pricingPage.text), 'recurring services show their real prepaid-term shelf price');
     assert.ok(!/\/checkout\/\?plan=(starter|pro)(?![a-z0-9_-])/i.test(pricingPage.text), 'quota plans are not checkout products');
     assert.ok(/\d{1,2}% under that list/.test(pricingPage.text), '/pricing should show a BTC-specific discount');
     assert.ok(!pricingPage.text.includes("'>/mo</span>"), '/pricing must not label every offer as monthly');
