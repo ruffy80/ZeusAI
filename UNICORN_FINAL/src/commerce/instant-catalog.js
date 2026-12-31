@@ -60,7 +60,7 @@ const SEED = [
     billing: 'monthly',
     deliveryMinutes: 5,
     when: 'First drift report + monitor enrollment in ~5 min · weekly re-audits',
-    description: 'Weekly re-audit and drift monitor for one website: the 12-check SEO, AI-search and security audit re-run every week, four-engine status (ChatGPT Search, Perplexity, Claude Search, Google Gemini), score and gap drift versus the previous dated scan, and alerts on score drop, engine blocked, or signal lost. First report and enrollment record delivered immediately after payment; weekly runs are executed by the autonomous monitor scheduler (MONSCHED/1.0), labelled honestly in the deliverable, and cached results are never presented as fresh. Resolved gaps earn Signed Proof-of-Fix Receipts (Ed25519, POF/1.0), publicly verifiable at https://zeusai.pro/witness/proof-of-fix/verify . $49/month, cancel any time.',
+    description: 'Weekly re-audit and drift monitor for one website: the 12-check SEO, AI-search and security audit re-run every week, four-engine status (ChatGPT Search, Perplexity, Claude Search, Google Gemini), score and gap drift versus the previous dated scan, and alerts on score drop, engine blocked, or signal lost. First report and enrollment record delivered immediately after payment; weekly runs are executed by the autonomous monitor scheduler (MONSCHED/1.0), labelled honestly in the deliverable, and cached results are never presented as fresh. Resolved gaps earn Signed Proof-of-Fix Receipts (Ed25519, POF/1.0), publicly verifiable at https://zeusai.pro/witness/proof-of-fix/verify . $49 for the first prepaid 30-day term. No auto-charge: ZeusAI stores no payment mandate and cannot rebill you, so renewal is manual — a renewal invoice is emailed 7 days before the term ends, a 7-day grace period follows, and monitoring pauses if a term is unpaid. To stop, simply do not renew.',
     inputs: [
       { key: 'domain', label: 'Website domain to monitor', required: true, type: 'url' },
       { key: 'alertThreshold', label: 'Score-drop alert threshold in points (optional, default 10)', required: false, type: 'text' },
@@ -401,7 +401,7 @@ const SEED = [
     billing: 'monthly',
     deliveryMinutes: 5,
     when: 'White-label bundle + monitor enrollment in ~5 min · weekly re-scans',
-    description: 'White-label AI-search audit + monitor for agencies: your agency name, logo and brand color on client-ready audit reports for up to 5 client sites, weekly re-scans with the 12-check engine, permanent report per client, and score-drop / engine-blocked alerts. $149/month, cancel any time. First bundle and enrollment record delivered immediately after payment. Fixed gaps earn Signed Proof-of-Fix Receipts (Ed25519, POF/1.0), publicly verifiable at https://zeusai.pro/witness/proof-of-fix/verify .',
+    description: 'White-label AI-search audit + monitor for agencies: your agency name, logo and brand color on client-ready audit reports for up to 5 client sites, weekly re-scans with the 12-check engine across a prepaid 30-day Monitor window, permanent report per client, and score-drop / engine-blocked alerts. $149 for the first prepaid 30-day term; no auto-charge — renewal is manual by emailed invoice before the term ends, with a 7-day grace period, and monitoring pauses if a term is unpaid. First bundle and enrollment record delivered immediately after payment. Fixed gaps earn Signed Proof-of-Fix Receipts (Ed25519, POF/1.0), publicly verifiable at https://zeusai.pro/witness/proof-of-fix/verify .',
     inputs: [
       { key: 'agencyName', label: 'Agency name (shown on client reports)', required: true, type: 'text' },
       { key: 'logoUrl', label: 'Logo URL (https, optional)', required: false, type: 'url' },
@@ -418,7 +418,7 @@ const SEED = [
     billing: 'monthly',
     deliveryMinutes: 5,
     when: 'White-label bundle + monitor enrollment in ~5 min · weekly re-scans',
-    description: 'White-label AI-search audit + monitor for agencies: your agency name, logo and brand color on client-ready audit reports for up to 20 client sites, weekly re-scans with the 12-check engine, permanent report per client, and score-drop / engine-blocked alerts. $299/month, cancel any time. First bundle and enrollment record delivered immediately after payment. Fixed gaps earn Signed Proof-of-Fix Receipts (Ed25519, POF/1.0), publicly verifiable at https://zeusai.pro/witness/proof-of-fix/verify .',
+    description: 'White-label AI-search audit + monitor for agencies: your agency name, logo and brand color on client-ready audit reports for up to 20 client sites, weekly re-scans with the 12-check engine across a prepaid 30-day Monitor window, permanent report per client, and score-drop / engine-blocked alerts. $299 for the first prepaid 30-day term; no auto-charge — renewal is manual by emailed invoice before the term ends, with a 7-day grace period, and monitoring pauses if a term is unpaid. First bundle and enrollment record delivered immediately after payment. Fixed gaps earn Signed Proof-of-Fix Receipts (Ed25519, POF/1.0), publicly verifiable at https://zeusai.pro/witness/proof-of-fix/verify .',
     inputs: [
       { key: 'agencyName', label: 'Agency name (shown on client reports)', required: true, type: 'text' },
       { key: 'logoUrl', label: 'Logo URL (https, optional)', required: false, type: 'url' },
@@ -435,7 +435,7 @@ const SEED = [
     billing: 'monthly',
     deliveryMinutes: 5,
     when: 'White-label bundle + monitor enrollment in ~5 min · weekly re-scans',
-    description: 'White-label AI-search audit + monitor for agencies: your agency name, logo and brand color on client-ready audit reports for up to 50 client sites, weekly re-scans with the 12-check engine, permanent report per client, and score-drop / engine-blocked alerts. $699/month, cancel any time. First bundle and enrollment record delivered immediately after payment. Fixed gaps earn Signed Proof-of-Fix Receipts (Ed25519, POF/1.0), publicly verifiable at https://zeusai.pro/witness/proof-of-fix/verify .',
+    description: 'White-label AI-search audit + monitor for agencies: your agency name, logo and brand color on client-ready audit reports for up to 50 client sites, weekly re-scans with the 12-check engine across a prepaid 30-day Monitor window, permanent report per client, and score-drop / engine-blocked alerts. $699 for the first prepaid 30-day term; no auto-charge — renewal is manual by emailed invoice before the term ends, with a 7-day grace period, and monitoring pauses if a term is unpaid. First bundle and enrollment record delivered immediately after payment. Fixed gaps earn Signed Proof-of-Fix Receipts (Ed25519, POF/1.0), publicly verifiable at https://zeusai.pro/witness/proof-of-fix/verify .',
     inputs: [
       { key: 'agencyName', label: 'Agency name (shown on client reports)', required: true, type: 'text' },
       { key: 'logoUrl', label: 'Logo URL (https, optional)', required: false, type: 'url' },

@@ -2,8 +2,9 @@
 
 > **Sample deliverable excerpt · 2026-12-20 · ZeusAI**
 > The domain below is an example. This is an excerpt in the same
-> structure as the paid weekly drift report ($49/mo, one website,
-> cancel any time).
+> structure as the paid weekly drift report ($49 per prepaid 30-day
+> term, one website; no auto-charge — renewal is manual by emailed
+> invoice, with a 7-day grace period before monitoring pauses).
 
 ## 1. Baseline audit (excerpt format)
 
@@ -30,7 +31,8 @@
 
 Monitor enrollment record (JSON) is included in the paid report.
 Weekly runs are executed by the autonomous monitor scheduler (MONSCHED/1.0), labelled
-honestly in every report. Cancel any time from /cancel.
+honestly in every report. Billing is a prepaid term (MONBILL/1.0): ZeusAI stores no
+payment mandate and never charges automatically — to stop, simply do not renew.
 
 ## 4. Honesty notes
 

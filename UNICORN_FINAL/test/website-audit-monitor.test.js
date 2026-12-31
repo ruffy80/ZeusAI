@@ -15,7 +15,8 @@ const rows = instant.all().filter((r) => r.id === ID);
 assert.equal(rows.length, 1, 'exactly one catalog record');
 assert.equal(rows[0].priceUSD, 49);
 assert.equal(rows[0].billing, 'monthly');
-assert.ok(rows[0].description.includes('$49/month'));
+assert.ok(rows[0].description.includes('$49 for the first prepaid 30-day term'));
+assert.ok(!rows[0].description.includes('cancel any time'), 'MONBILL/1.0: no cancel-any-time promise remains');
 for (const k of ['domain', 'alertThreshold', 'email']) {
   assert.ok(rows[0].inputs.some((f) => f.key === k), 'intake ' + k);
 }
