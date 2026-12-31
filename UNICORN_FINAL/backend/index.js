@@ -7136,6 +7136,21 @@ app.post('/api/tools/audit-second-opinion', express.json({ limit: '256kb' }), (r
   }
 });
 
+// EVOLVE-PIPE/1.0: read-only PR-gated safe self-evolution queue (zero source mutation).
+app.get('/api/evolution/pipeline', (req, res) => {
+  try {
+    const pipe = require('./lib/safe-evolution-pipeline');
+    const q = pipe.buildEvolutionQueue();
+    res.set('Cache-Control', 'no-store');
+    return res.json({
+      ...q,
+      topProposals: q.topProposals.slice(0, 10),
+    });
+  } catch (e) {
+    return res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
 // WP-042 / WP-066: stateless nginx/combined access-log parser (observed AI crawler hits only).
 app.post('/api/tools/agent-visits/parse', express.json({ limit: '512kb' }), (req, res) => {
   try {
