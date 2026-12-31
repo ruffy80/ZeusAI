@@ -18,6 +18,15 @@
  *       open finding (the check's own measured remediation text);
  *   (d) ranked needs-based offers — catalog SKUs that close measured
  *       gaps, each carrying the finding(s) as evidence.
+ *   (e) the domain's permanent memory (WP-139, COMPANION-MEMORY/1.0)
+ *       — every recorded scan, fix and verdict for the domain,
+ *       derived at read time from the existing stores: score deltas
+ *       since the first and the previous scan, gaps that appeared /
+ *       resolved / REAPPEARED between the last two scans, and the
+ *       dated fixes the FULFIL gate has already verified. Next
+ *       actions and offers may cite this history — from recorded
+ *       rows only; a domain with no rows has no history and the
+ *       context says so instead of inventing one.
  *
  * THE EVIDENCE RULE (non-negotiable): a SKU is offered only when a
  * measured finding on a dated scan of the client's own domain calls
@@ -49,6 +58,12 @@
  */
 
 const PROTOCOL = 'COMPANION/1.0';
+
+// WP-139 memory derivation (pure, read-only). Loaded fail-soft like
+// every other companion dependency: if the module is unavailable the
+// context carries an explicit empty memory section, never a fake one.
+let companionMemory = null;
+try { companionMemory = require('./companion-memory'); } catch (_) { companionMemory = null; }
 const PUBLIC_ORIGIN = 'https://zeusai.pro';
 const VERIFY_URL = PUBLIC_ORIGIN + '/witness/proof-of-fix/verify';
 const AUDIT_URL = PUBLIC_ORIGIN + '/audit/';
@@ -150,12 +165,14 @@ function defaultDeps() {
     const catalog = require('./unified-catalog');
     d.catalogById = (id) => catalog.byId(id);
   } catch (_) { d.catalogById = () => null; }
+  if (companionMemory) d.getAuditHistory = (domain) => companionMemory.readAuditHistory(domain);
+  else d.getAuditHistory = () => [];
   return d;
 }
 
 function resolveDeps(injected) {
   const d = Object.assign({}, injected || {});
-  const need = ['getAudit', 'listDfyEnrollments', 'listMonitorEnrollments', 'listAcceptance', 'catalogById', 'signalUrlFor'];
+  const need = ['getAudit', 'getAuditHistory', 'listDfyEnrollments', 'listMonitorEnrollments', 'listAcceptance', 'catalogById', 'signalUrlFor'];
   if (need.some((k) => typeof d[k] !== 'function')) {
     const def = defaultDeps();
     for (const k of need) if (typeof d[k] !== 'function') d[k] = def[k];
@@ -333,12 +350,38 @@ function buildPurchases(domain, orderId, deps, accIdx) {
 }
 
 /**
+ * WP-139 memory section for the context. The current audit is merged
+ * into the recorded history before derivation (the history reader and
+ * getPersistedAudit read the same append-only log; the merge keeps
+ * the section consistent with the findings even if the log read
+ * raced a fresh scan). Degrades to an explicit empty section.
+ */
+function buildMemorySection(domain, audit, deps) {
+  const empty = {
+    protocol: 'COMPANION-MEMORY/1.0', domain, hasHistory: false,
+    firstSeenAt: null, lastActivityAt: null, scanCount: 0, scans: [],
+    score: { first: null, previous: null, latest: null, deltaSinceFirst: null, deltaSincePrevious: null },
+    gapChanges: null, fixes: [], enrollments: [], timeline: [],
+  };
+  if (!companionMemory) return empty;
+  const audits = safeList(() => deps.getAuditHistory(domain));
+  if (audit) audits.push(audit);
+  const mem = safeCall(() => companionMemory.deriveMemory(domain, {
+    audits,
+    dfyEnrollments: safeList(() => deps.listDfyEnrollments()),
+    acceptance: safeList(() => deps.listAcceptance()),
+    monitorEnrollments: safeList(() => deps.listMonitorEnrollments()),
+  }));
+  return mem || empty;
+}
+
+/**
  * Ranked needs-based offers. THE EVIDENCE RULE is enforced here by
  * construction: an offer is emitted only with a non-empty evidence
  * list drawn from the domain's own dated measured audit, and the
  * final filter drops any offer whose evidence is empty.
  */
-function buildOffers(domain, audit, findings, purchases, deps) {
+function buildOffers(domain, audit, findings, purchases, deps, memory) {
   if (!audit) return [];
   const offers = [];
   const scannedAt = audit.scannedAt || null;
@@ -356,7 +399,7 @@ function buildOffers(domain, audit, findings, purchases, deps) {
     for (const c of candidates) {
       const svc = safeCatalog(deps, c.serviceId);
       if (!svc) continue;
-      offers.push({
+      const offer = {
         serviceId: svc.id,
         title: svc.title,
         priceUSD: Number(svc.priceUSD || 0),
@@ -369,7 +412,20 @@ function buildOffers(domain, audit, findings, purchases, deps) {
         reason: 'Closes ' + covers.length + ' measured gap(s) from the '
           + String(scannedAt || '').slice(0, 10) + ' scan of ' + domain + '.',
         rank: c.rank,
-      });
+      };
+      // WP-139: a covered gap that REAPPEARED (measured closed on an
+      // earlier scan, open again on the latest) is named as such —
+      // recorded history only, dates from the stored scans.
+      if (memory && memory.gapChanges && Array.isArray(memory.gapChanges.reappeared)) {
+        const back = covers.filter((g) => memory.gapChanges.reappeared.includes(g));
+        if (back.length && memory.scans && memory.scans.length > 1) {
+          const prevAt = String(memory.scans[memory.scans.length - 2].scannedAt || '').slice(0, 10);
+          const latestAt = String(memory.scans[memory.scans.length - 1].scannedAt || '').slice(0, 10);
+          offer.historyNote = 'Includes ' + back.join(', ') + ' — measured closed on the '
+            + prevAt + ' scan and open again on the ' + latestAt + ' scan.';
+        }
+      }
+      offers.push(offer);
     }
   }
 
@@ -401,7 +457,7 @@ function buildOffers(domain, audit, findings, purchases, deps) {
 }
 
 function buildNextActions(input) {
-  const { domain, audit, findings, purchases, offers } = input;
+  const { domain, audit, findings, purchases, offers, memory } = input;
   const actions = [];
   if (!audit) {
     actions.push({
@@ -471,6 +527,49 @@ function buildNextActions(input) {
       });
     }
   }
+  // WP-139 history actions — recorded rows only. A reappeared gap is
+  // surfaced by name with the two scan dates that prove it; measured
+  // score movement across the stored history is summarised once.
+  if (memory && memory.hasHistory && memory.gapChanges && memory.scans && memory.scans.length > 1) {
+    const prevScan = memory.scans[memory.scans.length - 2];
+    const latestScan = memory.scans[memory.scans.length - 1];
+    for (const gid of memory.gapChanges.reappeared || []) {
+      const f = findings.find((x) => x.gapId === gid);
+      actions.push({
+        kind: 'history',
+        gapId: gid,
+        title: (f ? f.issue : gid) + ' reappeared',
+        detail: 'This gap measured closed on the ' + String(prevScan.scannedAt || '').slice(0, 10)
+          + ' scan and is open again on the ' + String(latestScan.scannedAt || '').slice(0, 10)
+          + ' scan. The measured repair paths below close it again, verified by re-scan with a signed receipt.',
+      });
+    }
+    const gc = memory.gapChanges;
+    const changed = (gc.appeared || []).length + (gc.resolved || []).length + (gc.reappeared || []).length;
+    if (memory.score.deltaSinceFirst != null && (memory.score.deltaSinceFirst !== 0 || changed > 0)) {
+      const d = memory.score.deltaSinceFirst;
+      const lastFix = (memory.fixes || []).length ? memory.fixes[memory.fixes.length - 1] : null;
+      const fixSvc = lastFix
+        ? (purchases.find((p) => p.serviceId === lastFix.serviceId)
+          || purchases.find((p) => p.catalogId === lastFix.serviceId))
+        : null;
+      actions.push({
+        kind: 'history',
+        title: 'Score ' + memory.score.first + ' -> ' + memory.score.latest
+          + ' (' + (d > 0 ? '+' : '') + d + ' since the first recorded scan)',
+        detail: 'Across ' + memory.scanCount + ' dated scans of ' + domain
+          + ' (first ' + String(memory.scans[0].scannedAt || '').slice(0, 10)
+          + ', latest ' + String(latestScan.scannedAt || '').slice(0, 10) + ').'
+          + (gc.resolved && gc.resolved.length ? ' Resolved since the previous scan: ' + gc.resolved.join(', ') + '.' : '')
+          + (gc.appeared && gc.appeared.length ? ' New since the previous scan: ' + gc.appeared.join(', ') + '.' : '')
+          + (lastFix
+            ? ' Latest verified fix: ' + (fixSvc ? fixSvc.title : (lastFix.serviceId || 'delivery'))
+              + ' — FULFIL/1.0 verdict ' + lastFix.verdict + ' on ' + String(lastFix.evaluatedAt || '').slice(0, 10)
+              + ', closing ' + (lastFix.closedGaps.join(', ') || 'no gaps') + '.'
+            : ''),
+      });
+    }
+  }
   for (const f of findings) {
     const repair = f.repair || {};
     actions.push({
@@ -520,8 +619,10 @@ function buildContext(input, injectedDeps) {
       repair: repairForGap(f.gapId, { fixableOpenCount, ownedFixActive }),
     }));
 
-    const offers = buildOffers(domain, audit, findings, purchases, deps);
-    const nextActions = buildNextActions({ domain, audit, findings, purchases, offers });
+    const memory = buildMemorySection(domain, audit, deps);
+
+    const offers = buildOffers(domain, audit, findings, purchases, deps, memory);
+    const nextActions = buildNextActions({ domain, audit, findings, purchases, offers, memory });
     const latestAcc = orderId
       ? (accIdx.byOrder.get(orderId) || null)
       : (accIdx.byDomain.get(domain) || null);
@@ -545,6 +646,7 @@ function buildContext(input, injectedDeps) {
       purchases,
       offers,
       nextActions,
+      memory,
       beforeAfter: latestAcc ? acceptanceView(latestAcc) : null,
     };
     ctx.card = {
@@ -559,6 +661,13 @@ function buildContext(input, injectedDeps) {
         url: o.url, coversGapIds: o.coversGapIds,
       })),
       nextActions: nextActions.slice(0, 5),
+      memory: {
+        hasHistory: memory.hasHistory,
+        firstSeenAt: memory.firstSeenAt,
+        scanCount: memory.scanCount,
+        deltaSinceFirst: memory.score ? memory.score.deltaSinceFirst : null,
+        reappearedGapIds: memory.gapChanges ? (memory.gapChanges.reappeared || []) : [],
+      },
     };
     return ctx;
   } catch (_) {
@@ -580,6 +689,23 @@ function renderReply(ctx, lang) {
   lines.push(ro
     ? '**Companion ' + d + '** — scor măsurat ' + ctx.audit.score + '/100 (' + String(ctx.audit.scannedAt || '').slice(0, 10) + '), ' + ctx.findings.length + ' constatări deschise.'
     : '**Companion for ' + d + '** — measured score ' + ctx.audit.score + '/100 (' + String(ctx.audit.scannedAt || '').slice(0, 10) + '), ' + ctx.findings.length + ' open finding(s).');
+  // WP-139: the context opens with the recorded delta when history
+  // exists (2+ dated scans). First-seen domains get no history line —
+  // none is invented.
+  const mem = ctx.memory;
+  if (mem && mem.hasHistory && mem.scanCount >= 2 && mem.gapChanges && mem.score && mem.score.deltaSinceFirst != null) {
+    const dlt = mem.score.deltaSinceFirst;
+    const gc = mem.gapChanges;
+    const parts = [];
+    if (gc.resolved && gc.resolved.length) parts.push((ro ? 'rezolvate: ' : 'resolved: ') + gc.resolved.join(', '));
+    if (gc.appeared && gc.appeared.length) parts.push((ro ? 'noi: ' : 'new: ') + gc.appeared.join(', '));
+    if (gc.reappeared && gc.reappeared.length) parts.push((ro ? 'reapărute: ' : 'reappeared: ') + gc.reappeared.join(', '));
+    lines.push(ro
+      ? 'Istoric măsurat: scor ' + mem.score.first + ' → ' + mem.score.latest + ' (' + (dlt > 0 ? '+' : '') + dlt
+        + ' de la prima scanare, ' + String(mem.firstSeenAt || '').slice(0, 10) + ')' + (parts.length ? ' — ' + parts.join('; ') + '.' : '.')
+      : 'Measured history: score ' + mem.score.first + ' -> ' + mem.score.latest + ' (' + (dlt > 0 ? '+' : '') + dlt
+        + ' since the first recorded scan, ' + String(mem.firstSeenAt || '').slice(0, 10) + ')' + (parts.length ? ' — ' + parts.join('; ') + '.' : '.'));
+  }
   if (ctx.beforeAfter) {
     lines.push(ro
       ? 'Verdict FULFIL/1.0: ' + ctx.beforeAfter.verdict + ' — scor ' + ctx.beforeAfter.beforeScore + ' → ' + ctx.beforeAfter.afterScore + '. Verifică chitanța semnată: ' + VERIFY_URL
@@ -605,5 +731,6 @@ module.exports = {
   DFY_TIERS, GAP_REPAIR, ACTIVE_FIX_STATUSES,
   normalizeDomain, extractDomain,
   findingsFromAudit, repairForGap, buildOffers, buildPurchases, buildNextActions,
+  buildMemorySection,
   buildContext, renderReply,
 };
