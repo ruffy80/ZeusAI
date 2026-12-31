@@ -47,7 +47,6 @@ const QUARANTINE = {
   'innovations-30y-v2': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'innovations-30y': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'launch-multiplier-suite': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
-  'mcp-graceful-degradation': 'WP-114 MCP graceful-degradation nginx contract (PR #1452); Finch wires it into test:chain at merge — quarantined only so the new suite is not silently unchained until then',
   'native-stripe-and-ecosystem-perfection': 'perfection bundle overlapping chained payment suites; split critical assertions before wiring',
   'neural-swarm-and-client-magnet': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'obme-backlink-magnets-pr1042': 'PR-specific backlink/marketing surface; not yet proven deterministic in CI',
