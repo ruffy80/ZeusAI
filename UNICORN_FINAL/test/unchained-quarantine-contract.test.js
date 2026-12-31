@@ -38,7 +38,6 @@ const QUARANTINE = {
   'autonomous-revenue-steps-4-5-6': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'autonomous-self-evolution': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'autonomous-viral-strategy-avse': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
-  'client-companion': 'WP-133/WP-134 v1 core: hermetic suite written with the module; Finch wires it into test:chain at merge (remove this entry then)',
   'distribution-recovery-mission-control': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'dropship-page-script': 'dropship surface not in canonical 76 catalog; verify product status before wiring',
   'enterprise-standard-os': 'large OS bundle overlapping chained enterprise suites; determinism unproven',
