@@ -38,7 +38,6 @@ const QUARANTINE = {
   'autonomous-revenue-steps-4-5-6': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'autonomous-self-evolution': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'autonomous-viral-strategy-avse': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
-  'billing-semantics-contract': 'BILLSEM/1.0 billing-semantics contract (registry vs catalogs vs code cross-checks, MONBILL term parameterization + HAGENT admission-gate walks); new suite — quarantine explicitly, wire into test:chain after a green isolated run',
   'companion-memory': 'WP-139 companion memory graph suite (COMPANION-MEMORY/1.0 derivation + COMPANION/1.0 integration); new suite — quarantine explicitly, wire into test:chain after a green isolated run',
   'distribution-recovery-mission-control': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'dropship-page-script': 'dropship surface not in canonical 76 catalog; verify product status before wiring',
