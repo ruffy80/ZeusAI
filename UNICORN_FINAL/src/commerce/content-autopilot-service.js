@@ -2,7 +2,8 @@
 
 /**
  * Content Autopilot watcher (CAPWATCH/1.0) — the customer-facing loop
- * behind the "ZeusAI Content Autopilot" subscription (WP-074, $99/mo).
+ * behind the "ZeusAI Content Autopilot" prepaid term (WP-074, $99 per
+ * 30-day term, MONBILL/1.0 — see the billing note below).
  *
  * Own-site CAP/1.0 (src/seo/content-autopilot.js) dogfoods the engine on
  * zeusai.pro from the GLOBAL scan aggregate. This module runs the same
@@ -22,6 +23,20 @@
  *   report email -> next cycle generates the next pages from the freshest
  *   scan.
  *
+ * Billing — MONBILL/1.0 (WP-117b, recurring-billing truth, same model
+ * as monitor-scheduler): no payment rail connected to this system can
+ * rebill a buyer (one-time BTC / PayPal / NOWPayments invoices, no
+ * stored mandate; Whop has no API/webhook integration here), so this
+ * SKU is sold and run as a PREPAID 30-DAY TERM — one term is exactly
+ * one content cycle (CYCLE_MS) — never as auto-recurring: each payment
+ * buys one term recorded on the enrollment (billing.payments,
+ * billing.paidThrough); a renewal invoice is emailed 7 days before
+ * the term ends; a 7-day grace period follows (cycles continue,
+ * past-due notice sent); after grace the enrollment is paused_unpaid
+ * — no new cycles, no reports — until a renewal payment lands. A
+ * repeat purchase of the same SKU for the same domain IS the renewal
+ * and folds into the existing enrollment.
+ *
  * Honesty contract: a page is marked verified only when it is actually
  * fetched live with its marker; a provenance record is issued only for a
  * verified page; a Proof-of-Fix receipt only for a measured FAIL -> PASS
@@ -39,6 +54,11 @@ const SERVICE_ID = 'instant-content-autopilot';
 const PRICE_USD = 99;
 const PAGES_PER_CYCLE = 4;
 const CYCLE_MS = 30 * 24 * 3600 * 1000;
+const BILLING_PROTOCOL = 'MONBILL/1.0';
+const DAY_MS = 24 * 3600 * 1000;
+const TERM_MS = CYCLE_MS;             // one prepaid term = one content cycle (30 days)
+const RENEWAL_REMIND_MS = 7 * DAY_MS; // renewal invoice emailed this long before term end
+const GRACE_MS = 7 * DAY_MS;          // cycles continue this long past paidThrough, then pause
 const CHECK_EVERY_MS = 3 * 24 * 3600 * 1000;
 const PUBLIC_ORIGIN = 'https://zeusai.pro';
 const SIGNAL_PATH = '/cap/installed';
@@ -79,6 +99,200 @@ function appendRun(entry) {
     ensureStore();
     fs.appendFileSync(runsFile(), JSON.stringify(entry) + '\n');
   } catch (_) { /* run log is best-effort */ }
+}
+
+/* ---------------- MONBILL/1.0 — prepaid-term billing ---------------- */
+
+function renewalUrl(rec) {
+  return 'https://zeusai.pro/checkout/?plan=' + encodeURIComponent(SERVICE_ID)
+    + '&renew=' + encodeURIComponent(rec.enrollmentId);
+}
+
+/** Billing object for a freshly paid term starting at startMs. */
+function newBilling(orderId, startMs) {
+  const paidThrough = new Date(startMs + TERM_MS).toISOString();
+  return {
+    protocol: BILLING_PROTOCOL,
+    model: 'prepaid_term',
+    status: 'current', // current | grace | paused_unpaid | cancelled
+    termStartedAt: new Date(startMs).toISOString(),
+    paidThrough,
+    remindedFor: null,
+    graceNotifiedFor: null,
+    pausedNotifiedFor: null,
+    payments: [{ orderId: String(orderId), at: new Date(startMs).toISOString(), paidThrough }],
+  };
+}
+
+/**
+ * Backfill billing for enrollments created before MONBILL/1.0: the
+ * original payment bought one term from the enrollment date. Never
+ * fabricates a payment beyond that single recorded order.
+ */
+function ensureBilling(rec) {
+  if (rec.billing && rec.billing.paidThrough) return rec.billing;
+  const startMs = Number(rec.enrolledAt) || Date.now();
+  rec.billing = newBilling(rec.orderId, startMs);
+  if (rec.status === 'cancelled') rec.billing.status = 'cancelled';
+  return rec.billing;
+}
+
+/** Pure phase lookup: what should this enrollment's billing phase be at nowMs? */
+function billingStatusAt(rec, nowMs) {
+  if (!rec || rec.status === 'cancelled') return 'cancelled';
+  const billing = rec.billing && rec.billing.paidThrough ? rec.billing : ensureBilling(rec);
+  const paidThroughMs = Date.parse(billing.paidThrough);
+  if (nowMs <= paidThroughMs) {
+    return (paidThroughMs - nowMs <= RENEWAL_REMIND_MS) ? 'due_soon' : 'current';
+  }
+  if (nowMs <= paidThroughMs + GRACE_MS) return 'grace';
+  return 'paused_unpaid';
+}
+
+/**
+ * Apply a renewal payment to an enrollment (no save). Idempotent per
+ * orderId. Extends from the later of the current paidThrough and the
+ * payment time — renewing early stacks with no lost days, renewing
+ * late restarts at payment time and grace days are never billed
+ * retroactively.
+ */
+function applyRenewal(rec, payment) {
+  const billing = ensureBilling(rec);
+  const orderId = String((payment && payment.orderId) || '');
+  if (!orderId) return null;
+  if (billing.payments.some((p) => p.orderId === orderId)) return null;
+  const atMs = Number(payment.atMs || Date.now());
+  const base = Math.max(Date.parse(billing.paidThrough) || 0, atMs);
+  const paidThrough = new Date(base + TERM_MS).toISOString();
+  const record = { orderId, at: new Date(atMs).toISOString(), paidThrough };
+  billing.payments.push(record);
+  billing.paidThrough = paidThrough;
+  billing.status = 'current';
+  billing.remindedFor = null;
+  billing.graceNotifiedFor = null;
+  billing.pausedNotifiedFor = null;
+  return record;
+}
+
+/**
+ * Record a renewal payment by enrollmentId (used when a paid renewal
+ * order is fulfilled out of band). Returns the updated enrollment, or
+ * null when the enrollment does not exist, is cancelled, or the payment
+ * was already recorded.
+ */
+function recordRenewalPayment(enrollmentId, payment) {
+  const state = loadState();
+  const rec = state.enrollments[enrollmentId];
+  if (!rec || rec.status === 'cancelled') return null;
+  const applied = applyRenewal(rec, payment || {});
+  if (!applied) return null;
+  saveState(state);
+  appendRun({
+    protocol: PROTOCOL, kind: 'billing', event: 'renewal_payment',
+    enrollmentId: rec.enrollmentId, domain: rec.domain,
+    orderId: applied.orderId, paidThrough: applied.paidThrough, at: applied.at,
+  });
+  return rec;
+}
+
+function billingEmailText(rec, kind) {
+  const billing = rec.billing;
+  const priceLine = 'Renewal for the next 30-day term is $' + PRICE_USD.toFixed(2) + '.';
+  const link = renewalUrl(rec);
+  const head = 'ZeusAI Content Autopilot — ' + rec.domain;
+  if (kind === 'renewal_reminder') {
+    return [head, '',
+      'Your prepaid Content Autopilot term ends on ' + billing.paidThrough.slice(0, 10) + '.',
+      'ZeusAI does not store a payment mandate and cannot charge you automatically,',
+      'so renewal is manual: pay the renewal invoice here and the next term is',
+      'credited to this same enrollment — ' + link,
+      priceLine,
+      'If the term is not renewed, cycles continue for a 7-day grace period',
+      'after ' + billing.paidThrough.slice(0, 10) + ' and then pause until a renewal payment lands.',
+      'To stop, simply do not renew; there is nothing to cancel and no charge will follow.',
+    ].join('\n');
+  }
+  if (kind === 'grace_notice') {
+    return [head, '',
+      'Your prepaid Content Autopilot term ended on ' + billing.paidThrough.slice(0, 10) + ' and has not been renewed yet.',
+      'Cycles are still running in the 7-day grace period. Renew here to keep them',
+      'uninterrupted: ' + link,
+      priceLine,
+      'If no renewal payment arrives by the end of the grace period, Content',
+      'Autopilot pauses (no new cycles, no reports) until you renew.',
+    ].join('\n');
+  }
+  return [head, '',
+    'Your prepaid Content Autopilot term ended on ' + billing.paidThrough.slice(0, 10) + ' and the grace period is over,',
+    'so Content Autopilot is now PAUSED: no new cycles or reports until you renew.',
+    'Renew any time here — a payment restarts a fresh 30-day term on this same',
+    'enrollment: ' + link,
+    priceLine,
+  ].join('\n');
+}
+
+/**
+ * Advance every enrollment's billing state machine inside an already
+ * loaded state (the caller saves): renewal invoice email before term
+ * end, past-due notice inside grace, pause after grace. Events are
+ * appended to runs.jsonl (kind:'billing') and returned.
+ */
+async function advanceBilling(state, deps, now) {
+  const events = [];
+  for (const rec of Object.values(state.enrollments)) {
+    if (rec.status === 'cancelled') continue;
+    const billing = ensureBilling(rec);
+    const phase = billingStatusAt(rec, now);
+    const stored = billing.status;
+    const emit = async (event, kind, subject) => {
+      const entry = {
+        protocol: PROTOCOL, kind: 'billing', event, enrollmentId: rec.enrollmentId,
+        domain: rec.domain, paidThrough: billing.paidThrough, at: new Date(now).toISOString(),
+      };
+      if (rec.email) {
+        try {
+          const mail = await deps.sendMail({ to: rec.email, subject, text: billingEmailText(rec, kind) });
+          entry.email = mail && mail.ok ? 'sent' : (mail && mail.queued ? 'queued' : 'attempted');
+        } catch (_) { entry.email = 'failed'; }
+      } else {
+        entry.email = 'skipped_no_email';
+      }
+      events.push(entry); appendRun(entry);
+    };
+    if (phase === 'due_soon' && billing.remindedFor !== billing.paidThrough) {
+      billing.remindedFor = billing.paidThrough;
+      await emit('renewal_reminder', 'renewal_reminder',
+        'ZeusAI Content Autopilot renewal invoice — term ends ' + billing.paidThrough.slice(0, 10) + ' — ' + rec.domain);
+    }
+    if (phase === 'grace' && billing.graceNotifiedFor !== billing.paidThrough) {
+      billing.graceNotifiedFor = billing.paidThrough; billing.status = 'grace';
+      await emit('grace_notice', 'grace_notice',
+        'ZeusAI Content Autopilot — term ended, grace period running — ' + rec.domain);
+    }
+    if (phase === 'paused_unpaid' && stored !== 'paused_unpaid') {
+      billing.status = 'paused_unpaid';
+      if (billing.pausedNotifiedFor !== billing.paidThrough) {
+        billing.pausedNotifiedFor = billing.paidThrough;
+        await emit('paused_unpaid', 'paused_notice',
+          'ZeusAI Content Autopilot paused — renewal required — ' + rec.domain);
+      }
+    }
+    if ((phase === 'current' || phase === 'due_soon') && stored !== 'current' && stored !== 'cancelled') {
+      billing.status = 'current';
+    }
+  }
+  return events;
+}
+
+/** Standalone billing pass (loads + saves state). */
+async function runBillingCycle(options) {
+  const opts = options || {};
+  const deps = Object.assign(defaultDeps(), opts.deps || {});
+  const now = Number(opts.nowMs || Date.now());
+  const state = loadState();
+  const events = await advanceBilling(state, deps, now);
+  saveState(state);
+  return events;
 }
 
 function sha256(text) { return crypto.createHash('sha256').update(String(text), 'utf8').digest('hex'); }
@@ -663,8 +877,31 @@ function enroll(input, deps) {
   const getAudit = options.getAudit || defaultDeps().getAudit;
   const state = loadState();
   const id = enrollmentIdFor(serviceId, orderId, domain);
-  if (state.enrollments[id]) return state.enrollments[id];
-  const now = Date.now();
+  const now = Number((input && input.nowMs) || Date.now());
+  if (state.enrollments[id]) {
+    const existing = state.enrollments[id];
+    ensureBilling(existing);
+    saveState(state);
+    return existing;
+  }
+  // MONBILL/1.0: a repeat purchase of the same SKU for the same domain
+  // is a renewal payment on the live enrollment, never a duplicate.
+  const renewalOf = Object.values(state.enrollments).find((e) => e.serviceId === serviceId
+    && e.status !== 'cancelled'
+    && e.domain === domain);
+  if (renewalOf) {
+    if (!renewalOf.email && input && input.email) renewalOf.email = String(input.email);
+    const applied = applyRenewal(renewalOf, { orderId, atMs: now });
+    saveState(state);
+    if (applied) {
+      appendRun({
+        protocol: PROTOCOL, kind: 'billing', event: 'renewal_payment',
+        enrollmentId: renewalOf.enrollmentId, domain,
+        orderId, paidThrough: applied.paidThrough, at: applied.at,
+      });
+    }
+    return renewalOf;
+  }
   const audit = (() => { try { return getAudit(domain); } catch (_) { return null; } })();
   const rec = {
     enrollmentId: id, serviceId, orderId, domain,
@@ -679,6 +916,7 @@ function enroll(input, deps) {
     pages: [], heldPages: [], bundleId: null,
     verifiedFlips: [], receipts: [],
     signalTokenVersion: 1, signalTokenHash: '', installSignalledAt: null,
+    billing: newBilling(orderId, now),
     enrolledAt: now, lastRunAt: null, nextRunAt: now, runs: 0, lastError: null,
   };
   rec.signalTokenHash = sha256(signalTokenFor(rec));
@@ -723,6 +961,7 @@ function cancel(input) {
   const rec = state.enrollments[enrollmentIdFor(input.serviceId, input.orderId, normalizeDomain(input.domain))];
   if (!rec) return false;
   rec.status = 'cancelled';
+  if (rec.billing) rec.billing.status = 'cancelled';
   saveState(state);
   return true;
 }
@@ -751,10 +990,14 @@ async function runDue(opts) {
   if (killSwitchOn && !options.ignoreKillSwitch) return { ok: false, skipped: 'kill_switch', ran: 0 };
 
   const state = loadState();
+  // MONBILL/1.0: advance billing first (reminders, grace, pause). A
+  // billing failure must never take the watcher down with it.
+  try { await advanceBilling(state, deps, now); } catch (_) { /* watcher continues */ }
   let ran = 0;
   for (const rec of Object.values(state.enrollments)) {
     if (onlyId && rec.enrollmentId !== onlyId) continue;
     if (rec.status === 'cancelled') continue;
+    if (billingStatusAt(rec, now) === 'paused_unpaid') continue; // unpaid past grace: no cycles, no reports
     const due = onlyId ? true : (rec.nextRunAt || 0) <= now;
     if (!due && rec.status !== 'active') continue;
     ran += 1;
@@ -1131,11 +1374,13 @@ function status() {
 }
 
 module.exports = {
-  PROTOCOL, SERVICE_ID, PRICE_USD, PAGES_PER_CYCLE, CYCLE_MS, CHECK_EVERY_MS,
+  PROTOCOL, BILLING_PROTOCOL, SERVICE_ID, PRICE_USD, PAGES_PER_CYCLE, CYCLE_MS, CHECK_EVERY_MS,
+  TERM_MS, RENEWAL_REMIND_MS, GRACE_MS,
   SUPPORTED, SIGNAL_PATH,
   normalizeDomain, enrollmentIdFor,
   buildPages, gatePage, auditFacts,
   enroll, enrollFromReceipt, cancel, rotateSignalToken,
+  recordRenewalPayment, runBillingCycle, billingStatusAt, ensureBilling, renewalUrl,
   runDue, signalInstall, handleInstallSignalHttp,
   signalUrlFor, signalUrlForOrder,
   publicProvenance, verifyChain, readProvenance,
