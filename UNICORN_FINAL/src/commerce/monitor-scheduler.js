@@ -58,6 +58,31 @@
  * machine. enroll() accepts termDays / remindDays / graceDays (the
  * subscription_annual archetype runs 365 / 14 / 7 on this same
  * machine) and the chosen parameters are stored per billing record.
+ *
+ * Included weekly regression monitor (bundled with the one-time
+ * $49 audit, instant-website-audit): the audit's sales copy promises
+ * a "weekly ASPE regression monitor", and this scheduler owns that
+ * promise as a BOUNDED inclusion of the one-time purchase — never a
+ * perpetual enrollment and never a subscription:
+ *   - enrollment is created by the same enrollFromReceipt fulfillment
+ *     hook as the monitor SKUs, on verified payment for the audit;
+ *   - weekly re-scans run for 30 days from purchase (~4 runs; the
+ *     purchase audit itself is the baseline, so the first re-scan is
+ *     due one week after purchase, not immediately);
+ *   - each run re-scans with the same audit engine and diffs against
+ *     the PURCHASE-TIME audit (score + gap ids, gap extraction shared
+ *     with COMPANION-MEMORY/1.0), and emails a regression report —
+ *     regressions first (new/reappeared gaps, score drops), then
+ *     improvements; a no-change week still delivers a short
+ *     "no regressions" report, because silence is not delivery;
+ *   - the enrollment carries billing.model 'included_term': it never
+ *     receives a renewal invoice, never enters grace, cannot be
+ *     renewed (recordRenewalPayment refuses it), sends no pause
+ *     notice, and simply expires when the window ends. Continued
+ *     weekly monitoring is a separate Monitor purchase, offered by
+ *     the Companion from measured results.
+ * The audit SKU stays archetype one_time (BILLSEM/1.0): the window
+ * is part of the single delivery, not a subscription in disguise.
  */
 
 const fs = require('fs');
@@ -71,6 +96,7 @@ const DAY_MS = 24 * 3600 * 1000;
 const TERM_MS = 30 * DAY_MS;          // one prepaid monthly term
 const RENEWAL_REMIND_MS = 7 * DAY_MS; // renewal invoice emailed this long before term end
 const GRACE_MS = 7 * DAY_MS;          // runs continue this long past paidThrough, then pause
+const INCLUDED_WINDOW_MS = 30 * DAY_MS; // included weekly re-scan window bundled with instant-website-audit
 
 /**
  * BILLSEM/1.0 term parameters. The term machine is archetype-driven,
@@ -113,6 +139,9 @@ const SUPPORTED = {
   'instant-agency-audit-5': { cadenceMs: WEEK_MS, maxDomains: 5 },
   'instant-agency-audit-20': { cadenceMs: WEEK_MS, maxDomains: 20 },
   'instant-agency-audit-50': { cadenceMs: WEEK_MS, maxDomains: 50 },
+  // One-time $49 audit: scheduler-owned ONLY for its bounded included
+  // weekly regression monitor (30 days, no renewal — see header).
+  'instant-website-audit': { cadenceMs: WEEK_MS, maxDomains: 1, included: true, includedWindowMs: INCLUDED_WINDOW_MS },
 };
 
 function storeDir() {
@@ -196,6 +225,157 @@ function newBilling(orderId, startMs, termOpts) {
   };
 }
 
+/* --------- Included term (bundled with the one-time audit) --------- */
+
+/**
+ * Billing object for the audit's included weekly regression monitor.
+ * Same record shape as a prepaid term so state tooling reads it
+ * uniformly, but model 'included_term' routes every billing behaviour
+ * differently: no renewal invoice, no grace, no pause, no renewal —
+ * the window simply ends at paidThrough (= purchase + 30 days).
+ */
+function newIncludedBilling(orderId, startMs) {
+  const paidThrough = new Date(startMs + INCLUDED_WINDOW_MS).toISOString();
+  return {
+    protocol: BILLING_PROTOCOL,
+    model: 'included_term',
+    status: 'current', // current | expired | superseded | cancelled
+    termStartedAt: new Date(startMs).toISOString(),
+    paidThrough,
+    payments: [{ orderId: String(orderId), at: new Date(startMs).toISOString(), paidThrough }],
+  };
+}
+
+function isIncluded(rec) {
+  return !!(rec && rec.billing && rec.billing.model === 'included_term');
+}
+
+/**
+ * Gap ids of an audit under the COMPANION-MEMORY/1.0 rule (failing
+ * canonical checks merged with detectedGaps), so the regression diff
+ * speaks the same gap language as the client's permanent memory.
+ * Falls back to this module's own extraction if the companion module
+ * is unavailable.
+ */
+let _gapIdsOfAudit = null;
+function gapIdsShared(audit) {
+  try {
+    if (!_gapIdsOfAudit) _gapIdsOfAudit = require('./companion-memory').gapIdsOfAudit;
+    if (typeof _gapIdsOfAudit === 'function') return _gapIdsOfAudit(audit);
+  } catch (_) { /* fall through to local extraction */ }
+  return gapsOf(audit);
+}
+
+/** Purchase-time baseline snapshot of one audit: score + gap ids + date. */
+function baselineSnapshot(audit) {
+  if (!audit) return null;
+  const raw = audit.score != null ? audit.score : audit.liveScore;
+  const score = Number(raw);
+  const gapIds = gapIdsShared(audit);
+  const hasChecks = Array.isArray(audit.checks) && audit.checks.length > 0;
+  // An audit with no measurable content (failed fetch: no score, no
+  // checks, no gaps) is not a baseline — diffing against it would
+  // brand every real gap a "regression". The first weekly run adopts
+  // a real pre-scan audit instead.
+  if (!Number.isFinite(score) && !gapIds.length && !hasChecks) return null;
+  return {
+    score: Number.isFinite(score) ? score : null,
+    gapIds,
+    at: audit.scannedAt ? String(audit.scannedAt) : null,
+  };
+}
+
+/**
+ * Diff a fresh audit against the purchase-time baseline. Regressions
+ * are gaps open now that the purchase audit did not have (new or
+ * reappeared since purchase) plus any score drop; improvements are
+ * baseline gaps that are closed now plus any score rise.
+ */
+function diffAgainstBaseline(baseline, current) {
+  const baseGaps = baseline && Array.isArray(baseline.gapIds) ? baseline.gapIds : [];
+  const curGaps = gapIdsShared(current);
+  const baseSet = new Set(baseGaps);
+  const curSet = new Set(curGaps);
+  const curRaw = current ? (current.score != null ? current.score : current.liveScore) : null;
+  const curScore = Number(curRaw);
+  const baseScore = baseline && baseline.score != null ? Number(baseline.score) : null;
+  return {
+    regressions: curGaps.filter((g) => !baseSet.has(g)),
+    resolved: baseGaps.filter((g) => !curSet.has(g)),
+    persistent: curGaps.filter((g) => baseSet.has(g)),
+    currentGaps: curGaps,
+    score: Number.isFinite(curScore) ? curScore : null,
+    baselineScore: Number.isFinite(baseScore) ? baseScore : null,
+    scoreDelta: Number.isFinite(curScore) && Number.isFinite(baseScore) ? curScore - baseScore : null,
+  };
+}
+
+/**
+ * The weekly regression report emailed for an included enrollment.
+ * Regressions first, improvements second, open-at-purchase gaps last;
+ * a no-change week still produces this (short) report — the promise
+ * is a monitor, so silence is not delivery.
+ */
+function buildRegressionReport(input) {
+  const { rec, domain, baseline, diff, runNumber, nowMs, isFinalRun } = input;
+  const date = new Date(nowMs).toISOString().slice(0, 10);
+  const windowEnd = rec.billing.paidThrough.slice(0, 10);
+  const lines = [];
+  lines.push('ZeusAI weekly regression monitor — ' + domain);
+  lines.push('Included with your Instant Website Audit (order ' + rec.orderId + '): weekly regression re-scans for 30 days from purchase.');
+  lines.push('Run ' + runNumber + ' · ' + date + ' · included window ends ' + windowEnd);
+  lines.push('');
+  const baseLabel = baseline && baseline.at ? baseline.at.slice(0, 10) : 'purchase date';
+  lines.push('Baseline (purchase audit, ' + baseLabel + '): score '
+    + (diff.baselineScore != null ? diff.baselineScore : 'not measured')
+    + ' · open gaps: ' + (baseline && baseline.gapIds.length ? baseline.gapIds.join(', ') : 'none'));
+  lines.push('This week: score ' + (diff.score != null ? diff.score : 'not measured')
+    + (diff.scoreDelta != null
+      ? ' (' + (diff.scoreDelta > 0 ? '+' : '') + diff.scoreDelta + ' vs baseline)'
+      : ''));
+  lines.push('');
+  lines.push('REGRESSIONS SINCE PURCHASE:');
+  if (diff.scoreDelta != null && diff.scoreDelta < 0) {
+    lines.push('- Score dropped ' + diff.baselineScore + ' -> ' + diff.score + ' (' + diff.scoreDelta + ' vs baseline).');
+  }
+  if (diff.regressions.length) {
+    for (const g of diff.regressions) lines.push('- New open gap: ' + g);
+  }
+  if (!diff.regressions.length && !(diff.scoreDelta != null && diff.scoreDelta < 0)) {
+    lines.push('- None — no regressions since purchase.');
+  }
+  lines.push('');
+  lines.push('IMPROVEMENTS SINCE PURCHASE:');
+  if (diff.scoreDelta != null && diff.scoreDelta > 0) {
+    lines.push('- Score rose ' + diff.baselineScore + ' -> ' + diff.score + ' (+' + diff.scoreDelta + ' vs baseline).');
+  }
+  if (diff.resolved.length) {
+    for (const g of diff.resolved) lines.push('- Resolved gap: ' + g);
+  }
+  if (!diff.resolved.length && !(diff.scoreDelta != null && diff.scoreDelta > 0)) {
+    lines.push('- None yet.');
+  }
+  lines.push('');
+  lines.push('STILL OPEN (open at purchase, still open):');
+  if (diff.persistent.length) {
+    for (const g of diff.persistent) lines.push('- ' + g);
+  } else {
+    lines.push('- None.');
+  }
+  lines.push('');
+  if (isFinalRun) {
+    lines.push('This was the final included weekly re-scan: the 30-day included window ends ' + windowEnd
+      + '. The monitor does not renew and no charge follows. Continued weekly monitoring is available as the'
+      + ' Website Audit Monthly Monitor (instant-website-audit-monitor), and ZeusAI Companion can set it up from these measured results.');
+  } else {
+    lines.push('Next weekly re-scan is scheduled automatically inside the included window (ends ' + windowEnd + ').'
+      + ' This monitor is a bounded inclusion of your one-time audit purchase: it never renews and never charges again.');
+  }
+  lines.push('Live audit report: https://zeusai.pro/audit/' + domain);
+  lines.push('Honest note: technical readiness fixes do not guarantee AI citations or search rankings.');
+  return lines.join('\n');
+}
+
 /**
  * Backfill billing for enrollments created before MONBILL/1.0: the
  * original payment bought one term from the enrollment date. Never
@@ -212,6 +392,12 @@ function ensureBilling(rec) {
 /** Pure phase lookup: what should this enrollment's billing phase be at nowMs? */
 function billingStatusAt(rec, nowMs) {
   if (!rec || rec.status === 'cancelled') return 'cancelled';
+  // Included terms have exactly two phases: inside the window, or over.
+  // They never become due_soon / grace / paused_unpaid — nothing is
+  // owed, nothing is invoiced, nothing pauses with a notice.
+  if (isIncluded(rec)) {
+    return nowMs <= Date.parse(rec.billing.paidThrough) ? 'current' : 'expired';
+  }
   const billing = rec.billing && rec.billing.paidThrough ? rec.billing : ensureBilling(rec);
   const paidThroughMs = Date.parse(billing.paidThrough);
   const params = billingParams(billing);
@@ -257,6 +443,9 @@ function recordRenewalPayment(enrollmentIdValue, payment) {
   const state = loadState();
   const rec = state.enrollments.find((e) => e.enrollmentId === enrollmentIdValue);
   if (!rec || rec.status === 'cancelled') return null;
+  // An included term cannot renew by construction: a repeat audit
+  // purchase creates a fresh included enrollment (see enroll()).
+  if (isIncluded(rec)) return null;
   const applied = applyRenewal(rec, payment || {});
   if (!applied) return null;
   saveState(state);
@@ -293,9 +482,21 @@ function enroll(input) {
     saveState(state);
     return existing;
   }
+  if (spec.included) {
+    // A fresh audit purchase starts a fresh included window: any live
+    // included enrollment for the same domain set is superseded, so
+    // exactly one included window per domain set is ever active. An
+    // included term is never "renewed" by folding (it cannot renew).
+    for (const e of state.enrollments) {
+      if (e.serviceId === serviceId && e.status === 'enrolled' && e.domains.join(',') === subject) {
+        e.status = 'superseded';
+        if (e.billing) e.billing.status = 'superseded';
+      }
+    }
+  }
   // MONBILL/1.0: a repeat purchase of the same SKU for the same domain
   // set is a renewal payment on the live enrollment, never a duplicate.
-  const renewalOf = state.enrollments.find((e) => e.serviceId === serviceId
+  const renewalOf = spec.included ? null : state.enrollments.find((e) => e.serviceId === serviceId
     && e.status !== 'cancelled'
     && e.domains.join(',') === subject);
   if (renewalOf) {
@@ -329,6 +530,26 @@ function enroll(input) {
     nextRunAt: now, // baseline run is due immediately
     runs: 0,
   };
+  if (spec.included) {
+    // Bounded inclusion of the one-time audit purchase: weekly
+    // regression re-scans for 30 days, diffed against the purchase
+    // audit. The purchase audit IS the baseline, so the first re-scan
+    // is due one week after purchase — not immediately.
+    const baselineByDomain = {};
+    const provided = (opts.baselineByDomain && typeof opts.baselineByDomain === 'object')
+      ? opts.baselineByDomain : {};
+    for (const domain of domains) {
+      const snap = baselineSnapshot(provided[domain] || opts.baselineAudit || null);
+      if (snap) baselineByDomain[domain] = snap;
+    }
+    record.kind = 'included';
+    record.includedWindowMs = spec.includedWindowMs;
+    record.billing = newIncludedBilling(orderId, nowMs);
+    record.windowEndsAt = record.billing.paidThrough;
+    record.baselineByDomain = baselineByDomain;
+    record.nextRunAt = new Date(nowMs + spec.cadenceMs).toISOString();
+    record.runMode = 'autonomous weekly regression re-scan (monitor-scheduler MONSCHED/1.0) — 30-day included window bundled with the one-time instant-website-audit purchase; every run is diffed against the purchase audit and emailed, regressions first; the window ends without renewal or further charge';
+  }
   state.enrollments.push(record);
   saveState(state);
   return record;
@@ -398,6 +619,9 @@ async function runBillingCycle(options) {
   let changed = false;
   for (const rec of state.enrollments) {
     if (rec.status === 'cancelled') continue;
+    // Included terms are not billing relationships: no renewal
+    // invoice, no grace notice, no pause notice — ever.
+    if (isIncluded(rec)) continue;
     const hadBilling = !!(rec.billing && rec.billing.paidThrough);
     const billing = ensureBilling(rec);
     if (!hadBilling) changed = true; // legacy backfill must persist even with no phase event
@@ -458,6 +682,22 @@ function enrollFromReceipt(receipt, serviceId) {
     const domains = Array.isArray(domainsRaw)
       ? domainsRaw
       : String(domainsRaw || '').split(/[,\s]+/).filter(Boolean);
+    // Included regression monitor: capture the purchase-time audit as
+    // the regression baseline — the fulfillment scan result when the
+    // receipt carries one, otherwise the persisted ACME audit for the
+    // domain. Best effort: with no baseline available, the first
+    // weekly run adopts the latest pre-scan audit (see runDue).
+    let baselineAudit = null;
+    if (SUPPORTED[String(serviceId || '')].included) {
+      if (receipt.auditScan && baselineSnapshot(receipt.auditScan)) {
+        baselineAudit = receipt.auditScan;
+      } else if (domains.length) {
+        try {
+          const magnet = require('../../backend/modules/autonomous-client-magnet');
+          baselineAudit = magnet.getPersistedAudit(normalizeDomain(domains[0])) || null;
+        } catch (_) { /* baseline adopted at first run instead */ }
+      }
+    }
     return enroll({
       serviceId,
       orderId: receipt.id || receipt.orderId,
@@ -466,6 +706,7 @@ function enrollFromReceipt(receipt, serviceId) {
       agencyName: pick(['agencyName']) || null,
       logoUrl: pick(['logoUrl']) || null,
       brandColor: pick(['brandColor']) || null,
+      baselineAudit,
     });
   } catch (_) { return null; }
 }
@@ -637,6 +878,18 @@ async function runDue(options) {
   const results = [];
   for (const rec of state.enrollments) {
     if (rec.status !== 'enrolled') continue;
+    // Included window over: the enrollment simply ends — no final
+    // scan, no report, no notice. Runs already delivered stand.
+    if (isIncluded(rec) && billingStatusAt(rec, nowMs) === 'expired') {
+      rec.status = 'expired';
+      rec.billing.status = 'expired';
+      appendRun({
+        kind: 'included', event: 'window_expired', enrollmentId: rec.enrollmentId,
+        serviceId: rec.serviceId, domains: rec.domains, runs: rec.runs || 0,
+        paidThrough: rec.billing.paidThrough, at: new Date(nowMs).toISOString(),
+      });
+      continue;
+    }
     if (billingStatusAt(rec, nowMs) === 'paused_unpaid') continue; // unpaid past grace: no scans, no reports
     const due = opts.force === true || !rec.nextRunAt || Date.parse(rec.nextRunAt) <= nowMs;
     if (!due) continue;
@@ -660,12 +913,61 @@ async function runDue(options) {
         const receiptLike = { id: rec.orderId, orderId: rec.orderId };
         const audits = {}; audits[domain] = current;
         const previousAudits = {}; if (previous) previousAudits[domain] = previous;
-        let report = deps.renderReport(rec.serviceId, linesFor(rec, domain), receiptLike, { audits, previousAudits });
+        let report;
+        let newGaps = [];
+        if (isIncluded(rec)) {
+          // Included regression run: the deliverable is the regression
+          // report against the PURCHASE-TIME baseline — not the audit
+          // deliverable (renderReport), not a Proof-of-Fix receipt and
+          // not an upsell block. Companion offers Monitor continuation.
+          let baseline = (rec.baselineByDomain && rec.baselineByDomain[domain]) || null;
+          if (!baseline && previous) {
+            // No baseline captured at purchase (the audit had not
+            // persisted yet): adopt the latest dated audit from
+            // before this run's scan — never the fresh scan itself.
+            baseline = baselineSnapshot(previous);
+            if (baseline) {
+              rec.baselineByDomain = rec.baselineByDomain || {};
+              rec.baselineByDomain[domain] = baseline;
+            }
+          }
+          const diff = diffAgainstBaseline(baseline, current);
+          run.baselineScore = diff.baselineScore;
+          run.regressions = diff.regressions;
+          run.resolved = diff.resolved;
+          run.persistent = diff.persistent;
+          run.scoreDelta = diff.scoreDelta;
+          // Novelty vs the previous scan drives the subject line: the
+          // body always diffs against the purchase baseline, but a
+          // regression that was already reported last week is not
+          // re-alerted as new.
+          const prevSet = new Set(previous ? gapIdsShared(previous) : []);
+          run.newSincePrevious = diff.currentGaps.filter((g) => !prevSet.has(g));
+          const prevRaw = previous ? (previous.score != null ? previous.score : previous.liveScore) : null;
+          const prevScore = Number(prevRaw);
+          run.scoreDeltaSincePrevious = Number.isFinite(prevScore) && diff.score != null
+            ? diff.score - prevScore : null;
+          run.flips = diff.resolved;
+          run.newGaps = diff.regressions;
+          newGaps = diff.regressions;
+          run.openGaps = diff.currentGaps;
+          run.receipts = [];
+          run.remediation = null;
+          report = buildRegressionReport({
+            rec, domain, baseline, diff,
+            runNumber: (rec.runs || 0) + 1,
+            nowMs,
+            isFinalRun: nowMs + (rec.cadenceMs || WEEK_MS) > Date.parse(rec.billing.paidThrough),
+          });
+        } else {
+          report = deps.renderReport(rec.serviceId, linesFor(rec, domain), receiptLike, { audits, previousAudits });
+        }
+        if (!isIncluded(rec)) {
         // Proof-of-Fix: gaps present in the previous dated audit, absent now.
         const prevGaps = gapsOf(previous);
         const curGaps = gapsOf(current);
         const flips = prevGaps.filter((g) => !curGaps.includes(g));
-        const newGaps = curGaps.filter((g) => !prevGaps.includes(g));
+        newGaps = curGaps.filter((g) => !prevGaps.includes(g));
         run.flips = flips;
         run.newGaps = newGaps;
         run.openGaps = curGaps;
@@ -701,11 +1003,16 @@ async function runDue(options) {
         } else {
           run.remediation = null;
         }
+        }
         run.reportChars = report ? report.length : 0;
         if (rec.email) {
-          const subject = newGaps.length > 0
-            ? 'ZeusAI alert: ' + newGaps.length + ' new issue(s) found — ' + domain + ' — ' + run.ranAt.slice(0, 10)
-            : 'ZeusAI monitor report — ' + domain + ' — ' + run.ranAt.slice(0, 10);
+          const subject = isIncluded(rec)
+            ? ((run.newSincePrevious.length > 0 || (run.scoreDeltaSincePrevious != null && run.scoreDeltaSincePrevious < 0))
+              ? 'ZeusAI regression alert — ' + domain + ' — ' + run.ranAt.slice(0, 10)
+              : 'ZeusAI weekly regression report — ' + domain + ' — ' + run.ranAt.slice(0, 10))
+            : (newGaps.length > 0
+              ? 'ZeusAI alert: ' + newGaps.length + ' new issue(s) found — ' + domain + ' — ' + run.ranAt.slice(0, 10)
+              : 'ZeusAI monitor report — ' + domain + ' — ' + run.ranAt.slice(0, 10));
           const mail = await deps.sendMail({
             to: rec.email,
             subject,
@@ -742,9 +1049,10 @@ function start(intervalMs) {
 
 module.exports = {
   PROTOCOL, BILLING_PROTOCOL, SUPPORTED, WEEK_MS,
-  TERM_MS, RENEWAL_REMIND_MS, GRACE_MS, TERM_PARAMS,
+  TERM_MS, RENEWAL_REMIND_MS, GRACE_MS, TERM_PARAMS, INCLUDED_WINDOW_MS,
   enroll, enrollFromReceipt, cancel, listEnrollments, runDue, start,
   recordRenewalPayment, runBillingCycle, billingStatusAt, ensureBilling, renewalUrl,
   buildRemediationAlert, resolveLiveSku,
+  isIncluded, baselineSnapshot, diffAgainstBaseline, buildRegressionReport,
   normalizeDomain, enrollmentId, storeDir, _loadState: loadState,
 };

@@ -35,6 +35,7 @@ const QUARANTINE = {
   'ai-dna-engine': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'aios-google-ai-overviews-pr1041': 'PR-specific external SEO surface; not yet proven deterministic in CI',
   'asme2-autonomous-marketing-sales': 'large marketing/sales bundle; overlaps chained growth suites, determinism unproven',
+  'audit-included-monitor': 'audit included weekly regression monitor suite (MONSCHED/1.0 included_term: bounded 30-day window bundled with instant-website-audit, purchase-baseline regression diff, expiry without renewal); new suite — quarantine explicitly, wire into test:chain after a green isolated run',
   'autonomous-revenue-steps-4-5-6': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'autonomous-self-evolution': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'autonomous-viral-strategy-avse': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
