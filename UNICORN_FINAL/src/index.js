@@ -13887,11 +13887,24 @@ ${invoice.payer ? `<h2>Payer</h2><table><tr><th>Legal entity</th><td>${esc(invoi
   // repair paths, step-by-step next actions, evidence-backed offers.
   if (clientCompanion && urlPath === '/api/concierge/companion' && req.method === 'POST') {
     let body=''; req.on('data', c=>{ body+=c; if(body.length>32*1024) req.destroy(); });
-    req.on('end', () => {
+    req.on('end', async () => {
       try {
         const p = JSON.parse(body||'{}');
-        const ctx = clientCompanion.buildContext({ domain: p.domain || p.url || '', orderId: p.orderId || null, lang: p.lang || 'en' });
+        const domInput = p.domain || p.url || '';
+        const lang = p.lang || 'en';
+        let ctx = clientCompanion.buildContext({ domain: domInput, orderId: p.orderId || null, lang });
         if (!ctx) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ error: 'domain required' })); }
+        // WP-135: opt-in real free scan when the visitor explicitly triggers autoScan on an unscanned domain.
+        if (p.autoScan === true && ctx.audit && !ctx.audit.found) {
+          try {
+            const magnet = require('../backend/modules/autonomous-client-magnet');
+            if (magnet && typeof magnet.runProofBeforePayTeaser === 'function') {
+              await magnet.runProofBeforePayTeaser('https://' + ctx.domain);
+              ctx = clientCompanion.buildContext({ domain: ctx.domain, orderId: p.orderId || null, lang }) || ctx;
+              ctx.autoScanned = true;
+            }
+          } catch (_) { ctx.autoScanned = false; }
+        }
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(ctx));
       } catch(e) {
@@ -13926,6 +13939,17 @@ ${invoice.payer ? `<h2>Payer</h2><table><tr><th>Legal entity</th><td>${esc(invoi
           if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
           fs.appendFileSync(path.join(dir, 'concierge-feedback.jsonl'), JSON.stringify(entry)+'\n');
         } catch(e) { console.warn('[concierge.feedback]', e.message); }
+        // ZEUS-LEARN/1.0: feed measured ratings (no PII) into Bayesian ranking loop.
+        if (entry.rating !== 0 && (p.serviceId || p.gapId)) {
+          try {
+            require('./commerce/zeusai-learning-loop').recordOutcome({
+              kind: 'recommendation_feedback',
+              rating: entry.rating,
+              serviceId: p.serviceId || null,
+              gapId: p.gapId || null,
+            });
+          } catch (_) { /* fail-soft */ }
+        }
         res.writeHead(200,{'Content-Type':'application/json'});
         res.end(JSON.stringify({ ok:true, messageId: entry.messageId }));
       } catch(e) { res.writeHead(400,{'Content-Type':'application/json'}); res.end(JSON.stringify({ error: e.message })); }

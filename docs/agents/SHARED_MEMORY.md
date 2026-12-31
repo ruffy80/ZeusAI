@@ -24,6 +24,23 @@ Entry format:
 - Receipt: <SAWR chainHash or "not yet issued">
 ```
 
+## 2026-12-31 — agent=antigravity — Shipped `ZeusAI` Companion E2E + `ZEUS-LEARN/1.0` (`WP-135/136/137/140/141/142`)
+- Task: Owner directive ("implemenreaza absolut tot... numele lui sa fie ZeusAI") · branch `agent/antigravity/zeusai-companion-e2e` (base `a5e58e9`; zero overlap with `#1474` `WP-117b`)
+- Done:
+  - **New pure module `UNICORN_FINAL/src/commerce/zeusai-learning-loop.js` (`ZEUS-LEARN/1.0`, zero timers/writes on `require()`, zero source mutation, zero PII):**
+    - Append-only bounded `outcomes.jsonl` for measured `recommendation_feedback` & `gap_rescan_outcome` events → Bayesian-smoothed weights clamped `[0.5, 1.5]` (never overrides `WP-134` evidence rule or `pricing-floors.js`).
+    - `WP-140` `buildForwardRadarWarnings()` (fires ONLY when dated external change matches an open measured finding).
+    - `WP-141` `buildProofTimeline()` (chronological verifiable receipt chain, white-label ready).
+    - `WP-136` `companionAccessUrl()` + `buildMilestoneCheckin()` (real order statuses only, strictly honors `optOut`).
+    - `WP-142` `detectReplyLanguage()` (deterministic RO/EN detection).
+  - **Live `ACME/1.0` scanner (`backend/modules/autonomous-client-magnet/index.js`):** persists compact `wcagGaps`, `agenticManifests`, and `contentSignals` from already-fetched HTML (zero extra HTTP calls).
+  - **`client-companion.js`:** branded as **`ZeusAI`**, merges Detectors 1–4 in `findingsFromAudit()`, attaches `assistantName`, `companionUrl`, `forwardRadar`, `proofTimeline`, `learningWeights`.
+  - **`src/index.js`:** opt-in `WP-135` `autoScan: true` on `POST /api/concierge/companion` + records measured ratings into `ZEUS-LEARN/1.0` on `POST /api/concierge/feedback`.
+  - **Chat UI (`src/site/v2/client.js`, `WP-137`):** handles `event: companion` (SSE) & `r.companion` (fallback) via XSS-safe `renderCompanion(ctx)` card (`ZeusAI — <domain>`, score badge, history delta, reappeared chips, `FULFIL/1.0` receipt link, forward radar, up to 3 offers with `BTC -10%` & `30d prepaid`, interactive `Scan now (free)` button).
+  - **Docs & tests:** `H-013` (`20/20`) in `INNOVATION_HYPOTHESES_WP089.md`; `test/zeusai-companion-e2e.test.js` wired into `test:chain`.
+- Verified live: pending PR CI, merge & deploy.
+- Receipt: not yet issued
+
 ## 2026-12-31 — agent=antigravity — Shipped `EVIDENCE-CATALOG/1.0` Phase 2 (Detectors 2–4 + fail-closed `COST-CAP/1.0`)
 - Task: Owner go ("poți începe implementarea acum") · stacked branch `agent/antigravity/wp134v2-detectors-2-3-4` (base `#1471` `54722ac`)
 - Done:

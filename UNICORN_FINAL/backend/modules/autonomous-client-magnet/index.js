@@ -540,6 +540,12 @@ class AutonomousClientMagnetEngine {
       freeTailoredFix,
       scannedAt: new Date().toISOString(),
     };
+    try {
+      const ec = require('../../../src/commerce/evidence-catalog');
+      auditRecord.wcagGaps = ec.inspectWcagBasics(html).slice(0, 6);
+      auditRecord.agenticManifests = ec.inspectAgenticManifests({ html }).slice(0, 3);
+      auditRecord.contentSignals = ec.inspectContentSignals(html).slice(0, 3);
+    } catch (_) { /* fail-soft: core 12 checks untouched */ }
     auditRecord.engines = computeFourEngineXray(auditRecord);
     const scanPayload = {
       type: 'free-scan-result', protocol: PROTOCOL, host: parsed.host, url: parsed.url,

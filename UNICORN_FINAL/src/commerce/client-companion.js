@@ -66,6 +66,9 @@ let companionMemory = null;
 try { companionMemory = require('./companion-memory'); } catch (_) { companionMemory = null; }
 let evidenceCatalog = null;
 try { evidenceCatalog = require('./evidence-catalog'); } catch (_) { evidenceCatalog = null; }
+let zeusLearn = null;
+try { zeusLearn = require('./zeusai-learning-loop'); } catch (_) { zeusLearn = null; }
+const ASSISTANT_NAME = 'ZeusAI';
 const PUBLIC_ORIGIN = 'https://zeusai.pro';
 const VERIFY_URL = PUBLIC_ORIGIN + '/witness/proof-of-fix/verify';
 const AUDIT_URL = PUBLIC_ORIGIN + '/audit/';
@@ -216,6 +219,22 @@ function findingsFromAudit(audit) {
   } else if (evidenceCatalog && typeof audit.html === 'string' && audit.html.trim()) {
     for (const g of evidenceCatalog.inspectWcagBasics(audit.html)) {
       if (!byId.has(g.gapId)) byId.set(g.gapId, { gapId: g.gapId, issue: g.issue, remediation: g.remediation });
+    }
+  }
+  for (const field of ['agenticManifests', 'contentSignals']) {
+    if (Array.isArray(audit[field])) {
+      for (const g of audit[field]) {
+        if (!g || !(g.gapId || g.id)) continue;
+        const id = String(g.gapId || g.id);
+        if (!byId.has(id)) byId.set(id, { gapId: id, issue: String(g.issue || id), remediation: String(g.remediation || '') });
+      }
+    }
+  }
+  if (evidenceCatalog && Array.isArray(audit.portfolioDomains)) {
+    for (const g of evidenceCatalog.inspectPortfolioDomains(audit.portfolioDomains)) {
+      if (!byId.has(g.gapId)) {
+        byId.set(g.gapId, { gapId: g.gapId, issue: g.issue, remediation: g.remediation, domainCount: g.domainCount });
+      }
     }
   }
   return Array.from(byId.values());
@@ -584,10 +603,18 @@ function buildContext(input, injectedDeps) {
       ? (accIdx.byOrder.get(orderId) || null)
       : (accIdx.byDomain.get(domain) || null);
 
+    const allAccRecords = safeList(() => deps.listAcceptance());
+    const learningWeights = zeusLearn ? zeusLearn.computeWeights(safeList(() => zeusLearn.readOutcomes())) : {};
+    const forwardRadar = zeusLearn ? zeusLearn.buildForwardRadarWarnings(findings, opts.externalChanges || []) : [];
+    const proofTimeline = zeusLearn ? zeusLearn.buildProofTimeline(domain, allAccRecords, opts.agencyBrand || null) : null;
+    const companionUrl = zeusLearn ? zeusLearn.companionAccessUrl(domain, orderId) : (AUDIT_URL + encodeURIComponent(domain));
+
     const ctx = {
       protocol: PROTOCOL,
+      assistantName: ASSISTANT_NAME,
       domain,
       generatedAt: new Date().toISOString(),
+      companionUrl,
       audit: audit
         ? {
           found: true,
@@ -605,19 +632,27 @@ function buildContext(input, injectedDeps) {
       nextActions,
       memory,
       beforeAfter: latestAcc ? acceptanceView(latestAcc) : null,
+      forwardRadar,
+      proofTimeline,
+      learningWeights,
     };
     ctx.card = {
       kind: 'companion',
-      title: 'Site companion — ' + domain,
+      assistantName: ASSISTANT_NAME,
+      title: ASSISTANT_NAME + ' — ' + domain,
       domain,
+      companionUrl,
       score: ctx.audit.found ? ctx.audit.score : null,
       scannedAt: ctx.audit.found ? ctx.audit.scannedAt : null,
       openFindings: findings.length,
       offers: offers.map((o) => ({
         id: o.serviceId, title: o.title, price: o.priceUSD, billing: o.billing,
-        url: o.url, coversGapIds: o.coversGapIds,
+        billingModel: o.billingModel || null, btcPriceUsd: o.btcPriceUsd || null,
+        url: o.url, coversGapIds: o.coversGapIds, honestyNote: o.honestyNote || null,
       })),
       nextActions: nextActions.slice(0, 5),
+      forwardRadarCount: forwardRadar.length,
+      timelineEvents: proofTimeline ? proofTimeline.events.length : 0,
       memory: {
         hasHistory: memory.hasHistory,
         firstSeenAt: memory.firstSeenAt,
@@ -639,13 +674,13 @@ function renderReply(ctx, lang) {
   const d = ctx.domain;
   if (!ctx.audit || !ctx.audit.found) {
     return ro
-      ? 'Nu există încă o scanare măsurată pentru ' + d + '. Rulează scanarea gratuită și lucrăm din constatări reale, nu din presupuneri: ' + AUDIT_URL + encodeURIComponent(d)
-      : 'No measured scan exists for ' + d + ' yet. Run the free scan and we work from real findings, not guesses: ' + AUDIT_URL + encodeURIComponent(d);
+      ? ASSISTANT_NAME + ': nu există încă o scanare măsurată pentru ' + d + '. Rulează scanarea gratuită și lucrăm din constatări reale, nu din presupuneri: ' + AUDIT_URL + encodeURIComponent(d)
+      : ASSISTANT_NAME + ': no measured scan exists for ' + d + ' yet. Run the free scan and we work from real findings, not guesses: ' + AUDIT_URL + encodeURIComponent(d);
   }
   const lines = [];
   lines.push(ro
-    ? '**Companion ' + d + '** — scor măsurat ' + ctx.audit.score + '/100 (' + String(ctx.audit.scannedAt || '').slice(0, 10) + '), ' + ctx.findings.length + ' constatări deschise.'
-    : '**Companion for ' + d + '** — measured score ' + ctx.audit.score + '/100 (' + String(ctx.audit.scannedAt || '').slice(0, 10) + '), ' + ctx.findings.length + ' open finding(s).');
+    ? '**' + ASSISTANT_NAME + ' — ' + d + '** — scor măsurat ' + ctx.audit.score + '/100 (' + String(ctx.audit.scannedAt || '').slice(0, 10) + '), ' + ctx.findings.length + ' constatări deschise.'
+    : '**' + ASSISTANT_NAME + ' — ' + d + '** — measured score ' + ctx.audit.score + '/100 (' + String(ctx.audit.scannedAt || '').slice(0, 10) + '), ' + ctx.findings.length + ' open finding(s).');
   // WP-139: the context opens with the recorded delta when history
   // exists (2+ dated scans). First-seen domains get no history line —
   // none is invented.
@@ -662,6 +697,12 @@ function renderReply(ctx, lang) {
         + ' de la prima scanare, ' + String(mem.firstSeenAt || '').slice(0, 10) + ')' + (parts.length ? ' — ' + parts.join('; ') + '.' : '.')
       : 'Measured history: score ' + mem.score.first + ' -> ' + mem.score.latest + ' (' + (dlt > 0 ? '+' : '') + dlt
         + ' since the first recorded scan, ' + String(mem.firstSeenAt || '').slice(0, 10) + ')' + (parts.length ? ' — ' + parts.join('; ') + '.' : '.'));
+  }
+  if (Array.isArray(ctx.forwardRadar) && ctx.forwardRadar.length) {
+    const w = ctx.forwardRadar[0];
+    lines.push(ro
+      ? 'Radar preventiv (' + w.date + '): ' + w.title + ' — afectează: ' + w.matchedGapIds.join(', ')
+      : 'Forward radar (' + w.date + '): ' + w.title + ' — affects: ' + w.matchedGapIds.join(', '));
   }
   if (ctx.beforeAfter) {
     lines.push(ro
@@ -686,11 +727,14 @@ function renderReply(ctx, lang) {
 }
 
 module.exports = {
-  PROTOCOL, VERIFY_URL, AUDIT_URL,
+  PROTOCOL, ASSISTANT_NAME, VERIFY_URL, AUDIT_URL,
   FIX_PACK_CATALOG_ID, FIX_PACK_PLAN_ID, MONITOR_SERVICE_ID,
   DFY_TIERS, GAP_REPAIR, ACTIVE_FIX_STATUSES,
   normalizeDomain, extractDomain,
   findingsFromAudit, repairForGap, buildOffers, buildPurchases, buildNextActions,
   buildMemorySection,
   buildContext, renderReply,
+  companionAccessUrl: (domain, orderId) => (zeusLearn ? zeusLearn.companionAccessUrl(domain, orderId) : (AUDIT_URL + encodeURIComponent(String(domain || '')))),
+  buildMilestoneCheckin: (purchase, opts) => (zeusLearn ? zeusLearn.buildMilestoneCheckin(purchase, opts) : null),
+  detectReplyLanguage: (text, fallback) => (zeusLearn ? zeusLearn.detectReplyLanguage(text, fallback) : (fallback || 'en')),
 };

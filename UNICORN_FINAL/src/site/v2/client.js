@@ -5469,6 +5469,76 @@ async function hydrateOwnerRevenue(){
     bodyEl.scrollTop = bodyEl.scrollHeight;
   }
 
+  function renderCompanion(ctx){
+    if (!ctx || !ctx.domain) return;
+    bodyEl.querySelectorAll('.zeusai-companion-card').forEach(el => {
+      if (el.getAttribute('data-domain') === String(ctx.domain)) el.remove();
+    });
+    const wrap = document.createElement('div');
+    wrap.className = 'svc-card zeusai-companion-card';
+    wrap.setAttribute('data-domain', String(ctx.domain));
+    const brand = esc(ctx.assistantName || 'ZeusAI');
+    const dom = esc(ctx.domain);
+    const found = !!(ctx.audit && ctx.audit.found);
+    const scoreBadge = found
+      ? `<span class="svc-badge ok">${esc(String(ctx.audit.score != null ? ctx.audit.score : '—'))}/100</span>`
+      : `<span class="svc-badge">UNSCANNED</span>`;
+    let bodyHtml = `<div class="svc-head"><b>${brand} — ${dom}</b>${scoreBadge}</div>`;
+    if (!found) {
+      bodyHtml += `<div class="svc-meta">No measured scan yet — zero claims or offers until measured.</div>
+        <div class="svc-actions"><button type="button" class="btn-mini zeusai-autoscan-btn" data-scan-domain="${dom}">Scan now (free) →</button></div>`;
+    } else {
+      const nFind = Array.isArray(ctx.findings) ? ctx.findings.length : 0;
+      bodyHtml += `<div class="svc-meta">${esc(String(ctx.audit.scannedAt || '').slice(0,10))} · ${nFind} open finding(s)</div>`;
+      const mem = ctx.memory;
+      if (mem && mem.hasHistory && mem.scanCount >= 2 && mem.score && mem.score.deltaSinceFirst != null) {
+        const dlt = mem.score.deltaSinceFirst;
+        const sign = dlt > 0 ? '+' : '';
+        bodyHtml += `<div class="svc-meta">History: ${esc(String(mem.score.first))} → ${esc(String(mem.score.latest))} (${esc(sign + String(dlt))}) · ${esc(String(mem.scanCount))} scans</div>`;
+      }
+      if (mem && mem.gapChanges && Array.isArray(mem.gapChanges.reappeared) && mem.gapChanges.reappeared.length) {
+        bodyHtml += `<div class="svc-meta">Reappeared: ${mem.gapChanges.reappeared.map(g => esc(String(g))).join(', ')}</div>`;
+      }
+      if (Array.isArray(ctx.forwardRadar) && ctx.forwardRadar.length) {
+        bodyHtml += `<div class="svc-meta">⚠ ${esc(ctx.forwardRadar[0].summary || ctx.forwardRadar[0].title)}</div>`;
+      }
+      if (ctx.beforeAfter) {
+        bodyHtml += `<div class="svc-meta">FULFIL/1.0: <b>${esc(ctx.beforeAfter.verdict)}</b> (${esc(String(ctx.beforeAfter.beforeScore))} → ${esc(String(ctx.beforeAfter.afterScore))}) · <a href="${esc(ctx.beforeAfter.verifyUrl || '/witness/proof-of-fix/verify')}" target="_blank" rel="noopener">Verify receipt</a></div>`;
+      }
+      if (Array.isArray(ctx.offers) && ctx.offers.length) {
+        bodyHtml += '<div class="svc-actions" style="flex-direction:column;align-items:stretch;gap:6px;margin-top:6px">';
+        for (const o of ctx.offers.slice(0, 3)) {
+          const isPrepaid = o.billingModel === 'prepaid_30d_term' || o.billing === 'prepaid_30d_term';
+          const termLabel = isPrepaid ? ' (30d prepaid)' : '';
+          const btcTxt = o.btcPriceUsd ? ` · BTC $${esc(String(o.btcPriceUsd))}` : '';
+          bodyHtml += `<a class="btn-mini" style="display:flex;justify-content:space-between;text-decoration:none" href="${esc(o.url || '/pricing')}"><span>${esc(o.title)}${esc(termLabel)}</span><span>$${esc(String(o.priceUSD))}${btcTxt}</span></a>`;
+        }
+        bodyHtml += '</div>';
+      }
+    }
+    wrap.innerHTML = bodyHtml;
+    bodyEl.appendChild(wrap);
+    const scanBtn = wrap.querySelector('.zeusai-autoscan-btn');
+    if (scanBtn) {
+      scanBtn.addEventListener('click', async () => {
+        const d = scanBtn.getAttribute('data-scan-domain');
+        scanBtn.disabled = true; scanBtn.textContent = 'Scanning live…';
+        try {
+          const r = await fetch('/api/concierge/companion', {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ domain: d, autoScan: true })
+          });
+          const j = await r.json().catch(() => null);
+          if (r.ok && j && j.domain) renderCompanion(j);
+          else { scanBtn.disabled = false; scanBtn.textContent = 'Scan failed — retry'; }
+        } catch (_) {
+          scanBtn.disabled = false; scanBtn.textContent = 'Network error — retry';
+        }
+      });
+    }
+    bodyEl.scrollTop = bodyEl.scrollHeight;
+  }
+
   function renderActions(actions){
     if (!Array.isArray(actions) || !actions.length) return;
     const wrap = document.createElement('div');
@@ -5519,7 +5589,7 @@ async function hydrateOwnerRevenue(){
   async function askStream(q){
     const typing = showTyping();
     const tok = (typeof getCustToken === 'function') ? getCustToken() : '';
-    let assistantMsg = null, buf = '', messageId = '', gotRecs = null, gotCards = null, gotActions = null, gotQR = null;
+    let assistantMsg = null, buf = '', messageId = '', gotRecs = null, gotCards = null, gotActions = null, gotQR = null, gotCompanion = null;
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const streamTimeout = setTimeout(() => { try { controller && controller.abort(); } catch(_){} }, 12000);
     try {
@@ -5552,13 +5622,14 @@ async function hydrateOwnerRevenue(){
           let parsed = null; try { parsed = JSON.parse(data); } catch(_) { parsed = data; }
           if (event === 'meta' && parsed) {
             messageId = parsed.messageId || '';
-            if (metaEl) metaEl.textContent = (parsed.provider||parsed.model||'zeus-30y').slice(0,24);
+            if (metaEl) metaEl.textContent = (parsed.provider||parsed.model||'zeusai').slice(0,24);
           } else if (event === 'token') {
             buf += (typeof parsed === 'string') ? parsed : '';
             bodyBox.innerHTML = mdToHtml(buf) + '<span class="stream-caret">▌</span>';
             bodyEl.scrollTop = bodyEl.scrollHeight;
           } else if (event === 'recommendations') gotRecs = parsed;
           else if (event === 'cards') gotCards = parsed;
+          else if (event === 'companion') gotCompanion = parsed;
           else if (event === 'actions') gotActions = parsed;
           else if (event === 'quickReplies') gotQR = parsed;
           else if (event === 'done') { /* final */ }
@@ -5578,6 +5649,7 @@ async function hydrateOwnerRevenue(){
         t.querySelector('.mt-up').addEventListener('click', () => sendFeedback(messageId, 1, q, buf));
         t.querySelector('.mt-dn').addEventListener('click', () => sendFeedback(messageId, -1, q, buf));
       }
+      if (gotCompanion) renderCompanion(gotCompanion);
       if (gotCards) renderCards(gotCards);
       if (gotRecs) renderRecs(gotRecs);
       if (gotActions) renderActions(gotActions);
@@ -5607,6 +5679,7 @@ async function hydrateOwnerRevenue(){
         history.push({ role:'user', content:q }, { role:'assistant', content:r.reply });
         saveHistory();
         if (metaEl && r.provider) metaEl.textContent = r.provider;
+        if (r.companion) renderCompanion(r.companion);
         renderCards(r.cards);
         renderRecs(r.recommendations);
         renderActions(r.actions);
