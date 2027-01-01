@@ -221,7 +221,7 @@ const MONITOR_RUN_MODES = Object.freeze({
   agency: 'autonomous weekly re-scan (monitor-scheduler MONSCHED/1.0: audit engine + permanent reports); each run is dated and labelled, cached results are never presented as fresh',
   citation: 'autonomous scheduled citation-readiness checks (citation-runner CITRUN/1.0); each run is dated and labelled, cached results are never presented as fresh',
   'hosted-agent': 'metered workspace supervision (hosted-agent-supervisor HAGENT/1.0): agent runs are executed by the ASPE runtime and every run is metered at its real cost; the workspace is a prepaid term and run admission is gated on paid-through status (BILLSEM/1.0)',
-  'rag-hosted': 'founding-assisted delivery — no autonomous scheduler owns this family yet: corpus refresh is performed by the ZeusAI team on the declared cadence until a scheduler exists; never presented as autonomous',
+  'rag-hosted': 'RAGREFRESH/1.0 prepaid-term runner — content-addressed SHA-256 corpus snapshots, dated change manifest, honest groundedness eval only after real corpus ingestion, MONBILL/1.0 term machine, and COST-CAP/1.0 fail-closed budget guard',
   'brand-monitor': 'autonomous scheduled brand-presence checks (brand-runner BRANDRUN/1.0: tier-capped typosquat/lookalike variants probed on the tier cadence — weekly, daily on Scale — with baseline diffing and emailed run reports); each run is dated and labelled, cached results are never presented as fresh',
 });
 const MONITOR_RUN_MODE_FALLBACK = 'scheduled delivery as declared for this service; each run is dated and labelled, cached results are never presented as fresh';
@@ -834,7 +834,7 @@ function ragHostedReport(serviceId, lines, receipt, opts) {
     '',
     '- Corpus refresh on the cadence above with a dated change manifest.',
     '- Eval re-run on the same question set; grounded rate and unanswered list compared with the previous dated report.',
-    '- Founding-assisted labelling: ingestion and eval runs are operator-reviewed founding-assisted until the scheduler owns this corpus; each report is dated and cached results are never presented as fresh.',
+    '- Runner ownership (RAGREFRESH/1.0): refreshes run on the enrolled cadence with content-addressed SHA-256 snapshots and a dated change manifest; each report is dated and cached results are never presented as fresh.',
     '',
     ...monitorEnrollment(serviceId, receipt, corpus || serviceId, tier.refresh, [
       'corpus_refresh_failed',

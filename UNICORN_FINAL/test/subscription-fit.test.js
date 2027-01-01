@@ -185,9 +185,10 @@ const findingsA = companion.findingsFromAudit(scanA3)
   assert.ok(hostedFit, 'hosted fit is assessed from the measured manifest');
   assert.strictEqual(hostedFit.status, 'gated_cost_cap', 'hosted agent stays gated while cost caps are unenforced');
 
-  // --- BILLSEM gate: a declaration-only family can never be a fit ---
-  assert.strictEqual(subfit.billingGateFor('instant-rag-hosted-starter'), null,
-    'RAG hosted (enforcement NONE) fails the BILLSEM gate by construction');
+  // --- BILLSEM gate: RAG Hosted now passes with RAGREFRESH_TERM (#1483 / #1509) ---
+  const ragGate = subfit.billingGateFor('instant-rag-hosted-starter');
+  assert.ok(ragGate && ragGate.entry && ragGate.entry.enforcement === 'RAGREFRESH_TERM',
+    'RAG hosted passes the BILLSEM gate once RAGREFRESH_TERM ships');
   assert.ok(subfit.billingGateFor('instant-website-audit-monitor'), 'monitor passes the BILLSEM gate');
   assert.strictEqual(subfit.billingGateFor('instant-ai-fix-pack'), null, 'one-time SKUs are not subscription fits');
 

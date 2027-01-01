@@ -298,7 +298,7 @@ check('annual variants: declared, unlisted, priced by the 10x rule, same enforce
     assert.ok(hosted.includes('HAGENT/1.0'), 'hosted deliverable names HAGENT');
     assert.ok(!hosted.includes('MONSCHED'), 'hosted deliverable must not claim MONSCHED');
     const rag = money.write('instant-rag-hosted-starter', [], receipt, {});
-    assert.ok(rag.includes('founding-assisted'), 'RAG deliverable is honestly founding-assisted');
+    assert.ok(rag.includes('RAGREFRESH/1.0'), 'RAG deliverable names RAGREFRESH/1.0 (#1483 built the scheduler)');
     assert.ok(!rag.includes('MONSCHED'), 'RAG deliverable must not claim MONSCHED');
     const brand = money.write('instant-brand-monitor-starter', [], receipt, {});
     assert.ok(brand.includes('BRANDRUN/1.0'), 'brand deliverable names BRANDRUN (PROMISE/1.0 built the scheduler)');

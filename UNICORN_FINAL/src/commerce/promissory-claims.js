@@ -87,6 +87,7 @@ const MONSCHED = { module: 'src/commerce/monitor-scheduler.js', symbol: 'SUPPORT
 const MONSCHED_RUN = { module: 'src/commerce/monitor-scheduler.js', symbol: 'runDue' };
 const CITRUN = { module: 'src/commerce/citation-runner.js', symbol: 'SUPPORTED' };
 const BRANDRUN = { module: 'src/commerce/brand-runner.js', symbol: 'SUPPORTED' };
+const RAGREFRESH = { module: 'src/commerce/rag-refresh-runner.js', symbol: 'SUPPORTED' };
 const CAPWATCH = { module: 'src/commerce/content-autopilot-service.js', symbol: 'PAGES_PER_CYCLE' };
 const CAPWATCH_RUN = { module: 'src/commerce/content-autopilot-service.js', symbol: 'enrollFromReceipt' };
 const DFYWATCH = { module: 'src/commerce/dfy-automation.js', symbol: 'CHECK_EVERY_MS' };
@@ -192,22 +193,23 @@ const ENTRIES = [
   {
     skus: ['instant-rag-hosted-starter'],
     claims: {
-      cadence_monthly: RAG_REFRESH_DECL, quantity: TIERS('RAG_HOSTED_TIERS'),
-      term_billing: RAG_TERM_DECL, founding_assisted: FOUNDING_ASSISTED_DECL,
+      cadence_monthly: RAGREFRESH, quantity: TIERS('RAG_HOSTED_TIERS'),
+      term_billing: RAGREFRESH,
     },
+    note: 'RAGREFRESH/1.0 (#1483) runs content-addressed corpus refreshes + honest groundedness eval on the prepaid MONBILL/1.0 term with COST-CAP/1.0 fail-closed.',
   },
   {
     skus: ['instant-rag-hosted-growth'],
     claims: {
-      cadence_weekly: RAG_REFRESH_DECL, quantity: TIERS('RAG_HOSTED_TIERS'),
-      term_billing: RAG_TERM_DECL, founding_assisted: FOUNDING_ASSISTED_DECL,
+      cadence_weekly: RAGREFRESH, quantity: TIERS('RAG_HOSTED_TIERS'),
+      term_billing: RAGREFRESH,
     },
   },
   {
     skus: ['instant-rag-hosted-scale'],
     claims: {
-      cadence_daily: RAG_REFRESH_DECL, quantity: TIERS('RAG_HOSTED_TIERS'),
-      term_billing: RAG_TERM_DECL, founding_assisted: FOUNDING_ASSISTED_DECL,
+      cadence_daily: RAGREFRESH, quantity: TIERS('RAG_HOSTED_TIERS'),
+      term_billing: RAGREFRESH,
     },
   },
   {
