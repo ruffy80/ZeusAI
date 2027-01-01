@@ -212,8 +212,8 @@ function auditSummaryLines(domain, audit) {
  * BILLSEM/1.0: the runMode printed on a deliverable must name the
  * mechanism that actually runs that family — never another family's
  * scheduler. Before this map, every family printed MONSCHED/1.0,
- * including families MONSCHED does not serve (citation, hosted) and
- * families no scheduler serves at all (RAG, brand), whose honest
+ * including families MONSCHED does not serve (citation, hosted, brand)
+ * and the one family no scheduler serves yet (RAG), whose honest
  * label is founding-assisted.
  */
 const MONITOR_RUN_MODES = Object.freeze({
@@ -222,7 +222,7 @@ const MONITOR_RUN_MODES = Object.freeze({
   citation: 'autonomous scheduled citation-readiness checks (citation-runner CITRUN/1.0); each run is dated and labelled, cached results are never presented as fresh',
   'hosted-agent': 'metered workspace supervision (hosted-agent-supervisor HAGENT/1.0): agent runs are executed by the ASPE runtime and every run is metered at its real cost; the workspace is a prepaid term and run admission is gated on paid-through status (BILLSEM/1.0)',
   'rag-hosted': 'founding-assisted delivery — no autonomous scheduler owns this family yet: corpus refresh is performed by the ZeusAI team on the declared cadence until a scheduler exists; never presented as autonomous',
-  'brand-monitor': 'founding-assisted delivery — no autonomous scheduler owns this family yet: brand checks are performed by the ZeusAI team on the declared cadence until a scheduler exists; never presented as autonomous',
+  'brand-monitor': 'autonomous scheduled brand-presence checks (brand-runner BRANDRUN/1.0: tier-capped typosquat/lookalike variants probed on the tier cadence — weekly, daily on Scale — with baseline diffing and emailed run reports); each run is dated and labelled, cached results are never presented as fresh',
 });
 const MONITOR_RUN_MODE_FALLBACK = 'scheduled delivery as declared for this service; each run is dated and labelled, cached results are never presented as fresh';
 
@@ -909,7 +909,7 @@ function brandMonitorReport(serviceId, lines, receipt, opts) {
     '',
     '- Lawful public signals only: DNS resolution and HTTP HEAD status. Suspected phishing page content is never fetched, stored or reproduced.',
     '- No takedown is claimed or promised: alerts give you dated evidence for your own registrar/host abuse process.',
-    '- Founding-assisted labelling: checks are operator-reviewed founding-assisted until the scheduler owns this monitor; every alert is dated, cached results are never presented as fresh.',
+    '- Run labelling: checks run autonomously on the tier cadence (brand-runner BRANDRUN/1.0: weekly, daily on Scale) from the enrollment baseline; every alert is dated, cached results are never presented as fresh.',
     '',
     ...monitorEnrollment(serviceId, receipt, domains.join(','), tier.cadence, [
       'variant_dns_present',
