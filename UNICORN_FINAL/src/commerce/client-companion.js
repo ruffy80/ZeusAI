@@ -131,6 +131,12 @@ const GAP_REPAIR = Object.freeze({
   single_h1: { artefact: null },
   canonical_present: { artefact: null },
   og_social_cards: { artefact: null },
+  // DEEP-SCAN/1.0 (WP-158) classes repaired by the same Fix Pack / DFY stack.
+  schema_product_split: { artefact: 'snippets/schema-org-jsonld.html' },
+  schema_breadcrumb_missing: { artefact: 'snippets/schema-org-jsonld.html' },
+  schema_product_incomplete: { artefact: 'snippets/schema-org-jsonld.html' },
+  h1_no_text_bearing: { artefact: null },
+  llms_stub_no_product_links: { artefact: 'llms.txt' },
 });
 
 const ACTIVE_FIX_STATUSES = Object.freeze(['awaiting_install', 'watching']);
@@ -260,6 +266,24 @@ function findingsFromAudit(audit) {
           if (Number.isFinite(Number(g.wordCount))) finding.wordCount = Number(g.wordCount);
           byId.set(id, finding);
         }
+      }
+    }
+  }
+  // DEEP-SCAN/1.0 (WP-158): per-page findings persisted by the magnet's
+  // deep scan (split schema, stub llms.txt, textless H1, absent FAQ,
+  // empty collection copy, empty-alt content images, lang/locale note).
+  // The pages each finding was measured on ride along as evidence.
+  if (audit.deepScan && Array.isArray(audit.deepScan.findings)) {
+    for (const g of audit.deepScan.findings) {
+      if (!g || !(g.gapId || g.id)) continue;
+      const id = String(g.gapId || g.id);
+      if (!byId.has(id)) {
+        const finding = { gapId: id, issue: String(g.issue || id), remediation: String(g.remediation || '') };
+        if (Array.isArray(g.pages) && g.pages.length) {
+          finding.pages = g.pages.map((p) => ({ url: String(p.url || ''), pageType: String(p.pageType || '') }));
+        }
+        if (g.severity) finding.severity = String(g.severity);
+        byId.set(id, finding);
       }
     }
   }
