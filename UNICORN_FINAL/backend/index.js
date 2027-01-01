@@ -7182,6 +7182,7 @@ app.get('/api/doc-radar/sources', (req, res) => {
     return res.json({
       ok: true,
       protocol: radar.PROTOCOL,
+      scheduler: radar.getSchedulerStatus(),
       sources: need ? radar.selectSourcesForNeed([need], { maxSources: 7 }) : radar.OFFICIAL_DOC_SOURCES,
     });
   } catch (e) {
@@ -7199,6 +7200,17 @@ app.post('/api/doc-radar/poll', express.json({ limit: '16kb' }), async (req, res
     });
     res.set('Cache-Control', 'no-store');
     return res.json(out);
+  } catch (e) {
+    return res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
+// PROFIT-BOARD/1.0: single honest truth scoreboard (observed metrics only, no estimates).
+app.get('/api/profit/scoreboard', (req, res) => {
+  try {
+    const board = require('./lib/profit-scoreboard');
+    res.set('Cache-Control', 'no-store');
+    return res.json(board.buildScoreboard());
   } catch (e) {
     return res.status(500).json({ ok: false, error: String(e && e.message || e) });
   }
@@ -21250,6 +21262,17 @@ if (require.main === module) {
     try {
       if (_moduleRanker && typeof _moduleRanker.start === 'function') _moduleRanker.start();
     } catch (e) { console.warn('[moduleRanker] could not start:', e && e.message); }
+    // DOC-RADAR/1.0 periodic scheduler — explicit start only (pure on require).
+    // Honors DISABLE_DOC_RADAR_SCHEDULER=1 and skips automatically in NODE_ENV=test.
+    try {
+      if (process.env.DISABLE_DOC_RADAR_SCHEDULER !== '1' && process.env.NODE_ENV !== 'test') {
+        const docRadar = require('./lib/doc-radar');
+        if (docRadar && typeof docRadar.startScheduler === 'function') {
+          const st = docRadar.startScheduler({});
+          if (st && st.started) console.log(`[doc-radar] scheduler started (interval=${st.intervalMs}ms)`);
+        }
+      }
+    } catch (e) { console.warn('[doc-radar] scheduler could not start:', e && e.message); }
     try {
       if (gect && typeof gect.start === 'function') gect.start();
     } catch (e) { console.warn('[gect] could not start:', e && e.message); }

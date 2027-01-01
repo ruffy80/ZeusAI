@@ -612,7 +612,36 @@ async function ask(message, options = {}) {
     maxTokens = 500,
     history = [],
     useCache = true,
+    subscriber = null,
+    costGuardDeps = null,
   } = options;
+
+  // COST-CAP/1.0: fail-closed per-subscriber budget check before any LLM work.
+  if (subscriber && typeof subscriber === 'object') {
+    let costGuard;
+    try {
+      costGuard = (costGuardDeps && costGuardDeps.guard) || require('../../src/commerce/subscriber-cost-guard');
+    } catch (_) {
+      const err = new Error('cost_guard_unavailable');
+      err.code = 'cost_guard_unavailable';
+      err.mode = 'deterministic_only';
+      throw err;
+    }
+    const nextCallEstUsd = subscriber.nextCallEstUsd != null
+      ? Number(subscriber.nextCallEstUsd)
+      : (maxTokens / 1000) * 0.001;
+    const budget = costGuard.checkSubscriberBudget(
+      { ...subscriber, nextCallEstUsd },
+      costGuardDeps || undefined
+    );
+    if (!budget || !budget.allowed) {
+      const err = new Error('cost_cap_exceeded');
+      err.code = 'cost_cap_exceeded';
+      err.mode = 'deterministic_only';
+      err.budget = budget;
+      throw err;
+    }
+  }
 
   // Cache check (doar pentru răspunsuri non-history)
   if (useCache && history.length === 0) {
@@ -669,6 +698,24 @@ async function ask(message, options = {}) {
 
       _recordSuccess(provider.name, latencyMs, estimatedCost, taskType);
 
+      let costRecorded;
+      if (subscriber && typeof subscriber === 'object') {
+        try {
+          const costGuard = (costGuardDeps && costGuardDeps.guard) || require('../../src/commerce/subscriber-cost-guard');
+          costGuard.recordSubscriberUsage({
+            skuId: subscriber.skuId,
+            subscriberId: subscriber.subscriberId,
+            provider: provider.name,
+            model: result.model,
+            tokens: maxTokens,
+            costUsd: subscriber.actualCostUsd != null ? Number(subscriber.actualCostUsd) : estimatedCost,
+          }, costGuardDeps || undefined);
+          costRecorded = true;
+        } catch (_) {
+          costRecorded = false;
+        }
+      }
+
       const response = {
         reply: result.reply,
         model: result.model,
@@ -677,6 +724,7 @@ async function ask(message, options = {}) {
         latencyMs,
         estimatedCostUSD: estimatedCost,
         fromCache: false,
+        ...(costRecorded !== undefined ? { costRecorded } : {}),
       };
 
       // Pune în cache dacă nu are history
