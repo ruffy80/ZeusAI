@@ -547,7 +547,7 @@ const SEED = [
     billing: 'monthly',
     deliveryMinutes: 5,
     when: 'Runtime workspace config + enrollment in ~5 min · founding-assisted runs',
-    description: 'Hosted agent runtime workspace for 1 agent and up to 100 runs/month (overages quoted separately): runtime workspace config with tool allowlist, usage limits, run-log structure and status instructions issued immediately. Execution is founding-assisted and operator-reviewed, labelled honestly in the deliverable. $99 for the first prepaid 30-day term; no auto-charge — renewal is manual by emailed invoice before the term ends, with a 7-day grace period, and the workspace pauses if a term is unpaid.',
+    description: 'Hosted agent runtime workspace for 1 agent and up to 70 runs/month (overages quoted separately): runtime workspace config with tool allowlist, usage limits, run-log structure and status instructions issued immediately. Execution is founding-assisted and operator-reviewed, labelled honestly in the deliverable. $99 for the first prepaid 30-day term; no auto-charge — renewal is manual by emailed invoice before the term ends, with a 7-day grace period, and the workspace pauses if a term is unpaid.',
     inputs: [
       { key: 'agentName', label: 'Agent name', required: true, type: 'text' },
       { key: 'useCase', label: 'Agent job / use case', required: true, type: 'textarea' },

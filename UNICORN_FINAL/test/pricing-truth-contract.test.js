@@ -170,7 +170,7 @@ check('SUBSCRIPTION-REPRICE/1.0 (WP-151): benchmarked subscription list prices a
     'instant-citation-monitor-growth': 99,   // was 149
     'instant-citation-monitor-scale': 179,   // was 249
     'instant-content-autopilot': 149,      // was 99 — $24.75/page vs $90-110 market per page
-    'instant-hosted-agent-starter': 99,    // was 149 — 100-run cap kept; price corrected, not volume
+    'instant-hosted-agent-starter': 99,    // was 149 — price corrected AND Starter cap cut 100 -> 70 runs at landing so worst-case net/run $1.02 keeps the WP-091 $1.00/run floor
     'instant-hosted-agent-growth': 399,    // unchanged
     'instant-hosted-agent-scale': 1299,    // unchanged
     'instant-rag-hosted-starter': 99,      // was 149 — founding-assisted until RAGREFRESH #1483; re-benchmark then

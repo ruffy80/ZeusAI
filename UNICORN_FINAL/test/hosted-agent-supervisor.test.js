@@ -43,7 +43,7 @@ const deps = {
     serviceId: 'instant-hosted-agent-starter', orderId: 'FIXTURE-HA-1',
     email: 'buyer@example.com', agentName: 'support-bot',
   });
-  assert.ok(ws && ws.limits.runsPerMonth === 100 && ws.priceUSD === 99);
+  assert.ok(ws && ws.limits.runsPerMonth === 70 && ws.priceUSD === 99);
   assert.strictEqual(sup.enroll({ serviceId: 'instant-dfy-fix-starter', orderId: 'X' }), null);
 
   // Exact $/run from the real price table: 1M tokens on gpt-4o-mini = $0.15.
@@ -72,7 +72,7 @@ const deps = {
   assert.strictEqual(stats.totalCostUsd, 0.45);
   assert.strictEqual(stats.avgCostPerRun, 0.15);
 
-  // Projected loss: avg $0.15/run x 100-run cap = $15 < $99 -> no alert yet.
+  // Projected loss: avg $0.15/run x 70-run cap = $10.50 < $99 -> no alert yet.
   let alerts = await sup.supervise({ deps });
   assert.strictEqual(alerts.length, 0, 'healthy workspace raises nothing');
 
@@ -95,11 +95,11 @@ const deps = {
   alerts = await sup.supervise({ deps });
   assert.strictEqual(alerts.length, 0, 'alerts dedupe per workspace+type+month');
 
-  // Cap: 65 more runs -> 140 recorded (3 + 32 + 65), past the 100-run cap.
-  // (The WP-151 margin re-base cut the expensive block from 57 to 32 runs;
-  // this block grows by the same 25 so the cumulative total still crosses
-  // the cap — with the original 40 the total stalled at 75.)
-  for (let i = 0; i < 65; i++) {
+  // Cap: 35 more runs -> 70 recorded (3 + 32 + 35), exactly at the 70-run
+  // Starter cap. (WP-151 landing decision: the Starter cap was cut 100 -> 70
+  // so the $99 price keeps worst-case net/run >= the WP-091 $1.00 floor —
+  // $71.28 / 70 = $1.02. The margin block above stays 32 runs.)
+  for (let i = 0; i < 35; i++) {
     sup.recordRun({ workspaceId: ws.workspaceId, provider: 'openai', model: 'gpt-4o-mini', tokens: 1000 }, deps);
   }
   alerts = await sup.supervise({ deps });

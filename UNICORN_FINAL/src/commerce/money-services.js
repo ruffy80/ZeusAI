@@ -45,7 +45,7 @@ const CITATION_TIERS = Object.freeze({
 });
 
 const HOSTED_AGENT_TIERS = Object.freeze({
-  'instant-hosted-agent-starter': { priceUSD: 99, agents: 1, runsPerMonth: 100 },
+  'instant-hosted-agent-starter': { priceUSD: 99, agents: 1, runsPerMonth: 70 },
   'instant-hosted-agent-growth': { priceUSD: 399, agents: 5, runsPerMonth: 1000 },
   'instant-hosted-agent-scale': { priceUSD: 1299, agents: 25, runsPerMonth: 5000 },
 });
