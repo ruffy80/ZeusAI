@@ -33,6 +33,18 @@
  *      rating 2.0, owner approved, proposal $200 sent).
  *   5. After submission, markSubmitted(jobId, { connectsSpent,
  *      proposalUrl }) folds the ledger state to 'submitted'.
+ *   6. In LATER sessions, when the platform shows what happened to a
+ *      submitted proposal (viewed / replied / interview / hired /
+ *      declined / expired), fold it back with markOutcome(jobId,
+ *      outcome, at) (WP-161, atlas F-1). Outcomes are recorded ONLY
+ *      from platform state the session actually observed — never
+ *      inferred from silence or elapsed time (PROMISE/1.0 claim
+ *      registered against markOutcome). Each new fold emits one
+ *      MLL/1.0 event per matched service, keyed (serviceId,
+ *      marketplace channel), so the WP-098 weekly report can learn
+ *      per service instead of channel-globally; buildOutcomeSummary()
+ *      is the deterministic per-(serviceId, channel) read model the
+ *      WP-162 matrix consumes.
  *
  * Evidence law (same as COMPANION/1.0 / EVIDENCE-CATALOG/1.0): prices
  * are resolved at runtime from the live catalog — never hardcoded —
@@ -490,6 +502,8 @@ const LEDGER_FILE = path.join(DATA_DIR, 'upwork-hunter-decisions.jsonl');
 const LEDGER_STATES = ['drafted', 'submitted', 'skipped'];
 
 const _byId = new Map();
+const _outcomesById = new Map();
+const _deadLetters = [];
 let _loaded = false;
 
 function _ensureDir() { try { fs.mkdirSync(DATA_DIR, { recursive: true }); } catch (_) { /* surfaced on write */ } }
@@ -499,6 +513,14 @@ function _append(record) {
   fs.appendFileSync(LEDGER_FILE, JSON.stringify(record) + '\n', 'utf8');
 }
 
+/** Fold one kind:'outcome' ledger line into the outcome state. */
+function _foldOutcomeLine(rec) {
+  if (rec.state === OUTCOME_DEAD_LETTER_STATE) { _deadLetters.push(rec); return; }
+  const list = _outcomesById.get(rec.jobId) || [];
+  if (!list.some((e) => e.outcome === rec.outcome)) list.push(rec);
+  _outcomesById.set(rec.jobId, list);
+}
+
 function _load() {
   if (_loaded) return;
   _loaded = true;
@@ -506,7 +528,12 @@ function _load() {
     if (fs.existsSync(LEDGER_FILE)) {
       for (const line of fs.readFileSync(LEDGER_FILE, 'utf8').split('\n')) {
         const t = line.trim(); if (!t) continue;
-        try { const rec = JSON.parse(t); if (rec && rec.jobId) _byId.set(rec.jobId, rec); } catch (_) { /* skip corrupt line */ }
+        try {
+          const rec = JSON.parse(t);
+          if (!rec || !rec.jobId) continue;
+          if (rec.kind === 'outcome') { _foldOutcomeLine(rec); continue; }
+          _byId.set(rec.jobId, rec);
+        } catch (_) { /* skip corrupt line */ }
       }
     }
   } catch (e) {
@@ -557,12 +584,231 @@ function markSubmitted(jobId, info) {
   return record;
 }
 
+/* ------------------------------------------------------------------ */
+/* Outcome fold-in (WP-161, atlas F-1)                                 */
+/*                                                                     */
+/* Proposal outcomes are observed in Finch-driven sessions — the       */
+/* proposal list and the client thread are the only places the         */
+/* platform shows them (WP-153 boundary) — and folded back onto        */
+/* THIS ledger as append-only kind:'outcome' events, next to the       */
+/* submission they describe. The fold is idempotent per (job,          */
+/* outcome): re-observing an outcome appends nothing and emits         */
+/* nothing, and the full outcome history per job is kept (a later      */
+/* 'declined' never erases an earlier 'viewed'). An outcome for a      */
+/* job the ledger does not know is never attached to an invented       */
+/* record: it lands in the named dead-letter state on the same         */
+/* ledger and is reported as such.                                     */
+/*                                                                     */
+/* Each NEW fold also emits one MLL/1.0 event per matched service      */
+/* through the MLL's own recordEvent ingestion surface — no parallel   */
+/* store. The MLL event is keyed (serviceId, channel): it carries      */
+/* the serviceId and the MLL's registered marketplace channel, and     */
+/* the marketplace of origin (upwork today; fiverr / whop / gumroad    */
+/* tags are accepted as-is) rides in sourceRef + dedupKey, so a        */
+/* future intake channel needs no code change here. The MLL dedupKey   */
+/* makes the emission itself idempotent across restarts. Emission      */
+/* is fail-soft: the ledger fold is the source of truth and stands     */
+/* even if the MLL write fails.                                        */
+/* ------------------------------------------------------------------ */
+
+const OUTCOMES = Object.freeze(['viewed', 'replied', 'interview', 'hired', 'declined', 'expired']);
+const DEFAULT_CHANNEL = 'upwork';
+const MLL_MARKETPLACE_CHANNEL = 'marketplace_fiverr_upwork';
+const OUTCOME_DEAD_LETTER_STATE = 'dead_letter';
+const OUTCOME_UNKNOWN_JOB_REASON = 'UNKNOWN_JOB';
+
+function _outcomeAt(at, opts) {
+  const o = opts || {};
+  const raw = at != null ? at : (o.at != null ? o.at : (typeof o.now === 'function' ? o.now() : null));
+  if (raw instanceof Date) return raw.toISOString();
+  if (typeof raw === 'string' && !Number.isNaN(Date.parse(raw))) return new Date(raw).toISOString();
+  return new Date().toISOString();
+}
+
+function _channelFor(raw, fallback) {
+  const c = String(raw || '').trim().toLowerCase();
+  return c || fallback || DEFAULT_CHANNEL;
+}
+
+function _emitOutcomeToMll(event, opts) {
+  const o = opts || {};
+  let mll = o.mll || null;
+  if (!mll) {
+    try { mll = require('../../backend/lib/marketing-learning-ledger'); } catch (_) { mll = null; }
+  }
+  if (!mll || typeof mll.recordEvent !== 'function') {
+    return { emitted: 0, duplicates: 0, events: [], error: 'mll_unavailable' };
+  }
+  const out = { emitted: 0, duplicates: 0, events: [] };
+  for (const serviceId of event.serviceIds) {
+    const raw = {
+      at: event.at,
+      channel: MLL_MARKETPLACE_CHANNEL,
+      type: 'agent_event',
+      domain: event.domain || null,
+      serviceId,
+      sourceRef: 'upwork-hunter:' + event.channel + ':' + event.jobId + ':' + event.outcome,
+      dedupKey: 'hunter_outcome:' + event.channel + ':' + event.jobId + ':' + serviceId + ':' + event.outcome,
+    };
+    try {
+      const res = mll.recordEvent(raw, {
+        deduplicate: true,
+        dataDir: o.mllDataDir || undefined,
+        filePath: o.mllFilePath || undefined,
+      });
+      if (res && res.recorded) out.emitted += 1;
+      else if (res && res.duplicate) out.duplicates += 1;
+      if (res && res.event) out.events.push(res.event);
+    } catch (e) {
+      out.error = String((e && e.message) || e);
+    }
+  }
+  return out;
+}
+
+/**
+ * Fold one observed proposal outcome onto the ledger.
+ * markOutcome(jobId, outcome, at?, opts?) — `at` is the ISO time the
+ * outcome was observed (defaults to now); opts.channel overrides the
+ * marketplace tag (default: the job record's channel, else 'upwork');
+ * opts.mll / opts.mllDataDir / opts.mllFilePath steer the MLL
+ * emission (tests + alternate state dirs).
+ */
+function markOutcome(jobId, outcome, at, opts) {
+  let o = opts || {};
+  let atArg = at;
+  if (atArg && typeof atArg === 'object' && !(atArg instanceof Date)) { o = atArg; atArg = null; }
+  const oc = String(outcome || '').trim().toLowerCase();
+  if (!OUTCOMES.includes(oc)) throw new Error('invalid_outcome:' + oc);
+  _load();
+  const id = String(jobId);
+  const when = _outcomeAt(atArg, o);
+  const prev = _byId.get(id);
+  const channel = _channelFor(o.channel, prev && prev.channel);
+  if (!prev) {
+    const dead = {
+      protocol: PROTOCOL, kind: 'outcome', jobId: id, at: when,
+      outcome: oc, channel, state: OUTCOME_DEAD_LETTER_STATE, reason: OUTCOME_UNKNOWN_JOB_REASON,
+    };
+    _append(dead);
+    _deadLetters.push(dead);
+    return {
+      ok: false, jobId: id, outcome: oc, channel, at: when,
+      state: OUTCOME_DEAD_LETTER_STATE, reason: OUTCOME_UNKNOWN_JOB_REASON,
+      duplicate: false, mll: { emitted: 0, duplicates: 0, events: [] },
+    };
+  }
+  const history = _outcomesById.get(id) || [];
+  const existing = history.find((e) => e.outcome === oc);
+  if (existing) {
+    return {
+      ok: true, duplicate: true, jobId: id, outcome: oc,
+      channel: existing.channel || channel, at: existing.at, event: existing,
+      mll: { emitted: 0, duplicates: 0, events: [] },
+    };
+  }
+  const event = {
+    protocol: PROTOCOL, kind: 'outcome', jobId: id, at: when, outcome: oc, channel,
+    serviceIds: Array.isArray(prev.matchedSkus) ? prev.matchedSkus.slice() : [],
+    domain: prev.domain || null,
+  };
+  _append(event);
+  history.push(event);
+  _outcomesById.set(id, history);
+  const mll = _emitOutcomeToMll(event, o);
+  return { ok: true, duplicate: false, jobId: id, outcome: oc, channel, at: when, event, mll };
+}
+
+function getOutcomes(jobId) {
+  _load();
+  return (_outcomesById.get(String(jobId)) || []).slice();
+}
+
+function listOutcomeDeadLetters() {
+  _load();
+  return _deadLetters.slice();
+}
+
 function listDecisions(filter) {
   _load();
-  let out = Array.from(_byId.values());
+  let out = Array.from(_byId.values()).map((r) => {
+    const outcomes = (_outcomesById.get(r.jobId) || []).slice();
+    return Object.assign({}, r, {
+      outcomes,
+      latestOutcome: outcomes.length ? outcomes[outcomes.length - 1].outcome : null,
+    });
+  });
   if (filter && filter.state) out = out.filter((r) => r.state === filter.state);
   if (filter && filter.verdict) out = out.filter((r) => r.verdict === filter.verdict);
   return out.sort((a, b) => String(a.at).localeCompare(String(b.at)));
+}
+
+/* ------------------------------------------------------------------ */
+/* Outcome read model (WP-161) — per (serviceId, channel) funnel.      */
+/* Pure and deterministic over folded decision views (listDecisions   */
+/* output): a job credits EACH of its matched services once per       */
+/* folded outcome, under the job's marketplace channel. Rates use      */
+/* submitted proposals as the denominator and are null (never         */
+/* invented) when nothing was submitted. WP-162's weekly-report        */
+/* matrix consumes this shape; nothing here reads or writes files.     */
+/* ------------------------------------------------------------------ */
+
+function _round4(n) {
+  return Number.isFinite(n) ? Math.round(n * 10000) / 10000 : null;
+}
+
+function buildOutcomeSummary(records) {
+  const rows = new Map();
+  const rowFor = (serviceId, channel) => {
+    const k = serviceId + '|' + channel;
+    if (!rows.has(k)) {
+      rows.set(k, {
+        serviceId, channel,
+        submitted: 0, viewed: 0, replied: 0, interviews: 0, hired: 0, declined: 0, expired: 0,
+      });
+    }
+    return rows.get(k);
+  };
+  for (const rec of Array.isArray(records) ? records : []) {
+    if (!rec || !Array.isArray(rec.matchedSkus)) continue;
+    const outcomes = Array.isArray(rec.outcomes) ? rec.outcomes : [];
+    const channel = _channelFor(rec.channel, outcomes.length ? outcomes[0].channel : null);
+    for (const serviceId of rec.matchedSkus) {
+      const row = rowFor(serviceId, channel);
+      if (rec.state === 'submitted') row.submitted += 1;
+      for (const e of outcomes) {
+        if (!e) continue;
+        if (e.outcome === 'viewed') row.viewed += 1;
+        else if (e.outcome === 'replied') row.replied += 1;
+        else if (e.outcome === 'interview') row.interviews += 1;
+        else if (e.outcome === 'hired') row.hired += 1;
+        else if (e.outcome === 'declined') row.declined += 1;
+        else if (e.outcome === 'expired') row.expired += 1;
+      }
+    }
+  }
+  const out = Array.from(rows.values())
+    .sort((a, b) => a.serviceId.localeCompare(b.serviceId) || a.channel.localeCompare(b.channel))
+    .map((r) => Object.assign({}, r, {
+      viewRate: r.submitted > 0 ? _round4(r.viewed / r.submitted) : null,
+      replyRate: r.submitted > 0 ? _round4(r.replied / r.submitted) : null,
+      hireRate: r.submitted > 0 ? _round4(r.hired / r.submitted) : null,
+    }));
+  const totals = out.reduce((acc, r) => {
+    for (const f of ['submitted', 'viewed', 'replied', 'interviews', 'hired', 'declined', 'expired']) acc[f] += r[f];
+    return acc;
+  }, { submitted: 0, viewed: 0, replied: 0, interviews: 0, hired: 0, declined: 0, expired: 0 });
+  return {
+    protocol: PROTOCOL,
+    workPlanItem: 'WP-161',
+    countedPer: 'serviceId x channel — a job credits every matched service once per folded outcome',
+    totals,
+    rows: out,
+  };
+}
+
+function outcomeSummary() {
+  return buildOutcomeSummary(listDecisions());
 }
 
 /** Analyze + ledger in one step — the session's entry point. */
@@ -574,6 +820,8 @@ function processJob(job, opts) {
 
 function _resetForTests() {
   _byId.clear();
+  _outcomesById.clear();
+  _deadLetters.length = 0;
   _loaded = true;
   try { if (fs.existsSync(LEDGER_FILE)) fs.unlinkSync(LEDGER_FILE); } catch (_) { /* ignore */ }
 }
@@ -590,6 +838,11 @@ module.exports = {
   FIXABLE_CLASSES,
   PROPOSAL_PROOF_LINE,
   MONBILL_DRAFT_NOTE,
+  OUTCOMES,
+  DEFAULT_CHANNEL,
+  MLL_MARKETPLACE_CHANNEL,
+  OUTCOME_DEAD_LETTER_STATE,
+  OUTCOME_UNKNOWN_JOB_REASON,
   classifyNeeds,
   extractDomain,
   scanUrlFor,
@@ -600,6 +853,11 @@ module.exports = {
   processJob,
   recordDecision,
   markSubmitted,
+  markOutcome,
+  getOutcomes,
+  listOutcomeDeadLetters,
+  buildOutcomeSummary,
+  outcomeSummary,
   listDecisions,
   _resetForTests,
 };

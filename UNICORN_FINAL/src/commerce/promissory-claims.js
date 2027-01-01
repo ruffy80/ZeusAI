@@ -320,6 +320,19 @@ const ENTRIES = [
     note: 'UPWORK-HUNTER/1.0 (WP-154): the Upwork proposal template is sales copy too. Its three claims — the autonomous-system framing, the signed Proof-of-Fix line, and the Fix Pack credit — are registered here against the hunter module that generates every draft, so no draft can word a claim this registry does not back. These claim ids are proposal-scope only; they do not alter any shelf-copy claim for these SKUs.',
   },
   {
+    skus: [
+      'instant-ai-fix-pack', 'instant-website-audit', 'instant-llms-express',
+      'instant-seo-content-pack', 'instant-eaa-wcag-fix-kit',
+      'instant-security-headers-pqc-kit', 'instant-citation-monitor-starter',
+      'instant-brand-monitor-starter',
+    ],
+    claims: {
+      proposal_outcome_fold: { module: 'src/commerce/upwork-hunter.js', symbol: 'markOutcome' },
+      proposal_outcome_summary: { module: 'src/commerce/upwork-hunter.js', symbol: 'buildOutcomeSummary' },
+    },
+    note: 'OUTCOME-FOLD/1.0 (WP-161, atlas F-1): the learning claim behind the per-service engine — proposal outcomes (viewed / replied / interview / hired / declined / expired) are folded back ONLY from platform state a Finch-driven session actually observed in the proposal list or the client thread, never inferred from silence, elapsed time or hope; an outcome for an unknown job dead-letters instead of inventing a record. Each fold emits one MLL/1.0 event per matched service keyed (serviceId, marketplace channel) through the MLL recordEvent surface, and buildOutcomeSummary computes the per-(serviceId, channel) funnel (submitted / viewed / replied / hired + rates) deterministically from those folds — the numbers the WP-098 weekly report re-ranks by in WP-162 are exactly the outcomes that were observed, with real zeros where nothing was. These claim ids are learning-scope only; they do not alter any shelf-copy claim for these SKUs.',
+  },
+  {
     skus: ['instant-website-audit', 'instant-ai-fix-pack'],
     claims: {
       gsc_export_diagnosis: { module: 'src/commerce/gsc-diag.js', symbol: 'diagnoseGscExport' },
