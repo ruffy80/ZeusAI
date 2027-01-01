@@ -305,6 +305,18 @@ function buildEffectiveLedgerEvents(ledgerEvents) {
  * contributes no rows (the matrix renders those cells as no-data);
  * nothing here may break the planning cycle.
  */
+function _parseSignalLine(line) {
+  const t = line.trim();
+  if (!t) return undefined;
+  try {
+    const obj = JSON.parse(t);
+    if (obj && typeof obj === 'object') return obj;
+  } catch (_) {
+    // Skip malformed line safely.
+  }
+  return undefined;
+}
+
 function _loadServiceOutcomeStores() {
   const out = {};
   try {
@@ -313,11 +325,10 @@ function _loadServiceOutcomeStores() {
   try {
     const cs = require('../../src/commerce/client-signal');
     if (cs && cs.LEDGER_FILE && fs.existsSync(cs.LEDGER_FILE)) {
-      out.clientSignals = fs.readFileSync(cs.LEDGER_FILE, 'utf8')
-        .split('\n')
-        .filter((l) => l.trim())
-        .map((l) => { try { return JSON.parse(l); } catch (_) { return null; } })
-        .filter(Boolean);
+      // WP-105: incremental offset-cached read (jsonl-store) — only the
+      // bytes appended since the previous call are parsed, never a
+      // whole-file sync scan of the growing signal ledger.
+      out.clientSignals = jsonlStore.readParsedCached(cs.LEDGER_FILE, 'client-signals', _parseSignalLine);
     }
   } catch (_) { /* client-signal ledger unavailable */ }
   try {
