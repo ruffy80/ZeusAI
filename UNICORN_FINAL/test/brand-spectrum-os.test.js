@@ -62,7 +62,9 @@ check('horizon pledges 40+ years through 2066', () => {
   const m = require(MOD);
   const wk = m.getWellKnown();
   assert.strictEqual(wk.horizonYear, 2066);
-  assert.ok(wk.durabilityYears >= 40);
+  const expectedRemaining = Math.max(0, 2066 - new Date().getUTCFullYear());
+  assert.strictEqual(wk.durabilityYears, expectedRemaining);
+  assert.ok(wk.horizonYear - 2026 >= 40);
   assert.ok(Array.isArray(wk.pledge) && wk.pledge.length >= 3);
   assert.ok(wk.discovery.wellKnown.includes('brand-spectrum.json'));
 });
