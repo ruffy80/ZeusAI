@@ -58,7 +58,14 @@ const seo = require('../src/seo/sitemap-helpers');
     const html = v2.getHtml('/', { lang: 'en', nonce: 'n1' });
     assert.match(html, /rel="canonical" href="https:\/\/zeusai\.pro\/"/, 'canonical home');
     assert.doesNotMatch(html, /hreflang=/, 'english SSR is not a set of language URLs');
-    assert.doesNotMatch(html, /\?lang=/, 'query language is not advertised to crawlers');
+    // I18N/1.0: ?lang= exists exactly once per language-switcher choice and
+    // nowhere else — the switcher is a human control on the SAME address,
+    // never a crawl-facing set of language URL variants (canonical above
+    // stays the bare URL, and there is still no hreflang).
+    const langHrefs = (html.match(/\?lang=/g) || []).length;
+    const langChoices = (html.match(/data-lang-choice=/g) || []).length;
+    assert.ok(langChoices >= 2, 'language switcher is rendered');
+    assert.strictEqual(langHrefs, langChoices, 'query language appears only in the language switcher');
     assert.match(html, /apple-touch-icon/, 'apple-touch-icon link');
     assert.match(html, /mask-icon/, 'mask-icon link');
     assert.match(html, /og:image" content="https:\/\/zeusai\.pro\/assets\/icons\/og-default\.[a-z0-9]+\.png/, 'og image dedicated');

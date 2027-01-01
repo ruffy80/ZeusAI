@@ -108,7 +108,11 @@ check('homepage strip is a pass, and the hero headline stays pinned', () => {
   assert.ok(!/millions of users|biggest site/i.test(strip));
   const shell = read('src/site/v2/shell.js');
   assert.ok(shell.includes('id="dtHeroH1"'));
-  assert.ok(shell.includes('See how AI engines read your site. Fix it. Prove it signed.'));
+  // I18N/1.0: the hero headline is dictionary copy — the pinned en string
+  // lives in src/site/i18n.js and reaches the page through the translator
+  // (the rendered-output pin below still checks the exact string).
+  const i18n = read('src/site/i18n.js');
+  assert.ok(i18n.includes('See how AI engines read your site. Fix it. Prove it signed.'));
   assert.ok(!shell.includes('Test the Router Live'));
   assert.ok(!shell.includes('id="tgJoinPopup"'));
   assert.ok(shell.includes("if (route === '/') return HOME_TITLE;"));
