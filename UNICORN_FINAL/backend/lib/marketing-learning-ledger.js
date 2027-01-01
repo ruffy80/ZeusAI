@@ -471,7 +471,8 @@ function buildWeeklyReallocationReport(events, opts) {
   }).sort((a, b) => b.priorityScore - a.priorityScore || a.channel.localeCompare(b.channel));
 
   const serviceChannelMatrix = buildServiceChannelMatrix(events, o);
-  const rankedServicePlans = buildRankedServicePlans(events, o);
+  const serviceChannelPlanMatrix = buildServiceChannelPlanMatrix(events, o);
+  const rankedServicePlans = buildRankedServicePlans(events, { ...o, planMatrix: serviceChannelPlanMatrix });
 
   return {
     protocol: PROTOCOL,
@@ -481,6 +482,7 @@ function buildWeeklyReallocationReport(events, opts) {
     totals: summary.totals,
     recommendations,
     serviceChannelMatrix,
+    serviceChannelPlanMatrix,
     rankedServicePlans,
     honesty: {
       worldFirstClaimed: false,
@@ -520,6 +522,57 @@ function formatReportMarkdown(report) {
       lines.push(
         `| \`${mr.serviceId}\` | \`${mr.channel}\` | \`${mr.action}\` | ${mr.priorityScore.toFixed(2)} | ${mr.sends} | ${mr.replies} | ${mr.bounces} | ${mr.paidOrders} | $${mr.revenueUsd.toFixed(2)} |`
       );
+    }
+  }
+  if (r.serviceChannelPlanMatrix && Array.isArray(r.serviceChannelPlanMatrix.cells)) {
+    const fmtNum = (v) => (v == null ? 'no data' : String(v));
+    const fmtMoney = (v) => (v == null ? 'no data' : `$${Number(v).toFixed(2)}`);
+    const fmtRate = (v) => (v == null ? 'no data' : Number(v).toFixed(4));
+    lines.push(
+      '',
+      '### Atlas plan matrix — every service × its planned channels (WP-162)',
+      '',
+      'Cells with no store rows render `no data` — never a measured-looking zero.',
+      '',
+      '| Service | Channel | Attempts | Views | Replies | Interviews | Hires | Orders | Paid orders | Revenue | Response rate | Kill threshold |',
+      '|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|'
+    );
+    for (const c of r.serviceChannelPlanMatrix.cells) {
+      const kill = c.killThresholdCrossed
+        ? 'CROSSED'
+        : (c.killThreshold ? `≥${c.killThreshold.attempts}` : '—');
+      lines.push(
+        `| \`${c.serviceId}\` | \`${c.channel}\` | ${fmtNum(c.attempts)} | ${fmtNum(c.views)} | ${fmtNum(c.replies)} | ${fmtNum(c.interviews)} | ${fmtNum(c.hires)} | ${fmtNum(c.orders)} | ${fmtNum(c.paidOrders)} | ${fmtMoney(c.revenueUsd)} | ${fmtRate(c.responseRate)} | ${kill} |`
+      );
+    }
+    if (Array.isArray(r.serviceChannelPlanMatrix.settlementCells) && r.serviceChannelPlanMatrix.settlementCells.length > 0) {
+      lines.push(
+        '',
+        '### Platform settlements — observed, not planned (WP-162)',
+        '',
+        '| Service | Platform | Orders | Settled | Delivered | Revoked | Amount |',
+        '|---|---|---:|---:|---:|---:|---:|'
+      );
+      for (const s of r.serviceChannelPlanMatrix.settlementCells) {
+        lines.push(
+          `| \`${s.serviceId}\` | \`${s.channel}\` | ${s.orders} | ${s.settled} | ${s.delivered} | ${s.revoked} | ${fmtMoney(s.amountUsd)} |`
+        );
+      }
+    }
+    if (r.rankedServicePlans && Array.isArray(r.rankedServicePlans.plans)) {
+      lines.push(
+        '',
+        '### Ranked plan — top channel per service (WP-162)',
+        '',
+        '| Service | Top channel | Evidence tier | Killed channels |',
+        '|---|---|---:|---|'
+      );
+      for (const p of r.rankedServicePlans.plans) {
+        const killed = p.rankedChannels.filter((c) => c.killThresholdCrossed).length;
+        lines.push(
+          `| \`${p.serviceId}\` | \`${p.topChannel || '—'}\` | ${p.rankedChannels.length > 0 ? p.rankedChannels[0].evidenceTier : 0} | ${killed} |`
+        );
+      }
     }
   }
   lines.push('', `> ${r.honesty.note}`);
@@ -661,6 +714,241 @@ function buildServiceChannelMatrix(events, opts) {
 }
 
 /**
+ * Council kill thresholds for ONE service x channel cell (WP-104-111
+ * plan; thresholds frozen in the WP-103 experiment register and in
+ * this report's own channel rules — no new numbers are invented
+ * here). A cell is flagged only when its attempts reach the channel
+ * threshold with ZERO qualified responses and ZERO orders/hires.
+ * Flag only: budget reallocation stays with the WP-100 weights
+ * mechanism; this module never moves budgets.
+ */
+const SERVICE_CHANNEL_KILL_THRESHOLDS = Object.freeze({
+  // Council experiment E1: kill at 0 responses after 20 proposals.
+  marketplace_fiverr_upwork: Object.freeze({ attempts: 20, source: 'council E1 (WP-103 register): 0 responses after 20 proposals' }),
+  // Council experiment E2: cold-email variants are judged at n=50
+  // (below 0.5% replies at n=50 kills the variant).
+  outreach_email: Object.freeze({ attempts: 50, source: 'council E2 (WP-103 register): kill at n=50 with <0.5% replies' }),
+  // Lifecycle offers follow the council WP-103 first-step rule:
+  // 0 orders after 20 offers.
+  direct: Object.freeze({ attempts: 20, source: 'council WP-103 first-step rule: 0 orders after 20 offers' }),
+});
+
+function killThresholdFor(channel) {
+  return SERVICE_CHANNEL_KILL_THRESHOLDS[channel] || null;
+}
+
+// Hunter marketplace tags (WP-161 outcome summary) that fold into the
+// MLL marketplace channel; any other tag stays its own observed cell.
+const HUNTER_MARKETPLACE_TAGS = Object.freeze({ upwork: 'marketplace_fiverr_upwork', fiverr: 'marketplace_fiverr_upwork' });
+
+function _indexHunterSummary(outcomeSummary) {
+  const byCell = new Map();
+  const extraCells = [];
+  const rows = outcomeSummary && Array.isArray(outcomeSummary.rows) ? outcomeSummary.rows : [];
+  for (const r of rows) {
+    if (!r || !r.serviceId || !r.channel) continue;
+    const mapped = HUNTER_MARKETPLACE_TAGS[String(r.channel).toLowerCase()] || null;
+    if (mapped) {
+      byCell.set(`${r.serviceId}\0${mapped}`, r);
+    } else {
+      extraCells.push({
+        serviceId: r.serviceId,
+        channel: String(r.channel),
+        planCell: false,
+        source: 'upwork_hunter',
+        submitted: r.submitted || 0,
+        viewed: r.viewed || 0,
+        replied: r.replied || 0,
+        interviews: r.interviews || 0,
+        hired: r.hired || 0,
+        declined: r.declined || 0,
+        expired: r.expired || 0,
+      });
+    }
+  }
+  return { byCell, extraCells };
+}
+
+function _signalOffersByService(records) {
+  const byService = new Map();
+  for (const rec of Array.isArray(records) ? records : []) {
+    if (!rec || rec.state !== 'sent' || !Array.isArray(rec.offers)) continue;
+    for (const offer of rec.offers) {
+      const serviceId = offer && offer.serviceId ? cleanStr(offer.serviceId, 100) : null;
+      if (!serviceId) continue;
+      const cur = byService.get(serviceId) || { offersSent: 0, signalsSent: 0 };
+      cur.offersSent += 1;
+      cur.signalsSent += 1;
+      byService.set(serviceId, cur);
+    }
+  }
+  return byService;
+}
+
+function _settlementCells(orders) {
+  const byKey = new Map();
+  for (const o of Array.isArray(orders) ? orders : []) {
+    if (!o || !o.sku || !o.platform) continue;
+    const key = `${o.sku}\0${o.platform}`;
+    if (!byKey.has(key)) {
+      byKey.set(key, {
+        serviceId: String(o.sku),
+        channel: String(o.platform),
+        planCell: false,
+        source: 'platform_intake',
+        orders: 0,
+        settled: 0,
+        delivered: 0,
+        revoked: 0,
+        amountUsd: 0,
+      });
+    }
+    const cell = byKey.get(key);
+    cell.orders += 1;
+    if (o.state === 'settled') cell.settled += 1;
+    else if (o.state === 'delivered') cell.delivered += 1;
+    else if (o.state === 'revoked') cell.revoked += 1;
+    if ((o.state === 'settled' || o.state === 'delivered') && Number.isFinite(Number(o.amount))) {
+      cell.amountUsd = Math.round((cell.amountUsd + Number(o.amount)) * 100) / 100;
+    }
+  }
+  return [...byKey.values()].sort((a, b) => a.serviceId.localeCompare(b.serviceId) || a.channel.localeCompare(b.channel));
+}
+
+/**
+ * WP-162 (Atlas F-2): the FULL plan matrix — one cell per
+ * (service x planned channel) from the SERVICE-CLIENT ATLAS, with the
+ * measured funnel merged from every store that already carries
+ * serviceId+channel: MLL events (orders/revenue/sends), the WP-161
+ * hunter outcome summary (submitted/viewed/replied/interviews/hired
+ * on the marketplace cell), CLIENT-SIGNAL offers (lifecycle cell) and
+ * PLATFORM-INTAKE settlements (their own observed cells — platforms
+ * are not atlas channels and are never forced into one). A cell with
+ * no store rows is no-data: every metric is null, never a zero that
+ * looks measured. ARP redemptions carry no serviceId, so referral
+ * outcomes enter only as MLL arp-channel events keyed by serviceId.
+ */
+function buildServiceChannelPlanMatrix(events, opts) {
+  const o = opts && typeof opts === 'object' ? opts : {};
+  const atlas = o.atlas || _loadServiceAtlas();
+  const observed = buildServiceChannelMatrix(events, o);
+  const obsByCell = new Map(observed.rows.map((r) => [`${r.serviceId}\0${r.channel}`, r]));
+  const hunter = _indexHunterSummary(o.outcomeSummary);
+  const signals = _signalOffersByService(o.clientSignals);
+  const settlementCells = _settlementCells(o.settlements);
+
+  const cells = [];
+  const atlasRows = atlas ? atlas.ATLAS_ROWS : [];
+  for (const ar of atlasRows) {
+    const byChannel = new Map();
+    for (const code of ar.channels || []) {
+      const entry = atlas.CHANNEL_CODES[code];
+      if (!entry) continue;
+      if (!byChannel.has(entry.mllChannel)) byChannel.set(entry.mllChannel, []);
+      byChannel.get(entry.mllChannel).push(code);
+    }
+    for (const [channel, codes] of byChannel) {
+      const key = `${ar.serviceId}\0${channel}`;
+      const obs = obsByCell.get(key) || null;
+      const hunt = hunter.byCell.get(key) || null;
+      const sig = channel === 'direct' ? (signals.get(ar.serviceId) || null) : null;
+      const hasData = Boolean(obs || hunt || sig);
+
+      const attempts = channel === 'marketplace_fiverr_upwork'
+        ? (hunt ? hunt.submitted : null)
+        : channel === 'outreach_email'
+          ? (obs ? obs.sends : null)
+          : channel === 'direct'
+            ? (sig ? sig.offersSent : null)
+            : null;
+      const views = hunt ? hunt.viewed : null;
+      const interviews = hunt ? hunt.interviews : null;
+      const hires = hunt ? hunt.hired : null;
+      const replies = hunt ? hunt.replied : (obs ? obs.replies : null);
+      const responses = channel === 'marketplace_fiverr_upwork'
+        ? (hunt ? hunt.replied + hunt.interviews : (obs ? obs.replies : null))
+        : (obs ? obs.replies : null);
+      const orders = obs ? obs.orders : null;
+      const paidOrders = obs ? obs.paidOrders : null;
+      const revenueUsd = obs ? obs.revenueUsd : null;
+      const offersSent = sig ? sig.offersSent : null;
+
+      const threshold = killThresholdFor(channel);
+      const killThresholdCrossed = Boolean(
+        threshold
+        && attempts != null
+        && attempts >= threshold.attempts
+        && (paidOrders || 0) === 0
+        && (hires || 0) === 0
+        && (responses || 0) === 0
+      );
+
+      const sources = ['atlas_plan'];
+      if (obs) sources.push('mll');
+      if (hunt) sources.push('upwork_hunter');
+      if (sig) sources.push('client_signal');
+
+      cells.push({
+        serviceId: ar.serviceId,
+        channel,
+        atlasChannels: codes,
+        planCell: true,
+        hasData,
+        attempts,
+        views,
+        replies,
+        interviews,
+        hires,
+        orders,
+        paidOrders,
+        revenueUsd,
+        offersSent,
+        responses,
+        viewRate: attempts > 0 && views != null ? round4(views / attempts) : null,
+        replyRate: attempts > 0 && replies != null ? round4(replies / attempts) : null,
+        hireRate: attempts > 0 && hires != null ? round4(hires / attempts) : null,
+        responseRate: attempts > 0 && responses != null ? round4(responses / attempts) : null,
+        paidConversionRate: obs ? obs.paidConversionRate : null,
+        action: obs ? obs.action : 'insufficient_data_keep_small_test',
+        priorityScore: obs ? obs.priorityScore : 0.25,
+        killThreshold: threshold,
+        killThresholdCrossed,
+        sources,
+      });
+    }
+  }
+  cells.sort((a, b) => a.serviceId.localeCompare(b.serviceId) || a.channel.localeCompare(b.channel));
+
+  return {
+    protocol: PROTOCOL,
+    workPlanItem: 'WP-162',
+    atlasVersion: atlas ? atlas.ATLAS_VERSION : null,
+    killThresholds: SERVICE_CHANNEL_KILL_THRESHOLDS,
+    cellCount: cells.length,
+    cells,
+    settlementCells,
+    hunterExtraCells: hunter.extraCells,
+    sources: {
+      plan: 'SERVICE-CLIENT ATLAS/1.0 rows (serviceId x planned channels)',
+      funnel: 'MLL/1.0 events + WP-161 hunter outcome summary + CLIENT-SIGNAL/1.0 offers + PLATFORM-INTAKE/1.0 settlements, each consumed as provided by the caller',
+      arp: 'ARP/1.0 redemptions carry no serviceId; referral outcomes enter only as MLL arp-channel events keyed by serviceId',
+      noData: 'a cell with no store rows carries null metrics (no data), never measured-looking zeros',
+    },
+  };
+}
+
+function _evidenceTier(cell, obs) {
+  const paidOrders = obs ? obs.paidOrders : 0;
+  const hires = cell ? cell.hires : null;
+  const responses = cell ? cell.responses : null;
+  const replies = obs ? obs.replies : 0;
+  if (paidOrders > 0 || (hires || 0) > 0) return 3;
+  if ((responses || 0) > 0 || replies > 0) return 2;
+  if (cell && cell.hasData) return 1;
+  return 0;
+}
+
+/**
  * WP-162 (Atlas F-2): machine-readable ranked channel plan per service,
  * joining ATLAS-CORE/1.0 channel codes with observed per-service ledger rows.
  */
@@ -673,6 +961,10 @@ function buildRankedServicePlans(events, opts) {
     if (!byService.has(r.serviceId)) byService.set(r.serviceId, new Map());
     byService.get(r.serviceId).set(r.channel, r);
   }
+  const planMatrix = o.planMatrix || buildServiceChannelPlanMatrix(events, o);
+  const planCellByKey = new Map(
+    (planMatrix.cells || []).map((c) => [`${c.serviceId}\0${c.channel}`, c])
+  );
 
   const plans = [];
   const atlasRows = atlas ? atlas.ATLAS_ROWS : [];
@@ -681,6 +973,7 @@ function buildRankedServicePlans(events, opts) {
     const rankedChannels = ar.channels.map((code, idx) => {
       const mllChannel = atlas.CHANNEL_CODES[code].mllChannel;
       const obs = observed.get(mllChannel) || null;
+      const cell = planCellByKey.get(`${ar.serviceId}\0${mllChannel}`) || null;
       const score = obs ? obs.priorityScore : round4(0.35 - idx * 0.03);
       return {
         atlasChannel: code,
@@ -694,9 +987,25 @@ function buildRankedServicePlans(events, opts) {
         bounces: obs ? obs.bounces : 0,
         paidOrders: obs ? obs.paidOrders : 0,
         revenueUsd: obs ? obs.revenueUsd : 0,
+        hasData: cell ? cell.hasData : false,
+        evidenceTier: _evidenceTier(cell, obs),
+        funnelAttempts: cell ? cell.attempts : null,
+        funnelViews: cell ? cell.views : null,
+        funnelReplies: cell ? cell.replies : null,
+        funnelInterviews: cell ? cell.interviews : null,
+        funnelHires: cell ? cell.hires : null,
+        offersSent: cell ? cell.offersSent : null,
+        killThreshold: cell && cell.killThreshold ? cell.killThreshold.attempts : null,
+        killThresholdCrossed: cell ? cell.killThresholdCrossed : false,
+        _atlasIdx: idx,
       };
-    }).sort((a, b) => (b.priorityScore - a.priorityScore) || (a.evidenceBacked === b.evidenceBacked ? 0 : (a.evidenceBacked ? -1 : 1)));
-    rankedChannels.forEach((c, i) => { c.rank = i + 1; });
+    }).sort((a, b) =>
+      ((a.killThresholdCrossed ? 1 : 0) - (b.killThresholdCrossed ? 1 : 0))
+      || (b.evidenceTier - a.evidenceTier)
+      || (b.priorityScore - a.priorityScore)
+      || (a.evidenceBacked === b.evidenceBacked ? 0 : (a.evidenceBacked ? -1 : 1))
+      || (a._atlasIdx - b._atlasIdx));
+    rankedChannels.forEach((c, i) => { c.rank = i + 1; delete c._atlasIdx; });
 
     plans.push({
       serviceId: ar.serviceId,
@@ -717,6 +1026,50 @@ function buildRankedServicePlans(events, opts) {
     planCount: plans.length,
     plans,
   };
+}
+
+/**
+ * WP-162 (Atlas F-2): the machine-readable ranked-plan artifact —
+ * the same service x channel matrix + ranked plans the human weekly
+ * report renders, as one JSON document DA-QUEUE can consume per
+ * service in WP-163. Built purely from a computed report object, so
+ * the JSON and the markdown can never disagree cell-for-cell.
+ */
+function buildRankedPlanArtifact(report) {
+  const r = report && typeof report === 'object' ? report : {};
+  const matrix = r.serviceChannelPlanMatrix || null;
+  return {
+    protocol: PROTOCOL,
+    artifact: 'WP-162-RANKED-PLAN/1.0',
+    workPlanItem: 'WP-162',
+    generatedAt: r.generatedAt || null,
+    atlasVersion: matrix ? matrix.atlasVersion : null,
+    killThresholds: SERVICE_CHANNEL_KILL_THRESHOLDS,
+    matrix,
+    plans: r.rankedServicePlans || null,
+    honesty: {
+      zeroFabricatedMetrics: true,
+      noDataMeansNoStoreRows: true,
+      killFlagOnly: 'a crossed kill threshold flags the cell and demotes the channel inside that service only; budget reallocation stays with the WP-100 weights mechanism',
+    },
+  };
+}
+
+/**
+ * Emits the weekly report's two artifacts side by side at the MLL
+ * data dir (the report's existing output location, next to the
+ * ledger itself): the human markdown and the WP-162 ranked-plan
+ * JSON. Returns both paths; never sends anything anywhere.
+ */
+function writeWeeklyReportArtifacts(report, opts) {
+  const o = opts && typeof opts === 'object' ? opts : {};
+  const dir = o.dataDir || defaultDataDir();
+  fs.mkdirSync(dir, { recursive: true });
+  const markdownPath = path.join(dir, 'weekly-reallocation-report.md');
+  const jsonPath = path.join(dir, 'weekly-reallocation-report.ranked-plan.json');
+  fs.writeFileSync(markdownPath, formatReportMarkdown(report), 'utf8');
+  fs.writeFileSync(jsonPath, JSON.stringify(buildRankedPlanArtifact(report), null, 2) + '\n', 'utf8');
+  return { markdownPath, jsonPath };
 }
 
 function getStatus(opts) {
@@ -771,7 +1124,12 @@ module.exports = {
   ingestMcpAttributionEventsAsync,
   buildChannelSummary,
   buildServiceChannelMatrix,
+  buildServiceChannelPlanMatrix,
   buildRankedServicePlans,
+  buildRankedPlanArtifact,
+  writeWeeklyReportArtifacts,
+  SERVICE_CHANNEL_KILL_THRESHOLDS,
+  killThresholdFor,
   buildWeeklyReallocationReport,
   formatReportMarkdown,
   getStatus,
