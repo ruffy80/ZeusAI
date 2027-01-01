@@ -57,7 +57,6 @@ const QUARANTINE = {
   'pnl-time-machine': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'profit-autopilot': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'revenue-acquisition-engine': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
-  'service-channel-plan-matrix': 'WP-162 service x channel plan-matrix suite (Atlas F-2: plan cells, kill thresholds, ranked-plan JSON vs markdown agreement); new suite — quarantine explicitly, wire into test:chain after a green isolated run',
   'singularity-innovations': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'site-deepseek-cockpit': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'site-instant-nav': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
