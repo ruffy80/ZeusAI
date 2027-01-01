@@ -1,6 +1,6 @@
 === ZeusAI AI-Readiness ===
 Contributors: ruffy80
-Tags: ai search, geo, llms.txt, seo, ai crawlers, json-ld, schema
+Tags: ai search, llms.txt, seo, ai crawlers, schema
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
@@ -50,11 +50,6 @@ Possibly. If your SEO plugin or a physical file already serves llms.txt/robots.t
 = Should I enable the JSON-LD helper? =
 
 Only if nothing else outputs Organization schema. Duplicate Organization blocks can confuse parsers.
-
-== Screenshots ==
-
-1. Settings page with the free scan result and publish helpers.
-2. Score badge shortcode on a page.
 
 == Changelog ==
 
