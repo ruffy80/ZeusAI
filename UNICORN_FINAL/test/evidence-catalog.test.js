@@ -52,9 +52,15 @@ async function main() {
     assert.strictEqual(floors.isCouponStackBlocked({ id: 'custom-tool', usesLlm: true }), true);
 
     const cap = floors.variableCostCapFor({ id: 'instant-content-autopilot', billing: 'monthly' }, 99);
-    assert.strictEqual(cap.floorUsd, 69.3);
-    assert.strictEqual(cap.netAtFloorUsd, 55.44);
-    assert.strictEqual(cap.maxVariableCostUsd, 22.18);
+    // Pricing-truth audit (WP-147): this pin previously asserted the
+    // flag-less 70% recurring floor (69.3 / 55.44 / 22.18) for the same
+    // SKU the COST-CAP suite pins at the 80% LLM floor — two chained
+    // suites held contradictory floors for one SKU. Finch's #1469 rule
+    // resolves it: content-autopilot is LLM-backed, so the capability
+    // registry puts it in the 80% bucket with or without caller flags.
+    assert.strictEqual(cap.floorUsd, 79.2);
+    assert.strictEqual(cap.netAtFloorUsd, 63.36);
+    assert.strictEqual(cap.maxVariableCostUsd, 25.34);
 
     const checkoutSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'site', 'sovereign-commerce.js'), 'utf8');
     assert.ok(checkoutSrc.includes('isCouponStackBlocked'), 'checkout blocks coupon stacking on $9/LLM/manual SKUs');

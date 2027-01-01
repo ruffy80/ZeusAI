@@ -38,7 +38,11 @@ check('H4 category floors per category', () => {
   assert.strictEqual(floors.floorFor({ id: 'instant-website-audit' }, 49), 39);
   assert.strictEqual(floors.floorFor({ id: 'instant-logo-kit' }, 100), 60);
   assert.strictEqual(floors.floorFor({ id: 'instant-website-audit-monitor', billing: 'monthly' }, 49), 34.3);
-  assert.strictEqual(floors.floorFor({ id: 'instant-citation-monitor-starter', billing: 'monthly' }, 100), 70);
+  // Pricing-truth audit (WP-147): the citation family is LLM-backed
+  // (EVIDENCE-CATALOG/1.0 marks it usesLlm), so Finch's #1469 general rule
+  // puts it in the 80% bucket via the SKU capability registry — the old
+  // 70 pin predates that rule and silently proved it never fired.
+  assert.strictEqual(floors.floorFor({ id: 'instant-citation-monitor-starter', billing: 'monthly' }, 100), 80);
   assert.strictEqual(floors.floorFor({ id: 'instant-agency-audit-5', billing: 'monthly' }, 100), 75);
   assert.strictEqual(floors.floorFor({ id: 'instant-dfy-fix-starter' }, 100), 75);
   assert.strictEqual(floors.floorFor({ id: 'instant-hosted-agent-starter', billing: 'monthly' }, 100), 80);
