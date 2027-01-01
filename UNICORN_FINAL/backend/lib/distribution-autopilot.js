@@ -296,6 +296,36 @@ function buildEffectiveLedgerEvents(ledgerEvents) {
   return (Array.isArray(ledgerEvents) ? ledgerEvents : []).filter((e) => e && e.campaignId !== 'wp102_queue_prep');
 }
 
+/**
+ * WP-162 (Atlas F-2): fail-soft loads of the outcome stores that
+ * already carry serviceId+channel, passed into the WP-098 weekly
+ * report so its service x channel plan matrix is computed from real
+ * folds — WP-161 hunter outcome summary, CLIENT-SIGNAL ledger rows,
+ * PLATFORM-INTAKE order list. Any store that cannot be read simply
+ * contributes no rows (the matrix renders those cells as no-data);
+ * nothing here may break the planning cycle.
+ */
+function _loadServiceOutcomeStores() {
+  const out = {};
+  try {
+    out.outcomeSummary = require('../../src/commerce/upwork-hunter').outcomeSummary();
+  } catch (_) { /* hunter store unavailable — marketplace cells stay no-data */ }
+  try {
+    const cs = require('../../src/commerce/client-signal');
+    if (cs && cs.LEDGER_FILE && fs.existsSync(cs.LEDGER_FILE)) {
+      out.clientSignals = fs.readFileSync(cs.LEDGER_FILE, 'utf8')
+        .split('\n')
+        .filter((l) => l.trim())
+        .map((l) => { try { return JSON.parse(l); } catch (_) { return null; } })
+        .filter(Boolean);
+    }
+  } catch (_) { /* client-signal ledger unavailable */ }
+  try {
+    out.settlements = require('../../src/commerce/fulfil-orders').list({});
+  } catch (_) { /* platform-intake store unavailable */ }
+  return out;
+}
+
 function buildDistributionPlan(opts) {
   const o = opts && typeof opts === 'object' ? opts : {};
   const env = o.env || process.env;
@@ -324,7 +354,10 @@ function buildDistributionPlan(opts) {
     : mll.readEvents(o.ledgerFilePath || mll.ledgerFilePath(o.ledgerDataDir));
   const effectiveEvents = buildEffectiveLedgerEvents(rawLedgerEvents);
 
-  const report = mll.buildWeeklyReallocationReport(effectiveEvents, { generatedAt: nowIso });
+  const report = mll.buildWeeklyReallocationReport(effectiveEvents, {
+    generatedAt: nowIso,
+    ..._loadServiceOutcomeStores(),
+  });
   const modifiers = sil.buildExperimentModifiers(effectiveEvents, {
     now: nowIso,
     experiments: o.experiments,
