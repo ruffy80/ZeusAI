@@ -18,6 +18,13 @@
  *       open finding (the check's own measured remediation text);
  *   (d) ranked needs-based offers — catalog SKUs that close measured
  *       gaps, each carrying the finding(s) as evidence.
+ *   (f) a subscription-fit assessment (WP-147, SUBFIT/1.0) — which
+ *       recurring services genuinely fit the domain, computed from
+ *       the same persisted evidence (scan history, gap recurrence,
+ *       recorded store-size signals) under the same evidence rule:
+ *       no evidence -> no fit, and fits behind the #1469 cost-cap
+ *       gate are reported in the section but never offered. Terms
+ *       come from the BILLSEM/1.0 registry, never from this file.
  *   (e) the domain's permanent memory (WP-139, COMPANION-MEMORY/1.0)
  *       — every recorded scan, fix and verdict for the domain,
  *       derived at read time from the existing stores: score deltas
@@ -66,6 +73,8 @@ let companionMemory = null;
 try { companionMemory = require('./companion-memory'); } catch (_) { companionMemory = null; }
 let evidenceCatalog = null;
 try { evidenceCatalog = require('./evidence-catalog'); } catch (_) { evidenceCatalog = null; }
+let subscriptionFitMod = null;
+try { subscriptionFitMod = require('./subscription-fit'); } catch (_) { subscriptionFitMod = null; }
 let zeusLearn = null;
 try { zeusLearn = require('./zeusai-learning-loop'); } catch (_) { zeusLearn = null; }
 const ASSISTANT_NAME = 'ZeusAI';
@@ -429,6 +438,24 @@ function buildOffers(domain, audit, findings, purchases, deps, memory) {
   });
 }
 
+/**
+ * WP-147 SUBFIT/1.0 section. Degrades to an explicit unassessed
+ * section when the module is unavailable — never to an invented fit.
+ */
+function buildSubscriptionFitSection(domain, audit, findings, purchases, deps, memory) {
+  const empty = { protocol: 'SUBFIT/1.0', domain, assessed: false, evidenceBasis: null, fits: [] };
+  if (!subscriptionFitMod) return empty;
+  const section = safeCall(() => subscriptionFitMod.assessSubscriptionFit({
+    domain,
+    audit,
+    findings,
+    memory,
+    purchases,
+    catalogById: (id) => safeCatalog(deps, id),
+  }));
+  return section || empty;
+}
+
 function buildNextActions(input) {
   const { domain, audit, findings, purchases, offers, memory } = input;
   const actions = [];
@@ -598,6 +625,15 @@ function buildContext(input, injectedDeps) {
     const memory = buildMemorySection(domain, audit, deps);
 
     const offers = buildOffers(domain, audit, findings, purchases, deps, memory);
+    // WP-147: subscription-fit assessment on the same evidence.
+    // Offerable fits flow through this existing offer path (deduped
+    // by service id — EVIDENCE-CATALOG may already offer the same
+    // service); gated fits stay in the section and are never offered.
+    const fitSection = buildSubscriptionFitSection(domain, audit, findings, purchases, deps, memory);
+    for (const fit of fitSection.fits) {
+      if (fit.status !== 'offerable') continue;
+      if (!offers.some((o) => o.serviceId === fit.serviceId)) offers.push(fit);
+    }
     const nextActions = buildNextActions({ domain, audit, findings, purchases, offers, memory });
     const latestAcc = orderId
       ? (accIdx.byOrder.get(orderId) || null)
@@ -635,6 +671,7 @@ function buildContext(input, injectedDeps) {
       findings,
       purchases,
       offers,
+      subscriptionFit: fitSection,
       nextActions,
       memory,
       beforeAfter: latestAcc ? acceptanceView(latestAcc) : null,
@@ -659,6 +696,11 @@ function buildContext(input, injectedDeps) {
       nextActions: nextActions.slice(0, 5),
       forwardRadarCount: forwardRadar.length,
       timelineEvents: proofTimeline ? proofTimeline.events.length : 0,
+      subscriptionFit: {
+        assessed: fitSection.assessed,
+        offerableServiceIds: fitSection.fits.filter((f) => f.status === 'offerable').map((f) => f.serviceId),
+        gatedServiceIds: fitSection.fits.filter((f) => f.status === 'gated_cost_cap').map((f) => f.serviceId),
+      },
       memory: {
         hasHistory: memory.hasHistory,
         firstSeenAt: memory.firstSeenAt,

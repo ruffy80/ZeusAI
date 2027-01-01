@@ -124,6 +124,16 @@ const ENTRIES = [
     note: 'Instant / minutes-scale delivery is the shelf-wide fulfillment pipeline (shelf-delivery + pay-fulfill + fulfillment-engine fan-out).',
   },
   {
+    skus: [
+      'instant-website-audit-monitor',
+      'instant-citation-monitor-starter', 'instant-citation-monitor-growth', 'instant-citation-monitor-scale',
+      'instant-content-autopilot', 'instant-hosted-agent-starter',
+      'instant-brand-monitor-starter', 'instant-brand-monitor-growth', 'instant-brand-monitor-scale',
+    ],
+    claims: { term_billing: { module: 'src/commerce/subscription-fit.js', symbol: 'assessSubscriptionFit' } },
+    note: 'SUBFIT/1.0 (WP-147): the subscription-fit copy COMPANION/1.0 emits for these SKUs renders its prepaid-term semantics from the BILLSEM/1.0 registry (TERM_PARAMS) at assessment time — never hardcoded in the fit module. The term machines delivering those terms are registered per family in the entries below; this entry covers the fit copy itself, whose mechanism is the assessor named here.',
+  },
+  {
     skus: ['instant-website-audit-monitor'],
     claims: {
       cadence_weekly: MONSCHED_RUN, alerts: MONSCHED_RUN, monitoring: MONSCHED,

@@ -63,6 +63,7 @@ const QUARANTINE = {
   'site-page-logic-repair': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'site-perfection-and-ai-xray': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'social-orchestrator': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
+  'subscription-fit': 'WP-147 SUBFIT/1.0 suite (subscription-fit assessor + COMPANION/1.0 subscriptionFit integration); new suite — quarantine explicitly, wire into test:chain after a green isolated run',
   'synaptic-hyper-mesh': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'telegram-world-spread': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'unicorn-76-sku-bundle-marketplace': 'stale claim: asserts 84+ unified SKUs vs canonical catalog 76; fix counts before wiring',
