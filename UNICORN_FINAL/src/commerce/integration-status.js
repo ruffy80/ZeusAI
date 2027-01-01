@@ -95,6 +95,18 @@ function snapshot() {
         requiredEnv: ['LEMONSQUEEZY_API_KEY', 'LEMONSQUEEZY_STORE_ID', 'LEMONSQUEEZY_VARIANT_ID', 'LEMONSQUEEZY_WEBHOOK_SECRET'],
         note: 'Optional Merchant of Record (Card, Apple Pay, Google Pay + global VAT/tax automation). Plug-and-play via env vars.',
       },
+      gumroad: {
+        status: label({ configured: real(process.env.GUMROAD_ACCESS_TOKEN), ready: real(process.env.GUMROAD_ACCESS_TOKEN) }),
+        merchantOfRecord: true,
+        requiredEnv: ['GUMROAD_ACCESS_TOKEN'],
+        note: 'PLATFORM-INTAKE/1.0 (WP-149): the sale ping is only a trigger — sales are verified by API read-back before delivery. Without the access token the adapter fails closed and nothing is delivered.',
+      },
+      whop: {
+        status: label({ configured: real(process.env.WHOP_WEBHOOK_SECRET), ready: real(process.env.WHOP_WEBHOOK_SECRET) }),
+        merchantOfRecord: true,
+        requiredEnv: ['WHOP_WEBHOOK_SECRET'],
+        note: 'PLATFORM-INTAKE/1.0 (WP-150): webhooks are verified with the Standard Webhooks signature before any field is trusted. Without the secret the adapter fails closed and nothing is delivered.',
+      },
       email: {
         status: emailReady ? (process.env.NODE_ENV === 'test' ? 'TEST MODE' : 'OPERATIONAL') : 'NOT CONFIGURED',
         requiredEnv: EMAIL_ENV,
@@ -210,4 +222,13 @@ function businessModuleStatus(checkedAt, aiPresent) {
   };
 }
 
-module.exports = { snapshot, EMAIL_ENV, businessModuleStatus };
+// PLATFORM-INTAKE/1.0: one platform rail by id ('gumroad', 'whop', …),
+// in this module's label vocabulary — 'NOT CONFIGURED' is the not-armed
+// state the adapters report against.
+function platformStatus(id) {
+  const key = String(id || '').trim().toLowerCase();
+  const rails = snapshot().rails || {};
+  return rails[key] || { status: 'NOT CONFIGURED', requiredEnv: [] };
+}
+
+module.exports = { snapshot, EMAIL_ENV, businessModuleStatus, platformStatus };
