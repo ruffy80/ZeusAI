@@ -317,6 +317,16 @@ const ENTRIES = [
     },
     note: 'UPWORK-HUNTER/1.0 (WP-154): the Upwork proposal template is sales copy too. Its three claims — the autonomous-system framing, the signed Proof-of-Fix line, and the Fix Pack credit — are registered here against the hunter module that generates every draft, so no draft can word a claim this registry does not back. These claim ids are proposal-scope only; they do not alter any shelf-copy claim for these SKUs.',
   },
+  {
+    skus: ['instant-website-audit', 'instant-ai-fix-pack'],
+    claims: {
+      gsc_export_diagnosis: { module: 'src/commerce/gsc-diag.js', symbol: 'diagnoseGscExport' },
+      gsc_no_live_access: {
+        declaration: 'the diagnosis runs only over the Search Console export the client provides (upload/attachment); ZeusAI holds no Google API credentials and has no live access to any client Search Console, and every output states the export date range as its evidence basis',
+      },
+    },
+    note: 'GSC-DIAG/1.0 (WP-156): the deep-audit intake for clients whose problems live in Search Console data the external scan cannot see. The claim is diagnosis FROM the client-provided dated export — period-over-period drops, CTR collapse against the export\u2019s own baseline, coverage classes, canonical/redirect conflicts, sitemap-vs-indexed gaps — never live GSC access, and every finding cites the export rows behind it. These claim ids are diagnosis-scope only; they do not alter any shelf-copy claim for these SKUs.',
+  },
 ];
 
 /** claimId -> backing for one SKU (later entries win per claim). */
