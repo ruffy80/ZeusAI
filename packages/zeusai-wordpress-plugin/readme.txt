@@ -1,5 +1,5 @@
 === ZeusAI AI-Readiness ===
-Contributors: ruffy80
+Contributors: zeusai, ruffy80
 Tags: ai search, llms.txt, seo, ai crawlers, schema
 Requires at least: 6.0
 Tested up to: 6.8
