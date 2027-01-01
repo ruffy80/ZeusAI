@@ -157,6 +157,25 @@ function _mailer() {
   catch (_) { return null; }
 }
 
+// VIRAL-LOOP/1.0 (WP-155): mint-or-reuse the buyer's ARP/1.0 referral
+// code for the delivery emails. Fail-soft by contract: any failure
+// (engine unavailable, invalid email, DB error) returns {} and the
+// email sends without the referral block — a referral must never
+// block or break a delivery email.
+function _referralForEmail(receipt) {
+  try {
+    const to = receiptEmail(receipt);
+    if (!to) return {};
+    const eng = require('./referral-engine-real');
+    if (!eng || typeof eng.getOrCreateCode !== 'function') return {};
+    const rec = eng.getOrCreateCode(to);
+    const code = rec && rec.code ? String(rec.code).trim() : '';
+    if (!code) return {};
+    const publicBase = String(process.env.PUBLIC_APP_URL || process.env.APP_URL || 'https://zeusai.pro').replace(/\/$/, '');
+    return { referralCode: code, referralLink: publicBase + '/?ref=' + encodeURIComponent(code) };
+  } catch (_) { return {}; }
+}
+
 // Send the itemized order_receipt email (idempotent per orderId).
 // Fail-honest: returns { ok:false, reason:'email_unconfigured' } when no
 // transport is configured; the caller can log/surface without pretending.
@@ -190,6 +209,7 @@ async function sendOrderReceiptEmail(receipt) {
     paid_via: railPatch.paid_via || receipt.paid_via || receipt.paidVia || null,
     providerRef: railPatch.providerRef || receipt.providerRef || null,
   };
+  Object.assign(data, _referralForEmail(receipt));
   try {
     const r = await mailer.sendTransactional({ to, template: 'order_receipt', data });
     if (r && r.ok) {
@@ -257,6 +277,7 @@ async function sendDeliveryArtifactEmail(receipt, deliveryPackage) {
     artifacts,
     deliveryUrl
   };
+  Object.assign(data, _referralForEmail(receipt));
   try {
     const r = await mailer.sendTransactional({ to, template: 'delivery_artifact', data });
     if (r && r.ok) {

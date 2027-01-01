@@ -59,6 +59,32 @@ function transporter() {
   return _transporter;
 }
 
+// VIRAL-LOOP/1.0 (WP-155): the ONE ARP/1.0 referral block for delivery
+// emails. Renders only when the caller (pay-fulfill) passes the buyer's
+// minted-or-reused referral code; absent code -> empty strings, so the
+// email is byte-identical to the pre-viral-loop template. Terms are the
+// canonical ARP/1.0 terms of referral-engine-real.js (20% commission,
+// buyer 10% off, manual BTC payouts) — the claim is registered in
+// PROMISE/1.0 against that engine.
+function referralParts(data) {
+  const code = String((data && data.referralCode) || '').trim();
+  if (!code) return { text: '', html: '' };
+  const link = String((data && data.referralLink) || '')
+    || (envAppUrl() + '/?ref=' + encodeURIComponent(code));
+  return {
+    text:
+      '\nShare ZeusAI and earn 20% referral commission (buyer gets 10% off; BTC payouts are manual).\n' +
+      'Your referral code: ' + code + '\n' +
+      'Your referral link: ' + link + '\n',
+    html:
+      '<div style="margin:16px 0;padding:12px 16px;border:1px solid #bae6fd;background:#f0f9ff;border-radius:8px;font-size:14px;">' +
+        '<b>Share ZeusAI and earn 20%</b> — referral commission on referred orders (buyer gets 10% off; BTC payouts are manual).<br>' +
+        'Your referral code: <code>' + escapeHtml(code) + '</code><br>' +
+        'Your referral link: <a href="' + escapeHtml(link) + '" style="color:#0369a1;">' + escapeHtml(link) + '</a>' +
+      '</div>',
+  };
+}
+
 const TEMPLATES = {
   welcome: ({ name }) => ({
     subject: 'Welcome to ZeusAI · Bun venit',
@@ -117,7 +143,8 @@ const TEMPLATES = {
     text: `Payment confirmed. ${serviceId} is active. Visit ${envAppUrl()}/account.`,
     html: `<p>Payment confirmed. <b>${escapeHtml(serviceId)}</b> is active.</p><p>Visit <a href="${envAppUrl()}/account">${envAppUrl()}/account</a> for delivery and API keys.</p>`
   }),
-  order_receipt: ({ orderId, serviceId, serviceName, priceUSD, amount_btc, btcAmount, txid, paid_at, paid_via, providerRef }) => {
+  order_receipt: ({ orderId, serviceId, serviceName, priceUSD, amount_btc, btcAmount, txid, paid_at, paid_via, providerRef, referralCode, referralLink }) => {
+    const ref = referralParts({ referralCode, referralLink });
     const svc = serviceName || serviceId || 'your ZeusAI service';
     const btc = amount_btc || btcAmount;
     const usd = Number(priceUSD) > 0 ? '$' + Number(priceUSD).toFixed(2) : null;
@@ -135,7 +162,9 @@ const TEMPLATES = {
         'Order: ' + orderId + '\n' +
         'Service: ' + svc + '\n' +
         amountLine + viaLine + paidLine + txLine + refLine +
-        '\nYour account and any generated artifacts are available at ' + envAppUrl() + '/account.\n\n' +
+        '\nYour account and any generated artifacts are available at ' + envAppUrl() + '/account.\n' +
+        ref.text +
+        '\n' +
         (txid ? ('On-chain proof: https://mempool.space/tx/' + txid + '\n\n') : '') +
         '— ZeusAI · Multi-rail settlement · Self-custody BTC primary',
       html:
@@ -152,11 +181,13 @@ const TEMPLATES = {
             (providerRef && !txid ? '<tr><td style="padding:4px 12px 4px 0;color:#475569;">Provider ref</td><td style="padding:4px 0;font-family:ui-monospace,SFMono-Regular,monospace;">' + escapeHtml(String(providerRef).slice(0, 48)) + '</td></tr>' : '') +
           '</table>' +
           '<p style="margin:16px 0;"><a href="' + escapeHtml(envAppUrl()) + '/account" style="background:#0ea5e9;color:#fff;text-decoration:none;padding:10px 20px;border-radius:8px;display:inline-block;font-weight:600;">Open your account</a></p>' +
+          ref.html +
           '<p style="margin:16px 0 0;font-size:11px;color:#94a3b8;">— ZeusAI · Multi-rail settlement · Self-custody BTC primary</p>' +
         '</div>'
     };
   },
-  delivery_artifact: ({ orderId, serviceId, serviceName, artifactCount, deliveryUrl, artifacts }) => {
+  delivery_artifact: ({ orderId, serviceId, serviceName, artifactCount, deliveryUrl, artifacts, referralCode, referralLink }) => {
+    const ref = referralParts({ referralCode, referralLink });
     const svc = serviceName || serviceId || 'your ZeusAI service';
     const url = deliveryUrl || (envAppUrl() + '/account?order=' + encodeURIComponent(orderId || ''));
     const count = Number(artifactCount) || (Array.isArray(artifacts) ? artifacts.length : 0) || 1;
@@ -177,8 +208,9 @@ const TEMPLATES = {
         'Service: ' + svc + '\n' +
         'Artifacts: ' + count + '\n' +
         listText +
-        '\nDownload / open: ' + url + '\n\n' +
-        'The link is bound to your account. Keep the order token safe — it is proof of purchase.\n\n' +
+        '\nDownload / open: ' + url + '\n' +
+        ref.text +
+        '\nThe link is bound to your account. Keep the order token safe — it is proof of purchase.\n\n' +
         '— ZeusAI · Self-custody · BTC-first',
       html:
         '<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#0f172a;">' +
@@ -187,6 +219,7 @@ const TEMPLATES = {
           '<p style="margin:0 0 8px;">Included: <b>' + count + ' artifact' + (count === 1 ? '' : 's') + '</b>.</p>' +
           listHtml +
           '<p style="margin:16px 0;"><a href="' + escapeHtml(url) + '" style="background:#0ea5e9;color:#fff;text-decoration:none;padding:10px 20px;border-radius:8px;display:inline-block;font-weight:600;">Open delivery package</a></p>' +
+          ref.html +
           '<p style="margin:16px 0 0;font-size:12px;color:#64748b;">The link is bound to your account. Keep your order token safe — it is proof of purchase.</p>' +
           '<p style="margin:16px 0 0;font-size:11px;color:#94a3b8;">— ZeusAI · Self-custody · BTC-first</p>' +
         '</div>'

@@ -169,6 +169,19 @@ function defaultDeps() {
       const mailer = require('../../backend/email');
       return mailer.sendMail({ to, subject, text, type: 'fulfil_acceptance', userId: String(to), orderId: 'fulfil-acceptance' });
     },
+    // VIRAL-LOOP/1.0 (WP-155): mint-or-reuse the buyer's ARP/1.0
+    // referral code for the verdict email. Fail-soft: returns null on
+    // any failure and the verdict email sends without the block.
+    referralFor: (email) => {
+      try {
+        const eng = require('./referral-engine-real');
+        if (!eng || typeof eng.getOrCreateCode !== 'function') return null;
+        const rec = eng.getOrCreateCode(email);
+        if (!rec || !rec.code) return null;
+        const code = String(rec.code);
+        return { code, link: PUBLIC_ORIGIN + '/?ref=' + encodeURIComponent(code) };
+      } catch (_) { return null; }
+    },
   };
 }
 
@@ -220,7 +233,12 @@ function verdictEmail(record) {
       + (record.deltaReceiptId
         ? '\nSigned Proof-of-Fix receipt: ' + record.deltaReceiptId + '\nVerify any receipt at ' + VERIFY_URL
         : '')
-      + '\nLive report: ' + PUBLIC_ORIGIN + '/audit/' + record.domain,
+      + '\nLive report: ' + PUBLIC_ORIGIN + '/audit/' + record.domain
+      + (record.referralCode
+        ? '\n\nShare ZeusAI and earn 20% referral commission (buyer gets 10% off; BTC payouts are manual).'
+          + '\nYour referral code: ' + record.referralCode
+          + '\nYour referral link: ' + (record.referralLink || (PUBLIC_ORIGIN + '/?ref=' + encodeURIComponent(String(record.referralCode))))
+        : ''),
   };
 }
 
@@ -254,6 +272,18 @@ async function settle(record, ctx, deps) {
   }
   out.clientNotified = false;
   if (ctx.email && ctx.notifyClient !== false && typeof deps.sendMail === 'function') {
+    // VIRAL-LOOP/1.0: attach the buyer's referral code when the
+    // (injectable) referral dep can mint one. Fail-soft — a minting
+    // failure never blocks or alters the verdict email itself.
+    if (typeof deps.referralFor === 'function') {
+      try {
+        const ref = deps.referralFor(ctx.email);
+        if (ref && ref.code) {
+          out.referralCode = String(ref.code);
+          out.referralLink = ref.link ? String(ref.link) : null;
+        }
+      } catch (_) { /* referral is additive only */ }
+    }
     const mail = verdictEmail(out);
     try {
       const sent = await deps.sendMail({ to: ctx.email, subject: mail.subject, text: mail.text });

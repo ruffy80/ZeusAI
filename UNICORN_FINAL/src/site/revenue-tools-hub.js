@@ -591,16 +591,22 @@ function renderToolPageHtml(slug, nonce = '') {
   });
 }
 
-function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
+function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '', opts = {}) {
   const cleanHost = String(rawDomain || '').trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0].replace(/[^a-z0-9.-]/g, '');
   if (!cleanHost) return null;
+  // VIRAL-LOOP/1.0 (WP-155): a referral code in the page context
+  // (the /audit/:domain?ref= query, passed by the route) is preserved
+  // on the share intents and the live-scan CTA. Sanitized to the
+  // ARP/1.0 code alphabet; absent/invalid -> pages render as before.
+  const rawRef = String((opts && opts.ref) || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 32);
+  const pageRef = rawRef.length >= 3 ? rawRef : '';
 
   if (!auditRecord) {
     const bodyHtml = `
     <div class="card">
       <h1>Live AI-Search &amp; Security Audit for ${esc(cleanHost)}</h1>
       <p class="sub">No cached scan found yet for <strong>${esc(cleanHost)}</strong>. Run a live 12-point scan now to generate your permanent report &amp; free code fix.</p>
-      <a class="btn" href="/tools/ai-readiness-audit">Run Live Scan Now →</a>
+      <a class="btn" href="/tools/ai-readiness-audit${pageRef ? `?ref=${encodeURIComponent(pageRef)}` : ''}">Run Live Scan Now →</a>
     </div>`;
     return {
       indexed: false,
@@ -736,6 +742,7 @@ function renderPublicAuditReportHtml(rawDomain, auditRecord, nonce = '') {
       passedCount: Number(auditRecord.passedCount || 0),
       checksTotal: Number(auditRecord.checksTotal || 12),
       pageType: 'audit',
+      ref: pageRef,
     });
   } catch (_) {}
 

@@ -69,13 +69,19 @@ function renderFourEngineXrayHtml(auditRecord, host, opts = {}) {
   </section>`;
 }
 
-function renderViralShareStripHtml({ host, score, passedCount = 0, checksTotal = 12, pageType = 'audit' }) {
+function renderViralShareStripHtml({ host, score, passedCount = 0, checksTotal = 12, pageType = 'audit', ref = '' }) {
   const cleanHost = sanitizeHost(host);
   if (!cleanHost) return '';
   const sc = Number.isFinite(Number(score)) ? Math.round(Number(score)) : 0;
-  const targetUrl = pageType === 'cert'
+  // VIRAL-LOOP/1.0 (WP-155): when a referral code exists in the page
+  // context, every share intent carries it as ?ref=<code> so the
+  // scorecard's spread stays attributed (ARP/1.0). No code -> the
+  // strip renders exactly as before.
+  const refCode = String(ref || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 32);
+  const baseTargetUrl = pageType === 'cert'
     ? `${DOMAIN}/cert/${encodeURIComponent(cleanHost)}`
     : `${DOMAIN}/audit/${encodeURIComponent(cleanHost)}`;
+  const targetUrl = refCode.length >= 3 ? `${baseTargetUrl}?ref=${encodeURIComponent(refCode)}` : baseTargetUrl;
   const shareText = `${cleanHost} scored ${sc}/100 (${passedCount}/${checksTotal}) on the live 12-point AI-Readiness audit for ChatGPT, Perplexity, Claude & Gemini via @Webby09262107. Check your site free:`;
   const xHref = `https://x.com/intent/tweet?text=${encodeURIComponent(`${shareText} ${targetUrl}`)}`;
   const fbShareHref = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(targetUrl)}&quote=${encodeURIComponent(shareText)}`;

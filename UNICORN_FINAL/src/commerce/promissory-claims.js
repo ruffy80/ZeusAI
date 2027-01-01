@@ -53,6 +53,7 @@ const PATTERNS = [
   { id: 'turnaround', re: /\bin ~?\d+ min\b|\bimmediately\b|\binstant\b/i },
   { id: 'four_engine', re: /\bfour-engine\b/i },
   { id: 'twelve_check', re: /\b12-check\b/i },
+  { id: 'referral_commission', re: /\breferral commission\b|\bearn 20%\b/i },
 ];
 
 const NEGATION = /\b(does not|do not|never|not a|no)\b/i;
@@ -120,8 +121,36 @@ const RAG_TERM_DECL = {
 const ENTRIES = [
   {
     skus: 'ALL',
+    claims: {
+      referral_commission: { module: 'src/commerce/referral-engine-real.js', symbol: 'getOrCreateCode' },
+    },
+    note: 'ARP/1.0 referral terms (20% commission on referred orders, buyer 10% off, manual BTC payouts from the pending ledger) are delivered by referral-engine-real.js: getOrCreateCode mints the stable per-buyer code, recordRedemption/clawbackRedemption keep the ledger. VIRAL-LOOP/1.0 (WP-155) renders these terms on delivery surfaces (FULFIL verdict email, order_receipt / delivery_artifact emails, companion share element, audit share strip) only from that engine\u2019s constants and minted codes.',
+  },
+  {
+    skus: [
+      'instant-website-audit', 'instant-ai-fix-pack',
+      'instant-dfy-fix-starter', 'instant-dfy-fix-growth', 'instant-dfy-fix-scale',
+      'instant-llms-express', 'instant-seo-content-pack',
+    ],
+    claims: {
+      turnaround: { module: 'src/commerce/value-compare.js', symbol: 'buildValueComparison' },
+    },
+    note: 'VALUE-COMPARE/1.0 (WP-152): the client-visible human-vs-ZeusAI comparison states these SKUs\u2019 production and verification times; every such figure is computed by value-compare.js from named machinery constants (free scan in the same visit, catalog deliveryMinutes, DFYWATCH CHECK_EVERY_MS / WINDOW_MS) and prices are read live from the catalog. Placed before the shelf-wide entry so the SHELF_DELIVERY turnaround backing still wins in claimsFor for shelf copy itself.',
+  },
+  {
+    skus: 'ALL',
     claims: { turnaround: SHELF_DELIVERY },
     note: 'Instant / minutes-scale delivery is the shelf-wide fulfillment pipeline (shelf-delivery + pay-fulfill + fulfillment-engine fan-out).',
+  },
+  {
+    skus: [
+      'instant-website-audit-monitor',
+      'instant-citation-monitor-starter', 'instant-citation-monitor-growth', 'instant-citation-monitor-scale',
+      'instant-content-autopilot', 'instant-hosted-agent-starter',
+      'instant-brand-monitor-starter', 'instant-brand-monitor-growth', 'instant-brand-monitor-scale',
+    ],
+    claims: { term_billing: { module: 'src/commerce/subscription-fit.js', symbol: 'assessSubscriptionFit' } },
+    note: 'SUBFIT/1.0 (WP-159): the subscription-fit copy COMPANION/1.0 emits for these SKUs renders its prepaid-term semantics from the BILLSEM/1.0 registry (TERM_PARAMS) at assessment time — never hardcoded in the fit module. The term machines delivering those terms are registered per family in the entries below; this entry covers the fit copy itself, whose mechanism is the assessor named here.',
   },
   {
     skus: ['instant-website-audit-monitor'],
@@ -271,6 +300,60 @@ const ENTRIES = [
   {
     skus: ['ent-engagement-kickoff'],
     claims: { quantity: ASP },
+  },
+  {
+    skus: [
+      'instant-ai-fix-pack', 'instant-website-audit', 'instant-llms-express',
+      'instant-seo-content-pack', 'instant-eaa-wcag-fix-kit',
+      'instant-security-headers-pqc-kit', 'instant-citation-monitor-starter',
+      'instant-brand-monitor-starter',
+    ],
+    claims: {
+      proposal_autonomous_framing: { module: 'src/commerce/upwork-hunter.js', symbol: 'buildProposalDraft' },
+      proposal_proof_of_fix: { module: 'src/commerce/upwork-hunter.js', symbol: 'PROPOSAL_PROOF_LINE' },
+      proposal_fix_pack_credit: {
+        declaration: 'standing commercial rule (council decision 2026-12-30, applied in live Upwork proposals since 2027-01-01): the Fix Pack price is credited in full toward the full audit when the client continues; UPWORK-HUNTER states it only when both SKUs are in the same matched set, priced from the live catalog at draft time',
+      },
+    },
+    note: 'UPWORK-HUNTER/1.0 (WP-154): the Upwork proposal template is sales copy too. Its three claims — the autonomous-system framing, the signed Proof-of-Fix line, and the Fix Pack credit — are registered here against the hunter module that generates every draft, so no draft can word a claim this registry does not back. These claim ids are proposal-scope only; they do not alter any shelf-copy claim for these SKUs.',
+  },
+  {
+    skus: ['instant-website-audit', 'instant-ai-fix-pack'],
+    claims: {
+      gsc_export_diagnosis: { module: 'src/commerce/gsc-diag.js', symbol: 'diagnoseGscExport' },
+      gsc_no_live_access: {
+        declaration: 'the diagnosis runs only over the Search Console export the client provides (upload/attachment); ZeusAI holds no Google API credentials and has no live access to any client Search Console, and every output states the export date range as its evidence basis',
+      },
+    },
+    note: 'GSC-DIAG/1.0 (WP-156): the deep-audit intake for clients whose problems live in Search Console data the external scan cannot see. The claim is diagnosis FROM the client-provided dated export — period-over-period drops, CTR collapse against the export\u2019s own baseline, coverage classes, canonical/redirect conflicts, sitemap-vs-indexed gaps — never live GSC access, and every finding cites the export rows behind it. These claim ids are diagnosis-scope only; they do not alter any shelf-copy claim for these SKUs.',
+  },
+  {
+    skus: [
+      'instant-llms-express', 'instant-security-headers-pqc-kit',
+      'instant-eaa-wcag-fix-kit', 'instant-ai-skill-safety-kit',
+      'instant-dgg-proof-governance-kit', 'instant-seo-content-pack',
+      'instant-ai-fix-pack', 'instant-dfy-fix-starter', 'instant-dfy-fix-growth',
+      'instant-dfy-fix-scale', 'instant-website-audit-monitor',
+      'instant-agency-audit-5', 'instant-agency-audit-20', 'instant-agency-audit-50',
+    ],
+    claims: {
+      signal_new_finding_notice: { module: 'src/commerce/client-signal.js', symbol: 'evaluateClientSignal' },
+      signal_matched_services_live_prices: { module: 'src/commerce/client-signal.js', symbol: 'composeSignalEmail' },
+      signal_opt_out: { module: 'src/commerce/client-signal.js', symbol: 'recordOptOut' },
+    },
+    note: 'CLIENT-SIGNAL/1.0 (WP-157): the post-delivery discovery email is client-facing copy too. Its claims — that ZeusAI notifies a client when a re-scan measures a NEW or REAPPEARED gap on the client\u2019s own domain (backed by COMPANION-MEMORY gap history, the source of truth), that the services named in the email are matched to those measured findings at live catalog prices by EVIDENCE-CATALOG selectOffers, and that the unsubscribe link in every signal email stops future notices — are registered here against the client-signal module that generates and sends every such email. These claim ids are signal-scope only; they do not alter any shelf-copy claim for these SKUs.',
+  },
+  {
+    skus: [
+      'instant-website-audit', 'instant-ai-fix-pack',
+      'instant-dfy-fix-starter', 'instant-dfy-fix-growth', 'instant-dfy-fix-scale',
+      'instant-llms-express', 'instant-seo-content-pack', 'instant-eaa-wcag-fix-kit',
+    ],
+    claims: {
+      deep_scan_findings: { module: 'src/commerce/evidence-catalog.js', symbol: 'inspectJsonLd' },
+      deep_scan_sampling: { module: 'backend/modules/autonomous-client-magnet/index.js', symbol: '_runDeepScan' },
+    },
+    note: 'DEEP-SCAN/1.0 (WP-158): the first scan\'s deep findings — split/incomplete Product schema and missing BreadcrumbList (inspectJsonLd), llms.txt present but indexing nothing the store sells (inspectLlmsQuality), H1 elements carrying no text (inspectH1Semantics), absent FAQ and empty collection copy (inspectDeepContent), empty-alt main-content images (inspectWcagBasics) and the informational lang/locale note (inspectLangLocale) — are measured by these named detectors over the bounded sitemap sample the magnet\'s _runDeepScan fetches (homepage + <=2 collections + <=2 products + 1 content page), persisted on the audit record and offered only through EVIDENCE-CATALOG selectOffers. No deep finding exists without a sampled page behind it.',
   },
 ];
 

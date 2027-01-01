@@ -76,7 +76,20 @@ const LYING_PING = {
     assert.equal(order.amount, 19);
     assert.equal(order.sku, 'instant-ai-fix-pack');
     assert.equal(order.inputs.domain, 'beachshop.example.com');
-    assert.equal(integrationStatus.platformStatus('gumroad').status, 'OPERATIONAL');
+    // integration-status deliberately labels every configured rail
+    // 'TEST MODE' while NODE_ENV=test (the test:chain harness env) so
+    // an operator never mistakes a test environment for live rails.
+    // This assertion verifies the armed-state label in the production
+    // vocabulary, so NODE_ENV is lifted for this one read and restored
+    // immediately after — the assertion itself is unchanged.
+    const savedNodeEnv = process.env.NODE_ENV;
+    delete process.env.NODE_ENV;
+    try {
+      assert.equal(integrationStatus.platformStatus('gumroad').status, 'OPERATIONAL');
+    } finally {
+      if (savedNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = savedNodeEnv;
+    }
   });
 
   await check('duplicate ping is idempotent — one order, one delivery', async () => {

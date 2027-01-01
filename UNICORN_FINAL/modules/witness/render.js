@@ -246,6 +246,7 @@ function renderHTML(contracts) {
     + '<p style="color:var(--mut);margin:0 0 10px">Ed25519 attestation that a specific audit gap flipped from FAIL to PASS on a measured rescan, issued by Done-For-You Fix, Agency White-Label and AI Citation Monitor deliveries. Receipts are signed only over measured before/after evidence.</p>'
     + '<p style="margin:0"><code>POST /witness/proof-of-fix/verify</code> with the receipt JSON (or <code>{ "receipt": { ... } }</code>). '
     + '<a href="/witness/proof-of-fix/verify">Endpoint documentation (GET) →</a></p>'
+    + '<p style="margin:12px 0 0"><a class="btn" href="/tools/ai-readiness-audit">Check Your Own Site Free →</a></p>'
     + '</article>';
   if (!list.length) {
     return page('Ed25519 Witness Ledger — ZeusAI', [
@@ -278,6 +279,7 @@ function renderOne(contract) {
     '<h1>Verified Ed25519 Witness Proof</h1>',
     '<p class="sub">Public cryptographic record <code>' + esc(contract.id) + '</code> — independently verifiable with ZeusAI&apos;s Ed25519 public key.</p>',
     contractArticle(contract, { single: true }),
+    '<p style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="/tools/ai-readiness-audit">Check Your Own Site Free →</a></p>',
   ].join(''), '/witness/' + encodeURIComponent(String(contract.id || '')), 'index, follow');
 }
 

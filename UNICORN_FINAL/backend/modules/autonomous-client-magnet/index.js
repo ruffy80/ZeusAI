@@ -322,6 +322,101 @@ class AutonomousClientMagnetEngine {
     }
   }
 
+  /**
+   * DEEP-SCAN/1.0 (WP-158) — bounded per-page-type deep scan.
+   *
+   * Substrate: the sitemap body the teaser already fetched as a side
+   * file is parsed into a URL inventory (a sitemap index is followed
+   * into at most 3 child sitemaps); the sample is homepage (already
+   * fetched) + <= 2 collection + <= 2 product + 1 content page. Every
+   * fetch goes through the SSRF-safe fetchPublic with byte/deadline
+   * caps and is fail-soft per page: a failed page is recorded with
+   * ok:false and contributes no findings. Detectors are the pure
+   * functions in src/commerce/evidence-catalog.js; findings are
+   * deduped by gap id with the pages they were measured on.
+   */
+  async _runDeepScan({ ec, origin, host, html, llmsText, sitemapText, dryRun }) {
+    const fetchPage = async (u, maxBytes) => {
+      try {
+        const r = await require('../../../src/commerce/audit-scan').fetchPublic(u, { maxBytes: maxBytes || 200000, deadlineMs: 4000 });
+        if (!r.ok || r.status < 200 || r.status >= 300) return '';
+        return String(r.body || '');
+      } catch (_) {
+        return '';
+      }
+    };
+
+    let sitemapUrls = ec.parseSitemapUrls(sitemapText);
+    if (!dryRun && ec.isSitemapIndex(sitemapText)) {
+      const children = sitemapUrls.slice(0, 3);
+      const merged = [];
+      for (const child of children) {
+        const childText = await fetchPage(child, 300000);
+        if (childText) merged.push(...ec.parseSitemapUrls(childText));
+        if (merged.length >= 5000) break;
+      }
+      sitemapUrls = Array.from(new Set(merged)).slice(0, 5000);
+    }
+
+    const byId = new Map();
+    const addFindings = (list, page) => {
+      for (const g of list || []) {
+        if (!g || !(g.gapId || g.id)) continue;
+        const id = String(g.gapId || g.id);
+        const prev = byId.get(id);
+        if (prev) {
+          if (page && !prev.pages.some((p) => p.url === page.url)) prev.pages.push(page);
+          continue;
+        }
+        const finding = {
+          gapId: id,
+          issue: String(g.issue || id),
+          remediation: String(g.remediation || ''),
+          pages: page ? [page] : [],
+        };
+        if (g.severity) finding.severity = String(g.severity);
+        if (Number.isFinite(Number(g.count))) finding.count = Number(g.count);
+        byId.set(id, finding);
+      }
+    };
+
+    const homePage = { url: `${origin}/`, pageType: 'home' };
+    addFindings(ec.inspectJsonLd(html, 'home'), homePage);
+    addFindings(ec.inspectH1Semantics(html, 'home'), homePage);
+    addFindings(ec.inspectLangLocale(html, host), homePage);
+    addFindings(ec.inspectLlmsQuality(llmsText, sitemapUrls), homePage);
+    addFindings(
+      ec.inspectWcagBasics(html).filter((g) => g.gapId === 'wcag_empty_alt_content_image'),
+      homePage,
+    );
+
+    const sampledPages = [];
+    if (!dryRun && sitemapUrls.length > 0) {
+      const sample = ec.selectDeepScanSample(sitemapUrls, { origin })
+        .filter((s) => s.pageType !== 'home');
+      for (const s of sample) {
+        const pageHtml = await fetchPage(s.url, 200000);
+        sampledPages.push({ url: s.url, pageType: s.pageType, ok: Boolean(pageHtml) });
+        if (!pageHtml) continue;
+        const pageRef = { url: s.url, pageType: s.pageType };
+        addFindings(ec.inspectJsonLd(pageHtml, s.pageType), pageRef);
+        addFindings(ec.inspectH1Semantics(pageHtml, s.pageType), pageRef);
+        addFindings(ec.inspectDeepContent(pageHtml, s.pageType), pageRef);
+        addFindings(
+          ec.inspectWcagBasics(pageHtml).filter((g) => g.gapId === 'wcag_empty_alt_content_image'),
+          pageRef,
+        );
+      }
+    }
+
+    return {
+      version: 'DEEP-SCAN/1.0',
+      sitemapUrlCount: sitemapUrls.length > 0 ? sitemapUrls.length : null,
+      sampledPages,
+      findings: Array.from(byId.values()).slice(0, 12),
+    };
+  }
+
   getPersistedAudit(domain) {
     this._syncAuditsFromDisk();
     const clean = String(domain || '').trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0];
@@ -443,6 +538,9 @@ class AutonomousClientMagnetEngine {
     }
 
     let robotsText = '';
+    let llmsText = '';
+    let sitemapText = '';
+    let agenticProbes = {};
     let hasLlmsTxt = typeof dryRun === 'string';
     let hasSitemap = typeof dryRun === 'string';
     if (typeof dryRun !== 'string') {
@@ -462,8 +560,26 @@ class AutonomousClientMagnetEngine {
         fetchQuick(`${origin}/sitemap.xml`),
       ]);
       robotsText = rb.ok ? rb.text : '';
+      llmsText = llms.ok ? llms.text : '';
+      sitemapText = sm.ok ? sm.text : '';
       hasLlmsTxt = llms.ok && llms.text.trim().length > 20;
       hasSitemap = sm.ok && /<urlset|<sitemapindex/i.test(sm.text);
+      // DEEP-SCAN/1.0 (WP-158): populate the agentic-manifest probe input
+      // with REAL status-only fetches of the well-known paths the detector
+      // already understands (same side-file pattern as robots/llms/sitemap;
+      // bodies are never read, only the HTTP status is recorded).
+      try {
+        const probePaths = ['/.well-known/mcp', '/.well-known/mcp.json', '/.well-known/ai-plugin.json', '/.well-known/agent.json', '/.well-known/agents.json'];
+        const probed = await Promise.all(probePaths.map(async (p) => {
+          try {
+            const r = await require('../../../src/commerce/audit-scan').fetchPublic(`${origin}${p}`, { maxBytes: 2000, deadlineMs: 2500 });
+            return [p, r && Number.isFinite(Number(r.status)) ? Number(r.status) : 0];
+          } catch (_) {
+            return [p, 0];
+          }
+        }));
+        agenticProbes = Object.fromEntries(probed);
+      } catch (_) { agenticProbes = {}; }
     }
 
     const aiBotsBlocked = ['gptbot', 'oai-searchbot', 'perplexitybot', 'claudebot'].filter((bot) => {
@@ -543,9 +659,30 @@ class AutonomousClientMagnetEngine {
     try {
       const ec = require('../../../src/commerce/evidence-catalog');
       auditRecord.wcagGaps = ec.inspectWcagBasics(html).slice(0, 6);
-      auditRecord.agenticManifests = ec.inspectAgenticManifests({ html }).slice(0, 3);
+      auditRecord.agenticManifests = ec.inspectAgenticManifests({ html, probeResults: agenticProbes }).slice(0, 3);
       auditRecord.contentSignals = ec.inspectContentSignals(html).slice(0, 3);
     } catch (_) { /* fail-soft: core 12 checks untouched */ }
+    // DEEP-SCAN/1.0 (WP-158): bounded per-page-type deep scan over the
+    // sitemap sample. Fail-soft by construction: any failure (or a dryRun
+    // fixture) degrades to the homepage-only record above, never fails
+    // the scan. Findings persist on the audit record and are merged by
+    // COMPANION/1.0 findingsFromAudit; offers flow only via selectOffers.
+    try {
+      const ec = require('../../../src/commerce/evidence-catalog');
+      const deep = await this._runDeepScan({
+        ec,
+        origin: new URL(parsed.url).origin,
+        host: parsed.host,
+        html,
+        llmsText,
+        sitemapText,
+        dryRun: typeof dryRun === 'string',
+      });
+      if (deep) {
+        auditRecord.deepScan = deep;
+        auditRecord.sitemapUrlCount = deep.sitemapUrlCount;
+      }
+    } catch (_) { /* fail-soft: deep scan is additive only */ }
     auditRecord.engines = computeFourEngineXray(auditRecord);
     const scanPayload = {
       type: 'free-scan-result', protocol: PROTOCOL, host: parsed.host, url: parsed.url,
@@ -634,7 +771,7 @@ class AutonomousClientMagnetEngine {
           'Ready-to-deploy fix files generated for your domain (llms.txt, robots.txt, JSON-LD, headers)',
           'A signed Proof-of-Fix receipt you can verify after deploying, plus optional $49/mo monitoring',
         ],
-        honestLimits: 'This free scan reads the submitted page plus /robots.txt, /llms.txt and /sitemap.xml. '
+        honestLimits: 'This free scan reads the submitted page, a bounded sample of pages from the sitemap (up to 2 collections, 2 products and 1 content page), plus /robots.txt, /llms.txt and /sitemap.xml. '
           + 'It does not crawl your whole site, measure rankings or traffic, or guarantee AI citations. '
           + 'A gap here is a fixable configuration item, not a penalty or an emergency.',
         paidIsOptional: true,
