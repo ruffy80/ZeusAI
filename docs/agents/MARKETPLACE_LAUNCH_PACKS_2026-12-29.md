@@ -39,7 +39,7 @@ Every claim, price, and URL below matches live `zeusai.pro` (`main` after `#1430
   > Flat white-label agency pricing (no hourly creep):
   > - **5 client sites:** `$149/mo`
   > - **20 client sites:** `$299/mo`
-  > - **50 client sites:** `$699/mo`
+  > - **50 client sites:** `$745/mo`
   > (Or start with a single `$49` pilot audit on one client domain.)
   >
   > No passwords requested; `/llms.txt` is framed honestly as optional agent readiness (never guaranteed citations). Send one domain and I'll reply with the free baseline snapshot first.
@@ -139,7 +139,7 @@ Every claim, price, and URL below matches live `zeusai.pro` (`main` after `#1430
 - **Search Tags (5):** `phishing detection`, `brand protection`, `typosquatting`, `homograph spoof`, `cybersecurity`
 - **Packages (matches `public-shelf.js` exact SKUs):**
   - **Basic (`$79`, 1 day):** **CLONESHIELD/1.0 Offline CLI Kit (`instant-scam-clone-shield-kit`, BTC `$71.10`)** — Standalone zero-dependency Node.js offline link checker (`scam-clone-shield-kit.js`, zero SSRF) catching Punycode/IDN homographs, mixed Latin + Cyrillic/Greek lookalike spoofs, `@` credential masking, raw IP hosts, abusive TLDs, typosquatting (Levenshtein distance) + publishable `/.well-known/zeusai-official-domain.json` manifest generator.
-  - **Standard (`$349/mo` or 1st-month setup):** **Brand Impersonation & Phishing Monitor — Starter (`instant-brand-monitor-starter`, BTC `$314.10/mo`)** — Ongoing lookalike/impersonation monitoring workflow plus the offline CLI kit.
+  - **Standard (`$199/mo` or 1st-month setup):** **Brand Impersonation & Phishing Monitor — Starter (`instant-brand-monitor-starter`, BTC `$179.10/mo`)** — Ongoing lookalike/impersonation monitoring workflow plus the offline CLI kit.
   - **Premium (`$499`, 2 days):** **Full 3-Kit Security, PQC & Governance Bundle (`instant-security-pqc-governance-bundle`, BTC `$449.10`)** — Edge HTTP/TLS hardening + `HYBRID-PQ-ATTEST/1.0` official signing SDK + `DGG-PROOF/1.0` governance ledger.
 - **Description (paste verbatim):**
   > Checkout clones, fake invoice links, and lookalike Unicode domains fool customers every day — especially on mobile.
@@ -156,7 +156,7 @@ Every claim, price, and URL below matches live `zeusai.pro` (`main` after `#1430
 - **FAQ:**
   1. *Does the tool open or fetch suspicious phishing URLs?* No. It runs completely offline with zero SSRF exposure.
   2. *Can my support team run it without coding?* Yes — one simple command: `node scam-clone-shield-kit.js "https://suspect.example" "yourbrand.com"`.
-  3. *What if I need continuous lookalike monitoring?* Select Standard (`instant-brand-monitor-starter`, `$349/mo`).
+  3. *What if I need continuous lookalike monitoring?* Select Standard (`instant-brand-monitor-starter`, `$199/mo`).
 - **Buyer Requirements:** `1) Your official brand domain`, `2) Optional sample suspicious URLs to include in walkthrough`, `3) Optional delivery email`.
 - **Direct Checkout Link (BTC −10%):** `https://zeusai.pro/checkout/?plan=instant-scam-clone-shield-kit`
 

@@ -3,7 +3,7 @@
 /**
  * Content Autopilot service (CAPWATCH/1.0, WP-074) — hermetic test.
  * Verifies the whole customer chain on real code paths:
- * catalog ($99/mo buyable SKU) -> order receipt -> enrollment with the
+ * catalog ($149/mo buyable SKU) -> order receipt -> enrollment with the
  * baseline from the persisted audit -> pages generated from the
  * customer's MEASURED gaps and passed through the number-traced quality
  * gate -> deploy bundle (files + deploy.sh + manifest, token never at
@@ -79,15 +79,15 @@ persistedAudits['fixture.example'] = baselineAudit;
 persistedAudits['other.example'] = fixtureAudit('other.example', ['llms_txt_present', 'structured_jsonld', 'canonical_present'], 58);
 
 (async () => {
-  // --- Catalog: the SKU is real, $99/mo and buyable -------------------
+  // --- Catalog: the SKU is real, $149/mo and buyable -------------------
   const card = shelf.byId('instant-content-autopilot');
   assert.ok(card, 'shelf card exists');
-  assert.strictEqual(card.priceUsd, 99);
+  assert.strictEqual(card.priceUsd, 149);
   assert.strictEqual(card.billing, 'monthly');
   assert.strictEqual(card.buyable, true);
   assert.strictEqual(card.ctaHref, '/checkout/?plan=instant-content-autopilot');
   assert.strictEqual(moneyServices.familyOf('instant-content-autopilot'), 'content-autopilot');
-  assert.strictEqual(moneyServices.CONTENT_AUTOPILOT_TIERS['instant-content-autopilot'].priceUSD, 99);
+  assert.strictEqual(moneyServices.CONTENT_AUTOPILOT_TIERS['instant-content-autopilot'].priceUSD, 149);
 
   // --- Page generation from the customer's measured gaps --------------
   const built = capwatch.buildPages(baselineAudit, { siteName: 'Fixture Bakery' });
@@ -148,7 +148,7 @@ persistedAudits['other.example'] = fixtureAudit('other.example', ['llms_txt_pres
     ['domain: fixture.example', 'siteName: Fixture Bakery', 'publishRoute: bundle'],
     { id: 'FIXTURE-CAP-1' }, {});
   assert.ok(doc.includes('## Content Autopilot enrollment record'), 'doc has the enrollment record');
-  assert.ok(doc.includes('"priceUSD": 99'), 'doc prices the subscription at $99');
+  assert.ok(doc.includes('"priceUSD": 149'), 'doc prices the subscription at $149');
   assert.ok(doc.includes('## Your pages this cycle'), 'doc has the pages section');
   assert.ok(doc.includes('# Fixture Bakery'), 'doc ships the llms.txt content');
   assert.ok(doc.includes('## How publishing works (your one step)'), 'doc is honest about the customer step');
@@ -264,7 +264,7 @@ persistedAudits['other.example'] = fixtureAudit('other.example', ['llms_txt_pres
   // --- Status surface -----------------------------------------------------
   const status = capwatch.status();
   assert.strictEqual(status.ok, true);
-  assert.strictEqual(status.priceUsd, 99);
+  assert.strictEqual(status.priceUsd, 149);
   assert.strictEqual(status.measuresCitations, false);
 
   console.log('content-autopilot-service.test.js: all assertions passed');

@@ -2,8 +2,8 @@
 
 > **Sample deliverable excerpt · 2026-12-20 · ZeusAI**
 > Brand and domains below are examples. This is an excerpt in the
-> same structure as the paid monitor report ($349 per prepaid
-> 30-day term Starter · $699 Growth · $1,299 Scale).
+> same structure as the paid monitor report ($199 per prepaid
+> 30-day term Starter · $449 Growth · $999 Scale).
 
 ## 1. Typosquat variants checked (excerpt format)
 

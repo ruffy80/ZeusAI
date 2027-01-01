@@ -2,8 +2,8 @@
 
 > **Sample deliverable excerpt · 2026-12-20 · ZeusAI**
 > Queries and competitor domains below are examples. This is an excerpt
-> in the same structure as the paid weekly report ($99 per prepaid
-> 30-day term Starter · $149 Growth · $249 Scale).
+> in the same structure as the paid weekly report ($59 per prepaid
+> 30-day term Starter · $99 Growth · $179 Scale).
 
 ## 1. Tracked queries/topics (example)
 

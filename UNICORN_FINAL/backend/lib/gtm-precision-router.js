@@ -550,7 +550,7 @@ const SKU_GTM_MAP = {
     icp: 'Mid-size SaaS, e-commerce & service businesses automating docs/support chat with API control',
     triggers: ['Evaluating Intercom/Zendesk AI alternatives', 'Custom knowledge-base requirements'],
     channels: ['Warm leads from RAG hosted starter', 'Agency partners', 'LinkedIn ops/CS directors'],
-    wedge: 'Start with instant-rag-hosted-starter ($149) or live sample (/samples) — never cold-pitch $1,499 blind',
+    wedge: 'Start with instant-rag-hosted-starter ($99) or live sample (/samples) — never cold-pitch $1,499 blind',
     upsells: ['professional-ai-agent', 'ent-engagement-kickoff'],
     tags: ['startup_smb', 'enterprise_industry', 'chatbot', 'rag', 'support', 'professional'],
   },
