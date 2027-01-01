@@ -35,6 +35,14 @@
  *       findings -> no comparison; unregistered classes are omitted,
  *       never estimated.
  *
+ *   (g) a subscription-fit assessment (WP-159, SUBFIT/1.0) — which
+ *       recurring services genuinely fit the domain, computed from
+ *       the same persisted evidence (scan history, gap recurrence,
+ *       recorded store-size signals) under the same evidence rule:
+ *       no evidence -> no fit, and fits behind the #1469 cost-cap
+ *       gate are reported in the section but never offered. Terms
+ *       come from the BILLSEM/1.0 registry, never from this file.
+ *
  * THE EVIDENCE RULE (non-negotiable): a SKU is offered only when a
  * measured finding on a dated scan of the client's own domain calls
  * for it. No audit -> no offers. A gap the delivery stack cannot fix
@@ -75,6 +83,8 @@ let evidenceCatalog = null;
 try { evidenceCatalog = require('./evidence-catalog'); } catch (_) { evidenceCatalog = null; }
 let valueCompare = null;
 try { valueCompare = require('./value-compare'); } catch (_) { valueCompare = null; }
+let subscriptionFitMod = null;
+try { subscriptionFitMod = require('./subscription-fit'); } catch (_) { subscriptionFitMod = null; }
 let zeusLearn = null;
 try { zeusLearn = require('./zeusai-learning-loop'); } catch (_) { zeusLearn = null; }
 // VIRAL-LOOP/1.0 (WP-155): ARP/1.0 terms for the companion's share
@@ -477,6 +487,24 @@ function buildValueComparisonSection(domain, audit, findings, offers, deps) {
 }
 
 /**
+ * WP-159 SUBFIT/1.0 section. Degrades to an explicit unassessed
+ * section when the module is unavailable — never to an invented fit.
+ */
+function buildSubscriptionFitSection(domain, audit, findings, purchases, deps, memory) {
+  const empty = { protocol: 'SUBFIT/1.0', domain, assessed: false, evidenceBasis: null, fits: [] };
+  if (!subscriptionFitMod) return empty;
+  const section = safeCall(() => subscriptionFitMod.assessSubscriptionFit({
+    domain,
+    audit,
+    findings,
+    memory,
+    purchases,
+    catalogById: (id) => safeCatalog(deps, id),
+  }));
+  return section || empty;
+}
+
+/**
  * VIRAL-LOOP/1.0 (WP-155) share element. Fail-soft like every other
  * companion section: when the referral engine is unavailable the
  * section is explicitly unavailable (the share-this-report link
@@ -668,6 +696,24 @@ function buildContext(input, injectedDeps) {
     const memory = buildMemorySection(domain, audit, deps);
 
     const offers = buildOffers(domain, audit, findings, purchases, deps, memory);
+    // WP-159: subscription-fit assessment on the same evidence.
+    // Offerable fits join the SAME ranked offer list, after the
+    // measured-fix offers, and the merged list is then sliced to the
+    // evidence engine's hard presentation cap (MAX_OFFERS) — the cap
+    // is a product invariant (asserted by the chained companion e2e
+    // suite), so a fit can never push the list past it. Priority:
+    // measured-fix offers first, then subscription fits, each
+    // engine's internal order preserved; deduped by service id
+    // (EVIDENCE-CATALOG may already offer the same service). Fits
+    // that do not survive the slice stay visible in the
+    // subscriptionFit section below; gated fits are never offered.
+    const fitSection = buildSubscriptionFitSection(domain, audit, findings, purchases, deps, memory);
+    for (const fit of fitSection.fits) {
+      if (fit.status !== 'offerable') continue;
+      if (!offers.some((o) => o.serviceId === fit.serviceId)) offers.push(fit);
+    }
+    const offerCap = (evidenceCatalog && evidenceCatalog.MAX_OFFERS) || 3;
+    if (offers.length > offerCap) offers.length = offerCap;
     const valueComparison = buildValueComparisonSection(domain, audit, findings, offers, deps);
     const share = buildShareSection(domain);
     const nextActions = buildNextActions({ domain, audit, findings, purchases, offers, memory });
@@ -707,6 +753,7 @@ function buildContext(input, injectedDeps) {
       findings,
       purchases,
       offers,
+      subscriptionFit: fitSection,
       valueComparison,
       share,
       nextActions,
@@ -748,6 +795,11 @@ function buildContext(input, injectedDeps) {
         : null,
       forwardRadarCount: forwardRadar.length,
       timelineEvents: proofTimeline ? proofTimeline.events.length : 0,
+      subscriptionFit: {
+        assessed: fitSection.assessed,
+        offerableServiceIds: fitSection.fits.filter((f) => f.status === 'offerable').map((f) => f.serviceId),
+        gatedServiceIds: fitSection.fits.filter((f) => f.status === 'gated_cost_cap').map((f) => f.serviceId),
+      },
       memory: {
         hasHistory: memory.hasHistory,
         firstSeenAt: memory.firstSeenAt,
