@@ -108,7 +108,8 @@ check('homepage strip is a pass, and the hero headline stays pinned', () => {
   assert.ok(!/millions of users|biggest site/i.test(strip));
   const shell = read('src/site/v2/shell.js');
   assert.ok(shell.includes('id="dtHeroH1"'));
-  assert.ok(shell.includes('See how AI engines read your site. Fix it. Prove it signed.'));
+  const i18nSrc = read('src/site/i18n.js');
+  assert.ok(shell.includes("t('home.h1')") && i18nSrc.includes('See how AI engines read your site. Fix it. Prove it signed.'));
   assert.ok(!shell.includes('Test the Router Live'));
   assert.ok(!shell.includes('id="tgJoinPopup"'));
   assert.ok(shell.includes("if (route === '/') return HOME_TITLE;"));
