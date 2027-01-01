@@ -1433,6 +1433,43 @@ app.get('/api/service-fit/regional', (req, res) => {
     return res.json(require('./commerce/regional-eaa-packs').getRegionalPack(lang));
   } catch (e) { return res.status(500).json({ ok: false, error: 'regional_pack_unavailable' }); }
 });
+// ATLAS-CORE/1.0: deterministic client-need matcher & 87-SKU distribution plans.
+app.get('/api/service-fit/match', (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    const q = req.query || {};
+    return res.json(require('./commerce/service-client-atlas').matchServicesToClient({
+      need: q.need || q.q || '',
+      industry: q.industry || '',
+      role: q.role || '',
+      findings: q.findings || q.signals || '',
+      geo: q.geo || q.country || '',
+      lang: q.lang || 'en',
+      channel: q.channel || '',
+      budgetMaxUsd: q.budgetMaxUsd,
+      limit: q.limit,
+    }));
+  } catch (e) { return res.status(500).json({ ok: false, error: 'service_match_unavailable' }); }
+});
+app.get('/api/service-fit/atlas', (req, res) => {
+  try {
+    res.set('Cache-Control', 'public, max-age=300');
+    const q = req.query || {};
+    const atlas = require('./commerce/service-client-atlas');
+    const coverage = atlas.validateAtlasCoverage();
+    const plans = atlas.listDistributionPlans({
+      family: q.family || '',
+      channel: q.channel || '',
+      geoPriority: q.geoPriority || q.geo || '',
+    });
+    return res.json({
+      ...plans,
+      coverageOk: coverage.ok,
+      coverageErrors: coverage.errors,
+      summary: atlas.buildChannelCoverageSummary(),
+    });
+  } catch (e) { return res.status(500).json({ ok: false, error: 'service_atlas_unavailable' }); }
+});
 // GAP-CENSUS/1.0 (Atlas I-4): open gap prevalence dataset from persisted audits only.
 app.get(['/.well-known/gap-census.json', '/api/gap-census'], (req, res) => {
   try {

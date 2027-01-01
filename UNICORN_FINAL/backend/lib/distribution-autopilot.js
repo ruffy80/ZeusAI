@@ -392,6 +392,24 @@ function buildDistributionPlan(opts) {
       blocked.push({ packId: item.packId, channel: item.channel, reason: dispatchWindow.reason });
       continue;
     }
+    // WP-163 (Atlas F-3): per-service atlas compliance & plan-version guards.
+    let atlas = null;
+    try { atlas = require('../../src/commerce/service-client-atlas'); } catch (_) {}
+    const itemServiceId = item.serviceId || item.sku || null;
+    const atlasRow = (atlas && itemServiceId) ? atlas.getAtlasRow(itemServiceId) : null;
+    const itemGeo = String(item.country || item.geo || country || '').trim().toUpperCase();
+    if (atlas && item.atlasPlanVersion && item.atlasPlanVersion !== atlas.ATLAS_VERSION) {
+      blocked.push({ packId: item.packId, channel: item.channel, serviceId: itemServiceId, reason: 'superseded_atlas_plan_version' });
+      continue;
+    }
+    if (item.channel === 'outreach_email' && atlas && atlas.NO_COLD_OUTREACH_COUNTRIES.includes(itemGeo)) {
+      blocked.push({ packId: item.packId, channel: item.channel, serviceId: itemServiceId, reason: 'cn_pipl_no_cold_outreach' });
+      continue;
+    }
+    if (item.channel === 'outreach_email' && atlasRow && !atlasRow.coldOutreachAllowed) {
+      blocked.push({ packId: item.packId, channel: item.channel, serviceId: itemServiceId, reason: 'atlas_cold_outreach_disallowed' });
+      continue;
+    }
     const chInfo = recByChannel[item.channel];
     if (!chInfo) {
       blocked.push({ packId: item.packId, channel: item.channel, reason: 'missing_mll_intent_row' });
@@ -407,6 +425,8 @@ function buildDistributionPlan(opts) {
     }
     candidates.push({
       ...item,
+      atlasRow,
+      atlasPlanVersion: atlas ? atlas.ATLAS_VERSION : null,
       effectivePriority: chInfo.effectivePriority,
       channelAction: chInfo.action,
       weeklyCap: chInfo.weeklyCap,
@@ -445,6 +465,10 @@ function buildDistributionPlan(opts) {
       sourcePack: cand.sourcePack,
       title: cand.title,
       sku: cand.sku,
+      serviceId: cand.serviceId || cand.sku || null,
+      atlasPlanVersion: cand.atlasPlanVersion || null,
+      atlasReadiness: cand.atlasRow ? cand.atlasRow.readiness : null,
+      atlasChannels: cand.atlasRow ? cand.atlasRow.channels : null,
       targetUrl: cand.targetUrl,
       targetEmail: cand.targetEmail || cand.email || null,
       targetDomain: cand.targetDomain || cand.domain || null,
