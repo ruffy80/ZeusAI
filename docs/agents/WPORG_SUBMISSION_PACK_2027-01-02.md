@@ -66,10 +66,11 @@ cd /tmp/zip && zip -r zeusai-ai-readiness-1.0.0.zip zeusai-ai-readiness
 5. **After approval** (the email contains the SVN URL
    `https://plugins.svn.wordpress.org/zeusai-ai-readiness/`):
    - Checkout the SVN repo. Copy the ZIP's contents into `trunk/`.
-   - Copy the four directory assets from the repo package
-     (`packages/zeusai-wordpress-plugin/assets/banner-772x250.png`,
-     `banner-1544x500.png`, `icon-128x128.png`, `icon-256x256.png`) into the
-     SVN **`assets/`** folder (sibling of `trunk/`, NOT inside it).
+   - Copy the four directory assets (`banner-772x250.png`,
+     `banner-1544x500.png`, `icon-128x128.png`, `icon-256x256.png` —
+     delivered as real PNG files with this submission pack; regenerable
+     any time with `python3 packages/zeusai-wordpress-plugin/tests/make-directory-assets.py`)
+     into the SVN **`assets/`** folder (sibling of `trunk/`, NOT inside it).
    - Commit, then tag: copy `trunk/` to `tags/1.0.0/`. readme.txt already
      carries `Stable tag: 1.0.0`.
    - Open the directory page and confirm the banner, icon and description
@@ -142,9 +143,18 @@ sheet:
 - **Added guard assertions** to `tests/static-check.py` (tag count ≤ 5,
   screenshots-section/file consistency, JSON hex flags). Full static
   suite passes.
-- **Generated the directory assets** (dark ZeusAI brand, in
-  `packages/zeusai-wordpress-plugin/assets/`): `banner-772x250.png`,
-  `banner-1544x500.png`, `icon-128x128.png`, `icon-256x256.png`.
+- **Generated the directory assets** (dark ZeusAI brand):
+  `banner-772x250.png` (19,668 bytes), `banner-1544x500.png`
+  (42,149 bytes), `icon-128x128.png` (4,557 bytes), `icon-256x256.png`
+  (9,222 bytes) — drawn programmatically at the exact directory sizes
+  and visually verified. The generator is committed as
+  `tests/make-directory-assets.py`. NOTE: the four PNGs themselves are
+  delivered as real files with this submission pack, not committed to
+  git — the GitHub connector used for repo work here can only push
+  UTF-8 text files (verified 2027-01-02: a binary push is rejected and
+  a base64 payload is stored as text), so the binaries travel with the
+  pack and enter the WordPress.org SVN `assets/` folder at step 5,
+  which is where the directory reads them from anyway.
 
 Verified clean statically (no fix needed): ABSPATH guard; uninstall
 guard + both options deleted; capability + nonce on both admin-post
