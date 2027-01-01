@@ -7205,6 +7205,18 @@ app.post('/api/doc-radar/poll', express.json({ limit: '16kb' }), async (req, res
   }
 });
 
+// DOC-BRIEF/1.0: dated, primary-source-cited content briefs from fresh WORLD-INTEL/1.0 signals.
+app.get('/api/doc-radar/briefs', (req, res) => {
+  try {
+    const campaigns = require('./lib/doc-radar-campaigns');
+    const maxBriefs = req.query && req.query.max ? Number(req.query.max) : 10;
+    res.set('Cache-Control', 'no-store');
+    return res.json(campaigns.buildStandardAlertBriefs({ maxBriefs }));
+  } catch (e) {
+    return res.status(500).json({ ok: false, error: String(e && e.message || e) });
+  }
+});
+
 // PROFIT-BOARD/1.0: single honest truth scoreboard (observed metrics only, no estimates).
 app.get('/api/profit/scoreboard', (req, res) => {
   try {

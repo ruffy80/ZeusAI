@@ -1416,6 +1416,37 @@ app.get(['/.well-known/buyable.json', '/api/buyable'], (req, res) => {
   try { return require('./commerce/buyable-mapping').routeHandler(req, res); }
   catch (e) { return res.status(500).json({ ok: false, error: 'buyable_unavailable' }); }
 });
+// SERVICE-FIT/1.0 (Atlas I-3): machine-readable per-SKU fit profiles derived live
+// from billing-semantics + public-shelf + evidence-catalog for AI agents & directories.
+app.get(['/.well-known/service-fit.json', '/api/service-fit'], (req, res) => {
+  try {
+    const isWellKnown = String(req.path || '').startsWith('/.well-known/');
+    res.set('Cache-Control', isWellKnown ? 'public, max-age=300' : 'no-store');
+    return res.json(require('./commerce/service-fit-manifest').buildServiceFitManifest());
+  } catch (e) { return res.status(500).json({ ok: false, error: 'service_fit_unavailable' }); }
+});
+// REGIONAL-EAA/1.0: EN/DE/FR/ES/RO localized copy for instant-eaa-wcag-fix-kit (live price).
+app.get('/api/service-fit/regional', (req, res) => {
+  try {
+    res.set('Cache-Control', 'public, max-age=300');
+    const lang = req.query && req.query.lang ? String(req.query.lang) : 'en';
+    return res.json(require('./commerce/regional-eaa-packs').getRegionalPack(lang));
+  } catch (e) { return res.status(500).json({ ok: false, error: 'regional_pack_unavailable' }); }
+});
+// GAP-CENSUS/1.0 (Atlas I-4): open gap prevalence dataset from persisted audits only.
+app.get(['/.well-known/gap-census.json', '/api/gap-census'], (req, res) => {
+  try {
+    const gc = require('./commerce/gap-census');
+    const census = gc.readFromClientMagnet({ limit: 500 });
+    const isWellKnown = String(req.path || '').startsWith('/.well-known/');
+    res.set('Cache-Control', isWellKnown ? 'public, max-age=300' : 'no-store');
+    if (req.query && String(req.query.format || '').toLowerCase() === 'md') {
+      res.set('Content-Type', 'text/markdown; charset=utf-8');
+      return res.send(gc.renderGapCensusMarkdown(census));
+    }
+    return res.json(census);
+  } catch (e) { return res.status(500).json({ ok: false, error: 'gap_census_unavailable' }); }
+});
 // QRES/1.0 quantum research: deterministic classical Grover simulation
 // vs linear-search baseline; NOT quantum hardware, no speedup claim,
 // prototype waitlist/quote only, no checkout.

@@ -1,0 +1,18 @@
+name: 'ZeusAI Public Readiness Scan'
+description: 'Free, zero-dependency scan for AI-readiness (llms.txt, robots.txt, JSON-LD), security headers (HSTS/CSP), and basic HTML WCAG checks.'
+inputs:
+  url:
+    description: 'Public website URL to scan (https://example.com)'
+    required: true
+  fail_on_gaps:
+    description: 'Exit non-zero when one or more measured gaps are found (default: false)'
+    required: false
+    default: 'false'
+outputs:
+  gaps_count:
+    description: 'Number of measured gaps detected'
+  report_json:
+    description: 'Structured JSON summary of observed checks'
+runs:
+  using: 'node20'
+  main: 'zeusai-scan.js'
