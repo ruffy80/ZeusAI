@@ -72,6 +72,12 @@ const MECHANISMS = Object.freeze({
     module: 'src/commerce/monitor-scheduler.js',
     note: 'MONBILL/1.0 prepaid-term machine inside MONSCHED/1.0: paidThrough, T-remind renewal invoice, grace, paused_unpaid; term length and reminder offset are parameters (30d/T-7 monthly, 365d/T-14 annual).',
   }),
+  MONSCHED_INCLUDED_WINDOW: Object.freeze({
+    kind: 'bounded_included_window',
+    module: 'src/commerce/monitor-scheduler.js',
+    windowDays: 30,
+    note: 'Included weekly regression monitor bundled with the one-time $49 audit (instant-website-audit): on verified payment MONSCHED enrolls the audit order into an included_term window — weekly re-scans for 30 days from purchase, each diffed against the purchase-time audit and emailed, regressions first. It never invoices, never enters grace, cannot renew (recordRenewalPayment refuses it) and expires at window end. The audit stays one_time: the window is a bounded part of the single delivery, like DFYWATCH_WINDOW. Continuation is the separate Monitor SKU.',
+  }),
   BRANDRUN_TERM: Object.freeze({
     kind: 'prepaid_term_machine',
     module: 'src/commerce/brand-runner.js',
@@ -137,7 +143,7 @@ const SKUS = Object.freeze({
   /* ---------------- one_time: entry + instant deliverables -------- */
   'instant-llms-express': { archetype: 'one_time', priceUSD: 9, enforcement: 'NONE', note: 'Two tailored files delivered once.' },
   'instant-ai-fix-pack': { archetype: 'one_time', priceUSD: 19, enforcement: 'DFYWATCH_WINDOW', note: 'Fix files delivered once via the FULFIL gate; DFYWATCH verifies the install inside its bounded 45-day window (checkout plan unicorn:ai-fix-pack).' },
-  'instant-website-audit': { archetype: 'one_time', priceUSD: 49, enforcement: 'NONE', declaration: 'LABEL_CORRECTION_REQUIRED', cadencePromise: 'weekly regression monitor', note: 'One live diagnostic + fix files + 30-day roadmap, delivered once. The description also promises a "weekly ASPE regression monitor", but no mechanism enrolls this SKU anywhere (MONSCHED SUPPORTED excludes it) — label defect, registered; weekly monitoring is the separate Monitor SKU.' },
+  'instant-website-audit': { archetype: 'one_time', priceUSD: 49, enforcement: 'MONSCHED_INCLUDED_WINDOW', cadence: 'weekly regression re-scan for 30 days from purchase, diffed against the purchase audit and emailed (MONSCHED included term)', note: 'One live diagnostic + fix files + 30-day roadmap, delivered once; the promised "weekly ASPE regression monitor" is delivered by the bounded included window (MONSCHED_INCLUDED_WINDOW, 30 days, no renewal) — this entry was the registered LABEL_CORRECTION_REQUIRED exception until the mechanism landed, and the exception set is now empty. Continued weekly monitoring after the window is the separate Monitor SKU.' },
   'instant-logo-kit': { archetype: 'one_time', priceUSD: 99, enforcement: 'NONE' },
   'instant-pitch-deck': { archetype: 'one_time', priceUSD: 499, enforcement: 'NONE' },
   'instant-seo-content-pack': { archetype: 'one_time', priceUSD: 79, enforcement: 'NONE' },

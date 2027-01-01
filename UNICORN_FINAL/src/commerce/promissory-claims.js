@@ -205,12 +205,11 @@ const ENTRIES = [
   {
     skus: ['instant-website-audit'],
     claims: {
-      cadence_weekly: { module: 'src/commerce/monitor-scheduler.js', symbol: 'SUPPORTED' },
-      monitoring: { module: 'src/commerce/monitor-scheduler.js', symbol: 'SUPPORTED' },
+      cadence_weekly: { module: 'src/commerce/monitor-scheduler.js', symbol: 'INCLUDED_WINDOW_MS' },
+      monitoring: { module: 'src/commerce/monitor-scheduler.js', symbol: 'INCLUDED_WINDOW_MS' },
       quantity: DIP,
     },
-    status: 'in-flight',
-    note: 'The weekly ASPE regression monitor promised with the $49 audit is being built on MONSCHED in a separate PR (WP-146 sibling branch); this entry must flip to a landed backing when that PR merges — the contract test caps in-flight entries so it cannot rot here.',
+    note: 'The weekly ASPE regression monitor promised with the $49 audit is delivered by MONSCHED\u2019s bounded included window (AUDIT-INCLUDED/1.0, PR #1481): weekly re-scans for 30 days from purchase, diffed against the purchase audit and emailed; it never renews. Continued monitoring is the separate Monitor SKU.',
   },
   {
     skus: [

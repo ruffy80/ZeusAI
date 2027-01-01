@@ -46,7 +46,7 @@ const SEED = [
     tier: 'instant',
     priceUSD: 49,
     deliveryMinutes: 5,
-    description: 'Live HTTP crawl and technical diagnostic of your website covering SEO metadata, canonical/H1 structure, HSTS/CSP security headers, and AI-search readiness — delivered with a ready-to-deploy /llms.txt, AI robots.txt, JSON-LD fix pack, 30-day roadmap, and weekly ASPE regression monitor.',
+    description: 'Live HTTP crawl and technical diagnostic of your website covering SEO metadata, canonical/H1 structure, HSTS/CSP security headers, and AI-search readiness — delivered with a ready-to-deploy /llms.txt, AI robots.txt, JSON-LD fix pack, 30-day roadmap, and a weekly ASPE regression monitor: weekly regression re-scans for 30 days included — each re-scan is diffed against this purchase audit (score and gaps) and emailed to you, regressions first, and a no-change week still delivers an all-clear report (MONSCHED/1.0). The monitor is a bounded inclusion of this one-time purchase: it ends after 30 days and never renews or charges again.',
     inputs: [
       { key: 'url', label: 'Website URL', required: true, type: 'url' },
       { key: 'email', label: 'Delivery Email', required: true, type: 'email' }
