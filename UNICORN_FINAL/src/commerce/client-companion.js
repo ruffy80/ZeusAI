@@ -27,6 +27,13 @@
  *       actions and offers may cite this history — from recorded
  *       rows only; a domain with no rows has no history and the
  *       context says so instead of inventing one.
+ *   (f) the VALUE-COMPARE/1.0 section (WP-152) — for every measured
+ *       finding with a registered benchmark class, what a human
+ *       specialist would typically charge and how long they would
+ *       take (sourced market ranges) next to the ZeusAI service that
+ *       fixes it at its live catalog price and machinery time. No
+ *       findings -> no comparison; unregistered classes are omitted,
+ *       never estimated.
  *
  * THE EVIDENCE RULE (non-negotiable): a SKU is offered only when a
  * measured finding on a dated scan of the client's own domain calls
@@ -66,6 +73,8 @@ let companionMemory = null;
 try { companionMemory = require('./companion-memory'); } catch (_) { companionMemory = null; }
 let evidenceCatalog = null;
 try { evidenceCatalog = require('./evidence-catalog'); } catch (_) { evidenceCatalog = null; }
+let valueCompare = null;
+try { valueCompare = require('./value-compare'); } catch (_) { valueCompare = null; }
 let zeusLearn = null;
 try { zeusLearn = require('./zeusai-learning-loop'); } catch (_) { zeusLearn = null; }
 const ASSISTANT_NAME = 'ZeusAI';
@@ -226,7 +235,15 @@ function findingsFromAudit(audit) {
       for (const g of audit[field]) {
         if (!g || !(g.gapId || g.id)) continue;
         const id = String(g.gapId || g.id);
-        if (!byId.has(id)) byId.set(id, { gapId: id, issue: String(g.issue || id), remediation: String(g.remediation || '') });
+        if (!byId.has(id)) {
+          const finding = { gapId: id, issue: String(g.issue || id), remediation: String(g.remediation || '') };
+          // WP-152: the content detector's own measured fields ride
+          // along — VALUE-COMPARE resolves the thin-content fix class
+          // from hasFaq instead of guessing from the issue text.
+          if (typeof g.hasFaq === 'boolean') finding.hasFaq = g.hasFaq;
+          if (Number.isFinite(Number(g.wordCount))) finding.wordCount = Number(g.wordCount);
+          byId.set(id, finding);
+        }
       }
     }
   }
@@ -429,6 +446,30 @@ function buildOffers(domain, audit, findings, purchases, deps, memory) {
   });
 }
 
+/**
+ * WP-152 VALUE-COMPARE/1.0 section. Fail-soft like every other
+ * companion section: an unavailable module or a failed build
+ * degrades to an explicit empty comparison, never to an invented
+ * one. Prices resolve through the same injected catalog the offers
+ * used, so the comparison can never disagree with the offer prices
+ * on the same context.
+ */
+function buildValueComparisonSection(domain, audit, findings, offers, deps) {
+  const empty = {
+    protocol: 'VALUE-COMPARE/1.0', domain, generated: false,
+    rows: [], totals: null, buyerInstallCaveat: null, methodology: null,
+  };
+  if (!valueCompare) return empty;
+  const out = safeCall(() => valueCompare.buildValueComparison({
+    domain,
+    audit,
+    findings,
+    offers,
+    catalogById: (id) => safeCatalog(deps, id),
+  }));
+  return out || empty;
+}
+
 function buildNextActions(input) {
   const { domain, audit, findings, purchases, offers, memory } = input;
   const actions = [];
@@ -598,6 +639,7 @@ function buildContext(input, injectedDeps) {
     const memory = buildMemorySection(domain, audit, deps);
 
     const offers = buildOffers(domain, audit, findings, purchases, deps, memory);
+    const valueComparison = buildValueComparisonSection(domain, audit, findings, offers, deps);
     const nextActions = buildNextActions({ domain, audit, findings, purchases, offers, memory });
     const latestAcc = orderId
       ? (accIdx.byOrder.get(orderId) || null)
@@ -635,6 +677,7 @@ function buildContext(input, injectedDeps) {
       findings,
       purchases,
       offers,
+      valueComparison,
       nextActions,
       memory,
       beforeAfter: latestAcc ? acceptanceView(latestAcc) : null,
@@ -657,6 +700,16 @@ function buildContext(input, injectedDeps) {
         url: o.url, coversGapIds: o.coversGapIds, honestyNote: o.honestyNote || null,
       })),
       nextActions: nextActions.slice(0, 5),
+      valueComparison: valueComparison.generated && valueComparison.totals
+        ? {
+          rows: valueComparison.rows.length,
+          humanPriceLowUsd: valueComparison.totals.humanPriceLowUsd,
+          humanPriceHighUsd: valueComparison.totals.humanPriceHighUsd,
+          humanElapsedDaysLow: valueComparison.totals.humanElapsedDaysLow,
+          humanElapsedDaysHigh: valueComparison.totals.humanElapsedDaysHigh,
+          zeusPriceUsd: valueComparison.totals.zeusPriceUsd,
+        }
+        : null,
       forwardRadarCount: forwardRadar.length,
       timelineEvents: proofTimeline ? proofTimeline.events.length : 0,
       memory: {
@@ -728,6 +781,19 @@ function renderReply(ctx, lang) {
     lines.push(ro
       ? 'Recomandare pe constatări măsurate: **' + top.title + '** — $' + top.priceUSD + roBill + ' (' + top.reason + ') ' + PUBLIC_ORIGIN + top.url
       : 'Measured recommendation: **' + top.title + '** — $' + top.priceUSD + enBill + ' (' + top.reason + ') ' + PUBLIC_ORIGIN + top.url);
+  }
+  // WP-152: the human-vs-ZeusAI comparison, totals only in chat —
+  // the full sourced rows ride in ctx.valueComparison for surfaces.
+  const cmp = ctx.valueComparison;
+  if (cmp && cmp.generated && cmp.totals) {
+    const t = cmp.totals;
+    lines.push(ro
+      ? 'Comparație pe constatări măsurate: un specialist uman ar costa tipic $' + t.humanPriceLowUsd + '–$' + t.humanPriceHighUsd
+        + ' și ' + t.humanElapsedDaysLow + '–' + t.humanElapsedDaysHigh + ' zile pentru aceste probleme; ZeusAI le rezolvă cu $'
+        + t.zeusPriceUsd + ' în total, produs automat de sistemul AI autonom (detalii cu surse în raport).'
+      : 'Measured comparison: a human specialist would typically charge $' + t.humanPriceLowUsd + '–$' + t.humanPriceHighUsd
+        + ' and take ' + t.humanElapsedDaysLow + '–' + t.humanElapsedDaysHigh + ' days for these findings; ZeusAI closes them for $'
+        + t.zeusPriceUsd + ' in total, produced automatically by the autonomous AI system (sourced detail in the report).');
   }
   return lines.join('\n');
 }

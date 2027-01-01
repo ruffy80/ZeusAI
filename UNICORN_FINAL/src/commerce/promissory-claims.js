@@ -119,6 +119,17 @@ const RAG_TERM_DECL = {
  */
 const ENTRIES = [
   {
+    skus: [
+      'instant-website-audit', 'instant-ai-fix-pack',
+      'instant-dfy-fix-starter', 'instant-dfy-fix-growth', 'instant-dfy-fix-scale',
+      'instant-llms-express', 'instant-seo-content-pack',
+    ],
+    claims: {
+      turnaround: { module: 'src/commerce/value-compare.js', symbol: 'buildValueComparison' },
+    },
+    note: 'VALUE-COMPARE/1.0 (WP-152): the client-visible human-vs-ZeusAI comparison states these SKUs\u2019 production and verification times; every such figure is computed by value-compare.js from named machinery constants (free scan in the same visit, catalog deliveryMinutes, DFYWATCH CHECK_EVERY_MS / WINDOW_MS) and prices are read live from the catalog. Placed before the shelf-wide entry so the SHELF_DELIVERY turnaround backing still wins in claimsFor for shelf copy itself.',
+  },
+  {
     skus: 'ALL',
     claims: { turnaround: SHELF_DELIVERY },
     note: 'Instant / minutes-scale delivery is the shelf-wide fulfillment pipeline (shelf-delivery + pay-fulfill + fulfillment-engine fan-out).',
