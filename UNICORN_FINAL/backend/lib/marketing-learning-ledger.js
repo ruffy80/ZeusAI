@@ -470,6 +470,9 @@ function buildWeeklyReallocationReport(events, opts) {
     };
   }).sort((a, b) => b.priorityScore - a.priorityScore || a.channel.localeCompare(b.channel));
 
+  const serviceChannelMatrix = buildServiceChannelMatrix(events, o);
+  const rankedServicePlans = buildRankedServicePlans(events, o);
+
   return {
     protocol: PROTOCOL,
     workPlanItem: 'WP-098',
@@ -477,6 +480,8 @@ function buildWeeklyReallocationReport(events, opts) {
     window: summary.window,
     totals: summary.totals,
     recommendations,
+    serviceChannelMatrix,
+    rankedServicePlans,
     honesty: {
       worldFirstClaimed: false,
       autoSends: false,
@@ -503,8 +508,215 @@ function formatReportMarkdown(report) {
       `| \`${row.channel}\` | \`${row.action}\` | ${row.priorityScore.toFixed(2)} | ${m.scans} | ${m.sends} | ${m.replies} | ${m.bounces} | ${m.paidOrders} | $${m.revenueUsd.toFixed(2)} | ${row.rationale} |`
     );
   }
+  if (r.serviceChannelMatrix && Array.isArray(r.serviceChannelMatrix.rows) && r.serviceChannelMatrix.rows.length > 0) {
+    lines.push(
+      '',
+      '## Service × Channel Matrix (WP-162)',
+      '',
+      '| Service | Channel | Action | Priority | Sends | Replies | Bounces | Paid Orders | Revenue |',
+      '|---|---|---|---:|---:|---:|---:|---:|---:|'
+    );
+    for (const mr of r.serviceChannelMatrix.rows) {
+      lines.push(
+        `| \`${mr.serviceId}\` | \`${mr.channel}\` | \`${mr.action}\` | ${mr.priorityScore.toFixed(2)} | ${mr.sends} | ${mr.replies} | ${mr.bounces} | ${mr.paidOrders} | $${mr.revenueUsd.toFixed(2)} |`
+      );
+    }
+  }
   lines.push('', `> ${r.honesty.note}`);
   return lines.join('\n') + '\n';
+}
+
+function _loadServiceAtlas() {
+  try {
+    return require('../../src/commerce/service-client-atlas');
+  } catch (_) {
+    return null;
+  }
+}
+
+function _scoreBucketAction(b, channel) {
+  let action = 'insufficient_data_keep_small_test';
+  let rationale = 'No observed events yet; run a bounded test before allocating effort.';
+  let priorityScore = 0.25;
+
+  if (b.paidOrders > 0) {
+    action = 'scale_verified_winner';
+    priorityScore = Math.min(1.0, 0.7 + Math.min(0.3, b.paidOrders * 0.05));
+    rationale = `${b.paidOrders} paid order(s), $${b.revenueUsd.toFixed(2)} collected.`;
+  } else if (b.bounceRate != null && b.bounceRate >= 0.1) {
+    action = 'pause_and_clean';
+    priorityScore = 0.05;
+    rationale = `Bounce rate ${(b.bounceRate * 100).toFixed(1)}% (${b.bounces}/${b.sends}) exceeds 10% domain-reputation threshold.`;
+  } else if (b.sends >= 20 && b.replies === 0 && b.paidOrders === 0) {
+    action = 'reduce_and_retarget';
+    priorityScore = 0.12;
+    rationale = `0 substantial replies and 0 paid orders across ${b.sends} sends — stop broad cold volume; narrow offer & segment.`;
+  } else if (b.replies > 0 && b.paidOrders === 0) {
+    action = 'optimize_conversion_closing';
+    priorityScore = 0.6;
+    rationale = `${b.replies} reply/replies on ${b.sends} sends, 0 paid orders yet — tighten 24h follow-up and cheapest-sufficient offer.`;
+  } else if (channel === 'marketplace_fiverr_upwork' && b.touchpoints === 0) {
+    action = 'prioritize_active_demand_test';
+    priorityScore = 0.75;
+    rationale = 'Active-demand marketplace channel not yet measured; highest-signal next test while cold email is at 0 orders.';
+  } else if ((channel === 'mcp' || channel === 'directory') && (b.agentEvents > 0 || b.scans > 0)) {
+    action = 'maintain_measured_inbound';
+    priorityScore = 0.55;
+    rationale = `${b.agentEvents} agent event(s) and ${b.scans} scan(s) observed with $0 outbound spam risk.`;
+  } else if (b.scans > 0 || b.dossierViews > 0) {
+    action = 'strengthen_proof_before_pay_cta';
+    priorityScore = 0.5;
+    rationale = `${b.scans} scan(s) and ${b.dossierViews} dossier view(s) with 0 paid orders — improve paid fix-delivery CTA.`;
+  }
+  return { action, priorityScore: round4(priorityScore), rationale };
+}
+
+/**
+ * WP-162 (Atlas F-2): per-(serviceId × channel) matrix with kill thresholds
+ * applied strictly per service so one service's dead channel never poisons
+ * another service's plan.
+ */
+function buildServiceChannelMatrix(events, opts) {
+  const o = opts && typeof opts === 'object' ? opts : {};
+  const sinceMs = o.since ? Date.parse(o.since) : null;
+  const untilMs = o.until ? Date.parse(o.until) : null;
+  const buckets = new Map();
+
+  for (const e of Array.isArray(events) ? events : []) {
+    if (!e || !CHANNELS.includes(e.channel) || !EVENT_TYPES.includes(e.type)) continue;
+    const serviceId = cleanStr(e.serviceId, 100);
+    if (!serviceId) continue;
+    const ms = Date.parse(e.at);
+    if (sinceMs != null && Number.isFinite(sinceMs) && (!Number.isFinite(ms) || ms < sinceMs)) continue;
+    if (untilMs != null && Number.isFinite(untilMs) && (!Number.isFinite(ms) || ms > untilMs)) continue;
+
+    const key = `${serviceId}\0${e.channel}`;
+    if (!buckets.has(key)) {
+      buckets.set(key, { serviceId, ...emptyBucket(e.channel) });
+    }
+    const b = buckets.get(key);
+    const n = Number.isFinite(Number(e.count)) && Number(e.count) >= 1 ? Math.floor(Number(e.count)) : 1;
+    if (e.basis === 'documented_aggregate_wp088') b.documentedAggregateRows += 1;
+    else b.observedRows += 1;
+
+    switch (e.type) {
+      case 'scan': b.scans += n; break;
+      case 'dossier_view': b.dossierViews += n; break;
+      case 'agent_event': b.agentEvents += n; break;
+      case 'outreach_send': b.sends += n; break;
+      case 'outreach_reply': b.replies += n; break;
+      case 'outreach_bounce': b.bounces += n; break;
+      case 'outreach_opt_out': b.optOuts += n; break;
+      case 'order': b.orders += n; break;
+      case 'order_paid':
+        b.paidOrders += n;
+        b.revenueUsd = Math.round((b.revenueUsd + (Number(e.amountUsd) || 0)) * 100) / 100;
+        break;
+      default: break;
+    }
+  }
+
+  const rows = [...buckets.values()].map((b) => {
+    const touchpoints = b.scans + b.dossierViews + b.agentEvents + b.sends;
+    const enriched = {
+      ...b,
+      touchpoints,
+      replyRate: b.sends > 0 ? round4(b.replies / b.sends) : null,
+      bounceRate: b.sends > 0 ? round4(b.bounces / b.sends) : null,
+      optOutRate: b.sends > 0 ? round4(b.optOuts / b.sends) : null,
+      paidConversionRate: touchpoints > 0 ? round4(b.paidOrders / touchpoints) : null,
+      revenuePerSendUsd: b.sends > 0 ? round4(b.revenueUsd / b.sends) : null,
+    };
+    const rec = _scoreBucketAction(enriched, b.channel);
+    return {
+      serviceId: b.serviceId,
+      channel: b.channel,
+      action: rec.action,
+      priorityScore: rec.priorityScore,
+      rationale: rec.rationale,
+      touchpoints,
+      scans: b.scans,
+      dossierViews: b.dossierViews,
+      agentEvents: b.agentEvents,
+      sends: b.sends,
+      replies: b.replies,
+      bounces: b.bounces,
+      optOuts: b.optOuts,
+      orders: b.orders,
+      paidOrders: b.paidOrders,
+      revenueUsd: b.revenueUsd,
+      replyRate: enriched.replyRate,
+      bounceRate: enriched.bounceRate,
+      optOutRate: enriched.optOutRate,
+      paidConversionRate: enriched.paidConversionRate,
+    };
+  }).sort((a, b) => a.serviceId.localeCompare(b.serviceId) || (b.priorityScore - a.priorityScore) || a.channel.localeCompare(b.channel));
+
+  return {
+    protocol: PROTOCOL,
+    workPlanItem: 'WP-162',
+    serviceCountWithEvents: new Set(rows.map((r) => r.serviceId)).size,
+    rows,
+  };
+}
+
+/**
+ * WP-162 (Atlas F-2): machine-readable ranked channel plan per service,
+ * joining ATLAS-CORE/1.0 channel codes with observed per-service ledger rows.
+ */
+function buildRankedServicePlans(events, opts) {
+  const o = opts && typeof opts === 'object' ? opts : {};
+  const atlas = o.atlas || _loadServiceAtlas();
+  const matrix = buildServiceChannelMatrix(events, o);
+  const byService = new Map();
+  for (const r of matrix.rows) {
+    if (!byService.has(r.serviceId)) byService.set(r.serviceId, new Map());
+    byService.get(r.serviceId).set(r.channel, r);
+  }
+
+  const plans = [];
+  const atlasRows = atlas ? atlas.ATLAS_ROWS : [];
+  for (const ar of atlasRows) {
+    const observed = byService.get(ar.serviceId) || new Map();
+    const rankedChannels = ar.channels.map((code, idx) => {
+      const mllChannel = atlas.CHANNEL_CODES[code].mllChannel;
+      const obs = observed.get(mllChannel) || null;
+      const score = obs ? obs.priorityScore : round4(0.35 - idx * 0.03);
+      return {
+        atlasChannel: code,
+        mllChannel,
+        rank: 0,
+        evidenceBacked: Boolean(obs),
+        action: obs ? obs.action : 'atlas_default_order',
+        priorityScore: score,
+        sends: obs ? obs.sends : 0,
+        replies: obs ? obs.replies : 0,
+        bounces: obs ? obs.bounces : 0,
+        paidOrders: obs ? obs.paidOrders : 0,
+        revenueUsd: obs ? obs.revenueUsd : 0,
+      };
+    }).sort((a, b) => (b.priorityScore - a.priorityScore) || (a.evidenceBacked === b.evidenceBacked ? 0 : (a.evidenceBacked ? -1 : 1)));
+    rankedChannels.forEach((c, i) => { c.rank = i + 1; });
+
+    plans.push({
+      serviceId: ar.serviceId,
+      family: ar.family,
+      readiness: ar.readiness,
+      coldOutreachAllowed: ar.coldOutreachAllowed,
+      atlasPlanVersion: atlas.ATLAS_VERSION,
+      topChannel: rankedChannels[0] ? rankedChannels[0].atlasChannel : null,
+      topMllChannel: rankedChannels[0] ? rankedChannels[0].mllChannel : null,
+      rankedChannels,
+    });
+  }
+
+  return {
+    protocol: PROTOCOL,
+    workPlanItem: 'WP-162',
+    atlasVersion: atlas ? atlas.ATLAS_VERSION : null,
+    planCount: plans.length,
+    plans,
+  };
 }
 
 function getStatus(opts) {
@@ -558,6 +770,8 @@ module.exports = {
   ingestMcpAttributionEvents,
   ingestMcpAttributionEventsAsync,
   buildChannelSummary,
+  buildServiceChannelMatrix,
+  buildRankedServicePlans,
   buildWeeklyReallocationReport,
   formatReportMarkdown,
   getStatus,

@@ -34,6 +34,7 @@ function buildServiceFitManifest(opts = {}) {
   const nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now();
   const billing = opts.billing || require('./billing-semantics');
   const evidence = opts.evidence || require('./evidence-catalog');
+  const atlas = opts.atlas !== undefined ? opts.atlas : require('./service-client-atlas');
   const shelfRows = Array.isArray(opts.shelf)
     ? opts.shelf
     : require('./public-shelf').publicShelf();
@@ -57,6 +58,7 @@ function buildServiceFitManifest(opts = {}) {
       ? Number(raw.priceBtcPayUsd)
       : Math.round(listPriceUsd * 0.9 * 100) / 100;
     const rule = ruleById.get(serviceId) || null;
+    const atlasRow = atlas ? atlas.getAtlasRow(serviceId) : null;
     const triggers = rule && Array.isArray(rule.triggers)
       ? rule.triggers.slice()
       : (rule && Array.isArray(rule.triggerKinds) ? rule.triggerKinds.slice() : []);
@@ -73,7 +75,18 @@ function buildServiceFitManifest(opts = {}) {
       triggers,
       role: rule ? rule.role : null,
       costCapEnforced: rule ? rule.costCapEnforced !== false : null,
-      honestyNote: (rule && rule.honestyNote) || null,
+      honestyNote: (rule && rule.honestyNote) || (atlasRow && atlasRow.honestyNote) || null,
+      family: atlasRow ? atlasRow.family : null,
+      readiness: atlasRow ? atlasRow.readiness : null,
+      idealClient: atlasRow ? atlasRow.idealClient : null,
+      need: atlasRow ? atlasRow.need : null,
+      triggerType: atlasRow ? atlasRow.triggerType : null,
+      atlasTriggers: atlasRow ? atlasRow.triggers.slice() : [],
+      entryOfferId: atlasRow ? atlasRow.entryOfferId : null,
+      channels: atlasRow ? atlasRow.channels.slice() : [],
+      primaryMllChannel: atlasRow ? atlasRow.primaryMllChannel : null,
+      geoPriority: atlasRow ? atlasRow.geoPriority : null,
+      coldOutreachAllowed: atlasRow ? atlasRow.coldOutreachAllowed : null,
       checkoutPath: raw.ctaHref || `/checkout/?plan=${encodeURIComponent(serviceId)}`,
       checkoutUrl: `${PUBLIC_ORIGIN}${raw.ctaHref || `/checkout/?plan=${encodeURIComponent(serviceId)}`}`,
       sampleUrl: raw.sampleUrl ? `${PUBLIC_ORIGIN}${raw.sampleUrl}` : null,
@@ -85,8 +98,9 @@ function buildServiceFitManifest(opts = {}) {
   return {
     ok: true,
     protocol: PROTOCOL,
+    atlasVersion: atlas ? atlas.ATLAS_VERSION : null,
     generatedAt: new Date(nowMs).toISOString(),
-    sourceOfTruth: ['billing-semantics.js', 'public-shelf.js', 'evidence-catalog.js'],
+    sourceOfTruth: ['billing-semantics.js', 'public-shelf.js', 'evidence-catalog.js', 'service-client-atlas.js'],
     rules: {
       evidenceOnly: true,
       maxOffersPerAudit: evidence.MAX_OFFERS || 3,
@@ -97,6 +111,14 @@ function buildServiceFitManifest(opts = {}) {
     serviceCount: services.length,
     services,
   };
+}
+
+/**
+ * ATLAS-CORE/1.0: match a buyer/prospect need profile to exact live SKUs.
+ */
+function matchClientNeeds(query = {}, opts = {}) {
+  const atlas = opts.atlas || require('./service-client-atlas');
+  return atlas.matchServicesToClient(query, opts);
 }
 
 /**
@@ -145,5 +167,6 @@ function attachMatchedShelf(input = {}) {
 module.exports = {
   PROTOCOL,
   buildServiceFitManifest,
+  matchClientNeeds,
   attachMatchedShelf,
 };
