@@ -2096,6 +2096,15 @@ function _wireCommerceDeliveryHook() {
   } catch (e) {
     console.warn('[commerce] delivery hook wiring error:', e.message);
   }
+  // PLATFORM-INTAKE/1.0 (WP-148): platform adapters (Gumroad, Whop) deliver
+  // through the SAME pipeline — register this implementation with
+  // delivery-runner so src/commerce adapters call through to it.
+  try {
+    require('./commerce/delivery-runner').registerDeliveryRunner(runDeliveryForReceipt);
+    console.log('[platform-intake] delivery-runner registered → runDeliveryForReceipt');
+  } catch (e) {
+    console.warn('[platform-intake] delivery-runner wiring error:', e.message);
+  }
 }
 const V2_CLIENT_PATH = path.join(__dirname, 'site', 'v2', 'client.js');
 // In-memory cache for the v2 static JS bundles. The previous implementation
@@ -5959,6 +5968,22 @@ async function unicornHandler(req, res) {
         res.end(JSON.stringify({ ok: false, error: 'resend_webhook_failed' }));
       }
     });
+    return;
+  }
+
+  // PLATFORM-INTAKE/1.0 — Gumroad sale ping + Whop webhook (verified inside
+  // the adapters; fail-closed when the platform is not armed) and the buyer
+  // claim endpoint for platform orders missing their domain input. These
+  // must stay BEFORE the generic /api/webhooks/ channel handler below.
+  if (req.method === 'POST' && (urlPath === '/api/webhooks/gumroad' || urlPath === '/api/webhooks/whop')) {
+    const intakePlatform = urlPath.split('/')[3];
+    require('./commerce/platform-intake-routes').handlePlatformWebhook(intakePlatform, req, res)
+      .catch(() => { try { res.writeHead(500, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: 'platform_intake_failed' })); } catch (_) {} });
+    return;
+  }
+  if (urlPath === '/api/platform-intake/claim' && req.method === 'POST') {
+    require('./commerce/platform-intake-routes').handleClaim(req, res)
+      .catch(() => { try { res.writeHead(500, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: 'claim_failed' })); } catch (_) {} });
     return;
   }
 
