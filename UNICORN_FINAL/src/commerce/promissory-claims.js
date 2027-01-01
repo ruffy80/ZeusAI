@@ -370,6 +370,14 @@ const ENTRIES = [
     },
     note: 'DEEP-SCAN/1.0 (WP-158): the first scan\'s deep findings — split/incomplete Product schema and missing BreadcrumbList (inspectJsonLd), llms.txt present but indexing nothing the store sells (inspectLlmsQuality), H1 elements carrying no text (inspectH1Semantics), absent FAQ and empty collection copy (inspectDeepContent), empty-alt main-content images (inspectWcagBasics) and the informational lang/locale note (inspectLangLocale) — are measured by these named detectors over the bounded sitemap sample the magnet\'s _runDeepScan fetches (homepage + <=2 collections + <=2 products + 1 content page), persisted on the audit record and offered only through EVIDENCE-CATALOG selectOffers. No deep finding exists without a sampled page behind it.',
   },
+  {
+    skus: 'ALL',
+    claims: {
+      site_locale_resolution: { module: 'src/site/i18n.js', symbol: 'resolveLocale' },
+      site_locale_dictionary: { module: 'src/site/i18n.js', symbol: 'createTranslator' },
+    },
+    note: 'I18N/1.0 (WP-166): the site presents ONE document in the visitor language. The locale is resolved once per request by resolveLocale — explicit choice (?lang= / the shell switcher, stored in the zeus_lang cookie) -> stored preference cookie -> Accept-Language -> English; no geo-IP source exists in this stack and none is used. The resolved locale drives Content-Language, the html lang attribute, og:locale and the shell chrome + homepage dictionary rendered by createTranslator for the nine door languages (en ro es fr de it pt ja ar), with English fallback for any other supported language or missing string. The /lang/:code doors remain the separate hand-written native layer. Catalog, checkout, audit pages and emails are Phase 2 (WP-167/168/169) and make no localized claim yet.',
+  },
 ];
 
 /** claimId -> backing for one SKU (later entries win per claim). */
