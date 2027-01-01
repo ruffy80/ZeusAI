@@ -51,7 +51,7 @@ const path = require('path');
 
 const PROTOCOL = 'CAPWATCH/1.0';
 const SERVICE_ID = 'instant-content-autopilot';
-const PRICE_USD = 99;
+const PRICE_USD = 149;
 const PAGES_PER_CYCLE = 4;
 const CYCLE_MS = 30 * 24 * 3600 * 1000;
 const BILLING_PROTOCOL = 'MONBILL/1.0';
