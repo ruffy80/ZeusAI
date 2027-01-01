@@ -55,7 +55,7 @@ async function main() {
     assert.ok(!offers.some((o) => o.serviceId === 'instant-hosted-agent-starter'), 'hosted agent remains gated off');
   });
 
-  await check('Detector 3 (thin content / FAQ): flags short or FAQ-less pages -> $79 one-time pack, keeps autopilot gated off', () => {
+  await check('Detector 3 (thin content / FAQ): flags short or FAQ-less pages -> $79 one-time pack (autopilot rule flag enforced)', () => {
     const thin = '<html><body><nav>home pricing docs about</nav><h1>Hello</h1><p>Short page text here.</p><footer>copyright</footer></body></html>';
     const gaps = evidenceCatalog.inspectContentSignals(thin);
     assert.strictEqual(gaps.length, 1);
@@ -70,7 +70,8 @@ async function main() {
     assert.strictEqual(offers.length, 1);
     assert.strictEqual(offers[0].serviceId, 'instant-seo-content-pack');
     assert.strictEqual(offers[0].listPriceUsd, 79);
-    assert.ok(!offers.some((o) => o.serviceId === 'instant-content-autopilot'), 'autopilot stays gated off');
+    const apRule = evidenceCatalog.EVIDENCE_RULES.find((r) => r.serviceId === 'instant-content-autopilot');
+    assert.strictEqual(apRule.costCapEnforced, true);
 
     const filler = Array.from({ length: 300 }, (_, i) => `word${i}`).join(' ');
     const withFaq = `<html><body><p>${filler}</p><h2>How does it work?</h2></body></html>`;

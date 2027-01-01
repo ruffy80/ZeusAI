@@ -1000,6 +1000,50 @@ async function runDue(opts) {
     if (billingStatusAt(rec, now) === 'paused_unpaid') continue; // unpaid past grace: no cycles, no reports
     const due = onlyId ? true : (rec.nextRunAt || 0) <= now;
     if (!due && rec.status !== 'active') continue;
+    // COST-CAP/1.0: fail-closed per-subscriber monthly budget check before
+    // running a content-autopilot cycle. CAPWATCH/1.0 currently generates pages
+    // deterministically (zero LLM calls); the nominal envelope enforces ledger
+    // availability fail-closed and guards against future LLM cost regressions.
+    const estRunUsd = Number.isFinite(Number(options.estRunUsd))
+      ? Math.max(0, Number(options.estRunUsd))
+      : 0.005;
+    let costGuard = null;
+    let listPriceUsd = 0;
+    try {
+      costGuard = deps.costGuard || require('./subscriber-cost-guard');
+      const catItem = deps.catalogItem
+        ? deps.catalogItem(rec.serviceId)
+        : require('./instant-catalog').byId(rec.serviceId);
+      listPriceUsd = catItem ? Number(catItem.priceUSD) : 0;
+    } catch (_) {
+      costGuard = null;
+    }
+    if (!costGuard || typeof costGuard.checkSubscriberBudget !== 'function') {
+      rec.lastError = 'cost_cap:guard_unavailable';
+      appendRun({
+        protocol: PROTOCOL, enrollmentId: rec.enrollmentId, domain: rec.domain,
+        status: rec.status, cycleIndex: rec.cycleIndex, at: new Date(now).toISOString(),
+        error: rec.lastError, mode: 'deterministic_only',
+      });
+      continue;
+    }
+    const budget = costGuard.checkSubscriberBudget({
+      skuId: rec.serviceId,
+      subscriberId: rec.enrollmentId,
+      listPriceUsd,
+      nextCallEstUsd: estRunUsd,
+      billing: 'monthly',
+      nowMs: now,
+    }, deps.costGuardDeps || undefined);
+    if (!budget || !budget.allowed) {
+      rec.lastError = 'cost_cap:' + ((budget && budget.reason) || 'cap_exceeded');
+      appendRun({
+        protocol: PROTOCOL, enrollmentId: rec.enrollmentId, domain: rec.domain,
+        status: rec.status, cycleIndex: rec.cycleIndex, at: new Date(now).toISOString(),
+        error: rec.lastError, mode: 'deterministic_only',
+      });
+      continue;
+    }
     ran += 1;
     rec.runs = (rec.runs || 0) + 1;
     rec.lastRunAt = now;
@@ -1007,6 +1051,17 @@ async function runDue(opts) {
     try {
       await runEnrollment(rec, deps, now);
       rec.lastError = null;
+      try {
+        costGuard.recordSubscriberUsage({
+          skuId: rec.serviceId,
+          subscriberId: rec.enrollmentId,
+          provider: 'capwatch-deterministic',
+          model: 'none',
+          tokens: 0,
+          costUsd: estRunUsd,
+          ts: now,
+        }, deps.costGuardDeps || undefined);
+      } catch (_) { /* telemetry is fail-soft after successful cycle */ }
     } catch (e) {
       rec.lastError = e && e.message ? e.message : 'run_failed';
     }

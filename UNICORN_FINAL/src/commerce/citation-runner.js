@@ -578,6 +578,46 @@ async function runDue(options) {
       enrollmentId: rec.enrollmentId, serviceId: rec.serviceId, orderId: rec.orderId,
       domain: rec.domain, ranAt: new Date(nowMs).toISOString(), ok: false,
     };
+    // COST-CAP/1.0: fail-closed per-subscriber monthly budget check before
+    // running scans, public search fetches, or sending the report email.
+    // Note: CITRUN/1.0 currently makes zero LLM calls (deterministic scans +
+    // public search-result fetches + email); the nominal envelope caps any
+    // future cost regression and enforces ledger availability fail-closed.
+    const estRunUsd = Number.isFinite(Number(opts.estRunUsd))
+      ? Math.max(0, Number(opts.estRunUsd))
+      : 0.005;
+    let costGuard = null;
+    let listPriceUsd = 0;
+    try {
+      costGuard = deps.costGuard || require('./subscriber-cost-guard');
+      const catItem = deps.catalogItem
+        ? deps.catalogItem(rec.serviceId)
+        : require('./instant-catalog').byId(rec.serviceId);
+      listPriceUsd = catItem ? Number(catItem.priceUSD) : 0;
+    } catch (_) {
+      costGuard = null;
+    }
+    if (!costGuard || typeof costGuard.checkSubscriberBudget !== 'function') {
+      run.error = 'cost_cap:guard_unavailable';
+      run.mode = 'deterministic_only';
+      results.push(run); appendRun(run);
+      continue;
+    }
+    const budget = costGuard.checkSubscriberBudget({
+      skuId: rec.serviceId,
+      subscriberId: rec.enrollmentId,
+      listPriceUsd,
+      nextCallEstUsd: estRunUsd,
+      billing: 'monthly',
+      nowMs,
+    }, deps.costGuardDeps || undefined);
+    if (!budget || !budget.allowed) {
+      run.error = 'cost_cap:' + ((budget && budget.reason) || 'cap_exceeded');
+      run.mode = 'deterministic_only';
+      run.budget = budget;
+      results.push(run); appendRun(run);
+      continue;
+    }
     try {
       const scan = await deps.scan(rec.domain);
       if (!scan || scan.ok !== true) {
@@ -619,6 +659,20 @@ async function runDue(options) {
         run.email = 'skipped_no_email';
       }
       run.ok = true;
+      try {
+        costGuard.recordSubscriberUsage({
+          skuId: rec.serviceId,
+          subscriberId: rec.enrollmentId,
+          provider: 'citrun-deterministic',
+          model: 'none',
+          tokens: 0,
+          costUsd: estRunUsd,
+          ts: nowMs,
+        }, deps.costGuardDeps || undefined);
+        run.costRecorded = true;
+      } catch (_) {
+        run.costRecorded = false;
+      }
     } catch (err) {
       run.error = String(err && err.message || err).slice(0, 200);
     }

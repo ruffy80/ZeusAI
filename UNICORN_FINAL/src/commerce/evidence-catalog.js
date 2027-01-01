@@ -269,8 +269,10 @@ const EVIDENCE_RULES = Object.freeze([
     billingModel: 'prepaid_30d_term',
     honestyNote: MONBILL_NOTE,
   },
-  // Fail-closed gated SKUs (#1469 decision 2): do NOT emit until per-subscriber
-  // runtime ai-cost-ledger caps (<= 40% of net@floor) are implemented and tested.
+  // COST-CAP/1.0 (#1498 item 1): CAPWATCH/1.0 and CITRUN/1.0 enforce fail-closed
+  // per-subscriber budgets via ai-cost-ledger at runtime (<= 40% of net@floor).
+  // instant-hosted-agent-starter remains strictly gated off until the external
+  // ASPE admission point enforces admissionStatus() (BILLSEM/1.0 EXTERNAL_EXECUTION).
   {
     serviceId: 'instant-content-autopilot',
     role: 'recurring_growth',
@@ -278,9 +280,10 @@ const EVIDENCE_RULES = Object.freeze([
     triggers: ['thin_content_no_faq'],
     usesLlm: true,
     manualWork: false,
-    costCapEnforced: false,
+    costCapEnforced: true,
     variableCostCapRatio: VARIABLE_COST_CAP_RATIO,
     billingModel: 'prepaid_30d_term',
+    honestyNote: MONBILL_NOTE,
   },
   {
     serviceId: 'instant-citation-monitor-starter',
@@ -289,9 +292,10 @@ const EVIDENCE_RULES = Object.freeze([
     triggers: ['llms_txt_present', 'robots_txt_ai_crawlers'],
     usesLlm: true,
     manualWork: false,
-    costCapEnforced: false,
+    costCapEnforced: true,
     variableCostCapRatio: VARIABLE_COST_CAP_RATIO,
     billingModel: 'prepaid_30d_term',
+    honestyNote: MONBILL_NOTE,
   },
   {
     serviceId: 'instant-hosted-agent-starter',

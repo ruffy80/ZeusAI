@@ -113,7 +113,14 @@ async function main() {
     assert.ok(offers.every((o) => Array.isArray(o.evidence) && o.evidence.length > 0));
   });
 
-  await check('Invariant (c): fail-closed variable-cost cap gates autopilot/citation/hosted SKUs', () => {
+  await check('Invariant (c): COST-CAP/1.0 flips CAPWATCH/CITRUN flags true while keeping hosted-agent gated off', () => {
+    const byId = Object.fromEntries(evidenceCatalog.EVIDENCE_RULES.map((r) => [r.serviceId, r]));
+    assert.strictEqual(byId['instant-content-autopilot'].costCapEnforced, true, 'CAPWATCH runtime enforces COST-CAP/1.0');
+    assert.ok(byId['instant-content-autopilot'].honestyNote && byId['instant-content-autopilot'].honestyNote.includes('MONBILL/1.0'));
+    assert.strictEqual(byId['instant-citation-monitor-starter'].costCapEnforced, true, 'CITRUN runtime enforces COST-CAP/1.0');
+    assert.ok(byId['instant-citation-monitor-starter'].honestyNote && byId['instant-citation-monitor-starter'].honestyNote.includes('MONBILL/1.0'));
+    assert.strictEqual(byId['instant-hosted-agent-starter'].costCapEnforced, false, 'instant-hosted-agent-starter stays gated off until external ASPE admission enforces admissionStatus()');
+
     const offers = evidenceCatalog.selectOffers({
       audit: { checksTotal: 12, scannedAt: '2026-12-31T10:00:00Z' },
       findings: [
@@ -123,9 +130,7 @@ async function main() {
       ],
       shelf,
     });
-    for (const gated of ['instant-content-autopilot', 'instant-citation-monitor-starter', 'instant-hosted-agent-starter']) {
-      assert.ok(!offers.some((o) => o.serviceId === gated), `${gated} must remain gated off until runtime cost cap ships`);
-    }
+    assert.ok(!offers.some((o) => o.serviceId === 'instant-hosted-agent-starter'), 'instant-hosted-agent-starter must remain gated off');
 
     const overrun = evidenceCatalog.selectOffers({
       audit: { checksTotal: 12, scannedAt: '2026-12-31T10:00:00Z' },
