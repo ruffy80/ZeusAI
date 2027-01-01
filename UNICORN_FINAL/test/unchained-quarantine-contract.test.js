@@ -68,6 +68,7 @@ const QUARANTINE = {
   'unicorn-76-sku-bundle-marketplace': 'stale claim: asserts 84+ unified SKUs vs canonical catalog 76; fix counts before wiring',
   'unicorn-site-synaptic-bridge': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'unified-orchestrator': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
+  'value-compare': 'WP-152 VALUE-COMPARE/1.0 suite (human-vs-ZeusAI comparison generator, honesty invariants, COMPANION/1.0 valueComparison wiring); new suite — quarantine explicitly, wire into test:chain after a green isolated run',
   'verifiable-academy': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'viral-growth-innovations': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'world-profit-os': 'large profit OS bundle; overlaps chained money suites, determinism unproven',
