@@ -1,0 +1,298 @@
+'use strict';
+
+/**
+ * Promissory Claims Registry — PROMISE/1.0
+ *
+ * Owner's standing rule (2027-01-01): if a service's copy promises
+ * something, the mechanism must really exist and deliver it.
+ *
+ * This module is the ONE declarative claim -> mechanism registry for
+ * the public shelf. Every promissory claim the shelf copy makes —
+ * cadence (weekly / daily / monthly), monitoring, alerts, numbered
+ * quantities, signed receipts, refund / guarantee language, prepaid
+ * term billing, founding-assisted declarations, turnaround — is
+ * registered here against the module that delivers it (with the
+ * symbol that must exist in that module), or against an explicit
+ * declaration when the honest backing is a declared operating mode
+ * (founding-assisted), never a hidden gap.
+ *
+ * test/promissory-claims-contract.test.js scans every shelf row's
+ * public copy (title + when + description) with the fixed PATTERNS
+ * below and fails when a hit has no registry coverage, when a backing
+ * module/symbol is missing, or when the registry names a SKU that is
+ * not on the shelf. Patterns are fixed and deterministic — no NLP.
+ *
+ * An entry may carry status: 'in-flight' ONLY when another landed
+ * mechanism is actively being built for that claim; in-flight
+ * entries must carry a note and are capped by the contract test so
+ * they cannot quietly become permanent.
+ */
+
+const PROTOCOL = 'PROMISE/1.0';
+
+// Fixed claim patterns. `guarantee` matches are filtered for
+// negation in scanCopy (a "does not guarantee" disclaimer is not a
+// promise). The quantity pattern deliberately excludes the MONBILL
+// term boilerplate ("30-day term", "7-day grace") — those are the
+// term_billing claim, not a deliverable quantity.
+const PATTERNS = [
+  { id: 'cadence_weekly', re: /\bweekly\b|\bevery week\b/i },
+  { id: 'cadence_daily', re: /\bdaily\b|\bevery day\b/i },
+  { id: 'cadence_monthly', re: /\bmonthly (cycle|refresh|report|checks|scans|runs|re-audits)\b|\bmonthly founding-assisted refresh\b|\bevery month\b/i },
+  { id: 'real_time', re: /\breal[- ]time\b/i },
+  { id: 'continuous_247', re: /24\/7/ },
+  { id: 'alerts', re: /\balerts?\b/i },
+  { id: 'monitoring', re: /\bmonitor(s|ed|ing)?\b/i },
+  { id: 'quantity', re: /(\b\d[\d,]*\+?|\b(two|three|four|five|six|seven|eight|twelve|fourteen)\b)[ -]?(?:[\w-]+ ){0,2}(checks?|files?|pages?|posts?|slides?|emails?|names?|engines?|credits?|variants?|domains?|agents?|runs?|weeks?|modules?|kits?|phases?|reports?|queries|topics|competitors?|taglines?|assets?|headlines?|concepts?|words?|steps?|sections?|listings?|products?|gaps?|sites?|days?\b(?! (grace|term)))\b/i },
+  { id: 'signed_receipt', re: /\bEd25519-signed\b|\bSigned Proof-of-Fix\b|\bsigned receipt\b|\bsigned, hash-chained\b/i },
+  { id: 'signed_credential', re: /\bEd25519 (delivery )?credentials\b|\boffline-verifiable\b/i },
+  { id: 'refund_policy', re: /\bfix-or-refund\b|\brefund (guarantee|intent|desk|policy)\b|\bduplicate charges are always refunded\b/i },
+  { id: 'guarantee', re: /\bguarantee[ds]?\b/i },
+  { id: 'term_billing', re: /\bprepaid 30-day term\b|\brenewal is manual\b|\b7-day grace\b/i },
+  { id: 'founding_assisted', re: /\bfounding-assisted\b/i },
+  { id: 'turnaround', re: /\bin ~?\d+ min\b|\bimmediately\b|\binstant\b/i },
+  { id: 'four_engine', re: /\bfour-engine\b/i },
+  { id: 'twelve_check', re: /\b12-check\b/i },
+];
+
+const NEGATION = /\b(does not|do not|never|not a|no)\b/i;
+
+/**
+ * Scan one copy text with the fixed patterns. Returns
+ * [{claim, match}] — one entry per claim id, first non-negated hit.
+ */
+function scanCopy(text) {
+  const src = String(text || '');
+  const hits = [];
+  for (const p of PATTERNS) {
+    const re = new RegExp(p.re.source, p.re.flags.includes('i') ? 'gi' : 'g');
+    let m;
+    let found = null;
+    while ((m = re.exec(src)) !== null) {
+      if (p.id === 'guarantee') {
+        const frag = src.slice(Math.max(0, m.index - 120), m.index).split('.').pop();
+        if (NEGATION.test(frag)) continue; // a disclaimer is not a promise
+      }
+      found = m[0];
+      break;
+    }
+    if (found) hits.push({ claim: p.id, match: found });
+  }
+  return hits;
+}
+
+/* Backing shorthands (module paths are relative to UNICORN_FINAL). */
+const MONSCHED = { module: 'src/commerce/monitor-scheduler.js', symbol: 'SUPPORTED' };
+const MONSCHED_RUN = { module: 'src/commerce/monitor-scheduler.js', symbol: 'runDue' };
+const CITRUN = { module: 'src/commerce/citation-runner.js', symbol: 'SUPPORTED' };
+const BRANDRUN = { module: 'src/commerce/brand-runner.js', symbol: 'SUPPORTED' };
+const CAPWATCH = { module: 'src/commerce/content-autopilot-service.js', symbol: 'PAGES_PER_CYCLE' };
+const CAPWATCH_RUN = { module: 'src/commerce/content-autopilot-service.js', symbol: 'enrollFromReceipt' };
+const DFYWATCH = { module: 'src/commerce/dfy-automation.js', symbol: 'CHECK_EVERY_MS' };
+const HAGENT = { module: 'src/commerce/hosted-agent-supervisor.js', symbol: 'admissionStatus' };
+const XRAY = { module: 'src/site/four-engine-xray.js', symbol: 'computeFourEngineXray' };
+const ACME = { module: 'backend/modules/autonomous-client-magnet/index.js', symbol: 'runProofBeforePayTeaser' };
+const POF = { module: 'src/commerce/proof-of-fix.js', symbol: 'issueReceipt' };
+const DIP = { module: 'src/commerce/delivery-integrity.js', symbol: 'ANCHORS' };
+const UAIC = { module: 'src/commerce/uaic.js' };
+const FRONTIER = { module: 'src/frontier-engine.js' };
+const WITNESS = { module: 'modules/witness/signer.js', symbol: 'appendAuditChain' };
+const REFUND_GATE = { module: 'src/commerce/refund-consumption-gate.js' };
+const MCP_CREDITS = { module: 'src/commerce/mcp-credits.js', symbol: 'PACKS' };
+const ASP = { module: 'backend/modules/autonomous-service-provisioning/index.js', symbol: '23_module_orchestrator_telemetry' };
+const SHELF_DELIVERY = { module: 'src/commerce/shelf-delivery.js' };
+const TIERS = (symbol) => ({ module: 'src/commerce/money-services.js', symbol });
+const FOUNDING_ASSISTED_DECL = {
+  declaration: 'founding-assisted operation, declared in the sales copy itself and in the deliverable (operator-reviewed runs until a scheduler owns the service); no autonomous cadence is claimed',
+};
+const RAG_REFRESH_DECL = {
+  declaration: 'founding-assisted operator-run refresh on the enrolled cadence, declared in the sales copy and in the deliverable (money-services ragHostedReport labelling); automation is tracked as RAGREFRESH/1.0 in scoped issue #1483',
+};
+const RAG_TERM_DECL = {
+  declaration: 'prepaid-term copy matches the founding-assisted operating declaration: no scheduler runs for this family, so no run can continue past a paid term; enrollment + term record are issued with the deliverable (money-services monitorEnrollment)',
+};
+
+/**
+ * Registry entries: { skus: [ids] | 'ALL', claims: {claimId: backing},
+ * status?, note? }. A claim hit on a shelf row is covered when some
+ * entry lists the SKU (or 'ALL') and the claim id.
+ */
+const ENTRIES = [
+  {
+    skus: 'ALL',
+    claims: { turnaround: SHELF_DELIVERY },
+    note: 'Instant / minutes-scale delivery is the shelf-wide fulfillment pipeline (shelf-delivery + pay-fulfill + fulfillment-engine fan-out).',
+  },
+  {
+    skus: ['instant-website-audit-monitor'],
+    claims: {
+      cadence_weekly: MONSCHED_RUN, alerts: MONSCHED_RUN, monitoring: MONSCHED,
+      term_billing: MONSCHED, four_engine: XRAY, twelve_check: ACME,
+      signed_receipt: POF, quantity: MONSCHED,
+    },
+  },
+  {
+    skus: ['instant-agency-audit-5', 'instant-agency-audit-20', 'instant-agency-audit-50'],
+    claims: {
+      cadence_weekly: MONSCHED_RUN, alerts: MONSCHED_RUN, monitoring: MONSCHED,
+      term_billing: MONSCHED, twelve_check: ACME, signed_receipt: POF, quantity: MONSCHED,
+    },
+  },
+  {
+    skus: ['instant-citation-monitor-starter', 'instant-citation-monitor-growth', 'instant-citation-monitor-scale'],
+    claims: {
+      cadence_weekly: CITRUN, alerts: CITRUN, monitoring: CITRUN, term_billing: CITRUN,
+      four_engine: XRAY, signed_receipt: POF, quantity: TIERS('CITATION_TIERS'),
+    },
+  },
+  {
+    skus: ['instant-brand-monitor-starter', 'instant-brand-monitor-growth'],
+    claims: {
+      cadence_weekly: BRANDRUN, alerts: BRANDRUN, monitoring: BRANDRUN,
+      term_billing: BRANDRUN, quantity: TIERS('BRAND_MONITOR_TIERS'),
+    },
+    note: 'BRANDRUN/1.0 (this registry\u2019s companion PR) schedules brand-impersonation variantsFor + checkPresence on the tier cadence.',
+  },
+  {
+    skus: ['instant-brand-monitor-scale'],
+    claims: {
+      cadence_daily: BRANDRUN, alerts: BRANDRUN, monitoring: BRANDRUN,
+      term_billing: BRANDRUN, quantity: TIERS('BRAND_MONITOR_TIERS'),
+    },
+  },
+  {
+    skus: ['instant-rag-hosted-starter'],
+    claims: {
+      cadence_monthly: RAG_REFRESH_DECL, quantity: TIERS('RAG_HOSTED_TIERS'),
+      term_billing: RAG_TERM_DECL, founding_assisted: FOUNDING_ASSISTED_DECL,
+    },
+  },
+  {
+    skus: ['instant-rag-hosted-growth'],
+    claims: {
+      cadence_weekly: RAG_REFRESH_DECL, quantity: TIERS('RAG_HOSTED_TIERS'),
+      term_billing: RAG_TERM_DECL, founding_assisted: FOUNDING_ASSISTED_DECL,
+    },
+  },
+  {
+    skus: ['instant-rag-hosted-scale'],
+    claims: {
+      cadence_daily: RAG_REFRESH_DECL, quantity: TIERS('RAG_HOSTED_TIERS'),
+      term_billing: RAG_TERM_DECL, founding_assisted: FOUNDING_ASSISTED_DECL,
+    },
+  },
+  {
+    skus: ['instant-hosted-agent-starter', 'instant-hosted-agent-growth', 'instant-hosted-agent-scale'],
+    claims: {
+      founding_assisted: FOUNDING_ASSISTED_DECL, term_billing: HAGENT,
+      quantity: TIERS('HOSTED_AGENT_TIERS'),
+    },
+  },
+  {
+    skus: ['instant-content-autopilot'],
+    claims: {
+      cadence_monthly: CAPWATCH_RUN, quantity: CAPWATCH,
+      signed_receipt: POF, term_billing: CAPWATCH_RUN,
+    },
+  },
+  {
+    skus: ['instant-dfy-fix-starter', 'instant-dfy-fix-growth', 'instant-dfy-fix-scale'],
+    claims: {
+      founding_assisted: FOUNDING_ASSISTED_DECL, signed_receipt: POF, quantity: TIERS('DFY_TIERS'),
+    },
+    note: 'The verification rescan behind the DFY copy is DFYWATCH/1.0 (dfy-automation.js: 3-day checks inside a 45-day window, POF receipts from measured flips).',
+  },
+  {
+    skus: ['instant-website-audit'],
+    claims: {
+      cadence_weekly: { module: 'src/commerce/monitor-scheduler.js', symbol: 'INCLUDED_WINDOW_MS' },
+      monitoring: { module: 'src/commerce/monitor-scheduler.js', symbol: 'INCLUDED_WINDOW_MS' },
+      quantity: DIP,
+    },
+    note: 'The weekly ASPE regression monitor promised with the $49 audit is delivered by MONSCHED\u2019s bounded included window (AUDIT-INCLUDED/1.0, PR #1481): weekly re-scans for 30 days from purchase, diffed against the purchase audit and emailed; it never renews. Continued monitoring is the separate Monitor SKU.',
+  },
+  {
+    skus: [
+      'instant-llms-express', 'instant-ai-fix-pack', 'instant-ai-skill-safety-kit',
+      'instant-eaa-wcag-fix-kit', 'instant-scam-clone-shield-kit', 'instant-social-media-kit',
+      'instant-email-sequence', 'instant-logo-kit', 'instant-pitch-deck',
+      'instant-seo-content-pack', 'instant-product-naming', 'instant-resume-makeover',
+      'instant-security-pqc-governance-bundle', 'instant-security-program',
+      'instant-security-test-brief', 'professional-ai-agent', 'professional-ai-marketing',
+      'professional-investor-package',
+    ],
+    claims: { quantity: DIP },
+    note: 'Numbered deliverable contents (files, posts, slides, names, kits) are anchored in the paid file by DIP/1.0 before checkout.',
+  },
+  {
+    skus: ['instant-ai-fix-pack', 'instant-llms-express'],
+    claims: { signed_receipt: UAIC },
+  },
+  {
+    skus: ['instant-mcp-credits-starter', 'instant-mcp-credits-growth', 'instant-mcp-credits-scale'],
+    claims: { quantity: MCP_CREDITS },
+  },
+  {
+    skus: ['instant-operations-watch'],
+    claims: { alerts: DIP, monitoring: DIP, continuous_247: DIP },
+    note: 'A deliverable kit (alert rules + runbook for the buyer\u2019s own 24/7 watch); the description claims the kit contents, not a ZeusAI-staffed watch.',
+  },
+  {
+    skus: ['instant-security-program'],
+    claims: { continuous_247: DIP },
+    note: 'Bundle copy names the included 24/7 Operations Watch kit; backed as that kit\u2019s deliverable contents.',
+  },
+  {
+    skus: ['professional-ai-chatbot'],
+    claims: { continuous_247: SHELF_DELIVERY },
+    note: 'The 24/7 assistant is the buyer\u2019s own chatbot built from the delivered workspace + widget kit.',
+  },
+  {
+    skus: ['security-os'],
+    claims: { alerts: DIP },
+    note: 'Alert-correlation APIs are part of the delivered architecture kit spec (vertical-and-pro-kits), anchored by DIP/1.0.',
+  },
+  {
+    skus: ['frontier-aura-feed'],
+    claims: { real_time: { module: 'src/frontier-engine.js', symbol: '/api/aura' } },
+  },
+  {
+    skus: ['frontier-receipt-nft'],
+    claims: { signed_credential: WITNESS },
+  },
+  {
+    skus: ['frontier-refund-shield'],
+    claims: {
+      guarantee: REFUND_GATE,
+      refund_policy: { module: 'src/frontier-engine.js', symbol: '/refund' },
+    },
+    note: 'The shield is the signed refund-intent workflow + consumption-proof gate in front of the /refund desk; it is a workflow product, and the site refund policy (fix-or-refund 14 days) is stated in every deliverable.',
+  },
+  {
+    skus: ['ent-engagement-kickoff'],
+    claims: { quantity: ASP },
+  },
+];
+
+/** claimId -> backing for one SKU (later entries win per claim). */
+function claimsFor(sku) {
+  const out = {};
+  for (const e of ENTRIES) {
+    if (e.skus !== 'ALL' && !e.skus.includes(sku)) continue;
+    for (const [claim, backing] of Object.entries(e.claims)) {
+      out[claim] = { backing, entry: e };
+    }
+  }
+  return out;
+}
+
+function registeredSkus() {
+  const set = new Set();
+  for (const e of ENTRIES) {
+    if (e.skus === 'ALL') continue;
+    for (const s of e.skus) set.add(s);
+  }
+  return set;
+}
+
+module.exports = { PROTOCOL, PATTERNS, ENTRIES, scanCopy, claimsFor, registeredSkus };

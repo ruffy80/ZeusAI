@@ -9,8 +9,8 @@
  *  - polls the EXISTING public endpoints (/api/health,
  *    /api/autonomy/dashboard, /api/autonomy/guardian/status,
  *    /api/autonomy/heartbeat, /llms.txt, /api/mcp) and the state files of
- *    the five automation ticks (MONSCHED / DFYWATCH / CITRUN / ENTPIPE /
- *    HAGENT) — it adds no new surface to the live application;
+ *    the six automation ticks (MONSCHED / DFYWATCH / CITRUN / BRANDRUN /
+ *    ENTPIPE / HAGENT) — it adds no new surface to the live application;
  *  - runs deterministic detectors over what it reads (new guardian alert,
  *    missed/failed tick, site down or 5xx, stale heartbeat, paid-but-
  *    undelivered orders when the dashboard exposes that count, public
@@ -44,6 +44,7 @@ const DEFAULT_TICK_DIRS = {
   MONSCHED: 'monitor-scheduler',
   DFYWATCH: 'dfy-watcher',
   CITRUN: 'citation-runner',
+  BRANDRUN: 'brand-runner',
   ENTPIPE: 'enterprise-pipeline',
   HAGENT: 'hosted-agent',
 };
@@ -57,6 +58,7 @@ const DEFAULT_TICK_LOGS = {
   MONSCHED: '/var/log/unicorn-monitor-scheduler.log',
   DFYWATCH: '/var/log/unicorn-dfy-watcher.log',
   CITRUN: '/var/log/unicorn-citation-runner.log',
+  BRANDRUN: '/var/log/unicorn-brand-runner.log',
   ENTPIPE: '/var/log/unicorn-enterprise-pipeline.log',
   HAGENT: '/var/log/unicorn-hosted-agent.log',
 };

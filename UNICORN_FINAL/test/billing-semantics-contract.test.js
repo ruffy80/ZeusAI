@@ -301,7 +301,7 @@ check('annual variants: declared, unlisted, priced by the 10x rule, same enforce
     assert.ok(rag.includes('founding-assisted'), 'RAG deliverable is honestly founding-assisted');
     assert.ok(!rag.includes('MONSCHED'), 'RAG deliverable must not claim MONSCHED');
     const brand = money.write('instant-brand-monitor-starter', [], receipt, {});
-    assert.ok(brand.includes('founding-assisted'), 'brand deliverable is honestly founding-assisted');
+    assert.ok(brand.includes('BRANDRUN/1.0'), 'brand deliverable names BRANDRUN (PROMISE/1.0 built the scheduler)');
     assert.ok(!brand.includes('MONSCHED'), 'brand deliverable must not claim MONSCHED');
     const monitor = money.write('instant-website-audit-monitor', [], receipt, {});
     assert.ok(monitor.includes('MONSCHED/1.0'), 'monitor deliverable keeps its true MONSCHED label');
