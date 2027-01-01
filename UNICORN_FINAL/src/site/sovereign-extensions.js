@@ -3087,7 +3087,17 @@ async function handle(req, res, ctx) {
   if (urlPath === '/tools/email-report/unsubscribe' && req.method === 'GET') {
     const parsedQ = new URL('http://localhost' + (req.url || '/'));
     const delivery = require('./audit-email-delivery');
-    const out = delivery.unsubscribeWatcher(parsedQ.searchParams.get('id'), parsedQ.searchParams.get('token'));
+    let out = delivery.unsubscribeWatcher(parsedQ.searchParams.get('id'), parsedQ.searchParams.get('token'));
+    // CLIENT-SIGNAL/1.0 (WP-157): signal emails carry this same
+    // unsubscribe URL with a cs_ id; the watchlist does not know
+    // those ids, so resolve them against the signal ledger.
+    if (!out.ok && String(parsedQ.searchParams.get('id') || '').startsWith('cs_')) {
+      try {
+        const clientSignal = require('../commerce/client-signal');
+        const alt = clientSignal.recordOptOut(parsedQ.searchParams.get('id'), parsedQ.searchParams.get('token'));
+        if (alt && alt.ok) out = alt;
+      } catch (_) { /* keep the audit-delivery verdict */ }
+    }
     const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Unsubscribe · ZeusAI</title></head><body style="margin:0;background:#070a14;color:#eaf0ff;font-family:-apple-system,Segoe UI,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px"><div style="max-width:480px;background:#10172b;border:1px solid #1e293b;border-radius:16px;padding:28px;text-align:center"><h1 style="margin:0 0 10px;font-size:22px">${out.ok ? '✅ Unsubscribed Immediately' : '⚠️ Invalid or Expired Link'}</h1><p style="color:#94a3b8;line-height:1.5">${out.ok ? `You will receive zero further audit alerts or follow-ups for <b>${String(out.host || '').replace(/</g, '')}</b>.` : 'This unsubscribe link could not be verified or was already removed.'}</p><p style="margin-top:18px"><a href="/" style="color:#00ffa3;font-weight:700;text-decoration:none">← Return to ZeusAI</a></p></div></body></html>`;
     res.writeHead(out.ok ? 200 : 400, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(html);
