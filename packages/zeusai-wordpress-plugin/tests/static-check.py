@@ -75,6 +75,21 @@ for needle in ["instant-audit-teaser", "add_rewrite_rule", "robots_txt",
 check("delete_option( 'zeusai_air_settings' )" in uninstall, "uninstall settings")
 check("delete_option( 'zeusai_air_last_scan' )" in uninstall, "uninstall scan")
 
+# WP.org directory limits: at most 5 tags in readme.txt
+tags_line = re.search(r"^Tags:\s*(.+)$", readme, re.M)
+check(tags_line is not None, "readme Tags line missing")
+if tags_line:
+    tags = [t.strip() for t in tags_line.group(1).split(",") if t.strip()]
+    check(len(tags) <= 5, f"readme has {len(tags)} tags, directory caps at 5")
+
+# Screenshots section must not promise files that do not ship
+if "== Screenshots ==" in readme:
+    shots = list((ROOT / "assets").glob("screenshot-*"))
+    check(len(shots) > 0, "readme Screenshots section but no screenshot files in assets/")
+
+# JSON-LD output must be hex-escaped for the script-element context
+check("JSON_HEX_TAG" in main, "JSON-LD wp_json_encode missing JSON_HEX_TAG")
+
 # Balanced braces/parens as a cheap syntax smoke test
 for ch_open, ch_close in [("{", "}"), ("(", ")"), ("[", "]")]:
     check(main.count(ch_open) == main.count(ch_close),
