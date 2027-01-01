@@ -6,8 +6,9 @@
  * no geo-IP), ONE dictionary (shell chrome + homepage, nine door
  * languages, English fallback), a switcher that stores the choice, the
  * resolved locale fed to the concierge, and the /lang/:code doors
- * untouched. Registered in the quarantine map; wired into test:chain
- * at merge after a green isolated run.
+ * untouched. Served-tree copy (UNICORN_FINAL — the tree production
+ * actually serves): chained in UNICORN_FINAL's test:chain since the
+ * WP-166 served-tree repair (#1517, issue #1516).
  */
 
 process.env.NODE_ENV = 'test';
@@ -136,6 +137,16 @@ check('the concierge receives the resolved locale as its lang hint', () => {
   assert.ok(site.includes('payload.lang ||'), 'chat handler keeps the payload hint first');
   assert.ok(site.includes("siteI18n.resolveLocale({ cookieHeader: req.headers.cookie"),
     'resolved locale is the fallback hint');
+});
+
+check('the served /api/i18n/detect reports the resolved locale (issue #1516 pin)', () => {
+  const sov = fs.readFileSync(path.join(__dirname, '../src/site/sovereign-extensions.js'), 'utf8');
+  assert.ok(sov.includes("const siteI18n = require('./i18n');"),
+    'served sovereign-extensions resolves via the ONE i18n module');
+  assert.ok(sov.includes('document: resolvedLocale'),
+    'detect handler reports the resolved locale');
+  assert.ok(!sov.includes("document: 'en'"),
+    'no hardcoded English document remains in the served tree');
 });
 
 check('the localization claims are registered in PROMISE/1.0', () => {
