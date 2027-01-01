@@ -1,0 +1,182 @@
+'use strict';
+
+/**
+ * upwork-hunter.test.js — UPWORK-HUNTER/1.0 (WP-154)
+ *
+ * Deterministic: the catalog is an injected fixture at the real
+ * public prices; the ledger lives in a per-run temp dir; the
+ * VALUE-COMPARE module is injected as a stub with the real totals
+ * shape. Covers need extraction, the hard fit filters, the
+ * BORDERLINE rating rule, Fix-Pack-first draft composition, the
+ * no-invented-findings law, and the decision ledger fold.
+ */
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'upwork-hunter-'));
+process.env.COMMERCE_DATA_DIR = dataDir;
+
+const hunter = require('../src/commerce/upwork-hunter');
+
+let passed = 0;
+function check(name, fn) { return Promise.resolve().then(fn).then(() => { passed += 1; console.log('ok -', name); }); }
+
+const CATALOG = {
+  'instant-ai-fix-pack': { id: 'instant-ai-fix-pack', title: 'AI-Readiness Drop-In Fix Pack', priceUSD: 19 },
+  'instant-website-audit': { id: 'instant-website-audit', title: 'Instant Website SEO, AI-Search & Security Audit', priceUSD: 49 },
+  'instant-llms-express': { id: 'instant-llms-express', title: 'Express /llms.txt + AI-Crawler robots.txt Starter Pack', priceUSD: 9 },
+  'instant-seo-content-pack': { id: 'instant-seo-content-pack', title: 'Publish-Ready SEO, AEO & AI-Search Content Pack', priceUSD: 79 },
+  'instant-eaa-wcag-fix-kit': { id: 'instant-eaa-wcag-fix-kit', title: 'EAA / BFSG & WCAG 2.2 AA Quick-Fix CLI Kit', priceUSD: 79 },
+  'instant-security-headers-pqc-kit': { id: 'instant-security-headers-pqc-kit', title: 'HTTP Security Headers & PQC TLS Readiness Hardening Kit', priceUSD: 99 },
+  'instant-citation-monitor-starter': { id: 'instant-citation-monitor-starter', title: 'AI Citation & Competitor Monitor — Starter', priceUSD: 99, billing: 'monthly' },
+  'instant-brand-monitor-starter': { id: 'instant-brand-monitor-starter', title: 'Brand Impersonation & Phishing Monitor — Starter', priceUSD: 349, billing: 'monthly' },
+};
+const catalogById = (id) => CATALOG[id] || null;
+const NOW = () => '2027-01-01T09:00:00.000Z';
+
+const beachBohoJob = {
+  id: '~022138847250612877246',
+  title: 'SEO for Website',
+  description: 'We need SEO for our Shopify store beachboho.com.au — waterproof jewellery, handmade, sterling silver 925. Improve our visibility in Google and AI search results.',
+  budgetType: 'fixed',
+  budgetAmount: 200,
+  client: { paymentVerified: true, rating: 2.0, totalSpent: 62, hireRate: 0.5 },
+  clientName: 'Kathleen',
+  domain: 'beachboho.com.au',
+  url: 'https://www.upwork.com/jobs/~022138847250612877246',
+};
+
+(async () => {
+  await check('Beach-Boho-like job -> BORDERLINE (CLIENT_RATING), Fix Pack first, NEEDS_SCAN draft', async () => {
+    hunter._resetForTests();
+    const a = hunter.analyzeJob(beachBohoJob, { catalogById, now: NOW });
+    assert.equal(a.verdict, 'BORDERLINE');
+    assert.ok(a.reasons.includes('CLIENT_RATING'), 'rating 2.0 must be the borderline reason');
+    assert.ok(a.classes.includes('audit') && a.classes.includes('schema'), 'SEO job maps to audit+schema');
+    assert.equal(a.services[0].serviceId, 'instant-ai-fix-pack', 'Fix Pack leads the matched set');
+    assert.equal(a.services[0].priceUsd, 19, 'price resolved live from the catalog');
+    assert.equal(a.cheapestServiceUsd, 19);
+    assert.equal(a.domain, 'beachboho.com.au');
+    assert.equal(a.scanUrl, 'https://zeusai.pro/audit/beachboho.com.au');
+    assert.equal(a.needsScan, true);
+    assert.ok(a.draft, 'BORDERLINE still produces a draft for the owner decision');
+    assert.equal(a.draft.state, 'needs_scan');
+    assert.ok(a.draft.text.includes('https://zeusai.pro/audit/beachboho.com.au'), 'draft names the scan URL');
+    assert.ok(a.draft.text.includes('$19'), 'draft carries the live Fix Pack price');
+    assert.ok(a.draft.text.includes('fully credited toward the $49'), 'draft carries the registered credit line');
+    assert.ok(a.draft.text.includes('Hi Kathleen'), 'draft greets the client by name');
+    assert.equal(a.connectsEstimate.amount, 10);
+    assert.equal(a.connectsEstimate.source, 'default');
+  });
+
+  await check('a draft without scan input contains no invented findings', async () => {
+    const a = hunter.analyzeJob(beachBohoJob, { catalogById, now: NOW });
+    assert.ok(!/\b\d{1,3}\s?\/\s?100\b/.test(a.draft.text), 'no score may appear before a scan exists');
+    assert.ok(!/scored/i.test(a.draft.text), 'no scoring claim before a scan exists');
+    assert.ok(!/found \d+ concrete gap/i.test(a.draft.text), 'no gap count before a scan exists');
+    assert.ok(a.draft.text.includes('Nothing in this proposal claims a result that has not been measured'));
+  });
+
+  await check('clean schema job -> FIT with a priced, ready draft', async () => {
+    const job = {
+      title: 'Fix our structured data and schema.org markup',
+      description: 'Our product pages lost their rich results; the JSON-LD is split across two blocks and the breadcrumbs are missing.',
+      budgetType: 'fixed',
+      budgetAmount: 500,
+      client: { paymentVerified: true, rating: 4.8, totalSpent: 4200, hireRate: 0.9 },
+    };
+    const a = hunter.analyzeJob(job, { catalogById, now: NOW });
+    assert.equal(a.verdict, 'FIT');
+    assert.deepEqual(a.classes, ['schema']);
+    assert.equal(a.services[0].serviceId, 'instant-ai-fix-pack');
+    assert.equal(a.draft.state, 'ready');
+    assert.equal(a.draft.needsScan, false);
+    assert.ok(a.draft.text.includes('$19'));
+    assert.ok(a.draft.text.includes('signed Proof-of-Fix'), 'draft carries the registered proof line');
+  });
+
+  await check('unverified payment -> NO_FIT, no draft', async () => {
+    const job = Object.assign({}, beachBohoJob, { client: { paymentVerified: false, rating: 5.0, totalSpent: 0 } });
+    const a = hunter.analyzeJob(job, { catalogById, now: NOW });
+    assert.equal(a.verdict, 'NO_FIT');
+    assert.deepEqual(a.reasons, ['PAYMENT_UNVERIFIED']);
+    assert.equal(a.draft, null);
+  });
+
+  await check('unrelated job (logo design) -> NO_FIT, no matched class', async () => {
+    const job = {
+      title: 'Design a logo for my coffee brand',
+      description: 'Need a modern logo and a small identity pack for a new coffee shop.',
+      budgetType: 'fixed',
+      budgetAmount: 300,
+      client: { paymentVerified: true, rating: 4.9, totalSpent: 1000 },
+    };
+    const a = hunter.analyzeJob(job, { catalogById, now: NOW });
+    assert.equal(a.verdict, 'NO_FIT');
+    assert.deepEqual(a.reasons, ['NO_MATCHED_NEED']);
+    assert.deepEqual(a.classes, []);
+    assert.equal(a.draft, null);
+  });
+
+  await check('fixed budget below the cheapest matched service -> NO_FIT', async () => {
+    const job = Object.assign({}, beachBohoJob, { budgetAmount: 10, client: { paymentVerified: true, rating: 5.0, totalSpent: 900 } });
+    const a = hunter.analyzeJob(job, { catalogById, now: NOW });
+    assert.equal(a.verdict, 'NO_FIT');
+    assert.ok(a.reasons.includes('BUDGET_BELOW_CHEAPEST_MATCH'));
+    assert.equal(a.cheapestServiceUsd, 19);
+  });
+
+  await check('hourly budget never fails the budget filter; it is noted', async () => {
+    const job = Object.assign({}, beachBohoJob, {
+      budgetType: 'hourly', budgetAmount: 19,
+      client: { paymentVerified: true, rating: 4.9, totalSpent: 3000, hireRate: 0.67 },
+    });
+    const a = hunter.analyzeJob(job, { catalogById, now: NOW });
+    assert.equal(a.verdict, 'FIT');
+    assert.ok(a.reasons.includes('BUDGET_HOURLY_NOTED'));
+  });
+
+  await check('with a real scan supplied, the draft carries measured findings + VALUE-COMPARE totals', async () => {
+    const scan = {
+      domain: 'beachboho.com.au',
+      score: 92,
+      scannedAt: '2027-01-01T06:53:00.000Z',
+      findings: [{ gapId: 'single_h1', issue: 'Single Semantic H1 — use exactly one semantic <h1> matching primary buyer intent' }],
+    };
+    const valueCompare = {
+      buildValueComparison: () => ({ totals: { humanPriceLowUsd: 779, humanPriceHighUsd: 4500, humanHoursComplete: false, zeusPriceUsd: 147 } }),
+    };
+    const a = hunter.analyzeJob(beachBohoJob, { catalogById, now: NOW, scan, valueCompare });
+    assert.equal(a.needsScan, false);
+    assert.equal(a.draft.state, 'ready');
+    assert.ok(a.draft.text.includes('92/100'), 'measured score appears once a scan exists');
+    assert.ok(a.draft.text.includes('Single Semantic H1'), 'measured finding appears');
+    assert.ok(a.draft.text.includes('$779') && a.draft.text.includes('$147'), 'VALUE-COMPARE totals appear');
+  });
+
+  await check('ledger: processJob folds drafted -> submitted; NO_FIT folds skipped', async () => {
+    hunter._resetForTests();
+    const { record } = hunter.processJob(beachBohoJob, { catalogById, now: NOW });
+    assert.equal(record.state, 'drafted');
+    assert.equal(record.verdict, 'BORDERLINE');
+    assert.deepEqual(record.matchedSkus, ['instant-ai-fix-pack', 'instant-website-audit']);
+    assert.equal(record.needsScan, true);
+    const submitted = hunter.markSubmitted(record.jobId, { connectsSpent: 10, proposalUrl: 'https://www.upwork.com/nx/proposals/2138891879591845889' });
+    assert.equal(submitted.state, 'submitted');
+    assert.equal(submitted.connectsSpent, 10);
+    const bad = hunter.processJob(Object.assign({}, beachBohoJob, {
+      id: '~02badjob', client: { paymentVerified: false },
+    }), { catalogById, now: NOW });
+    assert.equal(bad.record.state, 'skipped');
+    const all = hunter.listDecisions();
+    assert.equal(all.length, 2);
+    assert.equal(hunter.listDecisions({ state: 'submitted' }).length, 1);
+    const raw = fs.readFileSync(path.join(dataDir, 'upwork-hunter-decisions.jsonl'), 'utf8').trim().split('\n');
+    assert.equal(raw.length, 3, 'append-only: drafted + submitted + skipped lines');
+  });
+
+  console.log('\nupwork-hunter: ' + passed + ' checks passed');
+})().catch((e) => { console.error(e); process.exit(1); });
