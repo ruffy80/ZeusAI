@@ -39,6 +39,7 @@ const QUARANTINE = {
   'autonomous-self-evolution': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'autonomous-viral-strategy-avse': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'companion-memory': 'WP-139 companion memory graph suite (COMPANION-MEMORY/1.0 derivation + COMPANION/1.0 integration); new suite — quarantine explicitly, wire into test:chain after a green isolated run',
+  'deep-scan': 'DEEP-SCAN/1.0 suite (WP-158: sitemap sampling substrate, JSON-LD / llms-quality / H1-semantics / per-page content detectors, wcag empty-alt class, lang/locale note — end to end through the magnet _runDeepScan with the fetchPublic seam stubbed, the companion merge and selectOffers); new suite — quarantine explicitly, wire into test:chain after a green isolated run',
   'distribution-recovery-mission-control': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'dropship-page-script': 'dropship surface not in canonical 76 catalog; verify product status before wiring',
   'enterprise-standard-os': 'large OS bundle overlapping chained enterprise suites; determinism unproven',
