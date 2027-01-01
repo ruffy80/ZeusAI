@@ -43,7 +43,14 @@ ent-engagement-kickoff (human-fulfilled, per the BILLSEM registry's
 own notes). One stale pin updated with its reason recorded:
 `pricing-floors.test.js` asserted the citation starter's floor at 70 —
 pre-#1469 behavior that silently proved the rule never fired; it now
-asserts 80.
+asserts 80. A second, worse pin surfaced in CI on this PR:
+`evidence-catalog.test.js` asserted content-autopilot's flag-less
+cost cap at the 70% floor ($69.30 / net $55.44 / cap $22.18) while the
+COST-CAP suite pinned the same SKU at the 80% LLM floor ($79.20 /
+$63.36 / $25.34) — two chained suites held contradictory floors for
+one SKU, each green only because the flag path differed. The #1469
+rule resolves it at 80%; the evidence-catalog pin now asserts the
+80% figures with the contradiction documented in a comment.
 
 ## 3. Self-deception list (found → state after this PR)
 
