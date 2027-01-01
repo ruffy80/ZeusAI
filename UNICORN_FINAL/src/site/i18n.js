@@ -961,7 +961,7 @@ function renderLangSwitcher(locale, route) {
     if (lang === code) {
       return '<span class="lang-mark lang-current" aria-current="true" title="' + name + '">' + lang.toUpperCase() + '</span>';
     }
-    return '<a class="lang-choice" href="' + base + '?lang=' + lang + '" data-lang-choice="' + lang + '" title="' + name + '">' + lang.toUpperCase() + '</a>';
+    return '<a class="lang-choice" href="' + base + '?lang=' + lang + '" rel="nofollow" data-lang-choice="' + lang + '" title="' + name + '">' + lang.toUpperCase() + '</a>';
   }).join('');
   return '<div class="lang-switcher" role="navigation" aria-label="' + t('switcher.label') + '">' + items + '</div>';
 }

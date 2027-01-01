@@ -58,7 +58,13 @@ const seo = require('../src/seo/sitemap-helpers');
     const html = v2.getHtml('/', { lang: 'en', nonce: 'n1' });
     assert.match(html, /rel="canonical" href="https:\/\/zeusai\.pro\/"/, 'canonical home');
     assert.doesNotMatch(html, /hreflang=/, 'english SSR is not a set of language URLs');
-    assert.doesNotMatch(html, /\?lang=/, 'query language is not advertised to crawlers');
+    const withoutSwitcher = html.replace(/<div class="lang-switcher"[\s\S]*?<\/div>/, '');
+    assert.doesNotMatch(withoutSwitcher, /\?lang=/, 'query language is not advertised outside the switcher');
+    const switcherMatch = html.match(/<div class="lang-switcher"[\s\S]*?<\/div>/);
+    if (switcherMatch) {
+      const links = switcherMatch[0].match(/<a\b[^>]*\?lang=[^>]*>/g) || [];
+      assert.ok(links.length > 0 && links.every((a) => /\brel="nofollow"/.test(a)), 'switcher ?lang= links must carry rel="nofollow"');
+    }
     assert.match(html, /apple-touch-icon/, 'apple-touch-icon link');
     assert.match(html, /mask-icon/, 'mask-icon link');
     assert.match(html, /og:image" content="https:\/\/zeusai\.pro\/assets\/icons\/og-default\.[a-z0-9]+\.png/, 'og image dedicated');

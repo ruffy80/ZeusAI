@@ -14,6 +14,7 @@ const discoverTrust = require('./discover-trust-os');
 const authorityDesk = require('./authority-desk');
 const geoDesk = require('./geo-desk');
 const merchantOffer = require('../../seo/merchant-offer');
+const i18n = require('../i18n');
 
 const OWNER = {
   name: process.env.OWNER_NAME || 'Vladoi Ionut',
@@ -25,6 +26,20 @@ const OWNER = {
 
 const HOME_TITLE = 'ZeusAI | Free AI-Search Scan, $49 Website Audit, Signed Proof-of-Fix';
 const HOME_DESCRIPTION = 'See how AI engines read your site: free 12-point AI-readiness scan, $49 SEO/AI-search and security audit with fix files, signed Proof-of-Fix receipts, $49/mo monitor.';
+
+// I18N/1.0 (WP-166): the shell renders ONE document in the resolved
+// locale. The SSR entry resolves the locale once (explicit choice ->
+// preference cookie -> Accept-Language -> en) and passes it in the
+// render params; _localeFromOpts reads it (lang, then autoLang) and
+// head() pins it to _activeLocale for the synchronous render pass
+// (head -> route -> footer cannot interleave). Dictionaries live in
+// src/site/i18n.js; strings not yet in the dictionary stay English.
+let _activeLocale = 'en';
+function _localeFromOpts(opts) {
+  opts = opts || {};
+  return i18n.normalizeLocale(opts.lang) || i18n.normalizeLocale(opts.autoLang) || 'en';
+}
+function _t() { return i18n.createTranslator(_activeLocale); };
 
 /** Enterprise module landings. Sales pages, not priced shelf SKUs. */
 const ENTERPRISE_LANDINGS = Object.freeze([
@@ -793,9 +808,13 @@ function verificationMeta() {
 
 function head(title, route, opts) {
   opts = opts || {};
-  // The authored page is English. A passed lang does not create a second
-  // document, and this head does not emit hreflang for a URL that does not exist.
-  const lang = 'en';
+  // I18N/1.0: the document presents in the resolved locale and says
+  // so (<html lang>, og:locale). It still emits no alternate-locale
+  // links for URLs that do not exist — the indexable native layer is
+  // the /lang/:code doors, not per-language copies of this URL.
+  const lang = _localeFromOpts(opts);
+  _activeLocale = lang;
+  const t = _t();
   const nonce = opts.nonce || '';
   const nonceAttr = nonce ? ` nonce="${nonce}"` : '';
   const base = OWNER.domain.replace(/\/$/, '');
@@ -806,12 +825,12 @@ function head(title, route, opts) {
   // Per-route OG image: dedicated 1200x630 banner with safe fallback.
   const ogImage = base + assetPath('/assets/icons/og-default.png');
   const homeDocument = route === '/';
-  const documentTitle = homeDocument ? HOME_TITLE : `${title} — ZEUSAI`;
-  const desc = homeDocument ? HOME_DESCRIPTION : routeDescription(route);
+  const documentTitle = homeDocument ? t('meta.title') : `${title} — ZEUSAI`;
+  const desc = homeDocument ? t('meta.description') : routeDescription(route);
   const jsonLdBlocks = buildJsonLd(documentTitle, route, canonical, desc, opts)
     .map(b => `<script type="application/ld+json"${nonceAttr}>${JSON.stringify(b)}</script>`).join('\n');
   return `<!doctype html>
-<html lang="${lang}" data-route="${route}">
+<html lang="${lang}"${i18n.isRtl(lang) ? ' dir="rtl"' : ''} data-route="${route}">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
@@ -834,7 +853,7 @@ ${verificationMeta()}
 <meta property="og:image:width" content="1200"/>
 <meta property="og:image:height" content="630"/>
 <meta property="og:image:alt" content="ZeusAI — Sovereign AI OS"/>
-<meta property="og:locale" content="en_US"/>
+<meta property="og:locale" content="${i18n.ogLocale(lang)}"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="${homeDocument ? documentTitle : `${title} — ZeusAI`}"/>
 <meta name="twitter:description" content="${desc}"/>
@@ -960,6 +979,10 @@ footer{padding:48px 7vw 28px}
 .concierge-foot textarea{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--stroke);background:#05040a;color:var(--ink);padding:8px;font:inherit}
 .chip{margin:4px 4px 0 0;border-radius:999px;border:1px solid var(--stroke);background:transparent;color:var(--ink);padding:6px 10px;cursor:pointer}
 .lang-mark{display:inline-flex;align-items:center;border:1px solid var(--stroke);color:var(--ink-dim);border-radius:12px;padding:8px 10px;font-size:12px;letter-spacing:.06em}
+.lang-switcher{display:inline-flex;align-items:center;gap:2px;flex-wrap:wrap}
+.lang-switcher .lang-choice{color:var(--ink-dim);text-decoration:none;font-size:11.5px;padding:7px 7px;border-radius:9px;letter-spacing:.04em}
+.lang-switcher .lang-choice:hover{color:var(--ink);background:rgba(255,255,255,.05)}
+.lang-switcher .lang-current{color:var(--ink);border-color:var(--violet)}
 .home-locale{margin:10px 0 0;color:var(--ink-dim);font-size:12px;max-width:68ch;opacity:.75}
 .nav-more{position:relative}
 .nav-more-btn{background:transparent;border:0;color:var(--ink);font:inherit;padding:8px 10px;cursor:pointer}
@@ -1009,7 +1032,7 @@ html[data-route="/"] .card:hover{border-color:rgba(138,92,255,.48);box-shadow:0 
 </style>
 </head>
 <body>
-<a class="skip-link" href="#app">Skip to content</a>
+<a class="skip-link" href="#app">${t('chrome.skip')}</a>
 <noscript><div style="position:relative;z-index:10;max-width:760px;margin:120px auto 20px;padding:18px 22px;border-radius:14px;background:rgba(138,92,255,.08);border:1px solid rgba(138,92,255,.3);color:#e8f4ff;font-family:system-ui,Arial">ZeusAI runs best with JavaScript enabled. Static pages, sitemap, and the service marketplace are still available without it: visit <a href="/sitemap.xml" style="color:#8a5cff">/sitemap.xml</a>, <a href="/docs" style="color:#8a5cff">/docs</a>, or <a href="/services" data-link style="color:#8a5cff">/services</a>.</div></noscript>
 <div class="galaxy-bg" id="zeusCanvas" aria-hidden="true"></div>
 ${zeusPageBgSSR(route)}
@@ -1020,11 +1043,14 @@ ${navBar(route, opts)}
 }
 
 function navBar(route) {
-  const L = (href, label) => `<a href="${href}" data-link${route === href ? ' class="active"' : ''}>${label}</a>`;
-  const langMark = `<span class="lang-mark" title="English public edition">EN</span>`;
+  // I18N/1.0: L() keeps its authored English labels (the IA contract)
+  // and renders them through the dictionary for the active locale.
+  const T = (en) => i18n.chromeLabel(_activeLocale, en);
+  const L = (href, label) => `<a href="${href}" data-link${route === href ? ' class="active"' : ''}>${T(label)}</a>`;
+  const langMark = i18n.renderLangSwitcher(_activeLocale, route);
   return `<nav class="nav" data-nav-open="false">
-<div class="brand"><div class="brand-logo brand-logo-photo" aria-hidden="true"><picture><source type="image/avif" srcset="${assetPath('/assets/zeus/brand-176.avif')} 1x, ${assetPath('/assets/zeus/brand-264.avif')} 2x"/><source type="image/webp" srcset="${assetPath('/assets/zeus/brand-176.webp')} 1x, ${assetPath('/assets/zeus/brand-264.webp')} 2x"/><img src="${assetPath('/assets/zeus/brand-176.jpg')}" srcset="${assetPath('/assets/zeus/brand-176.jpg')} 1x, ${assetPath('/assets/zeus/brand-264.jpg')} 2x" alt="" width="72" height="72" decoding="async" fetchpriority="high" data-fallback="hide"/></picture></div><div><span class="zeus-wordmark" data-cic="volt-aurora" aria-label="ZeusAI">Zeus<span class="ai">AI</span></span><small>Scan · Audit · Signed proof</small></div></div>
-<button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav-links">
+<div class="brand"><div class="brand-logo brand-logo-photo" aria-hidden="true"><picture><source type="image/avif" srcset="${assetPath('/assets/zeus/brand-176.avif')} 1x, ${assetPath('/assets/zeus/brand-264.avif')} 2x"/><source type="image/webp" srcset="${assetPath('/assets/zeus/brand-176.webp')} 1x, ${assetPath('/assets/zeus/brand-264.webp')} 2x"/><img src="${assetPath('/assets/zeus/brand-176.jpg')}" srcset="${assetPath('/assets/zeus/brand-176.jpg')} 1x, ${assetPath('/assets/zeus/brand-264.jpg')} 2x" alt="" width="72" height="72" decoding="async" fetchpriority="high" data-fallback="hide"/></picture></div><div><span class="zeus-wordmark" data-cic="volt-aurora" aria-label="ZeusAI">Zeus<span class="ai">AI</span></span><small>${T('Scan · Audit · Signed proof')}</small></div></div>
+<button class="nav-toggle" type="button" aria-label="${T('Toggle navigation')}" aria-expanded="false" aria-controls="nav-links">
   <span class="nav-toggle-bar"></span><span class="nav-toggle-bar"></span><span class="nav-toggle-bar"></span>
 </button>
 <div class="nav-links" id="nav-links">
@@ -1049,10 +1075,10 @@ ${L('/tools/ai-readiness-audit', 'Free scan')}${L('/services', 'Services')}${L('
 <div class="nav-cta">
 ${langMark}
 <a class="btn" href="/telegram" data-link data-telegram="header">Telegram</a>
-<a class="btn" href="/pricing" data-link data-customer-cta data-guest-href="/pricing" data-guest-label="Pricing" data-auth-href="/account" data-auth-label="My Account">Pricing</a>
-<a class="btn btn-primary" href="/services/instant-website-audit" data-link>Audit $49</a>
-<a class="btn btn-primary nav-console-btn" href="/client-dashboard" data-link style="background:linear-gradient(135deg,#8a5cff,#3ea0ff);box-shadow:0 0 16px rgba(138,92,255,.45);font-weight:700">Launch Console →</a>
-<a class="btn nav-offer" id="navOfferCta" href="#concierge" hidden>Ask ZeusAI</a>
+<a class="btn" href="/pricing" data-link data-customer-cta data-guest-href="/pricing" data-guest-label="${T('Pricing')}" data-auth-href="/account" data-auth-label="${T('My Account')}">${T('Pricing')}</a>
+<a class="btn btn-primary" href="/services/instant-website-audit" data-link>${T('Audit $49')}</a>
+<a class="btn btn-primary nav-console-btn" href="/client-dashboard" data-link style="background:linear-gradient(135deg,#8a5cff,#3ea0ff);box-shadow:0 0 16px rgba(138,92,255,.45);font-weight:700">${T('Launch Console →')}</a>
+<a class="btn nav-offer" id="navOfferCta" href="#concierge" hidden>${T('Ask ZeusAI')}</a>
 </div>
 </nav>`;
 }
@@ -1061,22 +1087,26 @@ function footer(route, opts) {
   opts = opts || {};
   const nonce = opts.nonce || '';
   const N = nonce ? ` nonce="${nonce}"` : '';
+  // I18N/1.0: footer frame copy renders in the resolved locale; the
+  // link lists keep their page names (IA labels), as do the columns.
+  const t = i18n.createTranslator(_localeFromOpts(opts));
+  const T = (en) => i18n.chromeLabel(_localeFromOpts(opts), en);
   return `</main>
 <footer>
   <div class="foot-lead">
-    <p>Free AI-readiness scan, $49 audit, signed Proof-of-Fix, $49/mo monitor — one catalog, one price per offer. Property of ${OWNER.name}.</p>
-    <p>All deliveries are signed and verifiable at <a href="/witness">/witness</a>. Public ledger: <a href="/ledger">/ledger</a>. Weekly report: <a href="/report">/report</a>.</p>
+    <p>${t('foot.lead1', { owner: OWNER.name })}</p>
+    <p>${t('foot.lead2pre')} <a href="/witness">/witness</a>. ${t('foot.lead2ledger')} <a href="/ledger">/ledger</a>. ${t('foot.lead2report')} <a href="/report">/report</a>.</p>
     <div class="foot-lead-cta">
-      <a class="btn btn-primary" href="/services" data-link>Services</a><a class="btn" href="/social-network" data-link>ZeusAI Social</a>
+      <a class="btn btn-primary" href="/services" data-link>${T('Services')}</a><a class="btn" href="/social-network" data-link>ZeusAI Social</a>
       <a class="btn" href="https://whop.com/curious-minds-hub-15e8/" target="_blank" rel="noopener">Whop Storefront (30% on Whop · 20% direct)</a>
       <a class="btn" href="https://www.facebook.com/zeusaiunicorn" target="_blank" rel="noopener">Facebook</a>
       <a class="btn" href="https://discord.gg/rqK7UJVm9H" target="_blank" rel="noopener">Discord</a>
       <a class="btn" href="https://x.com/Webby09262107" target="_blank" rel="noopener">X / Twitter</a>
       <a class="btn" href="/telegram" data-link data-telegram="footer">Telegram</a>
-      <a class="btn" href="/contact" data-link>Book Demo</a>
+      <a class="btn" href="/contact" data-link>${T('Book Demo')}</a>
     </div>
     <nav class="foot-tools-hub" aria-label="Free AI Tools and Live Benchmarks" style="display:flex;flex-wrap:wrap;gap:10px 14px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08);font-size:12.5px">
-      <strong style="color:var(--gold)">Free AI Tools &amp; Live Index:</strong>
+      <strong style="color:var(--gold)">${t('foot.toolsHeading')}</strong>
       <a href="/tools/ai-readiness-audit">Free AI-Readiness Audit</a>
       <a href="/index/ai-readiness">Global AI-Readiness World Index</a>
       <a href="/academy">6-Campus Verifiable Academy</a>
@@ -1095,7 +1125,7 @@ function footer(route, opts) {
       <a href="/badges">Free SVG Badge Studio</a>
       <a href="/sitemap-index.xml" data-allow-raw="1">Sitemap Index</a>
       <span style="flex-basis:100%;height:0"></span>
-      <strong style="color:var(--gold)">Languages:</strong>
+      <strong style="color:var(--gold)">${t('foot.languages')}</strong>
       <a href="/lang/es">Español</a>
       <a href="/lang/de">Deutsch</a>
       <a href="/lang/fr">Français</a>
@@ -1108,8 +1138,8 @@ function footer(route, opts) {
   </div>
   <div class="foot-grid">
     <div>
-      <div class="brand" style="margin-bottom:14px"><div class="brand-logo brand-logo-photo" aria-hidden="true"><img src="${assetPath('/assets/zeus/brand-176.avif')}" alt="" width="72" height="72" decoding="async" data-fallback="hide"/></div><div><span class="zeus-wordmark" data-cic="volt-aurora" aria-label="ZeusAI">Zeus<span class="ai">AI</span></span><small>Enterprise router · Marketplace</small></div></div>
-      <p style="color:var(--ink-dim);font-size:13.5px;line-height:1.6;max-width:360px">The public shelf is the marketplace. Engagement packs are scoped on their own pages. Property of ${OWNER.name}.</p>
+      <div class="brand" style="margin-bottom:14px"><div class="brand-logo brand-logo-photo" aria-hidden="true"><img src="${assetPath('/assets/zeus/brand-176.avif')}" alt="" width="72" height="72" decoding="async" data-fallback="hide"/></div><div><span class="zeus-wordmark" data-cic="volt-aurora" aria-label="ZeusAI">Zeus<span class="ai">AI</span></span><small>${t('foot.brandTag')}</small></div></div>
+      <p style="color:var(--ink-dim);font-size:13.5px;line-height:1.6;max-width:360px">${t('foot.blurb', { owner: OWNER.name })}</p>
     </div>
     <div><h3 class="footer-col-title">Product</h3><ul>
       <li><a href="/services" data-link>Services</a></li>
@@ -1123,7 +1153,7 @@ function footer(route, opts) {
       <li><a href="/solutions/autonomous-agents" data-link>Autonomous Agents</a></li>
       <li><a href="/buy" data-link><strong style="color:#f7931a">Buy now</strong></a></li>
       <li><a href="/enterprise" data-link>Enterprise</a></li>
-      <li class="foot-rest"><details><summary>More product pages</summary><ul>
+      <li class="foot-rest"><details><summary>${t('foot.moreProduct')}</summary><ul>
       <li><a href="/wizard" data-link>Find my plan</a></li>
       </ul></details></li>
     </ul></div>
@@ -1144,7 +1174,7 @@ function footer(route, opts) {
       <li><a href="/security" data-link>Security</a></li>
       <li><a href="/refund" data-link>Refund Guarantee</a></li>
       <li><a href="/sla" data-link>SLA</a></li>
-      <li class="foot-rest"><details><summary>More trust pages</summary><ul>
+      <li class="foot-rest"><details><summary>${t('foot.moreTrust')}</summary><ul>
       <li><a href="/rails" data-link>Payment rails</a></li>
       <li><a href="/trust-safety" data-link>Trust and safety</a></li>
       <li><a href="/commercial" data-link>Commercial desk</a></li>
@@ -1161,7 +1191,7 @@ function footer(route, opts) {
       <li><a href="/legal" data-link>Legal</a></li>
       <li><a href="/privacy" data-link>Privacy</a></li>
       <li><a href="/terms" data-link>Terms</a></li>
-      <li class="foot-rest"><details><summary>More company pages</summary><ul>
+      <li class="foot-rest"><details><summary>${t('foot.moreCompany')}</summary><ul>
       <li><a href="/blog" data-link>Insights</a></li>
       <li><a href="/roadmap" data-link>Roadmap</a></li>
       <li><a href="/partners" data-link>Partners</a></li>
@@ -1176,7 +1206,7 @@ function footer(route, opts) {
     </ul></div>
   </div>
   <div class="foot-bot">
-    <span>© ${new Date().getFullYear()} ${OWNER.name}. All code, models and UI are original and the sole property of the repo owner.</span>
+    <span>© ${new Date().getFullYear()} ${OWNER.name}. ${t('foot.rights')}</span>
     <span>Powered by Zeus Core · Merkle-chained receipts · Ed25519 signatures</span>
   </div>
 </footer>
@@ -2917,7 +2947,11 @@ function _homeFeaturedServices() {
 </section>`;
 }
 
-function pageHome() {
+function pageHome(opts = {}) {
+  // I18N/1.0: hero + section frame copy renders in the resolved
+  // locale; catalog-driven card copy stays with the catalog (Phase 2).
+  const t = i18n.createTranslator(_localeFromOpts(opts));
+  const T = (en) => i18n.chromeLabel(_localeFromOpts(opts), en);
   // Featured 6 services for SSR strip on the homepage. We pick the 2 cheapest
   // from each tier so the page always shows a buyable price range without
   // depending on JS hydration.
@@ -2933,22 +2967,22 @@ function pageHome() {
   const _featuredHtml = _featured.length
     ? `<section id="homeFeatured" style="margin:40px 0 0">
   <div class="section-title">
-    <div><span class="kicker">Featured services</span><h2>Buy a real ZeusAI service <span class="grad">in under a minute.</span></h2></div>
-    <p>Four concrete deliverables you can pay for right now in BTC. Browse the full catalogue on <a href="/services" data-link>/services</a>.</p>
+    <div><span class="kicker">${t('home.featuredKicker')}</span><h2>${t('home.featuredH2a')}<span class="grad">${t('home.featuredH2b')}</span></h2></div>
+    <p>${t('home.featuredP')}</p>
   </div>
   ${_ssrCatalogGrid(_featured, { gridId: 'homeFeaturedGrid', minCol: 280 })}
   <div id="homeEnterpriseRow" class="card" style="margin:18px 0 0;padding:16px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:linear-gradient(135deg,rgba(138,92,255,.10),rgba(62,160,255,.06));border:1px solid rgba(138,92,255,.35)">
     <div style="min-width:240px;flex:1">
-      <span class="kicker">Building at scale?</span>
-      <h3 style="margin:6px 0 2px;font-size:18px">Enterprise work starts with the kickoff file.</h3>
-      <p style="margin:0;color:var(--ink-dim);font-size:13.5px">The price is the kickoff file: a discovery brief, a commercial proposal, and a draft statement of work. A license, the source, and a private cloud are not for sale here.</p>
+      <span class="kicker">${t('home.scaleKicker')}</span>
+      <h3 style="margin:6px 0 2px;font-size:18px">${t('home.scaleH3')}</h3>
+      <p style="margin:0;color:var(--ink-dim);font-size:13.5px">${t('home.scaleP')}</p>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
-      <a class="btn btn-ghost" href="/services" data-link>Explore Enterprise →</a>
-      <a class="btn" href="/pricing" data-link>See pricing</a>
+      <a class="btn btn-ghost" href="/services" data-link>${t('home.exploreEnterprise')}</a>
+      <a class="btn" href="/pricing" data-link>${t('home.seePricing')}</a>
     </div>
   </div>
-  <p style="text-align:center;margin:18px 0 0"><a class="btn btn-ghost" href="/services" data-link>Browse the full catalogue →</a></p>
+  <p style="text-align:center;margin:18px 0 0"><a class="btn btn-ghost" href="/services" data-link>${t('home.browseCatalogue')}</a></p>
 </section>` : '';
   // Post-featured commerce proof rail: live on-chain sales + BTC-discount chip.
   // Both are SSR containers hydrated by client.js hydrateHomeProof().
@@ -2956,8 +2990,8 @@ function pageHome() {
   <div class="grid phone-stack" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px">
     <div id="homeLiveSales" class="card" style="background:linear-gradient(135deg,rgba(0,255,163,.06),rgba(0,212,255,.06));border:1px solid rgba(0,255,163,.30);padding:18px" data-home-live-sales>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-        <span class="kicker" style="color:#00ffa3">⚡ Live settlements</span>
-        <span style="font-size:11px;color:var(--ink-dim)">Bitcoin (-10%) · PayPal · NOWPayments (card/crypto) live</span>
+        <span class="kicker" style="color:#00ffa3">${t('home.liveSettlements')}</span>
+        <span style="font-size:11px;color:var(--ink-dim)">${t('home.railsNote')}</span>
       </div>
       <div id="homeLiveSalesBody" style="margin-top:10px;font-family:var(--mono);font-size:12.5px;line-height:1.7;color:var(--ink-dim)">Settlements appear here after a payment is confirmed. <a href="#concierge" style="color:#00ffa3">Ask what to buy →</a></div>
     </div>
@@ -3313,8 +3347,8 @@ ${_zaccBanner}
 
 <section>
   <div class="section-title">
-    <div><span class="kicker">Verticals</span><h2>Eighteen industries. <span class="grad">One sovereign brain.</span></h2></div>
-    <p>From finance to pharma, ZeusAI offers vertical architecture packs — engagement kickoff with compliance, pricing, and marketplace lineage. Not a finished OS shipped on payment.</p>
+    <div><span class="kicker">${t('home.verticalsKicker')}</span><h2>${t('home.verticalsH2a')}<span class="grad">${t('home.verticalsH2b')}</span></h2></div>
+    <p>${t('home.verticalsP')}</p>
   </div>
   <div class="grid" id="verticals"></div>
 </section>`;
@@ -3327,60 +3361,60 @@ ${_zaccBanner}
   </div>
   <div class="hero-grid">
     <div class="hero-copy">
-      <p class="hero-future"><span class="hero-future-plate"><span class="hero-future-type">Building the future</span></span></p>
+      <p class="hero-future"><span class="hero-future-plate"><span class="hero-future-type">${t('home.future')}</span></span></p>
       <p class="hero-brand">ZeusAI</p>
-      <h1 id="dtHeroH1">See how AI engines read your site. Fix it. Prove it signed.</h1>
+      <h1 id="dtHeroH1">${t('home.h1')}</h1>
       <aside data-ai-summary="ZeusAI publishes a model-router sales page, a self-healing sales page, and a shelf whose prices are in the HTML. The 70 percent line is the page slogan." style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">
         <h2>What an agent can verify</h2>
         <p>Model routing is described at /solutions/model-routing. Self-healing is described at /solutions/self-healing. Shelf prices are server-rendered from the live quote.</p>
       </aside>
-      <p class="lead" id="dtHeroLead">Start with the free 12-point AI-readiness scan — no account. Then the $49 audit gives you the full SEO/AI-search and security report with ready-to-deploy fix files and a signed Proof-of-Fix receipt.</p>
+      <p class="lead" id="dtHeroLead">${t('home.lead')}</p>
       <div id="heroXrayBox" style="margin:14px 0 18px;padding:14px;border-radius:14px;background:rgba(10,16,34,.84);border:1px solid rgba(0,255,163,.38);max-width:600px">
-        <div style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#00ffa3;margin-bottom:7px">⚡ Free 4-Engine AI-Search X-Ray (readiness check — not live LLM queries)</div>
+        <div style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#00ffa3;margin-bottom:7px">${t('home.xrayTitle')}</div>
         <form id="heroXrayForm" style="display:flex;gap:8px;flex-wrap:wrap">
-          <input id="heroXrayUrl" type="text" inputmode="url" required placeholder="Enter any website — e.g. yourcompany.com" aria-label="Website domain for instant AI-Search X-Ray" style="flex:1;min-width:190px;padding:10px 12px;border-radius:10px;border:1px solid rgba(148,163,184,.35);background:#060a16;color:#fff;font-size:14px"/>
-          <button id="heroXrayBtn" type="submit" class="btn btn-primary" style="padding:10px 16px;font-size:13.5px">Scan Free (2s) →</button>
+          <input id="heroXrayUrl" type="text" inputmode="url" required placeholder="${t('home.xrayPlaceholder')}" aria-label="${t('home.xrayPlaceholder')}" style="flex:1;min-width:190px;padding:10px 12px;border-radius:10px;border:1px solid rgba(148,163,184,.35);background:#060a16;color:#fff;font-size:14px"/>
+          <button id="heroXrayBtn" type="submit" class="btn btn-primary" style="padding:10px 16px;font-size:13.5px">${t('home.xrayBtn')}</button>
         </form>
-        <div id="heroXrayOut" style="margin-top:10px;font-size:12.5px;color:#b8cdf2">Checks <code>/llms.txt</code>, AI crawler <code>robots.txt</code>, JSON-LD &amp; HSTS/CSP · Zero signup · Optional fixes: <b>$9 Express</b>, <b>$19 Fix Pack</b>, or full <b>$49 Audit</b>.</div>
+        <div id="heroXrayOut" style="margin-top:10px;font-size:12.5px;color:#b8cdf2">${t('home.xrayNote')}</div>
       </div>
       <div class="hero-cta">
-        <a class="btn btn-primary dt-cta-glow" id="dtHeroCta" href="/services/instant-website-audit" data-link>Buy the website audit${_auditOfferText() ? (' · ' + _auditOfferText()) : ''}</a>
-        <a class="hero-cta-secondary" href="/products" data-link>Explore all ${(() => { try { return require('../../commerce/public-shelf').publicShelf().length; } catch (_) { return 0; } })()} services →</a>
+        <a class="btn btn-primary dt-cta-glow" id="dtHeroCta" href="/services/instant-website-audit" data-link>${t('home.ctaBuy')}${_auditOfferText() ? (' · ' + _auditOfferText()) : ''}</a>
+        <a class="hero-cta-secondary" href="/products" data-link>${t('home.ctaExplore', { count: (() => { try { return require('../../commerce/public-shelf').publicShelf().length; } catch (_) { return 0; } })() })}</a>
         <a class="hero-cta-secondary" href="/social-network" data-link>ZeusAI Social</a>
       </div>
-      <p class="hero-proof-strip" style="margin:14px 0 0;font-size:13px;color:#b8cdf2;max-width:640px;line-height:1.6">The <b style="color:#fff">$49 Website Audit</b> is one fixed price: full SEO/AI-search &amp; security report + ready-to-deploy fix files. <a href="/samples" data-link style="color:#00ffa3;font-weight:700">Read a dated sample first</a> · <a href="/witness" data-link style="color:#00ffa3;font-weight:700">Ed25519-signed delivery, publicly verifiable</a> · <a href="/refund" data-link style="color:#00ffa3;font-weight:700">Fix-or-refund within 14 days</a> if materially not as described.</p>
+      <p class="hero-proof-strip" style="margin:14px 0 0;font-size:13px;color:#b8cdf2;max-width:640px;line-height:1.6">${t('home.proofA')} <a href="/samples" data-link style="color:#00ffa3;font-weight:700">${t('home.proofSample')}</a> · <a href="/witness" data-link style="color:#00ffa3;font-weight:700">${t('home.proofWitness')}</a> · <a href="/refund" data-link style="color:#00ffa3;font-weight:700">${t('home.proofRefund')}</a> ${t('home.proofTail')}</p>
       <div class="hero-meta-bar">
         <ul class="cost-trust" aria-label="Trust badges">
-          <li>Secure</li>
-          <li>Demo prompt not stored</li>
-          <li><a href="/privacy" data-link>GDPR Compliant</a></li>
-          <li>₿ 10% Off BTC</li>
+          <li>${t('home.badgeSecure')}</li>
+          <li>${t('home.badgeDemo')}</li>
+          <li><a href="/privacy" data-link>${t('home.badgeGdpr')}</a></li>
+          <li>${t('home.badgeBtc')}</li>
         </ul>
         <div class="hero-meta-lines">
           <p class="cost-trust-note" id="auditLiveBtc">${_esc(_auditOfferText())}</p>
-          <p class="cost-trust-note" id="auditLiveBtcLock">Price locked for 15 minutes · ${_esc(_auditBtcText())}</p>
-          <p class="cost-trust-note">PayPal, card, and NOWPayments pay this list. Bitcoin pays 10% under it.</p>
-          <p class="cost-trust-note">${_commercial() && _commercial().demoLive() ? 'This demo does not store the prompt. A configured demo key calls the named model.' : 'This demo does not store the prompt and does not call a model provider.'} Customer records follow the <a href="/privacy" data-link>privacy policy</a>.</p>
+          <p class="cost-trust-note" id="auditLiveBtcLock">${t('home.priceLock')}${_esc(_auditBtcText())}</p>
+          <p class="cost-trust-note">${t('home.payNote')}</p>
+          <p class="cost-trust-note">${_commercial() && _commercial().demoLive() ? t('home.demoLive') : t('home.demoIdle')} ${t('home.privacyPre')} <a href="/privacy" data-link>${t('home.privacyLink')}</a>.</p>
         </div>
-        <p class="home-locale" id="homeLocale">English. The same page in every country. This address is not redirected.</p>
+        <p class="home-locale" id="homeLocale">${t('home.localeNote')}</p>
         ${authorityDesk.homeGuideLine()}
       </div>
     </div>
     <aside class="hero-exec-card" id="heroExecutiveCard" aria-label="ZeusAI Sovereign Architecture Overview">
       <div class="hero-exec-head">
-        <span class="hero-exec-badge"><span class="hero-exec-dot"></span> SOVEREIGN AI OS · LIVE</span>
-        <a href="/client-dashboard" data-link style="font-size:12px;color:#9fd0ff;font-weight:600">Launch Console →</a>
+        <span class="hero-exec-badge"><span class="hero-exec-dot"></span> ${t('home.execBadge')}</span>
+        <a href="/client-dashboard" data-link style="font-size:12px;color:#9fd0ff;font-weight:600">${T('Launch Console →')}</a>
       </div>
       <div class="hero-exec-kpis">
-        <div class="hero-exec-kpi"><strong style="color:#00ffa3">$49</strong><span>Website audit, one fixed price</span></div>
-        <div class="hero-exec-kpi"><strong style="color:#9fd0ff">${(() => { try { return require('../../commerce/public-shelf').publicShelf().length; } catch (_) { return 0; } })()}</strong><span>Services on the live shelf</span></div>
-        <div class="hero-exec-kpi"><strong style="color:#ffd36a">Free</strong><span>12-point AI-readiness scan</span></div>
-        <div class="hero-exec-kpi"><strong style="color:#c4b5fd">Ed25519</strong><span>Signed Proofs · Public Witness</span></div>
+        <div class="hero-exec-kpi"><strong style="color:#00ffa3">$49</strong><span>${t('home.kpiAudit')}</span></div>
+        <div class="hero-exec-kpi"><strong style="color:#9fd0ff">${(() => { try { return require('../../commerce/public-shelf').publicShelf().length; } catch (_) { return 0; } })()}</strong><span>${t('home.kpiServices')}</span></div>
+        <div class="hero-exec-kpi"><strong style="color:#ffd36a">${t('home.kpiFree')}</strong><span>${t('home.kpiScan')}</span></div>
+        <div class="hero-exec-kpi"><strong style="color:#c4b5fd">Ed25519</strong><span>${t('home.kpiProof')}</span></div>
       </div>
       <div class="hero-exec-flow" aria-label="Autonomous routing flow">
         <span>Prompt</span><span>→</span><span style="color:#00ffa3;font-weight:700">Zeus Router</span><span>→</span><span>Groq · DeepSeek · Claude</span>
       </div>
-      <a href="#concierge" class="hero-exec-cta" style="text-decoration:none">💬 Ask Zeus Sovereign AI (or Paste Any URL) →</a>
+      <a href="#concierge" class="hero-exec-cta" style="text-decoration:none">${t('home.askCta')}</a>
       <div id="heroFlagshipQuickCard" style="margin-top:14px;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,rgba(0,255,163,.14),rgba(56,189,248,.12));border:1px solid rgba(0,255,163,.42)">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
           <span style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#00ffa3">⚡ FREE DEVELOPER TOOLS &amp; TOP 3 FLAGSHIP</span>
@@ -3404,8 +3438,8 @@ ${_zaccBanner}
 </section>
 <section id="freeToolsHubHome" style="margin:28px 0 0">
   <div class="section-title" style="margin-bottom:18px">
-    <div><span class="kicker" style="color:#00ffa3">100% Free · Zero Signup · Instant Results</span><h2 style="font-size:clamp(24px,3vw,36px)">Free Sovereign AI-Search &amp; <span class="grad">Developer Tools</span></h2></div>
-    <p>Every tool below runs live against real public websites and APIs with zero login — built for developers, SEO teams, and AI agents.</p>
+    <div><span class="kicker" style="color:#00ffa3">${t('home.toolsKicker')}</span><h2 style="font-size:clamp(24px,3vw,36px)">${t('home.toolsH2a')}<span class="grad">${t('home.toolsH2b')}</span></h2></div>
+    <p>${t('home.toolsP')}</p>
   </div>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px">
     <a class="card" href="/tools/llms-txt-generator" style="display:block;text-decoration:none;border-color:rgba(0,255,163,.42)"><span class="tag" style="color:#00ffa3">NEW · FREE</span><h3 style="margin:8px 0 6px;font-size:16px;color:#fff">/llms.txt Generator</h3><p style="margin:0;font-size:13px">Auto-generate a spec-compliant /llms.txt &amp; AI-bot robots.txt from any live URL.</p></a>
@@ -6876,7 +6910,7 @@ function renderRoute(route, params = {}) {
     if (roadPage) return roadPage;
   } catch (_) { /* this route is not a roadmap desk */ }
   switch (route) {
-    case '/': return pageHome();
+    case '/': return pageHome(params);
     case '/origin': return pageOrigin(params);
     case '/from': return pageFrom(params);
     case '/buy': return sellSurface.pageBuy();
