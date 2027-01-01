@@ -2092,6 +2092,7 @@ const unicornCommerceConnector = require('./modules/unicornCommerceConnector');
 const billionScaleRevenueEngine = require('./modules/billionScaleRevenueEngine');
 const billionScaleActivationOrchestrator = require('./modules/billionScaleActivationOrchestrator');
 let v2 = null; try { v2 = require('./site/v2/shell'); } catch (e) { console.warn('[site/v2/shell] not loaded:', e.message); }
+let siteI18n = null; try { siteI18n = require('./site/i18n'); } catch (e) { console.warn('[site/i18n] not loaded:', e.message); }
 function getCinematicFallbackHtml(route) {
   const ownerBtc = BTC_WALLET || 'bc1q4f7e66z87mdfj56kz0dj5hvcnpmh0qh4wuv22e';
   return `<!doctype html><html lang="en" data-route="${route || '/'}"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta name="theme-color" content="#05040a"/><title>ZeusAI — Sovereign AI OS</title><style>
@@ -13730,7 +13731,10 @@ ${invoice.payer ? `<h2>Payer</h2><table><tr><th>Legal entity</th><td>${esc(invoi
         } catch(_) {}
 
         // ---- Language detect (ro, en, es, fr, de, pt, it, ar, zh)
-        const lang = detectLang(message, payload.lang);
+        // The payload's own lang wins (detectLang's explicit-hint slot);
+        // absent one, the site's resolved locale (I18N/1.0: cookie ->
+        // Accept-Language) is fed in as the hint.
+        const lang = detectLang(message, payload.lang || (siteI18n ? siteI18n.resolveLocale({ cookieHeader: req.headers.cookie, acceptLanguage: req.headers['accept-language'] }).locale : undefined));
 
         // ---- Live catalog
         const sources = (typeof getRuntimeDataSources === 'function') ? getRuntimeDataSources() : { services: [] };
@@ -13922,7 +13926,7 @@ ${invoice.payer ? `<h2>Payer</h2><table><tr><th>Legal entity</th><td>${esc(invoi
         const services = unifiedServices.length ? unifiedServices : (sources.services || []);
         const out = concierge50y.personalize({
           message: String(p.message||p.q||''),
-          lang: detectLang(String(p.message||p.q||''), p.lang),
+          lang: detectLang(String(p.message||p.q||''), p.lang || (siteI18n ? siteI18n.resolveLocale({ cookieHeader: req.headers.cookie, acceptLanguage: req.headers['accept-language'] }).locale : undefined)),
           customer: null,
           services,
           intent: 'general'
@@ -14387,11 +14391,22 @@ a{color:#8a5cff;text-decoration:none}
     // 30Y-LTS: per-request CSP nonce (Nginx forwards X-CSP-Nonce as $request_id;
     // if absent — local dev — we generate one. Inline scripts get this nonce.
     const nonce = String(req.headers['x-csp-nonce'] || crypto.randomBytes(12).toString('base64'));
-    // One English document on the generic URL. Country headers and
-    // Accept-Language do not change this HTML, and this URL does not
-    // redirect. A second language would need its own URL first.
-    const lang = 'en';
-    const autoLang = 'en';
+    // I18N/1.0 (WP-166): ONE locale resolution for the generic URL —
+    // explicit choice (?lang=, also what the shell switcher links to)
+    // -> stored preference cookie -> Accept-Language (the 12-language
+    // parser in src/site/i18n.js) -> English. No geo-IP: no country
+    // source exists in this stack and none is invented. An explicit
+    // choice is stored via Set-Cookie below. The /lang/:code doors
+    // remain the separate indexable native layer.
+    const __locale = siteI18n
+      ? siteI18n.resolveLocale({
+        queryLang: requestUrl.searchParams.get('lang'),
+        cookieHeader: req.headers.cookie,
+        acceptLanguage: req.headers['accept-language'],
+      })
+      : { locale: 'en', source: 'default' };
+    const lang = __locale.locale;
+    const autoLang = __locale.locale;
     // Known plans render their canonical USD in the HTML. Unknown plans and
     // $0 flows that are not a real free pledge/cancel do not render a payment
     // page with a blank amount. POST /api/checkout/create is unchanged.
@@ -14626,10 +14641,15 @@ a{color:#8a5cff;text-decoration:none}
       'X-CSP-Nonce': nonce,
       'X-Unicorn-Ssr-Cache': __ssrFromMemo ? 'hit' : 'miss',
       'Vary': __ppActive
-        ? 'Accept-Encoding, Cookie, Save-Data, Sec-CH-Prefers-Reduced-Data, ECT, Downlink'
-        : 'Accept-Encoding, Cookie',
-      'Content-Language': 'en'
+        ? 'Accept-Language, Accept-Encoding, Cookie, Save-Data, Sec-CH-Prefers-Reduced-Data, ECT, Downlink'
+        : 'Accept-Language, Accept-Encoding, Cookie',
+      'Content-Language': lang
     };
+    // I18N/1.0: an explicit language choice (?lang= / the switcher) is
+    // remembered in the preference cookie the resolver reads second.
+    if (siteI18n && __locale.source === 'explicit') {
+      responseHeaders['Set-Cookie'] = siteI18n.buildLocaleCookie(lang);
+    }
     if (linkHeader) responseHeaders.Link = linkHeader;
     if (__ppActive) {
       // 50-year-standard digital-equity hint: ask the browser to send

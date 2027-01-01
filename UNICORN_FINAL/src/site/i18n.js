@@ -1,0 +1,991 @@
+'use strict';
+
+/**
+ * I18N/1.0 — ONE locale resolution + ONE dictionary for zeusai.pro.
+ *
+ * Owner directive (2027-01-01): the site presents itself in the
+ * visitor's language, worldwide. Phase 1 (WP-166) localizes the shell
+ * chrome (nav, footer, CTAs) and the homepage hero/sections on the ONE
+ * generic document. There are no per-language homepage URLs and no
+ * geo-IP: no country source exists in this stack, and none is
+ * invented. The /lang/:code doors (global-lang-doors.js) remain the
+ * separate, indexable native layer and are untouched.
+ *
+ * Resolution order (the ONLY resolution; SSR entry + sovereign router
+ * both consume resolveLocale):
+ *   1. explicit choice — ?lang= on the request, or the shell language
+ *      switcher (which links to ?lang=); a valid explicit choice is
+ *      stored in the zeus_lang preference cookie by the SSR entry.
+ *   2. stored preference — the zeus_lang cookie.
+ *   3. Accept-Language — parsed with the same 12-language algorithm
+ *      the sovereign layer has always used (detectLang there).
+ *   4. default 'en'.
+ *
+ * The dictionary promotes the concierge's T(dict) pattern
+ * (src/index.js composeReply) into one module: T(locale)(key) reads
+ * DICTIONARY[locale][key], falls back per-string to English, and
+ * never renders a raw dictionary key. The 9 door languages
+ * (en ro es fr de it pt ja ar) carry complete dictionaries; the other
+ * parser languages (zh ru hi) resolve as locales (html lang,
+ * Content-Language, og:locale) with English strings until Phase 2.
+ */
+
+const SUPPORTED_LANGS = ['en', 'ro', 'es', 'fr', 'de', 'it', 'pt', 'zh', 'ja', 'ar', 'ru', 'hi'];
+const DOOR_LANGS = ['en', 'ro', 'es', 'fr', 'de', 'it', 'pt', 'ja', 'ar'];
+const DEFAULT_LOCALE = 'en';
+const COOKIE_NAME = 'zeus_lang';
+const COOKIE_MAX_AGE = 60 * 60 * 24 * 365; // one year, seconds
+
+const OG_LOCALES = {
+  en: 'en_US', ro: 'ro_RO', es: 'es_ES', fr: 'fr_FR', de: 'de_DE',
+  it: 'it_IT', pt: 'pt_PT', ja: 'ja_JP', ar: 'ar_EG', zh: 'zh_CN',
+  ru: 'ru_RU', hi: 'hi_IN',
+};
+
+const NATIVE_NAMES = {
+  en: 'English', ro: 'Română', es: 'Español', fr: 'Français',
+  de: 'Deutsch', it: 'Italiano', pt: 'Português', ja: '日本語',
+  ar: 'العربية', zh: '中文', ru: 'Русский', hi: 'हिन्दी',
+};
+
+const RTL_LANGS = ['ar'];
+
+/** Normalize a raw language tag ('ro-RO', 'PT-br', ' xx ') to a
+ *  supported base code, or null when it names no supported language. */
+function normalizeLocale(raw) {
+  if (raw == null) return null;
+  const code = String(raw).trim().toLowerCase().split('-')[0].split('_')[0];
+  return SUPPORTED_LANGS.includes(code) ? code : null;
+}
+
+/** The sovereign layer's Accept-Language algorithm (q-sorted prefs,
+ *  first supported base code wins). Returns null when nothing matches. */
+function parseAcceptLanguage(header) {
+  const hdr = String(header || '').toLowerCase();
+  if (!hdr) return null;
+  const prefs = hdr.split(',').map((p) => {
+    const [code, q] = p.trim().split(';q=');
+    return { code: String(code || '').split('-')[0], q: Number(q || 1) };
+  }).sort((a, b) => b.q - a.q);
+  for (const p of prefs) if (SUPPORTED_LANGS.includes(p.code)) return p.code;
+  return null;
+}
+
+/** Parse a Cookie header into a plain object (first value wins). */
+function parseCookies(header) {
+  const out = {};
+  for (const part of String(header || '').split(';')) {
+    const idx = part.indexOf('=');
+    if (idx < 0) continue;
+    const name = part.slice(0, idx).trim();
+    if (!name || out[name] !== undefined) continue;
+    let value = part.slice(idx + 1).trim();
+    try { value = decodeURIComponent(value); } catch (_) { /* keep raw */ }
+    out[name] = value;
+  }
+  return out;
+}
+
+/**
+ * THE locale resolution. Inputs are raw request facts; every input is
+ * optional and tolerated missing (the sovereign test harness calls
+ * handlers with bare { headers: {} } requests).
+ * Returns { locale, source } with source one of
+ * 'explicit' | 'cookie' | 'accept-language' | 'default'.
+ */
+function resolveLocale(input) {
+  const opts = input || {};
+  const explicit = normalizeLocale(opts.queryLang);
+  if (explicit) return { locale: explicit, source: 'explicit' };
+  const cookies = opts.cookies || parseCookies(opts.cookieHeader);
+  const stored = normalizeLocale(cookies[COOKIE_NAME]);
+  if (stored) return { locale: stored, source: 'cookie' };
+  const accepted = parseAcceptLanguage(opts.acceptLanguage);
+  if (accepted) return { locale: accepted, source: 'accept-language' };
+  return { locale: DEFAULT_LOCALE, source: 'default' };
+}
+
+/** Convenience wrapper for a Node req + an already-parsed URL. */
+function resolveLocaleFromRequest(req, url) {
+  const headers = (req && req.headers) || {};
+  let queryLang = null;
+  if (url && url.searchParams) queryLang = url.searchParams.get('lang');
+  else if (req && req.url) {
+    try { queryLang = new URL(String(req.url), 'https://zeusai.pro').searchParams.get('lang'); } catch (_) { queryLang = null; }
+  }
+  return resolveLocale({
+    queryLang,
+    cookieHeader: headers.cookie,
+    acceptLanguage: headers['accept-language'],
+  });
+}
+
+/** Set-Cookie value that stores an explicit choice. */
+function buildLocaleCookie(locale) {
+  const code = normalizeLocale(locale) || DEFAULT_LOCALE;
+  return COOKIE_NAME + '=' + code + '; Path=/; Max-Age=' + COOKIE_MAX_AGE + '; SameSite=Lax';
+}
+
+function ogLocale(locale) {
+  return OG_LOCALES[normalizeLocale(locale) || DEFAULT_LOCALE] || 'en_US';
+}
+
+function isRtl(locale) {
+  return RTL_LANGS.includes(normalizeLocale(locale) || '');
+}
+
+/**
+ * The dictionary. Keys are stable dotted names; values are authored
+ * copy. Door-language dictionaries are COMPLETE (the suite pins it);
+ * a missing string in any locale falls back to the English string,
+ * never to the key. {name} placeholders are interpolated by t().
+ */
+const DICTIONARY = {
+  en: {
+    'meta.title': 'ZeusAI | Free AI-Search Scan, $49 Website Audit, Signed Proof-of-Fix',
+    'meta.description': 'See how AI engines read your site: free 12-point AI-readiness scan, $49 SEO/AI-search and security audit with fix files, signed Proof-of-Fix receipts, $49/mo monitor.',
+    'chrome.skip': 'Skip to content',
+    'nav.tagline': 'Scan · Audit · Signed proof',
+    'nav.freeScan': 'Free scan',
+    'nav.services': 'Services',
+    'nav.social': 'Social',
+    'nav.academy': 'Academy',
+    'nav.developers': 'Developers',
+    'nav.account': 'Account',
+    'nav.pricing': 'Pricing',
+    'nav.myAccount': 'My Account',
+    'nav.auditCta': 'Audit $49',
+    'nav.console': 'Launch Console →',
+    'nav.ask': 'Ask ZeusAI',
+    'nav.toggle': 'Toggle navigation',
+    'switcher.label': 'Language',
+    'foot.lead1': 'Free AI-readiness scan, $49 audit, signed Proof-of-Fix, $49/mo monitor — one catalog, one price per offer. Property of {owner}.',
+    'foot.lead2pre': 'All deliveries are signed and verifiable at',
+    'foot.lead2ledger': 'Public ledger:',
+    'foot.lead2report': 'Weekly report:',
+    'foot.bookDemo': 'Book Demo',
+    'foot.toolsHeading': 'Free AI Tools & Live Index:',
+    'foot.languages': 'Languages:',
+    'foot.brandTag': 'Enterprise router · Marketplace',
+    'foot.blurb': 'The public shelf is the marketplace. Engagement packs are scoped on their own pages. Property of {owner}.',
+    'foot.moreProduct': 'More product pages',
+    'foot.moreTrust': 'More trust pages',
+    'foot.moreCompany': 'More company pages',
+    'foot.rights': 'All code, models and UI are original and the sole property of the repo owner.',
+    'home.future': 'Building the future',
+    'home.h1': 'See how AI engines read your site. Fix it. Prove it signed.',
+    'home.lead': 'Start with the free 12-point AI-readiness scan — no account. Then the $49 audit gives you the full SEO/AI-search and security report with ready-to-deploy fix files and a signed Proof-of-Fix receipt.',
+    'home.xrayTitle': '⚡ Free 4-Engine AI-Search X-Ray (readiness check — not live LLM queries)',
+    'home.xrayPlaceholder': 'Enter any website — e.g. yourcompany.com',
+    'home.xrayBtn': 'Scan Free (2s) →',
+    'home.xrayNote': 'Checks <code>/llms.txt</code>, AI crawler <code>robots.txt</code>, JSON-LD &amp; HSTS/CSP · Zero signup · Optional fixes: <b>$9 Express</b>, <b>$19 Fix Pack</b>, or full <b>$49 Audit</b>.',
+    'home.ctaBuy': 'Buy the website audit',
+    'home.ctaExplore': 'Explore all {count} services →',
+    'home.proofA': 'The <b style="color:#fff">$49 Website Audit</b> is one fixed price: full SEO/AI-search &amp; security report + ready-to-deploy fix files.',
+    'home.proofSample': 'Read a dated sample first',
+    'home.proofWitness': 'Ed25519-signed delivery, publicly verifiable',
+    'home.proofRefund': 'Fix-or-refund within 14 days',
+    'home.proofTail': 'if materially not as described.',
+    'home.badgeSecure': 'Secure',
+    'home.badgeDemo': 'Demo prompt not stored',
+    'home.badgeGdpr': 'GDPR Compliant',
+    'home.badgeBtc': '₿ 10% Off BTC',
+    'home.priceLock': 'Price locked for 15 minutes · ',
+    'home.payNote': 'PayPal, card, and NOWPayments pay this list. Bitcoin pays 10% under it.',
+    'home.demoLive': 'This demo does not store the prompt. A configured demo key calls the named model.',
+    'home.demoIdle': 'This demo does not store the prompt and does not call a model provider.',
+    'home.privacyPre': 'Customer records follow the',
+    'home.privacyLink': 'privacy policy',
+    'home.localeNote': 'Shown in English — change it any time from the language menu above. This address does not change.',
+    'home.execBadge': 'SOVEREIGN AI OS · LIVE',
+    'home.kpiAudit': 'Website audit, one fixed price',
+    'home.kpiServices': 'Services on the live shelf',
+    'home.kpiFree': 'Free',
+    'home.kpiScan': '12-point AI-readiness scan',
+    'home.kpiProof': 'Signed Proofs · Public Witness',
+    'home.askCta': '💬 Ask Zeus Sovereign AI (or Paste Any URL) →',
+    'home.liveSettlements': '⚡ Live settlements',
+    'home.railsNote': 'Bitcoin (-10%) · PayPal · NOWPayments (card/crypto) live',
+    'home.featuredKicker': 'Featured services',
+    'home.featuredH2a': 'Buy a real ZeusAI service ',
+    'home.featuredH2b': 'in under a minute.',
+    'home.featuredP': 'Four concrete deliverables you can pay for right now in BTC. Browse the full catalogue on <a href="/services" data-link>/services</a>.',
+    'home.scaleKicker': 'Building at scale?',
+    'home.scaleH3': 'Enterprise work starts with the kickoff file.',
+    'home.scaleP': 'The price is the kickoff file: a discovery brief, a commercial proposal, and a draft statement of work. A license, the source, and a private cloud are not for sale here.',
+    'home.exploreEnterprise': 'Explore Enterprise →',
+    'home.seePricing': 'See pricing',
+    'home.browseCatalogue': 'Browse the full catalogue →',
+    'home.verticalsKicker': 'Verticals',
+    'home.verticalsH2a': 'Eighteen industries. ',
+    'home.verticalsH2b': 'One sovereign brain.',
+    'home.verticalsP': 'From finance to pharma, ZeusAI offers vertical architecture packs — engagement kickoff with compliance, pricing, and marketplace lineage. Not a finished OS shipped on payment.',
+    'home.toolsKicker': '100% Free · Zero Signup · Instant Results',
+    'home.toolsH2a': 'Free Sovereign AI-Search &amp; ',
+    'home.toolsH2b': 'Developer Tools',
+    'home.toolsP': 'Every tool below runs live against real public websites and APIs with zero login — built for developers, SEO teams, and AI agents.',
+  },
+  ro: {
+    'meta.title': 'ZeusAI | Scanare AI-Search Gratuită, Audit Site $49, Proof-of-Fix Semnat',
+    'meta.description': 'Vezi cum citesc motoarele AI site-ul tău: scanare gratuită de pregătire AI în 12 puncte, audit SEO/AI-search și de securitate la $49 cu fișiere de remediere, chitanțe Proof-of-Fix semnate, monitor la $49/lună.',
+    'chrome.skip': 'Sari la conținut',
+    'nav.tagline': 'Scanare · Audit · Dovadă semnată',
+    'nav.freeScan': 'Scanare gratuită',
+    'nav.services': 'Servicii',
+    'nav.social': 'Social',
+    'nav.academy': 'Academie',
+    'nav.developers': 'Dezvoltatori',
+    'nav.account': 'Cont',
+    'nav.pricing': 'Prețuri',
+    'nav.myAccount': 'Contul meu',
+    'nav.auditCta': 'Audit $49',
+    'nav.console': 'Deschide Consola →',
+    'nav.ask': 'Întreabă ZeusAI',
+    'nav.toggle': 'Comută navigarea',
+    'switcher.label': 'Limbă',
+    'foot.lead1': 'Scanare gratuită de pregătire AI, audit la $49, Proof-of-Fix semnat, monitor la $49/lună — un singur catalog, un singur preț per ofertă. Proprietatea lui {owner}.',
+    'foot.lead2pre': 'Toate livrările sunt semnate și verificabile la',
+    'foot.lead2ledger': 'Registru public:',
+    'foot.lead2report': 'Raport săptămânal:',
+    'foot.bookDemo': 'Programează un Demo',
+    'foot.toolsHeading': 'Unelte AI Gratuite & Index Live:',
+    'foot.languages': 'Limbi:',
+    'foot.brandTag': 'Router enterprise · Marketplace',
+    'foot.blurb': 'Raftul public este piața. Pachetele de angajament sunt detaliate pe paginile lor. Proprietatea lui {owner}.',
+    'foot.moreProduct': 'Mai multe pagini de produs',
+    'foot.moreTrust': 'Mai multe pagini de încredere',
+    'foot.moreCompany': 'Mai multe pagini ale companiei',
+    'foot.rights': 'Tot codul, modelele și interfața sunt originale și proprietatea exclusivă a deținătorului depozitului.',
+    'home.future': 'Construim viitorul',
+    'home.h1': 'Vezi cum citesc motoarele AI site-ul tău. Repară-l. Dovedește-o semnat.',
+    'home.lead': 'Începe cu scanarea gratuită de pregătire AI în 12 puncte — fără cont. Apoi auditul de $49 îți dă raportul complet SEO/AI-search și de securitate, cu fișiere de remediere gata de instalat și o chitanță Proof-of-Fix semnată.',
+    'home.xrayTitle': '⚡ Radiografie AI-Search Gratuită pe 4 Motoare (verificare de pregătire — nu interogări LLM live)',
+    'home.xrayPlaceholder': 'Introdu orice site — ex. firma-ta.ro',
+    'home.xrayBtn': 'Scanează Gratuit (2s) →',
+    'home.xrayNote': 'Verifică <code>/llms.txt</code>, <code>robots.txt</code> pentru crawlere AI, JSON-LD &amp; HSTS/CSP · Fără înregistrare · Remedieri opționale: <b>Express $9</b>, <b>Fix Pack $19</b> sau <b>Audit complet $49</b>.',
+    'home.ctaBuy': 'Cumpără auditul de site',
+    'home.ctaExplore': 'Explorează toate cele {count} servicii →',
+    'home.proofA': '<b style="color:#fff">Auditul de Site de $49</b> are un preț fix: raport complet SEO/AI-search &amp; de securitate + fișiere de remediere gata de instalat.',
+    'home.proofSample': 'Citește mai întâi un eșantion datat',
+    'home.proofWitness': 'Livrare semnată Ed25519, verificabilă public',
+    'home.proofRefund': 'Repară-sau-rambursare în 14 zile',
+    'home.proofTail': 'dacă nu este în mod material conform descrierii.',
+    'home.badgeSecure': 'Securizat',
+    'home.badgeDemo': 'Promptul demo nu este stocat',
+    'home.badgeGdpr': 'Conform GDPR',
+    'home.badgeBtc': '₿ -10% la plata cu BTC',
+    'home.priceLock': 'Preț blocat 15 minute · ',
+    'home.payNote': 'PayPal, cardul și NOWPayments plătesc acest preț de listă. Bitcoin plătește cu 10% sub el.',
+    'home.demoLive': 'Acest demo nu stochează promptul. O cheie demo configurată apelează modelul numit.',
+    'home.demoIdle': 'Acest demo nu stochează promptul și nu apelează niciun furnizor de modele.',
+    'home.privacyPre': 'Datele clienților urmează',
+    'home.privacyLink': 'politica de confidențialitate',
+    'home.localeNote': 'Afișat în română — o poți schimba oricând din meniul de limbă de mai sus. Adresa nu se schimbă.',
+    'home.execBadge': 'SISTEM AI SUVERAN · LIVE',
+    'home.kpiAudit': 'Audit de site, un preț fix',
+    'home.kpiServices': 'Servicii pe raftul live',
+    'home.kpiFree': 'Gratuit',
+    'home.kpiScan': 'Scanare de pregătire AI în 12 puncte',
+    'home.kpiProof': 'Dovezi Semnate · Martor Public',
+    'home.askCta': '💬 Întreabă Zeus Sovereign AI (sau lipește orice URL) →',
+    'home.liveSettlements': '⚡ Decontări live',
+    'home.railsNote': 'Bitcoin (-10%) · PayPal · NOWPayments (card/crypto) active',
+    'home.featuredKicker': 'Servicii recomandate',
+    'home.featuredH2a': 'Cumpără un serviciu ZeusAI real ',
+    'home.featuredH2b': 'în mai puțin de un minut.',
+    'home.featuredP': 'Patru livrabile concrete pe care le poți plăti chiar acum în BTC. Răsfoiește catalogul complet pe <a href="/services" data-link>/services</a>.',
+    'home.scaleKicker': 'Construiești la scară mare?',
+    'home.scaleH3': 'Lucrul enterprise începe cu fișierul de kickoff.',
+    'home.scaleP': 'Prețul este fișierul de kickoff: un brief de descoperire, o propunere comercială și un draft de statement of work. O licență, sursa și un cloud privat nu sunt de vânzare aici.',
+    'home.exploreEnterprise': 'Explorează Enterprise →',
+    'home.seePricing': 'Vezi prețurile',
+    'home.browseCatalogue': 'Răsfoiește catalogul complet →',
+    'home.verticalsKicker': 'Verticale',
+    'home.verticalsH2a': 'Optsprezece industrii. ',
+    'home.verticalsH2b': 'Un singur creier suveran.',
+    'home.verticalsP': 'De la finanțe la farma, ZeusAI oferă pachete de arhitectură pe verticale — kickoff de angajament cu conformitate, prețuri și linie de piață. Nu un sistem de operare finit livrat la plată.',
+    'home.toolsKicker': '100% Gratuit · Fără Înregistrare · Rezultate Instant',
+    'home.toolsH2a': 'Unelte Gratuite Suverane AI-Search &amp; ',
+    'home.toolsH2b': 'pentru Dezvoltatori',
+    'home.toolsP': 'Fiecare unealtă de mai jos rulează live pe site-uri și API-uri publice reale, fără autentificare — construite pentru dezvoltatori, echipe SEO și agenți AI.',
+  },
+  es: {
+    'meta.title': 'ZeusAI | Escaneo AI-Search Gratis, Auditoría Web $49, Proof-of-Fix Firmado',
+    'meta.description': 'Descubre cómo leen tu sitio los motores de IA: escaneo gratuito de preparación IA en 12 puntos, auditoría SEO/AI-search y de seguridad por $49 con archivos de corrección, recibos Proof-of-Fix firmados y monitor por $49/mes.',
+    'chrome.skip': 'Saltar al contenido',
+    'nav.tagline': 'Escaneo · Auditoría · Prueba firmada',
+    'nav.freeScan': 'Escaneo gratis',
+    'nav.services': 'Servicios',
+    'nav.social': 'Social',
+    'nav.academy': 'Academia',
+    'nav.developers': 'Desarrolladores',
+    'nav.account': 'Cuenta',
+    'nav.pricing': 'Precios',
+    'nav.myAccount': 'Mi cuenta',
+    'nav.auditCta': 'Auditoría $49',
+    'nav.console': 'Abrir la Consola →',
+    'nav.ask': 'Pregunta a ZeusAI',
+    'nav.toggle': 'Mostrar u ocultar navegación',
+    'switcher.label': 'Idioma',
+    'foot.lead1': 'Escaneo gratuito de preparación IA, auditoría por $49, Proof-of-Fix firmado, monitor por $49/mes — un solo catálogo, un solo precio por oferta. Propiedad de {owner}.',
+    'foot.lead2pre': 'Todas las entregas están firmadas y son verificables en',
+    'foot.lead2ledger': 'Registro público:',
+    'foot.lead2report': 'Informe semanal:',
+    'foot.bookDemo': 'Reservar una Demo',
+    'foot.toolsHeading': 'Herramientas IA Gratuitas e Índice en Vivo:',
+    'foot.languages': 'Idiomas:',
+    'foot.brandTag': 'Router empresarial · Marketplace',
+    'foot.blurb': 'El estante público es el marketplace. Los paquetes de compromiso se detallan en sus propias páginas. Propiedad de {owner}.',
+    'foot.moreProduct': 'Más páginas de producto',
+    'foot.moreTrust': 'Más páginas de confianza',
+    'foot.moreCompany': 'Más páginas de la empresa',
+    'foot.rights': 'Todo el código, los modelos y la interfaz son originales y propiedad exclusiva del dueño del repositorio.',
+    'home.future': 'Construyendo el futuro',
+    'home.h1': 'Descubre cómo leen tu sitio los motores de IA. Corrígelo. Demuéstralo firmado.',
+    'home.lead': 'Empieza con el escaneo gratuito de preparación IA en 12 puntos — sin cuenta. Después, la auditoría de $49 te da el informe completo de SEO/AI-search y seguridad, con archivos de corrección listos para desplegar y un recibo Proof-of-Fix firmado.',
+    'home.xrayTitle': '⚡ Radiografía AI-Search Gratuita de 4 Motores (verificación de preparación — no consultas LLM en vivo)',
+    'home.xrayPlaceholder': 'Introduce cualquier sitio web — ej. tuempresa.com',
+    'home.xrayBtn': 'Escanear Gratis (2s) →',
+    'home.xrayNote': 'Comprueba <code>/llms.txt</code>, <code>robots.txt</code> para rastreadores IA, JSON-LD &amp; HSTS/CSP · Sin registro · Correcciones opcionales: <b>Express $9</b>, <b>Fix Pack $19</b> o <b>Auditoría completa $49</b>.',
+    'home.ctaBuy': 'Comprar la auditoría web',
+    'home.ctaExplore': 'Explorar los {count} servicios →',
+    'home.proofA': 'La <b style="color:#fff">Auditoría Web de $49</b> tiene un precio fijo: informe completo de SEO/AI-search &amp; seguridad + archivos de corrección listos para desplegar.',
+    'home.proofSample': 'Lee primero una muestra con fecha',
+    'home.proofWitness': 'Entrega firmada con Ed25519, verificable públicamente',
+    'home.proofRefund': 'Corrección o reembolso en 14 días',
+    'home.proofTail': 'si no coincide materialmente con lo descrito.',
+    'home.badgeSecure': 'Seguro',
+    'home.badgeDemo': 'El prompt de la demo no se guarda',
+    'home.badgeGdpr': 'Conforme al RGPD',
+    'home.badgeBtc': '₿ 10% dto. en BTC',
+    'home.priceLock': 'Precio bloqueado durante 15 minutos · ',
+    'home.payNote': 'PayPal, tarjeta y NOWPayments pagan este precio de lista. Bitcoin paga un 10% menos.',
+    'home.demoLive': 'Esta demo no guarda el prompt. Una clave de demo configurada llama al modelo indicado.',
+    'home.demoIdle': 'Esta demo no guarda el prompt y no llama a ningún proveedor de modelos.',
+    'home.privacyPre': 'Los datos de clientes siguen la',
+    'home.privacyLink': 'política de privacidad',
+    'home.localeNote': 'Mostrado en español — cámbialo cuando quieras desde el menú de idioma de arriba. Esta dirección no cambia.',
+    'home.execBadge': 'SISTEMA IA SOBERANO · EN VIVO',
+    'home.kpiAudit': 'Auditoría web, un precio fijo',
+    'home.kpiServices': 'Servicios en el estante en vivo',
+    'home.kpiFree': 'Gratis',
+    'home.kpiScan': 'Escaneo de preparación IA en 12 puntos',
+    'home.kpiProof': 'Pruebas Firmadas · Testigo Público',
+    'home.askCta': '💬 Pregunta a Zeus Sovereign AI (o pega cualquier URL) →',
+    'home.liveSettlements': '⚡ Liquidaciones en vivo',
+    'home.railsNote': 'Bitcoin (-10%) · PayPal · NOWPayments (tarjeta/crypto) activos',
+    'home.featuredKicker': 'Servicios destacados',
+    'home.featuredH2a': 'Compra un servicio ZeusAI real ',
+    'home.featuredH2b': 'en menos de un minuto.',
+    'home.featuredP': 'Cuatro entregables concretos que puedes pagar ahora mismo en BTC. Explora el catálogo completo en <a href="/services" data-link>/services</a>.',
+    'home.scaleKicker': '¿Construyes a gran escala?',
+    'home.scaleH3': 'El trabajo empresarial empieza con el archivo de arranque.',
+    'home.scaleP': 'El precio es el archivo de arranque: un brief de descubrimiento, una propuesta comercial y un borrador de alcance de trabajo. Una licencia, el código fuente y una nube privada no están a la venta aquí.',
+    'home.exploreEnterprise': 'Explorar Enterprise →',
+    'home.seePricing': 'Ver precios',
+    'home.browseCatalogue': 'Explorar el catálogo completo →',
+    'home.verticalsKicker': 'Verticales',
+    'home.verticalsH2a': 'Dieciocho industrias. ',
+    'home.verticalsH2b': 'Un solo cerebro soberano.',
+    'home.verticalsP': 'De las finanzas a la farmacia, ZeusAI ofrece paquetes de arquitectura por vertical — arranque de compromiso con cumplimiento, precios y linaje de marketplace. No es un sistema operativo terminado que se envía al pagar.',
+    'home.toolsKicker': '100% Gratis · Sin Registro · Resultados Instantáneos',
+    'home.toolsH2a': 'Herramientas Gratuitas Soberanas de AI-Search &amp; ',
+    'home.toolsH2b': 'para Desarrolladores',
+    'home.toolsP': 'Cada herramienta siguiente funciona en vivo contra sitios web y APIs públicas reales, sin inicio de sesión — creadas para desarrolladores, equipos SEO y agentes IA.',
+  },
+  fr: {
+    'meta.title': 'ZeusAI | Scan AI-Search Gratuit, Audit de Site $49, Proof-of-Fix Signé',
+    'meta.description': 'Voyez comment les moteurs IA lisent votre site : scan gratuit de préparation IA en 12 points, audit SEO/AI-search et sécurité à $49 avec fichiers de correction, reçus Proof-of-Fix signés, moniteur à $49/mois.',
+    'chrome.skip': 'Aller au contenu',
+    'nav.tagline': 'Scan · Audit · Preuve signée',
+    'nav.freeScan': 'Scan gratuit',
+    'nav.services': 'Services',
+    'nav.social': 'Social',
+    'nav.academy': 'Académie',
+    'nav.developers': 'Développeurs',
+    'nav.account': 'Compte',
+    'nav.pricing': 'Tarifs',
+    'nav.myAccount': 'Mon compte',
+    'nav.auditCta': 'Audit $49',
+    'nav.console': 'Ouvrir la Console →',
+    'nav.ask': 'Demander à ZeusAI',
+    'nav.toggle': 'Afficher ou masquer la navigation',
+    'switcher.label': 'Langue',
+    'foot.lead1': 'Scan gratuit de préparation IA, audit à $49, Proof-of-Fix signé, moniteur à $49/mois — un seul catalogue, un seul prix par offre. Propriété de {owner}.',
+    'foot.lead2pre': 'Toutes les livraisons sont signées et vérifiables sur',
+    'foot.lead2ledger': 'Registre public :',
+    'foot.lead2report': 'Rapport hebdomadaire :',
+    'foot.bookDemo': 'Réserver une Démo',
+    'foot.toolsHeading': 'Outils IA Gratuits & Index en Direct :',
+    'foot.languages': 'Langues :',
+    'foot.brandTag': 'Routeur entreprise · Marketplace',
+    'foot.blurb': 'Le rayon public est la place de marché. Les packs d’engagement sont détaillés sur leurs propres pages. Propriété de {owner}.',
+    'foot.moreProduct': 'Plus de pages produit',
+    'foot.moreTrust': 'Plus de pages confiance',
+    'foot.moreCompany': 'Plus de pages entreprise',
+    'foot.rights': 'Tout le code, les modèles et l’interface sont originaux et la propriété exclusive du détenteur du dépôt.',
+    'home.future': 'Construire l’avenir',
+    'home.h1': 'Voyez comment les moteurs IA lisent votre site. Corrigez-le. Prouvez-le, signé.',
+    'home.lead': 'Commencez par le scan gratuit de préparation IA en 12 points — sans compte. Ensuite, l’audit à $49 vous donne le rapport complet SEO/AI-search et sécurité, avec des fichiers de correction prêts à déployer et un reçu Proof-of-Fix signé.',
+    'home.xrayTitle': '⚡ Radiographie AI-Search Gratuite 4 Moteurs (contrôle de préparation — pas de requêtes LLM en direct)',
+    'home.xrayPlaceholder': 'Saisissez n’importe quel site — ex. votreentreprise.fr',
+    'home.xrayBtn': 'Scanner Gratuitement (2s) →',
+    'home.xrayNote': 'Vérifie <code>/llms.txt</code>, le <code>robots.txt</code> des robots IA, JSON-LD &amp; HSTS/CSP · Zéro inscription · Corrections optionnelles : <b>Express $9</b>, <b>Fix Pack $19</b> ou <b>Audit complet $49</b>.',
+    'home.ctaBuy': 'Acheter l’audit de site',
+    'home.ctaExplore': 'Explorer les {count} services →',
+    'home.proofA': 'L’<b style="color:#fff">Audit de Site à $49</b> a un prix fixe : rapport complet SEO/AI-search &amp; sécurité + fichiers de correction prêts à déployer.',
+    'home.proofSample': 'Lisez d’abord un échantillon daté',
+    'home.proofWitness': 'Livraison signée Ed25519, vérifiable publiquement',
+    'home.proofRefund': 'Correction ou remboursement sous 14 jours',
+    'home.proofTail': 'si ce n’est matériellement pas conforme à la description.',
+    'home.badgeSecure': 'Sécurisé',
+    'home.badgeDemo': 'Le prompt de démo n’est pas conservé',
+    'home.badgeGdpr': 'Conforme au RGPD',
+    'home.badgeBtc': '₿ -10% en BTC',
+    'home.priceLock': 'Prix bloqué pendant 15 minutes · ',
+    'home.payNote': 'PayPal, la carte et NOWPayments paient ce prix catalogue. Bitcoin paie 10% de moins.',
+    'home.demoLive': 'Cette démo ne conserve pas le prompt. Une clé de démo configurée appelle le modèle nommé.',
+    'home.demoIdle': 'Cette démo ne conserve pas le prompt et n’appelle aucun fournisseur de modèles.',
+    'home.privacyPre': 'Les données clients suivent la',
+    'home.privacyLink': 'politique de confidentialité',
+    'home.localeNote': 'Affiché en français — changez-le à tout moment depuis le menu de langue ci-dessus. Cette adresse ne change pas.',
+    'home.execBadge': 'SYSTÈME IA SOUVERAIN · EN DIRECT',
+    'home.kpiAudit': 'Audit de site, un prix fixe',
+    'home.kpiServices': 'Services sur le rayon en direct',
+    'home.kpiFree': 'Gratuit',
+    'home.kpiScan': 'Scan de préparation IA en 12 points',
+    'home.kpiProof': 'Preuves Signées · Témoin Public',
+    'home.askCta': '💬 Demandez à Zeus Sovereign AI (ou collez n’importe quelle URL) →',
+    'home.liveSettlements': '⚡ Règlements en direct',
+    'home.railsNote': 'Bitcoin (-10%) · PayPal · NOWPayments (carte/crypto) actifs',
+    'home.featuredKicker': 'Services à la une',
+    'home.featuredH2a': 'Achetez un vrai service ZeusAI ',
+    'home.featuredH2b': 'en moins d’une minute.',
+    'home.featuredP': 'Quatre livrables concrets que vous pouvez payer dès maintenant en BTC. Parcourez le catalogue complet sur <a href="/services" data-link>/services</a>.',
+    'home.scaleKicker': 'Vous construisez à grande échelle ?',
+    'home.scaleH3': 'Le travail entreprise commence par le fichier de lancement.',
+    'home.scaleP': 'Le prix est le fichier de lancement : un brief de découverte, une proposition commerciale et un projet de cahier des charges. Une licence, le code source et un cloud privé ne sont pas à vendre ici.',
+    'home.exploreEnterprise': 'Explorer Enterprise →',
+    'home.seePricing': 'Voir les tarifs',
+    'home.browseCatalogue': 'Parcourir le catalogue complet →',
+    'home.verticalsKicker': 'Verticales',
+    'home.verticalsH2a': 'Dix-huit industries. ',
+    'home.verticalsH2b': 'Un seul cerveau souverain.',
+    'home.verticalsP': 'De la finance à la pharmacie, ZeusAI propose des packs d’architecture par verticale — lancement d’engagement avec conformité, tarifs et lignée marketplace. Pas un système d’exploitation fini expédié au paiement.',
+    'home.toolsKicker': '100% Gratuit · Zéro Inscription · Résultats Instantanés',
+    'home.toolsH2a': 'Outils Gratuits Souverains AI-Search &amp; ',
+    'home.toolsH2b': 'pour Développeurs',
+    'home.toolsP': 'Chaque outil ci-dessous fonctionne en direct sur de vrais sites web et APIs publics, sans connexion — conçus pour les développeurs, les équipes SEO et les agents IA.',
+  },
+  de: {
+    'meta.title': 'ZeusAI | Kostenloser AI-Search-Scan, $49 Website-Audit, Signierter Proof-of-Fix',
+    'meta.description': 'Sieh, wie KI-Engines deine Website lesen: kostenloser 12-Punkte-KI-Bereitschafts-Scan, $49 SEO/AI-Search- & Sicherheits-Audit mit Fix-Dateien, signierte Proof-of-Fix-Nachweise, $49/Monat Monitor.',
+    'chrome.skip': 'Zum Inhalt springen',
+    'nav.tagline': 'Scan · Audit · Signierter Nachweis',
+    'nav.freeScan': 'Kostenloser Scan',
+    'nav.services': 'Services',
+    'nav.social': 'Social',
+    'nav.academy': 'Akademie',
+    'nav.developers': 'Entwickler',
+    'nav.account': 'Konto',
+    'nav.pricing': 'Preise',
+    'nav.myAccount': 'Mein Konto',
+    'nav.auditCta': 'Audit $49',
+    'nav.console': 'Konsole Öffnen →',
+    'nav.ask': 'ZeusAI Fragen',
+    'nav.toggle': 'Navigation ein-/ausblenden',
+    'switcher.label': 'Sprache',
+    'foot.lead1': 'Kostenloser KI-Bereitschafts-Scan, $49 Audit, signierter Proof-of-Fix, $49/Monat Monitor — ein Katalog, ein Preis pro Angebot. Eigentum von {owner}.',
+    'foot.lead2pre': 'Alle Lieferungen sind signiert und überprüfbar unter',
+    'foot.lead2ledger': 'Öffentliches Register:',
+    'foot.lead2report': 'Wochenbericht:',
+    'foot.bookDemo': 'Demo Buchen',
+    'foot.toolsHeading': 'Kostenlose KI-Tools & Live-Index:',
+    'foot.languages': 'Sprachen:',
+    'foot.brandTag': 'Enterprise-Router · Marketplace',
+    'foot.blurb': 'Das öffentliche Regal ist der Marktplatz. Engagement-Pakete sind auf ihren eigenen Seiten beschrieben. Eigentum von {owner}.',
+    'foot.moreProduct': 'Mehr Produktseiten',
+    'foot.moreTrust': 'Mehr Vertrauensseiten',
+    'foot.moreCompany': 'Mehr Unternehmensseiten',
+    'foot.rights': 'Der gesamte Code, die Modelle und die Oberfläche sind Originale und alleiniges Eigentum des Repo-Inhabers.',
+    'home.future': 'Die Zukunft bauen',
+    'home.h1': 'Sieh, wie KI-Engines deine Website lesen. Behebe es. Beweise es signiert.',
+    'home.lead': 'Starte mit dem kostenlosen 12-Punkte-KI-Bereitschafts-Scan — ohne Konto. Danach liefert dir der $49-Audit den vollständigen SEO/AI-Search- und Sicherheitsbericht mit einsatzbereiten Fix-Dateien und einem signierten Proof-of-Fix-Nachweis.',
+    'home.xrayTitle': '⚡ Kostenloser 4-Engine AI-Search-Röntgenblick (Bereitschafts-Check — keine Live-LLM-Abfragen)',
+    'home.xrayPlaceholder': 'Beliebige Website eingeben — z. B. deine-firma.de',
+    'home.xrayBtn': 'Kostenlos Scannen (2s) →',
+    'home.xrayNote': 'Prüft <code>/llms.txt</code>, KI-Crawler-<code>robots.txt</code>, JSON-LD &amp; HSTS/CSP · Keine Anmeldung · Optionale Fixes: <b>$9 Express</b>, <b>$19 Fix Pack</b> oder voller <b>$49 Audit</b>.',
+    'home.ctaBuy': 'Website-Audit kaufen',
+    'home.ctaExplore': 'Alle {count} Services entdecken →',
+    'home.proofA': 'Der <b style="color:#fff">$49 Website-Audit</b> hat einen Festpreis: vollständiger SEO/AI-Search &amp; Sicherheitsbericht + einsatzbereite Fix-Dateien.',
+    'home.proofSample': 'Zuerst ein datiertes Muster lesen',
+    'home.proofWitness': 'Ed25519-signierte Lieferung, öffentlich überprüfbar',
+    'home.proofRefund': 'Fix-oder-Geld-zurück innerhalb von 14 Tagen',
+    'home.proofTail': 'wenn wesentlich nicht wie beschrieben.',
+    'home.badgeSecure': 'Sicher',
+    'home.badgeDemo': 'Demo-Prompt wird nicht gespeichert',
+    'home.badgeGdpr': 'DSGVO-konform',
+    'home.badgeBtc': '₿ 10% Rabatt mit BTC',
+    'home.priceLock': 'Preis 15 Minuten fixiert · ',
+    'home.payNote': 'PayPal, Karte und NOWPayments zahlen diesen Listenpreis. Bitcoin zahlt 10% darunter.',
+    'home.demoLive': 'Diese Demo speichert den Prompt nicht. Ein konfigurierter Demo-Key ruft das benannte Modell auf.',
+    'home.demoIdle': 'Diese Demo speichert den Prompt nicht und ruft keinen Modellanbieter auf.',
+    'home.privacyPre': 'Kundendaten folgen der',
+    'home.privacyLink': 'Datenschutzerklärung',
+    'home.localeNote': 'Auf Deutsch angezeigt — jederzeit oben im Sprachmenü änderbar. Diese Adresse ändert sich nicht.',
+    'home.execBadge': 'SOUVERÄNES KI-SYSTEM · LIVE',
+    'home.kpiAudit': 'Website-Audit, ein Festpreis',
+    'home.kpiServices': 'Services im Live-Regal',
+    'home.kpiFree': 'Kostenlos',
+    'home.kpiScan': '12-Punkte-KI-Bereitschafts-Scan',
+    'home.kpiProof': 'Signierte Nachweise · Öffentlicher Zeuge',
+    'home.askCta': '💬 Zeus Sovereign AI fragen (oder beliebige URL einfügen) →',
+    'home.liveSettlements': '⚡ Live-Abrechnungen',
+    'home.railsNote': 'Bitcoin (-10%) · PayPal · NOWPayments (Karte/Krypto) live',
+    'home.featuredKicker': 'Empfohlene Services',
+    'home.featuredH2a': 'Kaufe einen echten ZeusAI-Service ',
+    'home.featuredH2b': 'in unter einer Minute.',
+    'home.featuredP': 'Vier konkrete Leistungen, die du jetzt in BTC bezahlen kannst. Durchsuche den vollständigen Katalog auf <a href="/services" data-link>/services</a>.',
+    'home.scaleKicker': 'Baust du im großen Maßstab?',
+    'home.scaleH3': 'Enterprise-Arbeit beginnt mit der Kickoff-Datei.',
+    'home.scaleP': 'Der Preis ist die Kickoff-Datei: ein Discovery-Brief, ein kommerzielles Angebot und ein Entwurf des Leistungsumfangs. Eine Lizenz, der Quellcode und eine private Cloud stehen hier nicht zum Verkauf.',
+    'home.exploreEnterprise': 'Enterprise Entdecken →',
+    'home.seePricing': 'Preise ansehen',
+    'home.browseCatalogue': 'Vollständigen Katalog durchsuchen →',
+    'home.verticalsKicker': 'Branchen',
+    'home.verticalsH2a': 'Achtzehn Branchen. ',
+    'home.verticalsH2b': 'Ein souveränes Gehirn.',
+    'home.verticalsP': 'Von Finanzen bis Pharma bietet ZeusAI Branchen-Architekturpakete — Engagement-Kickoff mit Compliance, Preisen und Marketplace-Herkunft. Kein fertiges Betriebssystem, das bei Zahlung versandt wird.',
+    'home.toolsKicker': '100% Kostenlos · Keine Anmeldung · Sofortergebnisse',
+    'home.toolsH2a': 'Kostenlose Souveräne AI-Search- &amp; ',
+    'home.toolsH2b': 'Entwickler-Tools',
+    'home.toolsP': 'Jedes Tool unten läuft live gegen echte öffentliche Websites und APIs — ganz ohne Login, gebaut für Entwickler, SEO-Teams und KI-Agenten.',
+  },
+  it: {
+    'meta.title': 'ZeusAI | Scansione AI-Search Gratuita, Audit Sito $49, Proof-of-Fix Firmato',
+    'meta.description': 'Scopri come i motori IA leggono il tuo sito: scansione gratuita di preparazione IA in 12 punti, audit SEO/AI-search e sicurezza a $49 con file di correzione, ricevute Proof-of-Fix firmate, monitor a $49/mese.',
+    'chrome.skip': 'Vai al contenuto',
+    'nav.tagline': 'Scansione · Audit · Prova firmata',
+    'nav.freeScan': 'Scansione gratuita',
+    'nav.services': 'Servizi',
+    'nav.social': 'Social',
+    'nav.academy': 'Accademia',
+    'nav.developers': 'Sviluppatori',
+    'nav.account': 'Account',
+    'nav.pricing': 'Prezzi',
+    'nav.myAccount': 'Il mio account',
+    'nav.auditCta': 'Audit $49',
+    'nav.console': 'Apri la Console →',
+    'nav.ask': 'Chiedi a ZeusAI',
+    'nav.toggle': 'Mostra o nascondi la navigazione',
+    'switcher.label': 'Lingua',
+    'foot.lead1': 'Scansione gratuita di preparazione IA, audit a $49, Proof-of-Fix firmato, monitor a $49/mese — un solo catalogo, un solo prezzo per offerta. Proprietà di {owner}.',
+    'foot.lead2pre': 'Tutte le consegne sono firmate e verificabili su',
+    'foot.lead2ledger': 'Registro pubblico:',
+    'foot.lead2report': 'Report settimanale:',
+    'foot.bookDemo': 'Prenota una Demo',
+    'foot.toolsHeading': 'Strumenti IA Gratuiti & Indice Live:',
+    'foot.languages': 'Lingue:',
+    'foot.brandTag': 'Router enterprise · Marketplace',
+    'foot.blurb': 'Lo scaffale pubblico è il marketplace. I pacchetti di ingaggio sono dettagliati sulle loro pagine. Proprietà di {owner}.',
+    'foot.moreProduct': 'Altre pagine prodotto',
+    'foot.moreTrust': 'Altre pagine di fiducia',
+    'foot.moreCompany': 'Altre pagine aziendali',
+    'foot.rights': 'Tutto il codice, i modelli e l’interfaccia sono originali e proprietà esclusiva del titolare del repository.',
+    'home.future': 'Costruire il futuro',
+    'home.h1': 'Scopri come i motori IA leggono il tuo sito. Correggilo. Provalo, firmato.',
+    'home.lead': 'Inizia con la scansione gratuita di preparazione IA in 12 punti — senza account. Poi l’audit da $49 ti dà il report completo SEO/AI-search e sicurezza, con file di correzione pronti al deploy e una ricevuta Proof-of-Fix firmata.',
+    'home.xrayTitle': '⚡ Radiografia AI-Search Gratuita a 4 Motori (controllo di preparazione — non query LLM live)',
+    'home.xrayPlaceholder': 'Inserisci qualsiasi sito web — es. tuazienda.it',
+    'home.xrayBtn': 'Scansiona Gratis (2s) →',
+    'home.xrayNote': 'Controlla <code>/llms.txt</code>, <code>robots.txt</code> per crawler IA, JSON-LD &amp; HSTS/CSP · Zero registrazione · Correzioni opzionali: <b>Express $9</b>, <b>Fix Pack $19</b> o <b>Audit completo $49</b>.',
+    'home.ctaBuy': 'Acquista l’audit del sito',
+    'home.ctaExplore': 'Esplora tutti i {count} servizi →',
+    'home.proofA': 'L’<b style="color:#fff">Audit del Sito da $49</b> ha un prezzo fisso: report completo SEO/AI-search &amp; sicurezza + file di correzione pronti al deploy.',
+    'home.proofSample': 'Leggi prima un campione datato',
+    'home.proofWitness': 'Consegna firmata Ed25519, verificabile pubblicamente',
+    'home.proofRefund': 'Correzione o rimborso entro 14 giorni',
+    'home.proofTail': 'se materialmente non conforme alla descrizione.',
+    'home.badgeSecure': 'Sicuro',
+    'home.badgeDemo': 'Il prompt della demo non viene salvato',
+    'home.badgeGdpr': 'Conforme al GDPR',
+    'home.badgeBtc': '₿ -10% in BTC',
+    'home.priceLock': 'Prezzo bloccato per 15 minuti · ',
+    'home.payNote': 'PayPal, carta e NOWPayments pagano questo prezzo di listino. Bitcoin paga il 10% in meno.',
+    'home.demoLive': 'Questa demo non salva il prompt. Una chiave demo configurata chiama il modello indicato.',
+    'home.demoIdle': 'Questa demo non salva il prompt e non chiama alcun fornitore di modelli.',
+    'home.privacyPre': 'I dati dei clienti seguono la',
+    'home.privacyLink': 'informativa sulla privacy',
+    'home.localeNote': 'Mostrato in italiano — cambialo quando vuoi dal menu lingua qui sopra. Questo indirizzo non cambia.',
+    'home.execBadge': 'SISTEMA IA SOVRANO · LIVE',
+    'home.kpiAudit': 'Audit del sito, un prezzo fisso',
+    'home.kpiServices': 'Servizi sullo scaffale live',
+    'home.kpiFree': 'Gratis',
+    'home.kpiScan': 'Scansione di preparazione IA in 12 punti',
+    'home.kpiProof': 'Prove Firmate · Testimone Pubblico',
+    'home.askCta': '💬 Chiedi a Zeus Sovereign AI (o incolla qualsiasi URL) →',
+    'home.liveSettlements': '⚡ Regolamenti live',
+    'home.railsNote': 'Bitcoin (-10%) · PayPal · NOWPayments (carta/crypto) attivi',
+    'home.featuredKicker': 'Servizi in evidenza',
+    'home.featuredH2a': 'Acquista un vero servizio ZeusAI ',
+    'home.featuredH2b': 'in meno di un minuto.',
+    'home.featuredP': 'Quattro deliverable concreti che puoi pagare subito in BTC. Sfoglia il catalogo completo su <a href="/services" data-link>/services</a>.',
+    'home.scaleKicker': 'Costruisci su larga scala?',
+    'home.scaleH3': 'Il lavoro enterprise inizia con il file di kickoff.',
+    'home.scaleP': 'Il prezzo è il file di kickoff: un brief di scoperta, una proposta commerciale e una bozza di dichiarazione dei lavori. Una licenza, il codice sorgente e un cloud privato non sono in vendita qui.',
+    'home.exploreEnterprise': 'Esplora Enterprise →',
+    'home.seePricing': 'Vedi i prezzi',
+    'home.browseCatalogue': 'Sfoglia il catalogo completo →',
+    'home.verticalsKicker': 'Verticali',
+    'home.verticalsH2a': 'Diciotto settori. ',
+    'home.verticalsH2b': 'Un solo cervello sovrano.',
+    'home.verticalsP': 'Dalla finanza al farmaceutico, ZeusAI offre pacchetti di architettura per verticale — kickoff di ingaggio con conformità, prezzi e provenienza marketplace. Non un sistema operativo finito spedito al pagamento.',
+    'home.toolsKicker': '100% Gratis · Zero Registrazione · Risultati Istantanei',
+    'home.toolsH2a': 'Strumenti Gratuiti Sovrani AI-Search &amp; ',
+    'home.toolsH2b': 'per Sviluppatori',
+    'home.toolsP': 'Ogni strumento qui sotto funziona dal vivo su siti web e API pubbliche reali, senza login — creati per sviluppatori, team SEO e agenti IA.',
+  },
+  pt: {
+    'meta.title': 'ZeusAI | Escaneamento AI-Search Grátis, Auditoria de Site $49, Proof-of-Fix Assinado',
+    'meta.description': 'Veja como os motores de IA leem o seu site: escaneamento gratuito de prontidão IA em 12 pontos, auditoria de SEO/AI-search e segurança por $49 com arquivos de correção, recibos Proof-of-Fix assinados, monitor por $49/mês.',
+    'chrome.skip': 'Ir para o conteúdo',
+    'nav.tagline': 'Escaneamento · Auditoria · Prova assinada',
+    'nav.freeScan': 'Escaneamento grátis',
+    'nav.services': 'Serviços',
+    'nav.social': 'Social',
+    'nav.academy': 'Academia',
+    'nav.developers': 'Desenvolvedores',
+    'nav.account': 'Conta',
+    'nav.pricing': 'Preços',
+    'nav.myAccount': 'A minha conta',
+    'nav.auditCta': 'Auditoria $49',
+    'nav.console': 'Abrir a Consola →',
+    'nav.ask': 'Perguntar ao ZeusAI',
+    'nav.toggle': 'Mostrar ou ocultar a navegação',
+    'switcher.label': 'Idioma',
+    'foot.lead1': 'Escaneamento gratuito de prontidão IA, auditoria por $49, Proof-of-Fix assinado, monitor por $49/mês — um só catálogo, um só preço por oferta. Propriedade de {owner}.',
+    'foot.lead2pre': 'Todas as entregas são assinadas e verificáveis em',
+    'foot.lead2ledger': 'Registo público:',
+    'foot.lead2report': 'Relatório semanal:',
+    'foot.bookDemo': 'Marcar uma Demo',
+    'foot.toolsHeading': 'Ferramentas IA Gratuitas & Índice ao Vivo:',
+    'foot.languages': 'Idiomas:',
+    'foot.brandTag': 'Router empresarial · Marketplace',
+    'foot.blurb': 'A prateleira pública é o marketplace. Os pacotes de compromisso estão detalhados nas suas próprias páginas. Propriedade de {owner}.',
+    'foot.moreProduct': 'Mais páginas de produto',
+    'foot.moreTrust': 'Mais páginas de confiança',
+    'foot.moreCompany': 'Mais páginas da empresa',
+    'foot.rights': 'Todo o código, os modelos e a interface são originais e propriedade exclusiva do dono do repositório.',
+    'home.future': 'A construir o futuro',
+    'home.h1': 'Veja como os motores de IA leem o seu site. Corrija-o. Prove-o, assinado.',
+    'home.lead': 'Comece com o escaneamento gratuito de prontidão IA em 12 pontos — sem conta. Depois, a auditoria de $49 dá-lhe o relatório completo de SEO/AI-search e segurança, com arquivos de correção prontos para publicar e um recibo Proof-of-Fix assinado.',
+    'home.xrayTitle': '⚡ Raio-X AI-Search Gratuito de 4 Motores (verificação de prontidão — não são consultas LLM ao vivo)',
+    'home.xrayPlaceholder': 'Introduza qualquer site — ex. asuaempresa.pt',
+    'home.xrayBtn': 'Escanear Grátis (2s) →',
+    'home.xrayNote': 'Verifica <code>/llms.txt</code>, <code>robots.txt</code> para rastreadores de IA, JSON-LD &amp; HSTS/CSP · Zero registo · Correções opcionais: <b>Express $9</b>, <b>Fix Pack $19</b> ou <b>Auditoria completa $49</b>.',
+    'home.ctaBuy': 'Comprar a auditoria do site',
+    'home.ctaExplore': 'Explorar todos os {count} serviços →',
+    'home.proofA': 'A <b style="color:#fff">Auditoria de Site de $49</b> tem um preço fixo: relatório completo de SEO/AI-search &amp; segurança + arquivos de correção prontos para publicar.',
+    'home.proofSample': 'Leia primeiro uma amostra datada',
+    'home.proofWitness': 'Entrega assinada com Ed25519, verificável publicamente',
+    'home.proofRefund': 'Correção ou reembolso em 14 dias',
+    'home.proofTail': 'se não corresponder materialmente ao descrito.',
+    'home.badgeSecure': 'Seguro',
+    'home.badgeDemo': 'O prompt da demo não é guardado',
+    'home.badgeGdpr': 'Conforme ao RGPD',
+    'home.badgeBtc': '₿ -10% em BTC',
+    'home.priceLock': 'Preço bloqueado por 15 minutos · ',
+    'home.payNote': 'PayPal, cartão e NOWPayments pagam este preço de lista. O Bitcoin paga 10% abaixo dele.',
+    'home.demoLive': 'Esta demo não guarda o prompt. Uma chave de demo configurada chama o modelo indicado.',
+    'home.demoIdle': 'Esta demo não guarda o prompt e não chama nenhum fornecedor de modelos.',
+    'home.privacyPre': 'Os dados dos clientes seguem a',
+    'home.privacyLink': 'política de privacidade',
+    'home.localeNote': 'Mostrado em português — mude quando quiser no menu de idioma acima. Este endereço não muda.',
+    'home.execBadge': 'SISTEMA IA SOBERANO · AO VIVO',
+    'home.kpiAudit': 'Auditoria de site, um preço fixo',
+    'home.kpiServices': 'Serviços na prateleira ao vivo',
+    'home.kpiFree': 'Grátis',
+    'home.kpiScan': 'Escaneamento de prontidão IA em 12 pontos',
+    'home.kpiProof': 'Provas Assinadas · Testemunha Pública',
+    'home.askCta': '💬 Pergunte ao Zeus Sovereign AI (ou cole qualquer URL) →',
+    'home.liveSettlements': '⚡ Liquidações ao vivo',
+    'home.railsNote': 'Bitcoin (-10%) · PayPal · NOWPayments (cartão/cripto) ativos',
+    'home.featuredKicker': 'Serviços em destaque',
+    'home.featuredH2a': 'Compre um serviço ZeusAI real ',
+    'home.featuredH2b': 'em menos de um minuto.',
+    'home.featuredP': 'Quatro entregáveis concretos que pode pagar agora mesmo em BTC. Explore o catálogo completo em <a href="/services" data-link>/services</a>.',
+    'home.scaleKicker': 'A construir em grande escala?',
+    'home.scaleH3': 'O trabalho empresarial começa com o arquivo de arranque.',
+    'home.scaleP': 'O preço é o arquivo de arranque: um brief de descoberta, uma proposta comercial e um rascunho de âmbito de trabalho. Uma licença, o código-fonte e uma nuvem privada não estão à venda aqui.',
+    'home.exploreEnterprise': 'Explorar Enterprise →',
+    'home.seePricing': 'Ver preços',
+    'home.browseCatalogue': 'Explorar o catálogo completo →',
+    'home.verticalsKicker': 'Verticais',
+    'home.verticalsH2a': 'Dezoito indústrias. ',
+    'home.verticalsH2b': 'Um só cérebro soberano.',
+    'home.verticalsP': 'Das finanças à indústria farmacêutica, o ZeusAI oferece pacotes de arquitetura por vertical — arranque de compromisso com conformidade, preços e linhagem de marketplace. Não é um sistema operativo acabado enviado no pagamento.',
+    'home.toolsKicker': '100% Grátis · Zero Registo · Resultados Instantâneos',
+    'home.toolsH2a': 'Ferramentas Gratuitas Soberanas de AI-Search &amp; ',
+    'home.toolsH2b': 'para Desenvolvedores',
+    'home.toolsP': 'Cada ferramenta abaixo funciona ao vivo contra sites e APIs públicas reais, sem início de sessão — criadas para desenvolvedores, equipas de SEO e agentes de IA.',
+  },
+  ja: {
+    'meta.title': 'ZeusAI | 無料AI検索スキャン、$49ウェブサイト診断、署名付きProof-of-Fix',
+    'meta.description': 'AIエンジンがあなたのサイトをどう読むかを確認：無料の12項目AI対応スキャン、修正ファイル付き$49のSEO/AI検索・セキュリティ診断、署名付きProof-of-Fix証明、月額$49モニター。',
+    'chrome.skip': 'コンテンツへスキップ',
+    'nav.tagline': 'スキャン · 診断 · 署名付き証明',
+    'nav.freeScan': '無料スキャン',
+    'nav.services': 'サービス',
+    'nav.social': 'ソーシャル',
+    'nav.academy': 'アカデミー',
+    'nav.developers': '開発者',
+    'nav.account': 'アカウント',
+    'nav.pricing': '料金',
+    'nav.myAccount': 'マイアカウント',
+    'nav.auditCta': '診断 $49',
+    'nav.console': 'コンソールを開く →',
+    'nav.ask': 'ZeusAIに質問',
+    'nav.toggle': 'ナビゲーションの表示切替',
+    'switcher.label': '言語',
+    'foot.lead1': '無料AI対応スキャン、$49診断、署名付きProof-of-Fix、月額$49モニター — 1つのカタログ、オファーごとに1つの価格。所有者：{owner}。',
+    'foot.lead2pre': 'すべての納品物は署名され、こちらで検証できます',
+    'foot.lead2ledger': '公開台帳：',
+    'foot.lead2report': '週次レポート：',
+    'foot.bookDemo': 'デモを予約',
+    'foot.toolsHeading': '無料AIツール＆ライブインデックス：',
+    'foot.languages': '言語：',
+    'foot.brandTag': 'エンタープライズルーター · マーケットプレイス',
+    'foot.blurb': '公開シェルフがマーケットプレイスです。エンゲージメントパックは各ページで詳しく説明されています。所有者：{owner}。',
+    'foot.moreProduct': 'その他の製品ページ',
+    'foot.moreTrust': 'その他の信頼ページ',
+    'foot.moreCompany': 'その他の会社ページ',
+    'foot.rights': 'すべてのコード、モデル、UIはオリジナルであり、リポジトリ所有者の単独所有物です。',
+    'home.future': '未来を構築中',
+    'home.h1': 'AIエンジンがあなたのサイトをどう読むかを見よう。直そう。署名付きで証明しよう。',
+    'home.lead': 'まずは無料の12項目AI対応スキャンから — アカウント不要。その後、$49の診断でSEO/AI検索とセキュリティの完全レポート、デプロイ可能な修正ファイル、署名付きProof-of-Fix証明が得られます。',
+    'home.xrayTitle': '⚡ 無料4エンジンAI検索X線（対応チェック — ライブLLMクエリではありません）',
+    'home.xrayPlaceholder': '任意のウェブサイトを入力 — 例：yourcompany.jp',
+    'home.xrayBtn': '無料スキャン（2秒）→',
+    'home.xrayNote': '<code>/llms.txt</code>、AIクローラー用<code>robots.txt</code>、JSON-LD＆HSTS/CSPをチェック · 登録不要 · 任意の修正：<b>$9 Express</b>、<b>$19 Fix Pack</b>、または完全な<b>$49診断</b>。',
+    'home.ctaBuy': 'ウェブサイト診断を購入',
+    'home.ctaExplore': '全{count}サービスを見る →',
+    'home.proofA': '<b style="color:#fff">$49ウェブサイト診断</b>は固定価格です：SEO/AI検索＆セキュリティの完全レポート＋デプロイ可能な修正ファイル。',
+    'home.proofSample': 'まず日付付きサンプルを読む',
+    'home.proofWitness': 'Ed25519署名付き納品、公開検証可能',
+    'home.proofRefund': '14日以内の修正または返金',
+    'home.proofTail': '説明と実質的に異なる場合。',
+    'home.badgeSecure': 'セキュア',
+    'home.badgeDemo': 'デモのプロンプトは保存されません',
+    'home.badgeGdpr': 'GDPR準拠',
+    'home.badgeBtc': '₿ BTCで10%オフ',
+    'home.priceLock': '価格は15分間固定 · ',
+    'home.payNote': 'PayPal、カード、NOWPaymentsはこのリスト価格を支払います。Bitcoinは10%安く支払います。',
+    'home.demoLive': 'このデモはプロンプトを保存しません。設定されたデモキーが指定モデルを呼び出します。',
+    'home.demoIdle': 'このデモはプロンプトを保存せず、モデルプロバイダも呼び出しません。',
+    'home.privacyPre': '顧客記録は',
+    'home.privacyLink': 'プライバシーポリシー',
+    'home.localeNote': '日本語で表示中 — 上の言語メニューからいつでも変更できます。このアドレスは変わりません。',
+    'home.execBadge': 'ソブリンAI OS · ライブ',
+    'home.kpiAudit': 'ウェブサイト診断、固定価格',
+    'home.kpiServices': 'ライブシェルフのサービス数',
+    'home.kpiFree': '無料',
+    'home.kpiScan': '12項目AI対応スキャン',
+    'home.kpiProof': '署名付き証明 · 公開証人',
+    'home.askCta': '💬 Zeus Sovereign AIに質問（またはURLを貼り付け）→',
+    'home.liveSettlements': '⚡ ライブ決済',
+    'home.railsNote': 'Bitcoin（-10%）· PayPal · NOWPayments（カード/暗号資産）対応中',
+    'home.featuredKicker': '注目サービス',
+    'home.featuredH2a': '本物のZeusAIサービスを',
+    'home.featuredH2b': '1分以内で購入。',
+    'home.featuredP': '今すぐBTCで支払える4つの具体的な納品物。完全なカタログは<a href="/services" data-link>/services</a>でご覧ください。',
+    'home.scaleKicker': '大規模に構築していますか？',
+    'home.scaleH3': 'エンタープライズの仕事はキックオフファイルから始まります。',
+    'home.scaleP': '価格はキックオフファイルそのものです：ディスカバリーブリーフ、商業提案、作業範囲書のドラフト。ライセンス、ソースコード、プライベートクラウドはここでは販売していません。',
+    'home.exploreEnterprise': 'Enterpriseを見る →',
+    'home.seePricing': '料金を見る',
+    'home.browseCatalogue': '完全なカタログを見る →',
+    'home.verticalsKicker': '業界別',
+    'home.verticalsH2a': '18の業界。',
+    'home.verticalsH2b': '1つのソブリンな頭脳。',
+    'home.verticalsP': '金融から製薬まで、ZeusAIは業界別アーキテクチャパックを提供します — コンプライアンス、価格、マーケットプレイスの系譜を備えたエンゲージメントキックオフ。支払いで出荷される完成OSではありません。',
+    'home.toolsKicker': '100%無料 · 登録不要 · 即時結果',
+    'home.toolsH2a': '無料ソブリンAI検索＆',
+    'home.toolsH2b': '開発者ツール',
+    'home.toolsP': '以下のツールはすべて、実際の公開ウェブサイトとAPIに対してログインなしでライブ実行されます — 開発者、SEOチーム、AIエージェントのために構築されました。',
+  },
+  ar: {
+    'meta.title': 'ZeusAI | فحص بحث ذكاء اصطناعي مجاني، فحص موقع بـ $49، وإثبات إصلاح موقّع',
+    'meta.description': 'اكتشف كيف تقرأ محركات الذكاء الاصطناعي موقعك: فحص مجاني من 12 نقطة للجاهزية، وفحص SEO/بحث ذكاء اصطناعي وأمان بـ $49 مع ملفات الإصلاح، وإيصالات Proof-of-Fix موقّعة، ومراقبة بـ $49/شهر.',
+    'chrome.skip': 'تخطَّ إلى المحتوى',
+    'nav.tagline': 'فحص · تدقيق · إثبات موقّع',
+    'nav.freeScan': 'فحص مجاني',
+    'nav.services': 'الخدمات',
+    'nav.social': 'اجتماعي',
+    'nav.academy': 'الأكاديمية',
+    'nav.developers': 'المطورون',
+    'nav.account': 'الحساب',
+    'nav.pricing': 'الأسعار',
+    'nav.myAccount': 'حسابي',
+    'nav.auditCta': 'فحص $49',
+    'nav.console': 'افتح وحدة التحكم ←',
+    'nav.ask': 'اسأل ZeusAI',
+    'nav.toggle': 'تبديل التنقل',
+    'switcher.label': 'اللغة',
+    'foot.lead1': 'فحص جاهزية ذكاء اصطناعي مجاني، فحص بـ $49، إثبات إصلاح موقّع، مراقبة بـ $49/شهر — كتالوج واحد وسعر واحد لكل عرض. ملكية {owner}.',
+    'foot.lead2pre': 'جميع التسليمات موقّعة وقابلة للتحقق على',
+    'foot.lead2ledger': 'السجل العام:',
+    'foot.lead2report': 'التقرير الأسبوعي:',
+    'foot.bookDemo': 'احجز عرضاً تجريبياً',
+    'foot.toolsHeading': 'أدوات ذكاء اصطناعي مجانية وفهرس مباشر:',
+    'foot.languages': 'اللغات:',
+    'foot.brandTag': 'موجّه مؤسسات · سوق',
+    'foot.blurb': 'الرف العام هو السوق. حزم الارتباط مفصّلة على صفحاتها الخاصة. ملكية {owner}.',
+    'foot.moreProduct': 'المزيد من صفحات المنتجات',
+    'foot.moreTrust': 'المزيد من صفحات الثقة',
+    'foot.moreCompany': 'المزيد من صفحات الشركة',
+    'foot.rights': 'كل الكود والنماذج والواجهة أصلية وملكية حصرية لصاحب المستودع.',
+    'home.future': 'نبني المستقبل',
+    'home.h1': 'اكتشف كيف تقرأ محركات الذكاء الاصطناعي موقعك. أصلحه. وأثبته موقّعاً.',
+    'home.lead': 'ابدأ بفحص الجاهزية المجاني من 12 نقطة — بدون حساب. ثم يمنحك فحص الـ $49 تقرير SEO/بحث الذكاء الاصطناعي والأمان الكامل، مع ملفات إصلاح جاهزة للنشر وإيصال Proof-of-Fix موقّع.',
+    'home.xrayTitle': '⚡ أشعة بحث ذكاء اصطناعي مجانية بـ 4 محركات (فحص جاهزية — ليست استعلامات LLM مباشرة)',
+    'home.xrayPlaceholder': 'أدخل أي موقع — مثال: yourcompany.com',
+    'home.xrayBtn': 'افحص مجاناً (ثانيتان) ←',
+    'home.xrayNote': 'يفحص <code>/llms.txt</code> و<code>robots.txt</code> لزواحف الذكاء الاصطناعي وJSON-LD وHSTS/CSP · بدون تسجيل · إصلاحات اختيارية: <b>Express بـ $9</b>، <b>حزمة إصلاح $19</b>، أو <b>فحص كامل $49</b>.',
+    'home.ctaBuy': 'اشترِ فحص الموقع',
+    'home.ctaExplore': 'استكشف جميع الخدمات الـ {count} ←',
+    'home.proofA': '<b style="color:#fff">فحص الموقع بـ $49</b> بسعر ثابت واحد: تقرير SEO/بحث ذكاء اصطناعي وأمان كامل + ملفات إصلاح جاهزة للنشر.',
+    'home.proofSample': 'اقرأ عيّنة مؤرخة أولاً',
+    'home.proofWitness': 'تسليم موقّع بـ Ed25519، قابل للتحقق علناً',
+    'home.proofRefund': 'إصلاح أو استرداد خلال 14 يوماً',
+    'home.proofTail': 'إذا اختلف جوهرياً عن الوصف.',
+    'home.badgeSecure': 'آمن',
+    'home.badgeDemo': 'لا يُحفظ موجّه العرض التجريبي',
+    'home.badgeGdpr': 'متوافق مع GDPR',
+    'home.badgeBtc': '₿ خصم 10% بالبيتكوين',
+    'home.priceLock': 'السعر مثبّت لمدة 15 دقيقة · ',
+    'home.payNote': 'يدفع PayPal والبطاقة وNOWPayments سعر القائمة هذا. ويدفع البيتكوين أقل منه بـ 10%.',
+    'home.demoLive': 'هذا العرض التجريبي لا يحفظ الموجّه. ومفتاح تجريبي مُعدّ يستدعي النموذج المسمّى.',
+    'home.demoIdle': 'هذا العرض التجريبي لا يحفظ الموجّه ولا يستدعي أي مزوّد نماذج.',
+    'home.privacyPre': 'تتبع سجلات العملاء',
+    'home.privacyLink': 'سياسة الخصوصية',
+    'home.localeNote': 'معروض بالعربية — غيّره في أي وقت من قائمة اللغة أعلاه. هذا العنوان لا يتغير.',
+    'home.execBadge': 'نظام ذكاء اصطناعي سيادي · مباشر',
+    'home.kpiAudit': 'فحص موقع بسعر ثابت واحد',
+    'home.kpiServices': 'الخدمات على الرف المباشر',
+    'home.kpiFree': 'مجاني',
+    'home.kpiScan': 'فحص جاهزية من 12 نقطة',
+    'home.kpiProof': 'إثباتات موقّعة · شاهد عام',
+    'home.askCta': '💬 اسأل Zeus Sovereign AI (أو الصق أي رابط) ←',
+    'home.liveSettlements': '⚡ تسويات مباشرة',
+    'home.railsNote': 'بيتكوين (-10%) · PayPal · NOWPayments (بطاقة/عملات رقمية) نشطة',
+    'home.featuredKicker': 'خدمات مميزة',
+    'home.featuredH2a': 'اشترِ خدمة ZeusAI حقيقية ',
+    'home.featuredH2b': 'في أقل من دقيقة.',
+    'home.featuredP': 'أربعة مخرجات ملموسة يمكنك دفع ثمنها الآن بالبيتكوين. تصفّح الكتالوج الكامل على <a href="/services" data-link>/services</a>.',
+    'home.scaleKicker': 'تبني على نطاق واسع؟',
+    'home.scaleH3': 'يبدأ عمل المؤسسات بملف الانطلاق.',
+    'home.scaleP': 'السعر هو ملف الانطلاق نفسه: موجز اكتشاف وعرض تجاري ومسودة نطاق عمل. الترخيص والكود المصدري والسحابة الخاصة ليست للبيع هنا.',
+    'home.exploreEnterprise': 'استكشف Enterprise ←',
+    'home.seePricing': 'اطّلع على الأسعار',
+    'home.browseCatalogue': 'تصفّح الكتالوج الكامل ←',
+    'home.verticalsKicker': 'القطاعات',
+    'home.verticalsH2a': 'ثمانية عشر قطاعاً. ',
+    'home.verticalsH2b': 'عقل سيادي واحد.',
+    'home.verticalsP': 'من التمويل إلى الأدوية، تقدّم ZeusAI حزم معمارية حسب القطاع — انطلاق ارتباط مع الامتثال والأسعار ونسب السوق. ليست نظام تشغيل مكتملاً يُشحن عند الدفع.',
+    'home.toolsKicker': 'مجاني 100% · بدون تسجيل · نتائج فورية',
+    'home.toolsH2a': 'أدوات بحث ذكاء اصطناعي سيادية مجانية و',
+    'home.toolsH2b': 'أدوات للمطورين',
+    'home.toolsP': 'كل أداة أدناه تعمل مباشرة على مواقع وواجهات برمجة عامة حقيقية وبدون تسجيل دخول — مصممة للمطورين وفرق SEO ووكلاء الذكاء الاصطناعي.',
+  },
+};
+
+/** English chrome label -> dictionary key, for the shell's legacy
+ *  call sites that pass the authored English label (navBar's L()). */
+const CHROME_KEYS_BY_EN = {
+  'Scan · Audit · Signed proof': 'nav.tagline',
+  'Free scan': 'nav.freeScan',
+  'Services': 'nav.services',
+  'Social': 'nav.social',
+  'Academy': 'nav.academy',
+  'Developers': 'nav.developers',
+  'Account': 'nav.account',
+  'Pricing': 'nav.pricing',
+  'My Account': 'nav.myAccount',
+  'Audit $49': 'nav.auditCta',
+  'Launch Console →': 'nav.console',
+  'Ask ZeusAI': 'nav.ask',
+  'Toggle navigation': 'nav.toggle',
+  'Book Demo': 'foot.bookDemo',
+};
+
+/**
+ * The promoted T(dict) pattern: forLocale(locale) returns t(key, vars)
+ * resolving DICTIONARY[locale][key] -> DICTIONARY.en[key] -> '' (never
+ * the raw key). {name} placeholders interpolate from vars.
+ */
+function createTranslator(locale) {
+  const code = normalizeLocale(locale) || DEFAULT_LOCALE;
+  const dict = DICTIONARY[code] || {};
+  const en = DICTIONARY.en;
+  return function t(key, vars) {
+    let out = dict[key] != null ? dict[key] : en[key];
+    if (out == null) return '';
+    if (vars) {
+      out = out.replace(/\{(\w+)\}/g, (m, name) => (vars[name] != null ? String(vars[name]) : m));
+    }
+    return out;
+  };
+}
+
+/** Translate a legacy English chrome label; unknown labels pass
+ *  through unchanged so a new label can never break the chrome. */
+function chromeLabel(locale, enText) {
+  const key = CHROME_KEYS_BY_EN[enText];
+  if (!key) return enText;
+  return createTranslator(locale)(key);
+}
+
+/**
+ * The visible language switcher for the shell chrome. Plain links to
+ * the SAME address with ?lang=<code>: the SSR entry treats that as
+ * the explicit choice and stores it in the preference cookie. Only
+ * the door languages are offered (they carry complete dictionaries);
+ * the current locale is marked, never linked to a different URL.
+ */
+function renderLangSwitcher(locale, route) {
+  const code = normalizeLocale(locale) || DEFAULT_LOCALE;
+  const t = createTranslator(code);
+  const base = !route || route === '/' ? '/' : String(route).replace(/\/+$/, '');
+  const items = DOOR_LANGS.map((lang) => {
+    const name = NATIVE_NAMES[lang];
+    if (lang === code) {
+      return '<span class="lang-mark lang-current" aria-current="true" title="' + name + '">' + lang.toUpperCase() + '</span>';
+    }
+    return '<a class="lang-choice" href="' + base + '?lang=' + lang + '" data-lang-choice="' + lang + '" title="' + name + '">' + lang.toUpperCase() + '</a>';
+  }).join('');
+  return '<div class="lang-switcher" role="navigation" aria-label="' + t('switcher.label') + '">' + items + '</div>';
+}
+
+module.exports = {
+  SUPPORTED_LANGS,
+  DOOR_LANGS,
+  DEFAULT_LOCALE,
+  COOKIE_NAME,
+  COOKIE_MAX_AGE,
+  OG_LOCALES,
+  NATIVE_NAMES,
+  RTL_LANGS,
+  DICTIONARY,
+  CHROME_KEYS_BY_EN,
+  normalizeLocale,
+  parseAcceptLanguage,
+  parseCookies,
+  resolveLocale,
+  resolveLocaleFromRequest,
+  buildLocaleCookie,
+  ogLocale,
+  isRtl,
+  createTranslator,
+  chromeLabel,
+  renderLangSwitcher,
+};
