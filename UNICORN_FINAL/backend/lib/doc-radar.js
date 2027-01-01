@@ -341,13 +341,99 @@ async function pollSources(opts = {}) {
   };
 }
 
+// ─── Opt-in periodic scheduler (pure on require; never starts on import) ────
+const DEFAULT_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6 hours
+const _sched = {
+  timer: null,
+  running: false,
+  inFlight: false,
+  intervalMs: DEFAULT_INTERVAL_MS,
+  lastRunAt: null,
+  lastOk: null,
+  lastRecordedCount: 0,
+  lastError: null,
+  runCount: 0,
+};
+
+function getSchedulerStatus() {
+  return {
+    enabled: process.env.DISABLE_DOC_RADAR_SCHEDULER !== '1',
+    running: _sched.running,
+    inFlight: _sched.inFlight,
+    intervalMs: _sched.intervalMs,
+    lastRunAt: _sched.lastRunAt,
+    lastOk: _sched.lastOk,
+    lastRecordedCount: _sched.lastRecordedCount,
+    lastError: _sched.lastError,
+    runCount: _sched.runCount,
+  };
+}
+
+async function _runScheduledTick(opts = {}) {
+  if (_sched.inFlight) return { ok: false, skipped: 'in_flight' };
+  _sched.inFlight = true;
+  try {
+    const out = await pollSources(opts);
+    _sched.lastRunAt = out.polledAt;
+    _sched.lastOk = Boolean(out.ok);
+    _sched.lastRecordedCount = Number(out.recordedCount) || 0;
+    _sched.lastError = null;
+    _sched.runCount += 1;
+    return out;
+  } catch (err) {
+    _sched.lastRunAt = new Date().toISOString();
+    _sched.lastOk = false;
+    _sched.lastError = String((err && err.message) || err).slice(0, 120);
+    _sched.runCount += 1;
+    return { ok: false, error: _sched.lastError };
+  } finally {
+    _sched.inFlight = false;
+  }
+}
+
+function startScheduler(opts = {}) {
+  if (process.env.DISABLE_DOC_RADAR_SCHEDULER === '1') {
+    return { started: false, reason: 'disabled_by_env', ...getSchedulerStatus() };
+  }
+  if (_sched.running && _sched.timer) {
+    return { started: false, reason: 'already_running', ...getSchedulerStatus() };
+  }
+  const envMs = parseInt(process.env.DOC_RADAR_INTERVAL_MS || '', 10);
+  const rawMs = opts.intervalMs != null ? Number(opts.intervalMs) : (Number.isFinite(envMs) ? envMs : DEFAULT_INTERVAL_MS);
+  const intervalMs = Math.max(60 * 1000, Number.isFinite(rawMs) ? rawMs : DEFAULT_INTERVAL_MS);
+  _sched.intervalMs = intervalMs;
+  _sched.running = true;
+
+  const tick = () => {
+    Promise.resolve(_runScheduledTick(opts)).catch(() => {});
+  };
+  _sched.timer = setInterval(tick, intervalMs);
+  if (_sched.timer && typeof _sched.timer.unref === 'function') _sched.timer.unref();
+  if (opts.runImmediately === true) tick();
+
+  return { started: true, ...getSchedulerStatus() };
+}
+
+function stopScheduler() {
+  if (_sched.timer) {
+    clearInterval(_sched.timer);
+    _sched.timer = null;
+  }
+  _sched.running = false;
+  return getSchedulerStatus();
+}
+
 module.exports = {
   PROTOCOL,
   COOLDOWN_MS,
+  DEFAULT_INTERVAL_MS,
   MAX_SOURCES_PER_POLL,
   OFFICIAL_DOC_SOURCES,
   selectSourcesForNeed,
   parseFeed,
   deriveCurrentNeeds,
   pollSources,
+  startScheduler,
+  stopScheduler,
+  getSchedulerStatus,
 };

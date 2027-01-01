@@ -24,10 +24,18 @@ function recordFail(p) {
 }
 
 async function withTimeout(promise, ms) {
-  return Promise.race([
-    promise,
-    new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))
-  ]);
+  let timer;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((_, rej) => {
+        timer = setTimeout(() => rej(new Error('timeout')), ms);
+        if (timer && typeof timer.unref === 'function') timer.unref();
+      })
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 async function callOpenAI({ prompt, system, model, maxTokens }) {
@@ -103,16 +111,66 @@ const CHAIN = [
   ['ollama', callOllama]
 ];
 
-async function infer(opts = {}) {
+async function infer(opts = {}, deps = {}) {
+  const subscriber = opts && typeof opts.subscriber === 'object' && opts.subscriber ? opts.subscriber : null;
+  let costGuard = null;
+  if (subscriber) {
+    try {
+      costGuard = deps.costGuard || require('../commerce/subscriber-cost-guard');
+    } catch (_) {
+      const err = new Error('cost_guard_unavailable');
+      err.code = 'cost_guard_unavailable';
+      err.mode = 'deterministic_only';
+      throw err;
+    }
+    const maxTokens = Number(opts.maxTokens) || 800;
+    const nextCallEstUsd = subscriber.nextCallEstUsd != null
+      ? Number(subscriber.nextCallEstUsd)
+      : (maxTokens / 1000) * 0.001;
+    const budget = costGuard.checkSubscriberBudget(
+      { ...subscriber, nextCallEstUsd },
+      deps.costGuardDeps || undefined
+    );
+    if (!budget || !budget.allowed) {
+      const err = new Error('cost_cap_exceeded');
+      err.code = 'cost_cap_exceeded';
+      err.mode = 'deterministic_only';
+      err.budget = budget;
+      throw err;
+    }
+  }
+
+  const chain = Array.isArray(deps.chain) ? deps.chain : CHAIN;
   const errors = [];
-  for (const [name, fn] of CHAIN) {
-    if (!isAvailable(name)) { errors.push({ provider: name, error: 'circuit_open' }); continue; }
+  for (const [name, fn] of chain) {
+    if (!deps.chain && !isAvailable(name)) { errors.push({ provider: name, error: 'circuit_open' }); continue; }
     try {
       const result = await fn(opts);
-      recordOk(name);
+      if (!deps.chain) recordOk(name);
+      if (subscriber && costGuard && typeof costGuard.recordSubscriberUsage === 'function') {
+        const totalTokens = result && result.usage
+          ? (Number(result.usage.total_tokens) || ((Number(result.usage.input_tokens) || 0) + (Number(result.usage.output_tokens) || 0)))
+          : 0;
+        const costUsd = subscriber.actualCostUsd != null
+          ? Number(subscriber.actualCostUsd)
+          : (totalTokens > 0 ? (totalTokens / 1e6) * 0.5 : (Number(subscriber.nextCallEstUsd) || 0.0008));
+        try {
+          costGuard.recordSubscriberUsage({
+            skuId: subscriber.skuId,
+            subscriberId: subscriber.subscriberId,
+            provider: (result && result.provider) || name,
+            model: (opts && opts.model) || 'unknown',
+            tokens: totalTokens,
+            costUsd,
+          }, deps.costGuardDeps || undefined);
+          if (result && typeof result === 'object') result.costRecorded = true;
+        } catch (_) {
+          if (result && typeof result === 'object') result.costRecorded = false;
+        }
+      }
       return result;
     } catch (e) {
-      recordFail(name);
+      if (!deps.chain) recordFail(name);
       errors.push({ provider: name, error: e.message });
     }
   }
