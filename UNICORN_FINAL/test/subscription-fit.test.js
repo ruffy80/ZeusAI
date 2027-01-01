@@ -109,15 +109,14 @@ const findingsA = companion.findingsFromAudit(scanA3)
   assert.ok(monitorFit.evidence.length > 0, 'offerable fit carries evidence');
   assert.ok(monitorFit.evidence.some((e) => e.kind === 'reappeared_gap' && e.gapId === 'llms_txt_present'));
 
-  // --- Store A: citation + content fits assessed but gated ---
+  // --- Store A: citation + content fits are now offerable after COST-CAP/1.0 runtime enforcement (#1498 / #1507) ---
   const citationFit = sectionA.fits.find((f) => f.family === 'citation_monitor');
   assert.ok(citationFit, 'citation fit is assessed from the open llms gap');
   assert.strictEqual(citationFit.serviceId, 'instant-citation-monitor-growth', 'tier sized by the recorded 1,011-URL sitemap');
-  assert.strictEqual(citationFit.status, 'gated_cost_cap', 'citation stays gated while cost caps are unenforced (#1469)');
-  assert.strictEqual(citationFit.gate.reason, 'cost_cap_not_enforced');
+  assert.strictEqual(citationFit.status, 'offerable', 'citation opens once CITRUN/1.0 enforces COST-CAP/1.0');
   const contentFit = sectionA.fits.find((f) => f.family === 'content_autopilot');
   assert.ok(contentFit, 'content fit is assessed from thin copy + large sitemap');
-  assert.strictEqual(contentFit.status, 'gated_cost_cap', 'content autopilot stays gated while cost caps are unenforced');
+  assert.strictEqual(contentFit.status, 'offerable', 'content autopilot opens once CAPWATCH/1.0 enforces COST-CAP/1.0');
   assert.ok(contentFit.reasons[0].includes('1011'), 'content reason cites the recorded sitemap count');
   assert.ok(!sectionA.fits.some((f) => f.family === 'brand_monitor'), 'no brand fit without a measured portfolio');
   assert.ok(!sectionA.fits.some((f) => f.family === 'hosted_agent'), 'no hosted fit without a measured agent surface');
@@ -212,10 +211,8 @@ const findingsA = companion.findingsFromAudit(scanA3)
   const monitorOffers = ctx.offers.filter((o) => o.serviceId === 'instant-website-audit-monitor');
   assert.strictEqual(monitorOffers.length, 1, 'monitor reaches the offers exactly once (no duplicate from two engines)');
   assert.ok(ctx.offers.every((o) => o.status !== 'gated_cost_cap'), 'gated fits never reach the offers');
-  assert.ok(!ctx.offers.some((o) => o.family === 'citation_monitor' || o.family === 'content_autopilot'),
-    'gated families are assessed in the section but absent from offers');
-  assert.ok(ctx.subscriptionFit.fits.some((f) => f.family === 'citation_monitor' && f.status === 'gated_cost_cap'),
-    'the section still reports the gated citation assessment');
+  assert.ok(ctx.subscriptionFit.fits.some((f) => f.family === 'citation_monitor' && f.status === 'offerable'),
+    'the section reports the unlocked citation assessment');
 
   // Unknown domain through the companion: empty section, no offers.
   const ctxU = companion.buildContext({ domain: 'never-seen.example.com' }, {
