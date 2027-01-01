@@ -333,6 +333,14 @@ const ENTRIES = [
     note: 'OUTCOME-FOLD/1.0 (WP-161, atlas F-1): the learning claim behind the per-service engine — proposal outcomes (viewed / replied / interview / hired / declined / expired) are folded back ONLY from platform state a Finch-driven session actually observed in the proposal list or the client thread, never inferred from silence, elapsed time or hope; an outcome for an unknown job dead-letters instead of inventing a record. Each fold emits one MLL/1.0 event per matched service keyed (serviceId, marketplace channel) through the MLL recordEvent surface, and buildOutcomeSummary computes the per-(serviceId, channel) funnel (submitted / viewed / replied / hired + rates) deterministically from those folds — the numbers the WP-098 weekly report re-ranks by in WP-162 are exactly the outcomes that were observed, with real zeros where nothing was. These claim ids are learning-scope only; they do not alter any shelf-copy claim for these SKUs.',
   },
   {
+    skus: 'ALL',
+    claims: {
+      service_channel_matrix: { module: 'backend/lib/marketing-learning-ledger.js', symbol: 'buildServiceChannelPlanMatrix' },
+      ranked_service_plan: { module: 'backend/lib/marketing-learning-ledger.js', symbol: 'buildRankedServicePlans' },
+    },
+    note: 'WP-162 (atlas F-2): the per-service engine\u2019s ranking claims — the WP-098 weekly report ranks each service\u2019s channels ONLY from outcomes recorded in the named stores (MLL/1.0 events, WP-161 hunter outcome folds, CLIENT-SIGNAL/1.0 offers sent, PLATFORM-INTAKE/1.0 settlements), each consumed exactly as recorded; a service x channel cell with no store rows renders as no-data, never as a measured-looking zero, and a kill flag is raised only at the council-frozen attempt thresholds (WP-103 register: E1 marketplace 20 proposals, E2 cold email n=50, first-step offers 20) with zero qualified responses and zero orders — the flag demotes the channel inside that service\u2019s plan only and never moves budgets (reallocation stays with WP-100). ARP/1.0 redemptions carry no serviceId and enter only as MLL arp-channel events. These claim ids are learning-scope only; they do not alter any shelf-copy claim for any SKU.',
+  },
+  {
     skus: ['instant-website-audit', 'instant-ai-fix-pack'],
     claims: {
       gsc_export_diagnosis: { module: 'src/commerce/gsc-diag.js', symbol: 'diagnoseGscExport' },
@@ -377,6 +385,14 @@ const ENTRIES = [
       site_locale_dictionary: { module: 'src/site/i18n.js', symbol: 'createTranslator' },
     },
     note: 'I18N/1.0 (WP-166): the site presents ONE document in the visitor language. The locale is resolved once per request by resolveLocale — explicit choice (?lang= / the shell switcher, stored in the zeus_lang cookie) -> stored preference cookie -> Accept-Language -> English; no geo-IP source exists in this stack and none is used. The resolved locale drives Content-Language, the html lang attribute, og:locale and the shell chrome + homepage dictionary rendered by createTranslator for the nine door languages (en ro es fr de it pt ja ar), with English fallback for any other supported language or missing string. The /lang/:code doors remain the separate hand-written native layer. Catalog, checkout, audit pages and emails are Phase 2 (WP-167/168/169) and make no localized claim yet.',
+  },
+  {
+    skus: 'ALL',
+    claims: {
+      agent_fit_manifest_accuracy: { module: 'src/commerce/agent-fit-manifest.js', symbol: 'buildAgentFitManifest' },
+      agent_fit_self_check: { module: 'src/commerce/agent-fit-manifest.js', symbol: 'qualifyByGaps' },
+    },
+    note: 'AGENT-FIT/1.0 (WP-170): the machine-readable fit manifest at /.well-known/agent-fit.json claims, per buyable SKU, the measured gap classes the service resolves, a qualification rule an agent can self-check against a free scan, the live price and BILLSEM archetype, the honest delivery mode (assisted SKUs are labelled assisted), and the machine entry points to act. Every value is generated at build time by buildAgentFitManifest from billing-semantics + public-shelf + evidence-catalog + service-client-atlas — no hand-maintained copy — and checkAgentFitParity is the drift guard that fails on a missing entry or a price/archetype disagreement. The self-check (qualifyByGaps) returns only entries whose registered gap classes were measured (or whose registered gap-count threshold was met); the offer-grade subset is cross-checked through the existing EVIDENCE-CATALOG selectOffers, which stays the one offer engine.',
   },
 ];
 
