@@ -32,7 +32,6 @@ const WIRED_CRITICAL = [
 const QUARANTINE = {
   'academy-and-site-perfection': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'aethermail-continuum-os': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
-  'agent-fit': 'AGENT-FIT/1.0 (WP-170) agent self-check manifest + drift guard suite; new suite — quarantine explicitly, wire into test:chain after a green isolated run',
   'ai-dna-engine': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'aios-google-ai-overviews-pr1041': 'PR-specific external SEO surface; not yet proven deterministic in CI',
   'asme2-autonomous-marketing-sales': 'large marketing/sales bundle; overlaps chained growth suites, determinism unproven',
