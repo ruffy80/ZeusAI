@@ -327,6 +327,22 @@ const ENTRIES = [
     },
     note: 'GSC-DIAG/1.0 (WP-156): the deep-audit intake for clients whose problems live in Search Console data the external scan cannot see. The claim is diagnosis FROM the client-provided dated export — period-over-period drops, CTR collapse against the export\u2019s own baseline, coverage classes, canonical/redirect conflicts, sitemap-vs-indexed gaps — never live GSC access, and every finding cites the export rows behind it. These claim ids are diagnosis-scope only; they do not alter any shelf-copy claim for these SKUs.',
   },
+  {
+    skus: [
+      'instant-llms-express', 'instant-security-headers-pqc-kit',
+      'instant-eaa-wcag-fix-kit', 'instant-ai-skill-safety-kit',
+      'instant-dgg-proof-governance-kit', 'instant-seo-content-pack',
+      'instant-ai-fix-pack', 'instant-dfy-fix-starter', 'instant-dfy-fix-growth',
+      'instant-dfy-fix-scale', 'instant-website-audit-monitor',
+      'instant-agency-audit-5', 'instant-agency-audit-20', 'instant-agency-audit-50',
+    ],
+    claims: {
+      signal_new_finding_notice: { module: 'src/commerce/client-signal.js', symbol: 'evaluateClientSignal' },
+      signal_matched_services_live_prices: { module: 'src/commerce/client-signal.js', symbol: 'composeSignalEmail' },
+      signal_opt_out: { module: 'src/commerce/client-signal.js', symbol: 'recordOptOut' },
+    },
+    note: 'CLIENT-SIGNAL/1.0 (WP-157): the post-delivery discovery email is client-facing copy too. Its claims — that ZeusAI notifies a client when a re-scan measures a NEW or REAPPEARED gap on the client\u2019s own domain (backed by COMPANION-MEMORY gap history, the source of truth), that the services named in the email are matched to those measured findings at live catalog prices by EVIDENCE-CATALOG selectOffers, and that the unsubscribe link in every signal email stops future notices — are registered here against the client-signal module that generates and sends every such email. These claim ids are signal-scope only; they do not alter any shelf-copy claim for these SKUs.',
+  },
 ];
 
 /** claimId -> backing for one SKU (later entries win per claim). */
