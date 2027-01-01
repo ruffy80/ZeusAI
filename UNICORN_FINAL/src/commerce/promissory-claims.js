@@ -272,6 +272,22 @@ const ENTRIES = [
     skus: ['ent-engagement-kickoff'],
     claims: { quantity: ASP },
   },
+  {
+    skus: [
+      'instant-ai-fix-pack', 'instant-website-audit', 'instant-llms-express',
+      'instant-seo-content-pack', 'instant-eaa-wcag-fix-kit',
+      'instant-security-headers-pqc-kit', 'instant-citation-monitor-starter',
+      'instant-brand-monitor-starter',
+    ],
+    claims: {
+      proposal_autonomous_framing: { module: 'src/commerce/upwork-hunter.js', symbol: 'buildProposalDraft' },
+      proposal_proof_of_fix: { module: 'src/commerce/upwork-hunter.js', symbol: 'PROPOSAL_PROOF_LINE' },
+      proposal_fix_pack_credit: {
+        declaration: 'standing commercial rule (council decision 2026-12-30, applied in live Upwork proposals since 2027-01-01): the Fix Pack price is credited in full toward the full audit when the client continues; UPWORK-HUNTER states it only when both SKUs are in the same matched set, priced from the live catalog at draft time',
+      },
+    },
+    note: 'UPWORK-HUNTER/1.0 (WP-154): the Upwork proposal template is sales copy too. Its three claims — the autonomous-system framing, the signed Proof-of-Fix line, and the Fix Pack credit — are registered here against the hunter module that generates every draft, so no draft can word a claim this registry does not back. These claim ids are proposal-scope only; they do not alter any shelf-copy claim for these SKUs.',
+  },
 ];
 
 /** claimId -> backing for one SKU (later entries win per claim). */
