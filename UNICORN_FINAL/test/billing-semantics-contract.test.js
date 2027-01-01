@@ -16,13 +16,18 @@
  *     (billing:'monthly' <=> subscription_monthly);
  *   - a subscription SKU has neither a registered term-enforcement
  *     mechanism nor an explicit declaration;
- *   - a one_time SKU names a perpetual mechanism (only NONE or the
- *     bounded 45-day DFYWATCH verification window are lawful), or a
- *     per_access SKU is not on the credit-metering mechanism;
- *   - a cadence promise is unbacked by a mechanism and is not the
- *     single registered LABEL_CORRECTION_REQUIRED exception;
+ *   - a one_time SKU names a perpetual mechanism (only NONE or a
+ *     bounded window — DFYWATCH 45d verification, MONSCHED 30d
+ *     included — are lawful), or a per_access SKU is not on the
+ *     credit-metering mechanism;
+ *   - a cadence promise is unbacked by a mechanism (the
+ *     LABEL_CORRECTION_REQUIRED exception set is EMPTY since the
+ *     audit's included weekly regression monitor landed; the
+ *     bookkeeping remains so a future defect must register visibly
+ *     instead of slipping in);
  *   - the code disagrees with the registry: MONSCHED's SUPPORTED set
- *     must equal the MONBILL set, the HAGENT tiers must equal the
+ *     must equal the MONBILL set plus the included-window SKU, the
+ *     HAGENT tiers must equal the
  *     hosted set, the MCP credit packs must equal the per_access
  *     set, DFYWATCH's supported catalog SKUs must be one_time with
  *     the bounded window;
@@ -133,11 +138,13 @@ check('one_time SKUs carry no perpetual mechanism; per_access SKUs are metered',
   for (const id of shelfIds) {
     const e = reg[id];
     if (e.archetype === 'one_time') {
-      assert.ok(e.enforcement === 'NONE' || e.enforcement === 'DFYWATCH_WINDOW',
+      const mech = billsem.MECHANISMS[e.enforcement];
+      assert.ok(e.enforcement === 'NONE'
+        || (mech && (mech.kind === 'bounded_verification_window' || mech.kind === 'bounded_included_window')),
         id + ' is one_time but names mechanism ' + e.enforcement);
-      if (e.enforcement === 'DFYWATCH_WINDOW') {
-        assert.ok(billsem.MECHANISMS.DFYWATCH_WINDOW.windowDays <= 45,
-          'the one-time verification window must stay bounded (<= 45 days)');
+      if (e.enforcement !== 'NONE') {
+        assert.ok(mech.windowDays <= 45,
+          'one-time windows must stay bounded (<= 45 days): ' + e.enforcement);
       }
     }
     if (e.archetype === 'per_access') {
@@ -147,10 +154,10 @@ check('one_time SKUs carry no perpetual mechanism; per_access SKUs are metered',
   }
 });
 
-check('unbacked cadence promises exist only as the one registered label exception', () => {
+check('unbacked cadence promises do not exist (the label exception set is empty)', () => {
   const exceptions = shelfIds.filter((id) => reg[id].declaration === 'LABEL_CORRECTION_REQUIRED');
-  assert.deepEqual(exceptions, ['instant-website-audit'],
-    'the label-correction exception set changed — fix the copy or re-audit, never let it grow silently');
+  assert.deepEqual(exceptions, [],
+    'a SKU registered LABEL_CORRECTION_REQUIRED — the audit exception closed when its included monitor landed; build the mechanism or fix the copy, never let the set grow silently');
   for (const id of shelfIds) {
     const e = reg[id];
     if (e.cadencePromise) {
@@ -160,9 +167,9 @@ check('unbacked cadence promises exist only as the one registered label exceptio
   }
 });
 
-check('code agrees with the registry: MONSCHED serves exactly the MONBILL set', () => {
-  const monbill = shelfIds.filter((id) => reg[id].enforcement === 'MONBILL').sort();
-  assert.deepEqual(Object.keys(scheduler.SUPPORTED).sort(), monbill);
+check('code agrees with the registry: MONSCHED serves exactly the MONBILL set plus the included window', () => {
+  const served = shelfIds.filter((id) => reg[id].enforcement === 'MONBILL' || reg[id].enforcement === 'MONSCHED_INCLUDED_WINDOW').sort();
+  assert.deepEqual(Object.keys(scheduler.SUPPORTED).sort(), served);
 });
 
 check('code agrees with the registry: HAGENT tiers are exactly the hosted set', () => {
