@@ -72,6 +72,7 @@ const QUARANTINE = {
   'unicorn-site-synaptic-bridge': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'unified-orchestrator': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'verifiable-academy': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
+  'viral-loop': 'VIRAL-LOOP/1.0 suite (WP-155: ARP/1.0 referral block on the FULFIL verdict + order_receipt/delivery_artifact emails, witness free-scan CTA, POF verifyDocs next-step, audit share-strip ?ref= attribution, companion share element, PROMISE referral registration); new suite — quarantine explicitly, wire into test:chain after a green isolated run',
   'viral-growth-innovations': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'world-profit-os': 'large profit OS bundle; overlaps chained money suites, determinism unproven',
   'world-viral-graph-pr1039': 'PR-specific viral graph; overlaps chained viral suites, determinism unproven',

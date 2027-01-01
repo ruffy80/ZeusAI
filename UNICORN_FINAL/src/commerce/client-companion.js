@@ -77,6 +77,12 @@ let valueCompare = null;
 try { valueCompare = require('./value-compare'); } catch (_) { valueCompare = null; }
 let zeusLearn = null;
 try { zeusLearn = require('./zeusai-learning-loop'); } catch (_) { zeusLearn = null; }
+// VIRAL-LOOP/1.0 (WP-155): ARP/1.0 terms for the companion's share
+// element. Loaded fail-soft like every other companion dependency;
+// only the engine's published constants are read (no code is minted
+// here — minting stays on the /referral surface and delivery emails).
+let referralEngine = null;
+try { referralEngine = require('./referral-engine-real'); } catch (_) { referralEngine = null; }
 const ASSISTANT_NAME = 'ZeusAI';
 const PUBLIC_ORIGIN = 'https://zeusai.pro';
 const VERIFY_URL = PUBLIC_ORIGIN + '/witness/proof-of-fix/verify';
@@ -470,6 +476,29 @@ function buildValueComparisonSection(domain, audit, findings, offers, deps) {
   return out || empty;
 }
 
+/**
+ * VIRAL-LOOP/1.0 (WP-155) share element. Fail-soft like every other
+ * companion section: when the referral engine is unavailable the
+ * section is explicitly unavailable (the share-this-report link
+ * still stands — it needs no engine), never a fabricated code or
+ * invented terms. Terms are read from the engine's own constants.
+ */
+function buildShareSection(domain) {
+  const reportUrl = AUDIT_URL + encodeURIComponent(domain);
+  if (!referralEngine) {
+    return { protocol: 'ARP/1.0', available: false, reportUrl, referralUrl: null, terms: null };
+  }
+  return {
+    protocol: 'ARP/1.0',
+    available: true,
+    reportUrl,
+    referralUrl: PUBLIC_ORIGIN + '/referral',
+    terms: referralEngine.REFERRAL_TERMS_LABEL || null,
+    payoutPct: referralEngine.DEFAULT_PAYOUT_PCT != null ? referralEngine.DEFAULT_PAYOUT_PCT : null,
+    buyerDiscountPct: referralEngine.DEFAULT_DISCOUNT_PCT != null ? referralEngine.DEFAULT_DISCOUNT_PCT : null,
+  };
+}
+
 function buildNextActions(input) {
   const { domain, audit, findings, purchases, offers, memory } = input;
   const actions = [];
@@ -640,6 +669,7 @@ function buildContext(input, injectedDeps) {
 
     const offers = buildOffers(domain, audit, findings, purchases, deps, memory);
     const valueComparison = buildValueComparisonSection(domain, audit, findings, offers, deps);
+    const share = buildShareSection(domain);
     const nextActions = buildNextActions({ domain, audit, findings, purchases, offers, memory });
     const latestAcc = orderId
       ? (accIdx.byOrder.get(orderId) || null)
@@ -678,6 +708,7 @@ function buildContext(input, injectedDeps) {
       purchases,
       offers,
       valueComparison,
+      share,
       nextActions,
       memory,
       beforeAfter: latestAcc ? acceptanceView(latestAcc) : null,
@@ -700,6 +731,11 @@ function buildContext(input, injectedDeps) {
         url: o.url, coversGapIds: o.coversGapIds, honestyNote: o.honestyNote || null,
       })),
       nextActions: nextActions.slice(0, 5),
+      share: {
+        reportUrl: share.reportUrl,
+        referralUrl: share.referralUrl,
+        terms: share.terms,
+      },
       valueComparison: valueComparison.generated && valueComparison.totals
         ? {
           rows: valueComparison.rows.length,

@@ -53,6 +53,7 @@ const PATTERNS = [
   { id: 'turnaround', re: /\bin ~?\d+ min\b|\bimmediately\b|\binstant\b/i },
   { id: 'four_engine', re: /\bfour-engine\b/i },
   { id: 'twelve_check', re: /\b12-check\b/i },
+  { id: 'referral_commission', re: /\breferral commission\b|\bearn 20%\b/i },
 ];
 
 const NEGATION = /\b(does not|do not|never|not a|no)\b/i;
@@ -118,6 +119,13 @@ const RAG_TERM_DECL = {
  * entry lists the SKU (or 'ALL') and the claim id.
  */
 const ENTRIES = [
+  {
+    skus: 'ALL',
+    claims: {
+      referral_commission: { module: 'src/commerce/referral-engine-real.js', symbol: 'getOrCreateCode' },
+    },
+    note: 'ARP/1.0 referral terms (20% commission on referred orders, buyer 10% off, manual BTC payouts from the pending ledger) are delivered by referral-engine-real.js: getOrCreateCode mints the stable per-buyer code, recordRedemption/clawbackRedemption keep the ledger. VIRAL-LOOP/1.0 (WP-155) renders these terms on delivery surfaces (FULFIL verdict email, order_receipt / delivery_artifact emails, companion share element, audit share strip) only from that engine\u2019s constants and minted codes.',
+  },
   {
     skus: [
       'instant-website-audit', 'instant-ai-fix-pack',

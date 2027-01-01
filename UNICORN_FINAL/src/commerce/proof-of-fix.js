@@ -126,6 +126,11 @@ function verifyDocs() {
       invalid: { ok: false, reason: 'missing_receipt | wrong_type | missing_fields | evidence_unchanged | bad_signature | invalid_receipt' },
     },
     publicKey: 'https://zeusai.pro/witness.json',
+    nextStep: {
+      label: 'Check your own site free',
+      url: 'https://zeusai.pro/tools/ai-readiness-audit',
+      note: 'Run the free 12-point AI-Readiness scan on your own domain; measured gaps are what Proof-of-Fix receipts are issued against.',
+    },
     issuedBy: ['instant-dfy-fix-starter', 'instant-dfy-fix-growth', 'instant-dfy-fix-scale', 'instant-agency-audit-5', 'instant-agency-audit-20', 'instant-agency-audit-50', 'instant-citation-monitor-starter', 'instant-citation-monitor-growth', 'instant-citation-monitor-scale', 'instant-website-audit-monitor'],
   };
 }
