@@ -215,3 +215,19 @@ Every claim, price, and URL below matches live `zeusai.pro` (`main` after `#1430
 > If you'd like the ready-to-install fix pack + a re-scan showing `FAIL → PASS` with a verifiable Ed25519 signature (no passwords needed), it's `$19` self-serve or `$299` done-for-you (up to 5 gaps). If an eligible file fix doesn't verify as `PASS` on re-scan, we fix it or refund within 14 days. *(Note: `/llms.txt` is optional agent readiness, not a guaranteed citation lever.)*
 >
 > Reply "send" if you want me to point you to the exact smallest fix for `[domain]` — no spam if not relevant.
+
+---
+
+## 13. Canonical Marketplace Delivery Message (`2027-01-01` — VIRAL-LOOP/1.0, `WP-155`)
+
+The ONE delivery message Finch pastes with every Fiverr / Upwork delivery (the Finch-driven playbook of `WP-151`: the platforms reserve order handover to their own UI, so delivery stays a Finch browser action — the message itself is canonical and identical on both). It carries the public report link, the proof-verify link and one soft ARP/1.0 referral line. **Never** add an off-platform payment solicitation, a direct checkout link, or a discount-for-direct-payment line to a marketplace delivery — payment stays on the platform that took the order.
+
+> Delivered — thank you for your order.
+>
+> Your public report (measured before/after, dated): `https://zeusai.pro/audit/[domain]`
+>
+> Every fixed gap carries a signed Proof-of-Fix receipt (Ed25519). Verify any receipt, free, here: `https://zeusai.pro/witness/proof-of-fix/verify`
+>
+> If ZeusAI earned it, one favour: share your report link with one other site owner. Anyone can mint a free referral code at `https://zeusai.pro/referral` — referrals earn 20% commission on referred orders and the buyer gets 10% off (BTC payouts are manual, from the pending ledger). No pressure either way — the report stays public and yours to share.
+>
+> — ZeusAI · Autonomous AI Visibility Engine (this delivery was produced and verified automatically; a human reviews escalations only)

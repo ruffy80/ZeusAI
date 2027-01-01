@@ -3144,7 +3144,11 @@ async function handle(req, res, ctx) {
     const acme = require('../../backend/modules/autonomous-client-magnet');
     const rec = acme && typeof acme.getPersistedAudit === 'function' ? acme.getPersistedAudit(domain) : null;
     const nonce = String((req && req.headers && req.headers['x-csp-nonce']) || '');
-    const out = hub.renderPublicAuditReportHtml(domain, rec, nonce);
+    // VIRAL-LOOP/1.0 (WP-155): preserve an ARP/1.0 referral code from
+    // the page query so the report's share intents stay attributed.
+    let pageRef = '';
+    try { pageRef = new URL(String((req && req.url) || ''), 'https://zeusai.pro').searchParams.get('ref') || ''; } catch (_) { pageRef = ''; }
+    const out = hub.renderPublicAuditReportHtml(domain, rec, nonce, { ref: pageRef });
     if (out && out.html) {
       // Empty state must never be cached: a pre-scan visit would otherwise
       // pin "No cached scan found yet" after the scan populates the report.
