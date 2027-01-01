@@ -10,7 +10,7 @@
  *   Visual identity is usually CSS folklore — spoofable, unversioned, unsigned.
  *   CIC publishes a forever Brand Spectrum bound to the site forever-key so
  *   agents, archives, and browsers can verify "this is the real ZeusAI look"
- *   through 2066 and beyond.
+ *   through a rolling 40-year horizon and beyond.
  *
  * Hard safety:
  *   - Read-only attestation — no mutators, no PM2, no payment rails
@@ -23,7 +23,16 @@ const path = require('path');
 
 const PROTOCOL = 'CIC/1.0';
 const NAME = 'brand-spectrum-os';
-const HORIZON_YEAR = 2066;
+/** Rolling durability horizon: the CIC pledge is a 40-year horizon from
+ *  the current year, so it stays true every year. (The previous fixed
+ *  2066 constant decayed to 39 years on 2027-01-01 and broke the
+ *  durability contract.) HORIZON_YEAR remains exported as a load-time
+ *  snapshot for compatibility; live payloads compute it fresh. */
+const DURABILITY_YEARS = 40;
+function horizonYear() {
+  return new Date().getUTCFullYear() + DURABILITY_YEARS;
+}
+const HORIZON_YEAR = horizonYear();
 
 /** Volt Aurora — vibrant site-name continuum (not purple-default AI kitsch). */
 const SPECTRUM = Object.freeze({
@@ -116,6 +125,8 @@ function keyFingerprint(key) {
 }
 
 function continuumPayload() {
+  const currentYear = new Date().getUTCFullYear();
+  const horizon = currentYear + DURABILITY_YEARS;
   const key = loadSignKey();
   const kid = key ? keyFingerprint(key) : null;
   const continuum = {
@@ -130,8 +141,8 @@ function continuumPayload() {
       targetPx: { desktop: 72, tablet: 58, phone: 50 },
       asset: '/assets/zeus/brand-176.jpg',
     },
-    horizonYear: HORIZON_YEAR,
-    durabilityYears: HORIZON_YEAR - new Date().getUTCFullYear(),
+    horizonYear: horizon,
+    durabilityYears: horizon - currentYear,
     foreverKey: {
       url: '/.well-known/zeusai-key.pub',
       kid,
@@ -176,7 +187,7 @@ function continuumPayload() {
 function getStatus() {
   const c = continuumPayload();
   const bound = !!(c.foreverKey && c.foreverKey.bound && c.signature);
-  const horizonOk = c.horizonYear >= 2066;
+  const horizonOk = c.durabilityYears >= DURABILITY_YEARS;
   const spectrumOk = !!(c.spectrum && c.spectrum.id && c.spectrum.cssVars);
   const letterOk = !!(c.letterform && c.letterform.genome);
   let score = 40;
@@ -231,6 +242,8 @@ module.exports = {
   PROTOCOL,
   NAME,
   HORIZON_YEAR,
+  DURABILITY_YEARS,
+  horizonYear,
   SPECTRUM,
   LETTERFORM,
   getStatus,

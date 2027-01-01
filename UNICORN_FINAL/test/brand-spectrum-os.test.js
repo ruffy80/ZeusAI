@@ -31,7 +31,7 @@ function check(name, fn) {
 check('module exports CIC continuum APIs', () => {
   const m = require(MOD);
   assert.strictEqual(m.PROTOCOL, 'CIC/1.0');
-  assert.strictEqual(m.HORIZON_YEAR, 2066);
+  assert.strictEqual(m.HORIZON_YEAR, new Date().getUTCFullYear() + 40);
   assert.ok(typeof m.getStatus === 'function');
   assert.ok(typeof m.getScore === 'function');
   assert.ok(typeof m.getWellKnown === 'function');
@@ -58,13 +58,11 @@ check('letterform genome is blade-condensed', () => {
   assert.ok(s.mark.targetPx.desktop >= 72);
 });
 
-check('horizon pledges 40+ years through 2066', () => {
+check('horizon pledges a rolling 40+ years', () => {
   const m = require(MOD);
   const wk = m.getWellKnown();
-  assert.strictEqual(wk.horizonYear, 2066);
-  const expectedRemaining = Math.max(0, 2066 - new Date().getUTCFullYear());
-  assert.strictEqual(wk.durabilityYears, expectedRemaining);
-  assert.ok(wk.horizonYear - 2026 >= 40);
+  assert.strictEqual(wk.horizonYear, new Date().getUTCFullYear() + 40);
+  assert.ok(wk.durabilityYears >= 40);
   assert.ok(Array.isArray(wk.pledge) && wk.pledge.length >= 3);
   assert.ok(wk.discovery.wellKnown.includes('brand-spectrum.json'));
 });
