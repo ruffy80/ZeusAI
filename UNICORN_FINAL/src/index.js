@@ -1470,6 +1470,132 @@ app.get('/api/service-fit/atlas', (req, res) => {
     });
   } catch (e) { return res.status(500).json({ ok: false, error: 'service_atlas_unavailable' }); }
 });
+// POF-GALLERY/1.0 (Wave 1, Atlas I-1): public verified Proof-of-Fix gallery + 0-JS SVG badge.
+app.get('/api/proof-gallery', (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    return res.json(require('./commerce/pof-gallery').buildGalleryJson([]));
+  } catch (e) { return res.status(500).json({ ok: false, error: 'proof_gallery_unavailable' }); }
+});
+app.get('/proof-gallery', (req, res) => {
+  try {
+    res.set('Content-Type', 'text/html; charset=utf-8');
+    res.set('Cache-Control', 'public, max-age=300');
+    return res.send(require('./commerce/pof-gallery').renderGalleryHtml([]));
+  } catch (e) { return res.status(500).send('proof_gallery_unavailable'); }
+});
+app.get('/api/pof/badge.svg', (req, res) => {
+  try {
+    res.set('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.set('Cache-Control', 'public, max-age=300');
+    const gap = req.query && req.query.gap ? String(req.query.gap) : 'audit';
+    return res.send(require('./commerce/pof-gallery').renderPofBadgeSvg({ verified: false, gapId: gap }));
+  } catch (e) { return res.status(500).send('badge_unavailable'); }
+});
+// SKU-SURFACE/1.0 (Wave 3, Atlas I-6): dedicated intent surface per SKU + /sitemap-skus.xml.
+app.get('/api/sku-surface/:serviceId', (req, res) => {
+  try {
+    const lang = req.query && req.query.lang ? String(req.query.lang) : 'en';
+    const surface = require('./commerce/sku-surfaces').buildSkuSurface(req.params.serviceId, { lang });
+    if (!surface) return res.status(404).json({ ok: false, error: 'sku_not_found' });
+    res.set('Cache-Control', 'public, max-age=300');
+    return res.json(surface);
+  } catch (e) { return res.status(500).json({ ok: false, error: 'sku_surface_unavailable' }); }
+});
+app.get('/services/fit/:serviceId', (req, res) => {
+  try {
+    const lang = req.query && req.query.lang ? String(req.query.lang) : 'en';
+    const mod = require('./commerce/sku-surfaces');
+    const surface = mod.buildSkuSurface(req.params.serviceId, { lang });
+    if (!surface) return res.status(404).send('Service not found');
+    res.set('Content-Type', 'text/html; charset=utf-8');
+    res.set('Cache-Control', 'public, max-age=300');
+    return res.send(mod.renderSkuSurfaceHtml(surface));
+  } catch (e) { return res.status(500).send('sku_surface_unavailable'); }
+});
+app.get('/sitemap-skus.xml', (req, res) => {
+  try {
+    res.set('Content-Type', 'application/xml; charset=utf-8');
+    res.set('Cache-Control', 'public, max-age=600');
+    return res.send(require('./commerce/sku-surfaces').buildSkuSitemapXml());
+  } catch (e) { return res.status(500).send('sitemap_skus_unavailable'); }
+});
+// SIGNAL-ROUTER/1.0 (Wave 2): primary-source HTTPS signals mapped to live SKUs.
+app.get(['/api/dist/signal-feed', '/feeds/dist-radar.xml'], (req, res) => {
+  try {
+    const router = require('../backend/lib/signal-trigger-router');
+    let raw = [];
+    try {
+      const campaigns = require('../backend/lib/doc-radar-campaigns');
+      const out = campaigns.buildCampaignBriefs ? campaigns.buildCampaignBriefs() : null;
+      if (out && Array.isArray(out.briefs)) {
+        raw = out.briefs.map((b) => ({
+          id: b.id || b.briefId,
+          title: b.title || b.headline,
+          summary: b.summary || b.angle,
+          sourceUrl: b.sourceUrl || b.url,
+          publishedAt: b.publishedAt || b.fetchedAt,
+        }));
+      }
+    } catch (_) {}
+    const feed = router.routeSignalsToServices(raw);
+    if (String(req.path || '').endsWith('.xml')) {
+      res.set('Content-Type', 'application/rss+xml; charset=utf-8');
+      res.set('Cache-Control', 'public, max-age=300');
+      return res.send(router.renderSignalRssXml(feed));
+    }
+    res.set('Cache-Control', 'no-store');
+    return res.json(feed);
+  } catch (e) { return res.status(500).json({ ok: false, error: 'signal_feed_unavailable' }); }
+});
+// DIST-INNOV/1.0: Agent-Procurement Card, Reverse-RFP triage, 0-JS Scan Diff Card, Competitor-Mirror.
+app.get('/.well-known/agent-procurement.json', (req, res) => {
+  try {
+    res.set('Cache-Control', 'public, max-age=300');
+    return res.json(require('./commerce/dist-innovations').buildAgentProcurementCard());
+  } catch (e) { return res.status(500).json({ ok: false, error: 'agent_procurement_unavailable' }); }
+});
+app.get('/api/dist/rfp-match', (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    const q = req.query || {};
+    const out = require('./commerce/dist-innovations').triageRfpSpec({
+      text: q.text || q.rfp || q.q || '',
+      geo: q.geo || q.country || '',
+      lang: q.lang || 'en',
+      limit: q.limit,
+    });
+    return res.status(out.ok ? 200 : 400).json(out);
+  } catch (e) { return res.status(500).json({ ok: false, error: 'rfp_match_unavailable' }); }
+});
+app.get('/api/dist/diff-badge.svg', (req, res) => {
+  try {
+    res.set('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.set('Cache-Control', 'public, max-age=300');
+    const q = req.query || {};
+    return res.send(require('./commerce/dist-innovations').renderScanDiffBadgeSvg({
+      host: q.host,
+      beforeGaps: q.before,
+      afterGaps: q.after,
+    }));
+  } catch (e) { return res.status(500).send('diff_badge_unavailable'); }
+});
+app.get('/api/dist/competitor-mirror', (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    const q = req.query || {};
+    const parse = (v) => String(v || '').split(',').map((s) => s.trim()).filter(Boolean);
+    const out = require('./commerce/competitor-mirror').compareMeasuredAudits({
+      clientDomain: q.clientDomain,
+      competitorDomain: q.competitorDomain,
+      clientOpenFindings: parse(q.clientFindings),
+      competitorOpenFindings: parse(q.competitorFindings),
+      clientGeo: q.clientGeo,
+      competitorGeo: q.competitorGeo,
+    });
+    return res.status(out.ok ? 200 : 400).json(out);
+  } catch (e) { return res.status(500).json({ ok: false, error: 'competitor_mirror_unavailable' }); }
+});
 // GAP-CENSUS/1.0 (Atlas I-4): open gap prevalence dataset from persisted audits only.
 app.get(['/.well-known/gap-census.json', '/api/gap-census'], (req, res) => {
   try {
