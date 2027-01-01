@@ -29,16 +29,57 @@ function ensure(){
   return d;
 }
 function close(){var d=document.getElementById('zeusLiveInspect');if(d)d.style.display='none';}
+function labelize(k){return String(k||'').replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/(\\d+h)/gi,' $1').replace(/_/g,' ').replace(/\\s+/g,' ').trim().replace(/^./,function(c){return c.toUpperCase();});}
+function safeHref(u){var s=String(u||'').trim();return /^(\\/|https:\\/\\/zeusai\\.pro\\/)/.test(s)?s:'';}
 function summarize(data,endpoint){
   if(data==null)return '<p>Empty response.</p>';
   if(typeof data!=='object')return '<p>'+esc(data)+'</p>';
-  var parts=['<div style="font-size:12px;color:#8aa0b8;margin-bottom:8px"><code>'+esc(endpoint)+'</code> · live</div>'];
+  var parts=['<div style="font-size:12px;color:#8aa0b8;margin-bottom:8px;overflow-wrap:anywhere"><code>'+esc(endpoint)+'</code> · live</div>'];
   if(data.title)parts.push('<div><b>'+esc(data.title)+'</b></div>');
   if(data.version)parts.push('<div>Version · <code>'+esc(data.version)+'</code></div>');
-  if(data.ok!=null)parts.push('<div>Status · <b style="color:#7fffd4">'+esc(data.ok?'ok':'degraded')+'</b></div>');
+  if(data.ok!=null)parts.push('<div>Status · <b style="color:'+(data.ok?'#7fffd4':'#ff8a8a')+'">'+esc(data.ok?'ok':'degraded')+'</b></div>');
   if(Array.isArray(data.services))parts.push('<div>Live Buyable Services · <b style="color:#00ffa3">'+data.services.length+'</b></div>');
   if(Array.isArray(data.items))parts.push('<div>Items · <b style="color:#00ffa3">'+data.items.length+'</b></div>');
-  if(data.summary&&typeof data.summary==='object')parts.push('<div>Summary · '+esc(JSON.stringify(data.summary))+'</div>');
+  if(data.summary&&typeof data.summary==='object'&&!Array.isArray(data.summary)){
+    var sKeys=Object.keys(data.summary).slice(0,12);
+    if(sKeys.length){
+      parts.push('<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-top:10px">'+sKeys.map(function(k){
+        var v=data.summary[k];
+        var val=typeof v==='object'?JSON.stringify(v):String(v);
+        var color=/regress|broken|block|fail/i.test(k)&&Number(v)>0?'#ff8a8a':(/improv|fix|ok/i.test(k)&&Number(v)>0?'#00ffa3':'#eef2ff');
+        return '<div style="background:#121726;border:1px solid #242d46;border-radius:10px;padding:9px 10px;min-width:0"><div style="font-size:11px;color:#8aa0b8;line-height:1.25">'+esc(labelize(k))+'</div><div style="font-size:16px;font-weight:700;color:'+color+';margin-top:3px;overflow-wrap:anywhere">'+esc(val)+'</div></div>';
+      }).join('')+'</div>');
+    }
+  }
+  if(Array.isArray(data.movers)){
+    if(!data.movers.length){
+      parts.push('<div style="margin-top:12px;padding:12px;border-radius:10px;background:#121726;border:1px solid #242d46;font-size:13px;color:#93a8cf">No score deltas recorded yet — first-time scans produce no synthetic mover events.</div>');
+    }else{
+      parts.push('<div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">'+data.movers.slice(0,15).map(function(m){
+        var d=Number(m&&m.delta)||0;
+        var col=d<0?'#ff8a8a':(d>0?'#00ffa3':'#a8b3d1');
+        var bg=d<0?'rgba(255,107,107,.12)':(d>0?'rgba(0,255,163,.12)':'rgba(148,163,184,.12)');
+        var deltaTxt=(d>0?'+':'')+d+' pts';
+        var scores=(m&&m.fromScore!=null&&m.toScore!=null)?(esc(m.fromScore)+' → '+esc(m.toScore)):'';
+        var dt=m&&m.toScannedAt?esc(String(m.toScannedAt).slice(0,10)):'';
+        var rep=safeHref(m&&m.reportUrl);
+        var vs=safeHref(m&&m.vsZeusUrl);
+        var links=[];
+        if(rep)links.push('<a href="'+esc(rep)+'" data-allow-raw="1" style="color:#9ec5ff;font-size:12px;text-decoration:none">Audit →</a>');
+        if(vs&&vs!==rep)links.push('<a href="'+esc(vs)+'" data-allow-raw="1" style="color:#00ffa3;font-size:12px;text-decoration:none">Compare →</a>');
+        return '<div style="background:#121726;border:1px solid #242d46;border-radius:10px;padding:10px 12px;min-width:0">'
+          +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
+          +'<b style="color:#eef2ff;font-size:13.5px;overflow-wrap:anywhere">'+esc(m&&m.host||m&&m.label||'unknown')+'</b>'
+          +'<span style="font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:'+bg+';color:'+col+'">'+esc(deltaTxt)+'</span></div>'
+          +(scores||dt?'<div style="font-size:12px;color:#8aa0b8;margin-top:4px">'+scores+(scores&&dt?' · ':'')+dt+'</div>':'')
+          +(m&&m.headline?'<div style="font-size:12.5px;color:#cfd6ff;margin-top:5px;line-height:1.35;overflow-wrap:anywhere">'+esc(m.headline)+'</div>':'')
+          +(links.length?'<div style="display:flex;gap:14px;margin-top:7px">'+links.join('')+'</div>':'')
+          +'</div>';
+      }).join('')+'</div>');
+    }
+    if(data.honesty)parts.push('<div style="margin-top:10px;font-size:11.5px;color:#8aa0b8;line-height:1.4">'+esc(data.honesty)+'</div>');
+    return parts.join('');
+  }
   if(data.body&&typeof data.body==='string'){
     var preview=esc(data.body.slice(0,1200));
     parts.push('<div style="margin:6px 0;font-size:12.5px;color:#93a8cf">Direct URL: <code>'+esc(location.origin+endpoint)+'</code></div>');
