@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const { assetPath } = require('./v2/build-id');
 const rearrangement = require('./rearrangement');
+const siteI18n = require('./i18n');
 
 const OWNER = {
   name: process.env.OWNER_NAME || 'Vladoi Ionut',
@@ -411,6 +412,11 @@ async function handle(req, res, ctx) {
     }
   }
   const browserLang = detectLang(req);
+  // I18N/1.0 (WP-166): the ONE shared resolution (explicit -> cookie
+  // -> Accept-Language -> en) from src/site/i18n.js. detectLang above
+  // remains for its existing consumers; published facts and headers
+  // below report the resolved locale, not a hardcoded 'en'.
+  const resolvedLocale = siteI18n.resolveLocaleFromRequest(req).locale;
 
   // Retired matrix: a generated sitemap listed these URLs and no page exists.
   // 410 lets a crawler drop them. /indexing.json is the ledger, not a count.
@@ -443,7 +449,7 @@ async function handle(req, res, ctx) {
 
   // Inject green score header on every sovereign route
   res.setHeader('X-Green-GCO2', METRICS.gco2.toFixed(6));
-  res.setHeader('X-Unicorn-Lang', 'en');
+  res.setHeader('X-Unicorn-Lang', resolvedLocale);
 
   // ── /snapshot — ETag + short cache (intercept to add caching) ──────────
   if (urlPath === '/snapshot' && ctx && typeof ctx.buildSnapshot === 'function') {
@@ -694,9 +700,11 @@ async function handle(req, res, ctx) {
   if (urlPath === '/api/i18n/detect') {
     sendJson(res, 200, {
       lang: browserLang,
-      document: 'en',
+      document: resolvedLocale,
+      resolution: siteI18n.resolveLocaleFromRequest(req).source,
       separateUrls: false,
       supported: SUPPORTED_LANGS,
+      presentation: siteI18n.DOOR_LANGS,
       accept: req.headers['accept-language'] || null,
     });
     return true;
@@ -3636,7 +3644,7 @@ async function handle(req, res, ctx) {
         name: 'ZeusAI',
         publisher: { '@id': `${OWNER.domain}#org` },
         potentialAction: { '@type': 'SearchAction', target: `${OWNER.domain}/services?q={query}`, 'query-input': 'required name=query' },
-        inLanguage: 'en',
+        inLanguage: siteI18n.DOOR_LANGS.slice(),
       },
       {
         '@context': 'https://schema.org',
@@ -3805,10 +3813,11 @@ async function handle(req, res, ctx) {
       owner: OWNER.name,
       domain: OWNER.domain,
       uptime_seconds: Number(uptimeSec.toFixed(2)),
-      lang: 'en',
+      lang: resolvedLocale,
       published_language: 'en',
+      presentation_languages: siteI18n.DOOR_LANGS.slice(),
       separate_language_urls: false,
-      supported_langs: ['en'],
+      supported_langs: SUPPORTED_LANGS.slice(),
       pay_rails: PAY_RAILS.map(r => ({ id: r.id, currency: r.currency, live: r.live, feePct: r.feePct, finalitySec: r.finalitySec })),
       post_quantum_ready: { kyber768: 'roadmap-2027', dilithium3: 'roadmap-2027', ed25519: 'live' },
       integrity: '/integrity.json',

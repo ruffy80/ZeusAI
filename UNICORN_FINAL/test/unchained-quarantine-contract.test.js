@@ -45,6 +45,7 @@ const QUARANTINE = {
   'flagship-distribution-and-sscr': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'gsig-google-search-console-pr1040': 'PR-specific external SEO surface; not yet proven deterministic in CI',
   'homepage-hero-vision': 'copy/vision assertions not re-verified against current hero; re-check before wiring',
+  'i18n-locale': 'I18N/1.0 (WP-166) locale resolution + dictionary suite; new suite — quarantine explicitly, wire into test:chain after a green isolated run',
   'innovations-30y-v2': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'innovations-30y': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'launch-multiplier-suite': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
