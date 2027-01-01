@@ -333,6 +333,14 @@ const ENTRIES = [
     note: 'OUTCOME-FOLD/1.0 (WP-161, atlas F-1): the learning claim behind the per-service engine — proposal outcomes (viewed / replied / interview / hired / declined / expired) are folded back ONLY from platform state a Finch-driven session actually observed in the proposal list or the client thread, never inferred from silence, elapsed time or hope; an outcome for an unknown job dead-letters instead of inventing a record. Each fold emits one MLL/1.0 event per matched service keyed (serviceId, marketplace channel) through the MLL recordEvent surface, and buildOutcomeSummary computes the per-(serviceId, channel) funnel (submitted / viewed / replied / hired + rates) deterministically from those folds — the numbers the WP-098 weekly report re-ranks by in WP-162 are exactly the outcomes that were observed, with real zeros where nothing was. These claim ids are learning-scope only; they do not alter any shelf-copy claim for these SKUs.',
   },
   {
+    skus: 'ALL',
+    claims: {
+      service_channel_matrix: { module: 'backend/lib/marketing-learning-ledger.js', symbol: 'buildServiceChannelPlanMatrix' },
+      ranked_service_plan: { module: 'backend/lib/marketing-learning-ledger.js', symbol: 'buildRankedServicePlans' },
+    },
+    note: 'WP-162 (atlas F-2): the per-service engine\u2019s ranking claims — the WP-098 weekly report ranks each service\u2019s channels ONLY from outcomes recorded in the named stores (MLL/1.0 events, WP-161 hunter outcome folds, CLIENT-SIGNAL/1.0 offers sent, PLATFORM-INTAKE/1.0 settlements), each consumed exactly as recorded; a service x channel cell with no store rows renders as no-data, never as a measured-looking zero, and a kill flag is raised only at the council-frozen attempt thresholds (WP-103 register: E1 marketplace 20 proposals, E2 cold email n=50, first-step offers 20) with zero qualified responses and zero orders — the flag demotes the channel inside that service\u2019s plan only and never moves budgets (reallocation stays with WP-100). ARP/1.0 redemptions carry no serviceId and enter only as MLL arp-channel events. These claim ids are learning-scope only; they do not alter any shelf-copy claim for any SKU.',
+  },
+  {
     skus: ['instant-website-audit', 'instant-ai-fix-pack'],
     claims: {
       gsc_export_diagnosis: { module: 'src/commerce/gsc-diag.js', symbol: 'diagnoseGscExport' },
