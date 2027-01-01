@@ -44,6 +44,7 @@ const QUARANTINE = {
   'enterprise-standard-os': 'large OS bundle overlapping chained enterprise suites; determinism unproven',
   'fulfil-orders': 'PLATFORM-INTAKE/1.0 core suite (WP-148: canonical platform-order state machine, idempotency, claim path, team-queue dead-letter); new suite — quarantine explicitly, wire into test:chain after a green isolated run',
   'flagship-distribution-and-sscr': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
+  'gsc-diag': 'GSC-DIAG/1.0 suite (WP-156: diagnosis over client-provided Search Console exports — trend/CTR/coverage/sitemap findings with export-cited evidence, honesty states); new suite — quarantine explicitly, wire into test:chain after a green isolated run',
   'gsig-google-search-console-pr1040': 'PR-specific external SEO surface; not yet proven deterministic in CI',
   'homepage-hero-vision': 'copy/vision assertions not re-verified against current hero; re-check before wiring',
   'innovations-30y-v2': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
