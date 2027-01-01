@@ -45,6 +45,7 @@ const DEFAULT_TICK_DIRS = {
   DFYWATCH: 'dfy-watcher',
   CITRUN: 'citation-runner',
   BRANDRUN: 'brand-runner',
+  RAGREFRESH: 'rag-refresh',
   ENTPIPE: 'enterprise-pipeline',
   HAGENT: 'hosted-agent',
 };
@@ -59,6 +60,7 @@ const DEFAULT_TICK_LOGS = {
   DFYWATCH: '/var/log/unicorn-dfy-watcher.log',
   CITRUN: '/var/log/unicorn-citation-runner.log',
   BRANDRUN: '/var/log/unicorn-brand-runner.log',
+  RAGREFRESH: '/var/log/unicorn-rag-refresh.log',
   ENTPIPE: '/var/log/unicorn-enterprise-pipeline.log',
   HAGENT: '/var/log/unicorn-hosted-agent.log',
 };
