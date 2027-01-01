@@ -343,6 +343,18 @@ const ENTRIES = [
     },
     note: 'CLIENT-SIGNAL/1.0 (WP-157): the post-delivery discovery email is client-facing copy too. Its claims — that ZeusAI notifies a client when a re-scan measures a NEW or REAPPEARED gap on the client\u2019s own domain (backed by COMPANION-MEMORY gap history, the source of truth), that the services named in the email are matched to those measured findings at live catalog prices by EVIDENCE-CATALOG selectOffers, and that the unsubscribe link in every signal email stops future notices — are registered here against the client-signal module that generates and sends every such email. These claim ids are signal-scope only; they do not alter any shelf-copy claim for these SKUs.',
   },
+  {
+    skus: [
+      'instant-website-audit', 'instant-ai-fix-pack',
+      'instant-dfy-fix-starter', 'instant-dfy-fix-growth', 'instant-dfy-fix-scale',
+      'instant-llms-express', 'instant-seo-content-pack', 'instant-eaa-wcag-fix-kit',
+    ],
+    claims: {
+      deep_scan_findings: { module: 'src/commerce/evidence-catalog.js', symbol: 'inspectJsonLd' },
+      deep_scan_sampling: { module: 'backend/modules/autonomous-client-magnet/index.js', symbol: '_runDeepScan' },
+    },
+    note: 'DEEP-SCAN/1.0 (WP-158): the first scan\'s deep findings — split/incomplete Product schema and missing BreadcrumbList (inspectJsonLd), llms.txt present but indexing nothing the store sells (inspectLlmsQuality), H1 elements carrying no text (inspectH1Semantics), absent FAQ and empty collection copy (inspectDeepContent), empty-alt main-content images (inspectWcagBasics) and the informational lang/locale note (inspectLangLocale) — are measured by these named detectors over the bounded sitemap sample the magnet\'s _runDeepScan fetches (homepage + <=2 collections + <=2 products + 1 content page), persisted on the audit record and offered only through EVIDENCE-CATALOG selectOffers. No deep finding exists without a sampled page behind it.',
+  },
 ];
 
 /** claimId -> backing for one SKU (later entries win per claim). */

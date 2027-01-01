@@ -27,6 +27,18 @@
  *     missing <html lang>, <img> missing alt, and unlabeled form inputs,
  *     mapping honestly to instant-eaa-wcag-fix-kit (self-serve CLI, not
  *     manual legal or EAA certification).
+ *   - DEEP-SCAN/1.0 (WP-158): per-page-type deep detectors invoked by the
+ *     ACME magnet over a bounded sitemap sample — inspectJsonLd (split /
+ *     incomplete Product schema, missing BreadcrumbList), inspectLlmsQuality
+ *     (llms.txt present but indexing nothing the store sells),
+ *     inspectH1Semantics (H1 elements carrying no text), inspectDeepContent
+ *     (per-page thin content, standalone faq_absent, collection_description_empty),
+ *     the wcag_empty_alt_content_image extension of Detector 1, and the
+ *     informational inspectLangLocale. New classes map ONLY through
+ *     selectOffers: schema/H1/llms-stub -> Fix Pack / DFY, llms-stub alone
+ *     -> llms Express, FAQ/collection-copy -> SEO Content Pack, empty-alt
+ *     content images -> WCAG kit; lang_locale_mismatch is informational
+ *     and maps to no offer.
  */
 
 const floors = require('./pricing-floors');
@@ -62,11 +74,27 @@ const WCAG_BASIC_GAPS = Object.freeze([
   'wcag_missing_lang',
   'wcag_missing_img_alt',
   'wcag_unlabeled_inputs',
+  'wcag_empty_alt_content_image',
 ]);
 
 const AGENTIC_MANIFEST_GAPS = Object.freeze(['agentic_manifest_present']);
 const CONTENT_SIGNAL_GAPS = Object.freeze(['thin_content_no_faq']);
 const PORTFOLIO_GAPS = Object.freeze(['multi_domain_portfolio']);
+
+// DEEP-SCAN/1.0 (WP-158): per-page-type deep detectors. The first scan no
+// longer stops at homepage presence checks — sampled collection/product/
+// content pages are measured for the problems store owners do not think
+// to ask about (split structured data, stub llms.txt, headline semantics,
+// absent FAQ, empty collection copy, content images with empty alt).
+const DEEP_SCHEMA_GAPS = Object.freeze([
+  'schema_product_split',
+  'schema_breadcrumb_missing',
+  'schema_product_incomplete',
+]);
+const DEEP_FIXPACK_GAPS = Object.freeze([...DEEP_SCHEMA_GAPS, 'h1_no_text_bearing']);
+const DEEP_LLMS_GAPS = Object.freeze(['llms_stub_no_product_links']);
+const DEEP_CONTENT_GAPS = Object.freeze(['faq_absent', 'collection_description_empty']);
+const DEEP_INFO_GAPS = Object.freeze(['lang_locale_mismatch']);
 
 const AGENCY_TIERS = Object.freeze([
   { serviceId: 'instant-agency-audit-5', maxDomains: 5 },
@@ -83,8 +111,8 @@ const EVIDENCE_RULES = Object.freeze([
     serviceId: 'instant-llms-express',
     role: 'direct_fix',
     rank: 1,
-    exclusiveFor: ['llms_txt_present', 'robots_txt_ai_crawlers'],
-    triggers: ['llms_txt_present', 'robots_txt_ai_crawlers'],
+    exclusiveFor: ['llms_txt_present', 'robots_txt_ai_crawlers', 'llms_stub_no_product_links'],
+    triggers: ['llms_txt_present', 'robots_txt_ai_crawlers', 'llms_stub_no_product_links'],
     maxGaps: 2,
     usesLlm: false,
     manualWork: false,
@@ -142,7 +170,7 @@ const EVIDENCE_RULES = Object.freeze([
     serviceId: 'instant-seo-content-pack',
     role: 'direct_fix',
     rank: 1,
-    triggers: CONTENT_SIGNAL_GAPS,
+    triggers: [...CONTENT_SIGNAL_GAPS, ...DEEP_CONTENT_GAPS],
     usesLlm: false,
     manualWork: false,
     costCapEnforced: true,
@@ -154,7 +182,7 @@ const EVIDENCE_RULES = Object.freeze([
     role: 'direct_fix',
     rank: 1,
     exclusiveFor: null,
-    triggers: FIXABLE_ACME_GAPS,
+    triggers: [...FIXABLE_ACME_GAPS, ...DEEP_FIXPACK_GAPS, ...DEEP_LLMS_GAPS],
     maxGaps: 5,
     usesLlm: false,
     manualWork: false,
@@ -165,7 +193,7 @@ const EVIDENCE_RULES = Object.freeze([
     serviceId: 'instant-dfy-fix-starter',
     role: 'dfy',
     rank: 2,
-    triggers: FIXABLE_ACME_GAPS,
+    triggers: [...FIXABLE_ACME_GAPS, ...DEEP_FIXPACK_GAPS, ...DEEP_LLMS_GAPS],
     maxGaps: 5,
     usesLlm: false,
     manualWork: false,
@@ -176,7 +204,7 @@ const EVIDENCE_RULES = Object.freeze([
     serviceId: 'instant-dfy-fix-growth',
     role: 'dfy',
     rank: 2,
-    triggers: FIXABLE_ACME_GAPS,
+    triggers: [...FIXABLE_ACME_GAPS, ...DEEP_FIXPACK_GAPS, ...DEEP_LLMS_GAPS],
     maxGaps: 12,
     usesLlm: false,
     manualWork: false,
@@ -187,7 +215,7 @@ const EVIDENCE_RULES = Object.freeze([
     serviceId: 'instant-dfy-fix-scale',
     role: 'dfy',
     rank: 2,
-    triggers: FIXABLE_ACME_GAPS,
+    triggers: [...FIXABLE_ACME_GAPS, ...DEEP_FIXPACK_GAPS, ...DEEP_LLMS_GAPS],
     maxGaps: 20,
     usesLlm: false,
     manualWork: false,
@@ -278,7 +306,12 @@ const EVIDENCE_RULES = Object.freeze([
   },
 ]);
 
-const FIXABLE_GAP_SET = new Set([...FIXABLE_ACME_GAPS, ...WCAG_BASIC_GAPS]);
+const FIXABLE_GAP_SET = new Set([
+  ...FIXABLE_ACME_GAPS,
+  ...WCAG_BASIC_GAPS,
+  ...DEEP_FIXPACK_GAPS,
+  ...DEEP_LLMS_GAPS,
+]);
 
 function _defaultCatalogLookup(id) {
   try {
@@ -416,6 +449,48 @@ function inspectWcagBasics(html) {
     });
   }
 
+  // 2b. DEEP-SCAN/1.0 (WP-158): alt="" on MAIN-CONTENT images. An empty alt
+  // is correct for decorative images, so this fires only for images that
+  // carry content signals: outside header/footer/nav/aside chrome, not
+  // aria-hidden or role=presentation/none, not icon/logo/decorative-named
+  // files, and not tiny (both dimensions declared and <= 48px).
+  const contentRegion = cleaned
+    .replace(/<header\b[^>]*>[\s\S]*?<\/header>/gi, ' ')
+    .replace(/<footer\b[^>]*>[\s\S]*?<\/footer>/gi, ' ')
+    .replace(/<nav\b[^>]*>[\s\S]*?<\/nav>/gi, ' ')
+    .replace(/<aside\b[^>]*>[\s\S]*?<\/aside>/gi, ' ');
+  const contentImgTags = contentRegion.match(/<img\b[^>]*>/gi) || [];
+  let emptyAltContent = 0;
+  for (const tag of contentImgTags) {
+    const altMatch = tag.match(/\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+    if (!altMatch) continue; // missing alt is wcag_missing_img_alt's signal
+    const altVal = String(altMatch[1] != null ? altMatch[1] : (altMatch[2] || ''));
+    if (altVal.trim() !== '') continue;
+    if (/\baria-hidden\s*=\s*(?:"true"|'true')/i.test(tag)) continue;
+    if (/\brole\s*=\s*(?:"(presentation|none)"|'(presentation|none)')/i.test(tag)) continue;
+    const srcMatch = tag.match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    const srcVal = srcMatch ? String(srcMatch[1] || srcMatch[2] || srcMatch[3] || '') : '';
+    const baseName = srcVal.split(/[?#]/)[0].split('/').pop() || '';
+    if (/(icon|logo|sprite|spacer|pixel|decor|blank|transparent|placeholder|avatar|badge|bullet)/i.test(baseName)) continue;
+    const wMatch = tag.match(/\bwidth\s*=\s*(?:"(\d+)"|'(\d+)'|(\d+))/i);
+    const hMatch = tag.match(/\bheight\s*=\s*(?:"(\d+)"|'(\d+)'|(\d+))/i);
+    if (wMatch && hMatch) {
+      const w = Number(wMatch[1] || wMatch[2] || wMatch[3]);
+      const h = Number(hMatch[1] || hMatch[2] || hMatch[3]);
+      if (Number.isFinite(w) && Number.isFinite(h) && w <= 48 && h <= 48) continue;
+    }
+    emptyAltContent += 1;
+  }
+  if (emptyAltContent > 0) {
+    gaps.push({
+      id: 'wcag_empty_alt_content_image',
+      gapId: 'wcag_empty_alt_content_image',
+      issue: `${emptyAltContent} main-content image(s) carry an empty alt attribute (basic WCAG 1.1.1 signal)`,
+      remediation: 'Give informative content images descriptive alt text; reserve alt="" for purely decorative images.',
+      count: emptyAltContent,
+    });
+  }
+
   // 3. Form <input> controls lacking aria-label, aria-labelledby, wrapping <label>, or <label for="id">.
   const forIds = new Set();
   const labelForRe = /<label\b[^>]*\bfor\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/gi;
@@ -539,6 +614,377 @@ function inspectContentSignals(html) {
 }
 
 /**
+ * DEEP-SCAN/1.0 (WP-158) — shared pure helpers for the per-page detectors.
+ */
+function _stripNonContent(html) {
+  return String(html || '')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ');
+}
+
+function _decodeEntities(text) {
+  return String(text || '')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&nbsp;/gi, ' ');
+}
+
+function _visibleWords(fragment) {
+  const text = _decodeEntities(String(fragment || '').replace(/<[^>]+>/g, ' '))
+    .replace(/&[a-z0-9#]+;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return text ? text.split(' ').filter((w) => /[a-z0-9]/i.test(w)) : [];
+}
+
+function _hasFaqMarkup(src, cleaned) {
+  const hasFaqJsonLd = /"@type"\s*:\s*"FAQPage"|"@type"\s*:\s*\[[^\]]*"FAQPage"/i.test(String(src || ''));
+  const hasDetails = /<details\b/i.test(String(cleaned || ''));
+  const hasQuestionHeading = /<h[2-4]\b[^>]*>[^<]*\?\s*<\/h[2-4]>/i.test(String(cleaned || ''));
+  return hasFaqJsonLd || hasDetails || hasQuestionHeading;
+}
+
+/**
+ * DEEP-SCAN/1.0: parse a sitemap (urlset) body into a bounded URL inventory.
+ * Sitemap-index bodies yield the child sitemap URLs (callers may fetch a
+ * bounded number of children and merge). Fail-soft: garbage in -> [] out.
+ */
+function parseSitemapUrls(xml, cap) {
+  const src = String(xml || '');
+  const limit = Math.max(1, Math.min(20000, Number(cap) || 5000));
+  const out = [];
+  const seen = new Set();
+  const locRe = /<loc>\s*([^<]+?)\s*<\/loc>/gi;
+  let m;
+  while ((m = locRe.exec(src)) !== null) {
+    const url = _decodeEntities(m[1]).trim();
+    if (!/^https?:\/\//i.test(url) || seen.has(url)) continue;
+    seen.add(url);
+    out.push(url);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+function isSitemapIndex(xml) {
+  return /<sitemapindex[\s>]/i.test(String(xml || ''));
+}
+
+/** DEEP-SCAN/1.0: classify one URL into a storefront page type. */
+function classifyPageType(rawUrl) {
+  let pathname = '';
+  try {
+    pathname = new URL(String(rawUrl || '')).pathname.toLowerCase();
+  } catch (_) {
+    pathname = String(rawUrl || '').toLowerCase();
+  }
+  if (!pathname || pathname === '/') return 'home';
+  if (/\/(products?|items?)\//.test(pathname) || /\/(products?|items?)\.html?$/.test(pathname)) return 'product';
+  if (/\/(collections?|categor(y|ies)|departments?|shop)\//.test(pathname)
+    || /\/(collections?|categor(y|ies))\/?$/.test(pathname)) return 'collection';
+  if (/\/(pages?|blogs?|articles?|posts?|news)\//.test(pathname)) return 'content';
+  return 'other';
+}
+
+/**
+ * DEEP-SCAN/1.0: choose the bounded deep-scan sample from a sitemap
+ * inventory — homepage + up to 2 collection + up to 2 product + 1 content
+ * page (never more than 6 fetches beyond the homepage the scan already
+ * has). Deterministic: inventory order is preserved within each type.
+ */
+function selectDeepScanSample(urls, opts) {
+  const list = Array.isArray(urls) ? urls : [];
+  const origin = opts && opts.origin ? String(opts.origin).replace(/\/+$/, '') : '';
+  const byType = { collection: [], product: [], content: [] };
+  const seen = new Set();
+  for (const u of list) {
+    const url = String(u || '').trim();
+    if (!/^https?:\/\//i.test(url) || seen.has(url)) continue;
+    seen.add(url);
+    const t = classifyPageType(url);
+    if (byType[t] && byType[t].length < 8) byType[t].push(url);
+  }
+  const sample = [];
+  if (origin) sample.push({ url: origin + '/', pageType: 'home' });
+  for (const u of byType.collection.slice(0, 2)) sample.push({ url: u, pageType: 'collection' });
+  for (const u of byType.product.slice(0, 2)) sample.push({ url: u, pageType: 'product' });
+  for (const u of byType.content.slice(0, 1)) sample.push({ url: u, pageType: 'content' });
+  return sample.slice(0, 7);
+}
+
+/** Flatten schema.org entities from parsed JSON-LD values (@graph aware). */
+function _jsonLdEntities(value, out) {
+  if (!value || typeof value !== 'object') return out;
+  if (Array.isArray(value)) {
+    for (const v of value) _jsonLdEntities(v, out);
+    return out;
+  }
+  if (Array.isArray(value['@graph'])) {
+    for (const v of value['@graph']) _jsonLdEntities(v, out);
+    return out;
+  }
+  out.push(value);
+  return out;
+}
+
+function _entityTypes(entity) {
+  const t = entity && entity['@type'];
+  if (Array.isArray(t)) return t.map((x) => String(x));
+  return t ? [String(t)] : [];
+}
+
+function _productHasOffers(product) {
+  const offers = product && product.offers;
+  if (!offers) return false;
+  const list = Array.isArray(offers) ? offers : [offers];
+  return list.some((o) => o && typeof o === 'object'
+    && (o.price != null || o.lowPrice != null || o.availability != null || _entityTypes(o).length > 0));
+}
+
+function _productHasRating(product) {
+  const r = product && product.aggregateRating;
+  return Boolean(r && typeof r === 'object');
+}
+
+/**
+ * DEEP-SCAN/1.0: structured-data depth per page. Detects the failure
+ * modes a presence check cannot see: price/availability and star-rating
+ * data split across two separate Product entities (rich results are
+ * assembled from ONE record), Product entities with no offers at all,
+ * and product/collection pages with no BreadcrumbList.
+ */
+function inspectJsonLd(html, pageType) {
+  const src = String(html || '');
+  if (!src.trim()) return [];
+  const gaps = [];
+  const type = String(pageType || 'other');
+  const blocks = [];
+  const re = /<script\b[^>]*type\s*=\s*(?:"application\/ld\+json"|'application\/ld\+json')[^>]*>([\s\S]*?)<\/script>/gi;
+  let m;
+  while ((m = re.exec(src)) !== null) blocks.push(m[1]);
+  const entities = [];
+  for (const raw of blocks) {
+    try {
+      _jsonLdEntities(JSON.parse(raw.trim()), entities);
+    } catch (_) { /* unparseable block: presence is the ACME check's signal */ }
+  }
+  const products = entities.filter((e) => _entityTypes(e).includes('Product'));
+  const hasBreadcrumb = entities.some((e) => _entityTypes(e).includes('BreadcrumbList'));
+
+  if (products.length >= 2) {
+    const withOffers = products.filter(_productHasOffers);
+    const withRatingNoOffers = products.filter((p) => _productHasRating(p) && !_productHasOffers(p));
+    if (withOffers.length > 0 && withRatingNoOffers.length > 0) {
+      gaps.push({
+        id: 'schema_product_split',
+        gapId: 'schema_product_split',
+        issue: `Product structured data is split across ${products.length} Product entities: price/availability and aggregateRating live in separate records`,
+        remediation: 'Merge price, availability and aggregateRating into a single Product entity per product page so search and AI engines assemble one complete rich result.',
+        pageType: type,
+        productEntities: products.length,
+      });
+    }
+  }
+  if (products.length > 0 && !products.some(_productHasOffers)) {
+    gaps.push({
+      id: 'schema_product_incomplete',
+      gapId: 'schema_product_incomplete',
+      issue: `Product structured data carries no offers (price/availability) on this ${type} page`,
+      remediation: 'Add an offers block (price, priceCurrency, availability) to the Product entity so the page is eligible for rich results.',
+      pageType: type,
+      productEntities: products.length,
+    });
+  }
+  if ((type === 'product' || type === 'collection') && !hasBreadcrumb) {
+    gaps.push({
+      id: 'schema_breadcrumb_missing',
+      gapId: 'schema_breadcrumb_missing',
+      issue: `No BreadcrumbList structured data on this ${type} page`,
+      remediation: 'Add BreadcrumbList JSON-LD matching the visible breadcrumb trail (Home > Collection > Product).',
+      pageType: type,
+    });
+  }
+  return gaps;
+}
+
+/**
+ * DEEP-SCAN/1.0: llms.txt quality. Presence is not enough — a stub that
+ * indexes nothing the store sells teaches AI shopping agents nothing.
+ * Fires only when the sitemap proves the store HAS collection/product
+ * pages and the llms.txt links to none of them.
+ */
+function inspectLlmsQuality(llmsText, sitemapUrls) {
+  const text = String(llmsText || '');
+  if (!text.trim()) return [];
+  const inventory = Array.isArray(sitemapUrls) ? sitemapUrls : [];
+  const sellable = inventory.filter((u) => {
+    const t = classifyPageType(u);
+    return t === 'collection' || t === 'product';
+  });
+  if (sellable.length === 0) return [];
+  const linked = new Set();
+  const linkRe = /\((https?:\/\/[^)\s]+)\)|(^|[\s"'(])(https?:\/\/[^\s)"']+)/gim;
+  let m;
+  while ((m = linkRe.exec(text)) !== null) {
+    const url = String(m[1] || m[3] || '').trim();
+    if (url) linked.add(url.replace(/\/+$/, ''));
+  }
+  let sellableLinked = 0;
+  for (const u of sellable) {
+    if (linked.has(String(u).replace(/\/+$/, ''))) sellableLinked += 1;
+  }
+  if (sellableLinked > 0) return [];
+  return [{
+    id: 'llms_stub_no_product_links',
+    gapId: 'llms_stub_no_product_links',
+    issue: `llms.txt exists but links to 0 of the ${sellable.length} collection/product pages in the sitemap — AI agents reading it learn nothing the store sells`,
+    remediation: 'Rebuild llms.txt as a real index of the store\'s collections and products (the $9 llms.txt Express does exactly this).',
+    sellablePages: sellable.length,
+    linkedPages: sellableLinked,
+  }];
+}
+
+/**
+ * DEEP-SCAN/1.0: text-bearing H1 semantics per page. Distinct from the
+ * ACME single_h1 count check: a page can have exactly one <h1> that is
+ * empty or wraps a logo, while the real headline sits in an <h2> —
+ * search engines then read NO headline from the page's top element.
+ */
+function inspectH1Semantics(html, pageType) {
+  const src = String(html || '');
+  if (!src.trim()) return [];
+  const cleaned = _stripNonContent(src);
+  const h1Re = /<h1\b[^>]*>([\s\S]*?)<\/h1>/gi;
+  const h1Texts = [];
+  let m;
+  while ((m = h1Re.exec(cleaned)) !== null) {
+    h1Texts.push(_visibleWords(m[1]).join(' '));
+  }
+  const h1Count = h1Texts.length;
+  if (h1Count === 0) return []; // absence is the ACME count check's signal
+  const textBearing = h1Texts.filter((t) => t.length > 0);
+  if (textBearing.length > 0) return [];
+  const h2Re = /<h2\b[^>]*>([\s\S]*?)<\/h2>/gi;
+  let headlineInH2 = false;
+  while ((m = h2Re.exec(cleaned)) !== null) {
+    if (_visibleWords(m[1]).length >= 3) { headlineInH2 = true; break; }
+  }
+  return [{
+    id: 'h1_no_text_bearing',
+    gapId: 'h1_no_text_bearing',
+    issue: headlineInH2
+      ? `${h1Count} <h1> element(s) on this ${String(pageType || 'page')} page carry no text (logo wrapper / empty tag) while the visible headline is an <h2>`
+      : `${h1Count} <h1> element(s) on this ${String(pageType || 'page')} page carry no text`,
+    remediation: 'Make the page\'s real headline the single text-bearing <h1> (matching primary buyer intent) and demote the logo/empty tags.',
+    pageType: String(pageType || 'other'),
+    h1Count,
+    textBearing: 0,
+    headlineInH2,
+  }];
+}
+
+/**
+ * DEEP-SCAN/1.0: per-page content depth, tagged by page type. Runs the
+ * Detector-3 signals per page and adds two standalone classes the
+ * homepage aggregate cannot express: a product/collection page with NO
+ * FAQ markup at all (regardless of word count), and a collection page
+ * whose description region (headline -> product grid) measures ~0 words.
+ */
+function inspectDeepContent(html, pageType) {
+  const src = String(html || '');
+  if (!src.trim()) return [];
+  const type = String(pageType || 'other');
+  const gaps = [];
+  for (const g of inspectContentSignals(src)) {
+    gaps.push(Object.assign({}, g, { pageType: type }));
+  }
+  const cleaned = _stripNonContent(src)
+    .replace(/<nav\b[^>]*>[\s\S]*?<\/nav>/gi, ' ')
+    .replace(/<footer\b[^>]*>[\s\S]*?<\/footer>/gi, ' ');
+  if ((type === 'product' || type === 'collection') && !_hasFaqMarkup(src, cleaned)) {
+    gaps.push({
+      id: 'faq_absent',
+      gapId: 'faq_absent',
+      issue: `No FAQ/Q&A markup on this ${type} page (no FAQPage schema, no <details>, no question heading)`,
+      remediation: 'Add a concise FAQ block answering the buyers\' first questions, marked up as FAQPage structured data.',
+      pageType: type,
+    });
+  }
+  if (type === 'collection') {
+    const h1Match = cleaned.match(/<h1\b[^>]*>[\s\S]*?<\/h1>/i);
+    if (h1Match) {
+      const afterH1 = cleaned.slice(h1Match.index + h1Match[0].length);
+      const gridSignals = [
+        /href\s*=\s*"[^"]*\/(products?)\//i,
+        /href\s*=\s*'[^']*\/(products?)\//i,
+        /class\s*=\s*"[^"]*(product-grid|collection-grid|grid--products|card-grid)[^"]*"/i,
+        /id\s*=\s*"[^"]*(product-grid|collection-grid)[^"]*"/i,
+      ];
+      let cut = -1;
+      for (const re of gridSignals) {
+        const idx = afterH1.search(re);
+        if (idx >= 0 && (cut < 0 || idx < cut)) cut = idx;
+      }
+      if (cut >= 0) {
+        const words = _visibleWords(afterH1.slice(0, cut));
+        if (words.length < 10) {
+          gaps.push({
+            id: 'collection_description_empty',
+            gapId: 'collection_description_empty',
+            issue: `Collection page carries ~no descriptive copy (${words.length} words between the headline and the product grid)`,
+            remediation: 'Add a factual collection description (what the range is, materials, care, who it suits) above the product grid.',
+            pageType: type,
+            wordCount: words.length,
+          });
+        }
+      }
+    }
+  }
+  return gaps;
+}
+
+const CCTLD_REGION = Object.freeze({ uk: 'GB' });
+
+/**
+ * DEEP-SCAN/1.0: html lang vs the market the domain's ccTLD declares
+ * (informational severity — a signal, not a defect with a price tag).
+ * Fires when the lang carries a region that contradicts the ccTLD
+ * market, or no region at all on a ccTLD domain.
+ */
+function inspectLangLocale(html, host) {
+  const src = String(html || '');
+  const hostname = String(host || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[/?#].*$/, '');
+  if (!src.trim() || !hostname) return [];
+  const labels = hostname.split('.').filter(Boolean);
+  const cc = labels.length >= 2 ? labels[labels.length - 1] : '';
+  if (!/^[a-z]{2}$/.test(cc)) return [];
+  const htmlTag = _stripNonContent(src).match(/<html\b[^>]*>/i);
+  if (!htmlTag) return [];
+  const langAttr = htmlTag[0].match(/\blang\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+  const langVal = langAttr ? String(langAttr[1] || langAttr[2] || langAttr[3] || '').trim() : '';
+  if (!langVal) return []; // missing lang is wcag_missing_lang's signal
+  const market = CCTLD_REGION[cc] || cc.toUpperCase();
+  const region = (langVal.split('-')[1] || '').toUpperCase();
+  if (region && region === market) return [];
+  return [{
+    id: 'lang_locale_mismatch',
+    gapId: 'lang_locale_mismatch',
+    severity: 'info',
+    issue: region
+      ? `html lang is "${langVal}" (region ${region}) while the domain's market is ${market} (.${cc})`
+      : `html lang is "${langVal}" with no region subtag while the domain's market is ${market} (.${cc})`,
+    remediation: `Set the html lang to the market locale (e.g. ${langVal.split('-')[0]}-${market}) so browsers, screen readers and search engines read the page as written for the ${market} market.`,
+    lang: langVal,
+    market,
+  }];
+}
+
+
+/**
  * Detector 4 (#1469): multi-domain portfolio detector (>= 3 unique valid domains).
  */
 function inspectPortfolioDomains(domains) {
@@ -594,10 +1040,16 @@ function selectOffers(input) {
   const rawFindings = Array.isArray(opts.findings) ? opts.findings : [];
   const fixable = rawFindings.filter((f) => f && FIXABLE_GAP_SET.has(String(f.gapId || f.id || '')));
   const fixableIds = Array.from(new Set(fixable.map((f) => String(f.gapId || f.id))));
-  const acmeFixable = fixable.filter((f) => FIXABLE_ACME_GAPS.includes(String(f.gapId || f.id || '')));
-  const acmeFixableIds = Array.from(new Set(acmeFixable.map((f) => String(f.gapId || f.id))));
+  // DEEP-SCAN/1.0: the Fix Pack / DFY class covers the ACME gaps plus the
+  // deep per-page classes (split/incomplete schema, textless H1, stub
+  // llms.txt) — same delivery stack, same artefact family.
+  const packFixable = fixable.filter((f) => {
+    const id = String(f.gapId || f.id || '');
+    return FIXABLE_ACME_GAPS.includes(id) || DEEP_FIXPACK_GAPS.includes(id) || DEEP_LLMS_GAPS.includes(id);
+  });
+  const packFixableIds = Array.from(new Set(packFixable.map((f) => String(f.gapId || f.id))));
   const agenticFindings = rawFindings.filter((f) => f && AGENTIC_MANIFEST_GAPS.includes(String(f.gapId || f.id || '')));
-  const contentFindings = rawFindings.filter((f) => f && CONTENT_SIGNAL_GAPS.includes(String(f.gapId || f.id || '')));
+  const contentFindings = rawFindings.filter((f) => f && (CONTENT_SIGNAL_GAPS.includes(String(f.gapId || f.id || '')) || DEEP_CONTENT_GAPS.includes(String(f.gapId || f.id || ''))));
   const portfolioFindings = rawFindings.filter((f) => f && PORTFOLIO_GAPS.includes(String(f.gapId || f.id || '')));
 
   const lookup = _makeLookup(opts);
@@ -657,17 +1109,17 @@ function selectOffers(input) {
 
     if (specializedMatched) {
       pushOffer(specializedMatched.rule, specializedMatched.sku, fixableIds, fixEvidence, baseReason);
-    } else if (acmeFixableIds.length > 0 && acmeFixableIds.length <= 5) {
+    } else if (packFixableIds.length > 0 && packFixableIds.length <= 5) {
       const fixPackRule = EVIDENCE_RULES.find((r) => r.serviceId === 'instant-ai-fix-pack');
       const fixPackSku = fixPackRule ? _normalizeSku(lookup(fixPackRule.serviceId), fixPackRule) : null;
-      const fpEvidence = acmeFixable.map((f) => ({
+      const fpEvidence = packFixable.map((f) => ({
         gapId: String(f.gapId || f.id),
         issue: String(f.issue || f.gapId || f.id),
         scannedAt,
       }));
-      const fpReason = 'Closes ' + acmeFixableIds.length + ' measured gap(s) from the '
+      const fpReason = 'Closes ' + packFixableIds.length + ' measured gap(s) from the '
         + dateLabel + ' scan' + (domain ? ' of ' + domain : '') + '.';
-      pushOffer(fixPackRule, fixPackSku, acmeFixableIds, fpEvidence, fpReason);
+      pushOffer(fixPackRule, fixPackSku, packFixableIds, fpEvidence, fpReason);
     }
 
     if (!specializedMatched && fixableIds.some((id) => WCAG_BASIC_GAPS.includes(id))) {
@@ -685,21 +1137,21 @@ function selectOffers(input) {
       );
     }
 
-    // Rank 2: DFY alternative sized to the measured ACME gap count.
-    if (acmeFixableIds.length > 0) {
+    // Rank 2: DFY alternative sized to the measured pack-fixable gap count.
+    if (packFixableIds.length > 0) {
       const dfyRules = EVIDENCE_RULES
-        .filter((r) => r.role === 'dfy' && r.maxGaps >= acmeFixableIds.length)
+        .filter((r) => r.role === 'dfy' && r.maxGaps >= packFixableIds.length)
         .sort((a, b) => a.maxGaps - b.maxGaps);
       const dfyRule = dfyRules[0] || null;
       const dfySku = dfyRule ? _normalizeSku(lookup(dfyRule.serviceId), dfyRule) : null;
-      const dfyEvidence = acmeFixable.map((f) => ({
+      const dfyEvidence = packFixable.map((f) => ({
         gapId: String(f.gapId || f.id),
         issue: String(f.issue || f.gapId || f.id),
         scannedAt,
       }));
-      const dfyReason = 'Closes ' + acmeFixableIds.length + ' measured gap(s) from the '
+      const dfyReason = 'Closes ' + packFixableIds.length + ' measured gap(s) from the '
         + dateLabel + ' scan' + (domain ? ' of ' + domain : '') + '.';
-      pushOffer(dfyRule, dfySku, acmeFixableIds, dfyEvidence, dfyReason);
+      pushOffer(dfyRule, dfySku, packFixableIds, dfyEvidence, dfyReason);
     }
   }
 
@@ -720,17 +1172,20 @@ function selectOffers(input) {
     pushOffer(govRule, govSku, ['agentic_manifest_present'], agEv, 'Detected public agent manifest on the ' + dateLabel + ' scan — governance & anti-oscillation kit.');
   }
 
-  // Detector 3: thin content / missing FAQ markup -> one-time content pack ($79; autopilot stays gated off).
+  // Detector 3 + DEEP-SCAN content classes: thin content / missing FAQ
+  // markup / absent FAQ / empty collection copy -> one-time content pack
+  // ($79; autopilot stays gated off). Evidence carries the REAL gap ids.
   if (contentFindings.length > 0) {
     const dateLabel = scannedAt ? String(scannedAt).slice(0, 10) : 'latest';
+    const ctIds = Array.from(new Set(contentFindings.map((f) => String(f.gapId || f.id))));
     const ctEv = contentFindings.map((f) => ({
-      gapId: 'thin_content_no_faq',
+      gapId: String(f.gapId || f.id),
       issue: String(f.issue || 'Thin visible content / missing FAQ markup'),
       scannedAt,
     }));
     const packRule = EVIDENCE_RULES.find((r) => r.serviceId === 'instant-seo-content-pack');
     const packSku = packRule ? _normalizeSku(lookup(packRule.serviceId), packRule) : null;
-    pushOffer(packRule, packSku, ['thin_content_no_faq'], ctEv, 'Measured thin content/FAQ signal on the ' + dateLabel + ' scan — one-time pack.');
+    pushOffer(packRule, packSku, ctIds, ctEv, 'Measured content/FAQ signal (' + ctIds.join(', ') + ') on the ' + dateLabel + ' scan — one-time pack.');
   }
 
   // Detector 4: multi-domain portfolio (>= 3 scanned domains) -> agency prepaid 30-day term.
@@ -823,11 +1278,25 @@ module.exports = {
   AGENTIC_MANIFEST_GAPS,
   CONTENT_SIGNAL_GAPS,
   PORTFOLIO_GAPS,
+  DEEP_SCHEMA_GAPS,
+  DEEP_FIXPACK_GAPS,
+  DEEP_LLMS_GAPS,
+  DEEP_CONTENT_GAPS,
+  DEEP_INFO_GAPS,
   AGENCY_TIERS,
   EVIDENCE_RULES,
   inspectWcagBasics,
   inspectAgenticManifests,
   inspectContentSignals,
   inspectPortfolioDomains,
+  parseSitemapUrls,
+  isSitemapIndex,
+  classifyPageType,
+  selectDeepScanSample,
+  inspectJsonLd,
+  inspectLlmsQuality,
+  inspectH1Semantics,
+  inspectDeepContent,
+  inspectLangLocale,
   selectOffers,
 };
