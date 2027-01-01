@@ -378,6 +378,14 @@ const ENTRIES = [
     },
     note: 'I18N/1.0 (WP-166): the site presents ONE document in the visitor language. The locale is resolved once per request by resolveLocale — explicit choice (?lang= / the shell switcher, stored in the zeus_lang cookie) -> stored preference cookie -> Accept-Language -> English; no geo-IP source exists in this stack and none is used. The resolved locale drives Content-Language, the html lang attribute, og:locale and the shell chrome + homepage dictionary rendered by createTranslator for the nine door languages (en ro es fr de it pt ja ar), with English fallback for any other supported language or missing string. The /lang/:code doors remain the separate hand-written native layer. Catalog, checkout, audit pages and emails are Phase 2 (WP-167/168/169) and make no localized claim yet.',
   },
+  {
+    skus: 'ALL',
+    claims: {
+      agent_fit_manifest_accuracy: { module: 'src/commerce/agent-fit-manifest.js', symbol: 'buildAgentFitManifest' },
+      agent_fit_self_check: { module: 'src/commerce/agent-fit-manifest.js', symbol: 'qualifyByGaps' },
+    },
+    note: 'AGENT-FIT/1.0 (WP-170): the machine-readable fit manifest at /.well-known/agent-fit.json claims, per buyable SKU, the measured gap classes the service resolves, a qualification rule an agent can self-check against a free scan, the live price and BILLSEM archetype, the honest delivery mode (assisted SKUs are labelled assisted), and the machine entry points to act. Every value is generated at build time by buildAgentFitManifest from billing-semantics + public-shelf + evidence-catalog + service-client-atlas — no hand-maintained copy — and checkAgentFitParity is the drift guard that fails on a missing entry or a price/archetype disagreement. The self-check (qualifyByGaps) returns only entries whose registered gap classes were measured (or whose registered gap-count threshold was met); the offer-grade subset is cross-checked through the existing EVIDENCE-CATALOG selectOffers, which stays the one offer engine.',
+  },
 ];
 
 /** claimId -> backing for one SKU (later entries win per claim). */

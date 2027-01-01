@@ -99,6 +99,12 @@ function buildServiceFitManifest(opts = {}) {
     ok: true,
     protocol: PROTOCOL,
     atlasVersion: atlas ? atlas.ATLAS_VERSION : null,
+    agentFit: {
+      protocol: 'AGENT-FIT/1.0',
+      manifestUrl: `${PUBLIC_ORIGIN}/.well-known/agent-fit.json`,
+      selfCheckUrl: `${PUBLIC_ORIGIN}/api/agent-fit/check`,
+      note: 'Agent-actionable layer over the same sources: per-SKU qualification rules an agent can self-check against a free scan, honest delivery mode, and machine entry points (MCP tools, checkout, claim). Cross-reference only — no fit data is duplicated there.',
+    },
     generatedAt: new Date(nowMs).toISOString(),
     sourceOfTruth: ['billing-semantics.js', 'public-shelf.js', 'evidence-catalog.js', 'service-client-atlas.js'],
     rules: {
