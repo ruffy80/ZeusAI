@@ -156,4 +156,35 @@ check('declared-but-unlisted annual variants stay at exactly 10x monthly, unlist
   }
 });
 
+check('SUBSCRIPTION-REPRICE/1.0 (WP-151): benchmarked subscription list prices are pinned', () => {
+  // Owner directive 2027-01-01: every subscription price correct per
+  // service vs delivered scope + worldwide market (benchmark in the
+  // PRICING_TRUTH_AUDIT addendum). These pins fail CI if a repriced
+  // subscription drifts back without a new benchmark.
+  const expected = {
+    'instant-website-audit-monitor': 49,   // benchmark verdict: CORRECT, unchanged
+    'instant-agency-audit-5': 149,         // unchanged
+    'instant-agency-audit-20': 299,        // unchanged
+    'instant-agency-audit-50': 799,        // was 699 — per-site price below agency resale band
+    'instant-citation-monitor-starter': 59,  // was 99 — readiness (not measured citations) vs Peec/Otterly per-prompt
+    'instant-citation-monitor-growth': 99,   // was 149
+    'instant-citation-monitor-scale': 179,   // was 249
+    'instant-content-autopilot': 149,      // was 99 — $24.75/page vs $90-110 market per page
+    'instant-hosted-agent-starter': 99,    // was 149 — 100-run cap kept; price corrected, not volume
+    'instant-hosted-agent-growth': 399,    // unchanged
+    'instant-hosted-agent-scale': 1299,    // unchanged
+    'instant-rag-hosted-starter': 99,      // was 149 — founding-assisted until RAGREFRESH #1483; re-benchmark then
+    'instant-rag-hosted-growth': 199,      // was 299
+    'instant-rag-hosted-scale': 349,       // was 499
+    'instant-brand-monitor-starter': 199,  // was 349 — detection-only vs DRP self-serve band
+    'instant-brand-monitor-growth': 449,   // was 699
+    'instant-brand-monitor-scale': 999,    // was 1299 — no takedown path included
+  };
+  for (const [id, price] of Object.entries(expected)) {
+    assert.ok(bs.SKUS[id], `${id}: missing from the registry`);
+    assert.strictEqual(bs.SKUS[id].priceUSD, price,
+      `${id}: list price drifted from the WP-151 benchmark pin ($${price})`);
+  }
+});
+
 console.log(`\npricing-truth-contract: ${passed} checks passed over ${ids.length} SKUs\n`);

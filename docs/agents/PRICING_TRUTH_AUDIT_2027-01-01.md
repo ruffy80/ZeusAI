@@ -238,3 +238,98 @@ Worst case = BTC -10% -> deepest allowed coupon (50% referral-code discount, ski
 | instant-brand-monitor-starter | subscription_monthly | $349 | $244.3 | $244.3 | $195.44 | Zero-LLM deterministic | n/a (≈$0 variable) |
 | instant-brand-monitor-growth | subscription_monthly | $699 | $489.3 | $489.3 | $391.44 | Zero-LLM deterministic | n/a (≈$0 variable) |
 | instant-brand-monitor-scale | subscription_monthly | $1299 | $909.3 | $909.3 | $727.44 | Zero-LLM deterministic | n/a (≈$0 variable) |
+
+---
+
+## Addendum — SUBSCRIPTION-REPRICE/1.0 (WP-151, 2027-01-01)
+
+Owner directive 2027-01-01: every subscription price must be correct
+for its service, against (a) what one 30-day term concretely delivers
+and costs, and (b) the worldwide market. A per-service benchmark was
+run the same day; the verdicts below are Finch's decisions and are
+implemented by this addendum's PR. The §6 table above is the pre-reprice
+snapshot and is superseded for the 13 repriced SKUs by the table below.
+
+### Benchmark sources (public pricing pages, read Dec 2026 – Jan 2027)
+
+- **AI visibility / citation tracking:** Otterly.ai — Lite $29/mo
+  (~16–20 prompts daily), Standard $189, Premium $489, measuring actual
+  AI answers across up to 11–12 engines. Peec AI — Starter $95/mo
+  (50 prompts, daily, actual answers; ≈$1.90/prompt), Pro $245,
+  Advanced $495. Scrunch — Core $250/mo (125 prompts / 15,000
+  responses). Profound — enterprise-only since Sep 2026.
+- **Hosted RAG / knowledge:** CustomGPT.ai — Standard $99/mo (10
+  agents, 1,000 queries/mo, 5,000 docs/agent, RAG API), Premium $499
+  (25 agents, 5,000 queries, auto-sync) — a live self-serve product.
+- **Domain protection (the true Brand Monitor comparable — NOT social
+  listening):** nebty €99/$119/mo per brand, monitoring-only, takedowns
+  extra; Have I Been Squatted $199.99/domain/yr Pro and $799.99
+  Business *including* takedown requests; PhishEye self-serve from
+  $239/mo; managed DRP band $20k–35k/yr *with* takedowns + SOC
+  (BrandShield $22,000/yr). Brand24/Awario/Mention are social
+  listening — a different product, never a valid benchmark here.
+- **Hosted agents:** Chatbase $40/$150/$500 (700 / 4,000 / 15,000
+  message credits); Relevance AI Pro $19/mo annual ($29 monthly),
+  2,500 Actions org-wide, unlimited agents; Lindy $49.99/user/mo.
+- **Content services:** Verblio AI+human $0.06/word + $49.50/mo
+  (≈$90 per 1,500-word post), 100% human ≈$240/post; ContentWriters
+  $110/post; Compose.ly managed from $700–900/mo.
+- **SEO monitoring / retainers:** DIY tools $41–$549/mo; agency
+  retainers most commonly $501–$1,000/mo (Ahrefs survey) and include
+  fix work, not monitoring alone; agencies resell monitoring at
+  $50+/site.
+
+### Verdicts and repricing (monthly terms; annual = exactly 10×, derived in the registry)
+
+| SKU | Old | New | Verdict / basis |
+|---|---|---|---|
+| instant-rag-hosted-starter | $149 | **$99** | TOO HIGH — no scheduler exists (founding-assisted, operator-run); CustomGPT Standard delivers a live product at $99. **Re-benchmark when RAGREFRESH/1.0 (#1483) lands and is proven.** |
+| instant-rag-hosted-growth | $299 | **$199** | TOO HIGH — same basis. Re-benchmark with #1483. |
+| instant-rag-hosted-scale | $499 | **$349** | TOO HIGH — same basis; $499 becomes defensible only with query serving comparable to CustomGPT Premium. Re-benchmark with #1483. |
+| instant-citation-monitor-starter | $99 | **$59** | TOO HIGH for delivered scope — weekly citation-*readiness* + web presence at $9.90/query vs actual-answer daily measurement at ≈$1.90/prompt (Peec) / ≈$1.45–1.81 (Otterly Lite). |
+| instant-citation-monitor-growth | $149 | **$99** | TOO HIGH — same basis ($4.97/query). |
+| instant-citation-monitor-scale | $249 | **$179** | TOO HIGH — same basis ($3.32/query). |
+| instant-brand-monitor-starter | $349 | **$199** | TOO HIGH — detection + reporting only, no takedowns, vs the $119–$239/mo self-serve DRP band. |
+| instant-brand-monitor-growth | $699 | **$449** | TOO HIGH — same basis. |
+| instant-brand-monitor-scale | $1299 | **$999** | TOO HIGH without a takedown-assist path; the managed band it sat under includes takedowns + SOC. |
+| instant-hosted-agent-starter | $149 | **$99** | TOO HIGH per unit — $1.49/run at the 100-run cap vs Relevance/Chatbase unit prices. Cap stays 100 runs: the price was corrected, not the volume, while per-run LLM cost is not yet cap-gated in service. Growth ($0.40/run) and Scale ($0.26/run) are CORRECT, unchanged. |
+| instant-content-autopilot | $99 | **$149** | TOO LOW — 4 pages/cycle = $24.75/page vs ≈$90 (Verblio AI+human) to $110–240/page market; even at half the market's per-page value $99 underpriced it. |
+| instant-agency-audit-50 | $699 | **$799** | TOO LOW (judgment) — $13.98/site/mo for a weekly full re-audit vs $50+/site agency resale. Agency 5 ($29.80/site) and 20 ($14.95/site) CORRECT, unchanged. |
+| instant-website-audit-monitor | $49 | $49 | CORRECT (evidence-strong) — DIY tool band starts at $41/mo for dashboards alone; $49 buys the done-for-you weekly re-audit + drift report at ≈$0 variable cost. Unchanged. |
+
+### Recomputed unit economics at the new prices (same worst-case model as §6)
+
+Worst case = list → BTC −10% → deepest allowed coupon (skipped when
+stack-blocked) → floor clamp → net after 20% referral commission.
+COST-CAP = 40% of net@floor, recomputed from `pricing-floors.js` at
+the new list prices (caps are computed, never carried).
+
+| SKU | List | Floor | Worst-case payable | Worst-case net | Net@floor | COST-CAP (40% of net@floor) |
+|---|---|---|---|---|---|---|
+| instant-agency-audit-50 | $799 | $599.25 | $599.25 | $479.40 | $479.40 | n/a (deterministic) |
+| instant-citation-monitor-starter | $59 | $47.20 | $53.10 | $42.48 | $37.76 | $15.10 |
+| instant-citation-monitor-growth | $99 | $79.20 | $89.10 | $71.28 | $63.36 | $25.34 |
+| instant-citation-monitor-scale | $179 | $143.20 | $161.10 | $128.88 | $114.56 | $45.82 |
+| instant-content-autopilot | $149 | $119.20 | $134.10 | $107.28 | $95.36 | $38.14 |
+| instant-hosted-agent-starter | $99 | $79.20 | $89.10 | $71.28 | $63.36 | $25.34 |
+| instant-rag-hosted-starter | $99 | $79.20 | $89.10 | $71.28 | $63.36 | $25.34 (n/a until RAGREFRESH #1483) |
+| instant-rag-hosted-growth | $199 | $159.20 | $179.10 | $143.28 | $127.36 | $50.94 (n/a until RAGREFRESH #1483) |
+| instant-rag-hosted-scale | $349 | $279.20 | $314.10 | $251.28 | $223.36 | $89.34 (n/a until RAGREFRESH #1483) |
+| instant-brand-monitor-starter | $199 | $139.30 | $139.30 | $111.44 | $111.44 | n/a (deterministic) |
+| instant-brand-monitor-growth | $449 | $314.30 | $314.30 | $251.44 | $251.44 | n/a (deterministic) |
+| instant-brand-monitor-scale | $999 | $699.30 | $699.30 | $559.44 | $559.44 | n/a (deterministic) |
+
+Every repriced SKU's worst-case net stays at or above its floor net;
+the pricing-truth contract re-simulates all 87 SKUs at the new prices
+and pins the 17 subscription list prices so they cannot drift back
+without a new benchmark. Annual variants follow at exactly 10× the
+new monthly prices via the registry derivation (e.g. Citation Scale
+annual $1,790; Brand Scale annual $9,990) and remain declared-but-unlisted.
+
+Cross-cutting: the annual rule (10× monthly ≈ 16.7% off) stays
+market-aligned (Otterly/Peec ≈15% off, Chatbase 20%, CustomGPT 10%) —
+no change. The open internal item from §5 stands: the ≤40% cost cap
+is still not invoked inside the citation / content-autopilot / brand
+runtimes, so their companion gate stays closed; that is a runtime
+enforcement gap, not a price gap — the prices and caps above are the
+correct ones for the delivered scope.

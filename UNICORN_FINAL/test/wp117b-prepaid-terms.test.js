@@ -48,19 +48,19 @@ const T0 = Date.parse('2027-01-01T00:00:00.000Z');
 const iso = (ms) => new Date(ms).toISOString();
 
 const RECURRING = {
-  'instant-citation-monitor-starter': 99,
-  'instant-citation-monitor-growth': 149,
-  'instant-citation-monitor-scale': 249,
-  'instant-content-autopilot': 99,
-  'instant-hosted-agent-starter': 149,
+  'instant-citation-monitor-starter': 59,
+  'instant-citation-monitor-growth': 99,
+  'instant-citation-monitor-scale': 179,
+  'instant-content-autopilot': 149,
+  'instant-hosted-agent-starter': 99,
   'instant-hosted-agent-growth': 399,
   'instant-hosted-agent-scale': 1299,
-  'instant-rag-hosted-starter': 149,
-  'instant-rag-hosted-growth': 299,
-  'instant-rag-hosted-scale': 499,
-  'instant-brand-monitor-starter': 349,
-  'instant-brand-monitor-growth': 699,
-  'instant-brand-monitor-scale': 1299,
+  'instant-rag-hosted-starter': 99,
+  'instant-rag-hosted-growth': 199,
+  'instant-rag-hosted-scale': 349,
+  'instant-brand-monitor-starter': 199,
+  'instant-brand-monitor-growth': 449,
+  'instant-brand-monitor-scale': 999,
 };
 
 (async () => {

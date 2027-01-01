@@ -2,7 +2,7 @@
 
 > **Sample deliverable excerpt · 2026-12-20 · ZeusAI**
 > Agent name below is a fictional example. This is an excerpt in the
-> same structure as the paid workspace pack ($149 per prepaid
+> same structure as the paid workspace pack ($99 per prepaid
 > 30-day term Starter · $399 Growth · $1,299 Scale).
 
 ## 1. Runtime workspace config (excerpt format)

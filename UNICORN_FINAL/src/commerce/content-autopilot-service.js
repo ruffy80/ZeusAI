@@ -2,7 +2,7 @@
 
 /**
  * Content Autopilot watcher (CAPWATCH/1.0) — the customer-facing loop
- * behind the "ZeusAI Content Autopilot" prepaid term (WP-074, $99 per
+ * behind the "ZeusAI Content Autopilot" prepaid term (WP-074, $149 per
  * 30-day term, MONBILL/1.0 — see the billing note below).
  *
  * Own-site CAP/1.0 (src/seo/content-autopilot.js) dogfoods the engine on

@@ -43,7 +43,7 @@ const deps = {
     serviceId: 'instant-hosted-agent-starter', orderId: 'FIXTURE-HA-1',
     email: 'buyer@example.com', agentName: 'support-bot',
   });
-  assert.ok(ws && ws.limits.runsPerMonth === 100 && ws.priceUSD === 149);
+  assert.ok(ws && ws.limits.runsPerMonth === 100 && ws.priceUSD === 99);
   assert.strictEqual(sup.enroll({ serviceId: 'instant-dfy-fix-starter', orderId: 'X' }), null);
 
   // Exact $/run from the real price table: 1M tokens on gpt-4o-mini = $0.15.
@@ -72,14 +72,15 @@ const deps = {
   assert.strictEqual(stats.totalCostUsd, 0.45);
   assert.strictEqual(stats.avgCostPerRun, 0.15);
 
-  // Projected loss: avg $0.15/run x 100-run cap = $15 < $149 -> no alert yet.
+  // Projected loss: avg $0.15/run x 100-run cap = $15 < $99 -> no alert yet.
   let alerts = await sup.supervise({ deps });
   assert.strictEqual(alerts.length, 0, 'healthy workspace raises nothing');
 
-  // Expensive model: gpt-4o at 500k tokens/run = $2.50/run. 57 runs = $142.50
-  // month cost on a $149 tier (>= 80% = $119.20) -> margin_critical; avg x cap > $149
-  // -> projected_loss. (Runs recorded in bulk through recordRun.)
-  for (let i = 0; i < 57; i++) {
+  // Expensive model: gpt-4o at 500k tokens/run = $2.50/run. 32 runs = $80.00
+  // (+ $0.45 earlier = $80.45) month cost on the $99 Starter tier repriced by
+  // SUBSCRIPTION-REPRICE/1.0 (WP-151) (>= 80% = $79.20) -> margin_critical;
+  // avg x cap > $99 -> projected_loss. (Runs recorded in bulk through recordRun.)
+  for (let i = 0; i < 32; i++) {
     sup.recordRun({ workspaceId: ws.workspaceId, provider: 'openai', model: 'gpt-4o', tokens: 500000 }, deps);
   }
   alerts = await sup.supervise({ deps });
@@ -87,7 +88,7 @@ const deps = {
   assert.ok(types.includes('margin_critical'), 'margin_critical raised: ' + types.join(','));
   assert.ok(types.includes('projected_loss'), 'projected_loss raised: ' + types.join(','));
   const crit = alerts.find((a) => a.type === 'margin_critical');
-  assert.ok(crit.stats.totalCostUsd >= 0.8 * 149, 'critical threshold from measured cost');
+  assert.ok(crit.stats.totalCostUsd >= 0.8 * 99, 'critical threshold from measured cost');
   assert.strictEqual(crit.emailed, 'not_configured', 'no owner email configured -> recorded honestly');
 
   // Dedupe: a second sweep in the same month raises nothing new.

@@ -105,30 +105,30 @@ async function main() {
   });
 
   await check('COST-CAP/1.0: allows within 40% of net@floor, degrades fail-closed at cap or ledger error', () => {
-    // instant-content-autopilot ($99/mo, usesLlm=true): 80% floor = $79.20, net@20% ref = $63.36, 40% cap = $25.34
-    const cap = costGuard.capForSku('instant-content-autopilot', 99);
-    assert.strictEqual(cap.floorUsd, 79.2);
-    assert.strictEqual(cap.netAtFloorUsd, 63.36);
-    assert.strictEqual(cap.maxVariableCostUsd, 25.34);
+    // instant-content-autopilot ($149/mo since SUBSCRIPTION-REPRICE/1.0, WP-151; usesLlm=true): 80% floor = $119.20, net@20% ref = $95.36, 40% cap = $38.14
+    const cap = costGuard.capForSku('instant-content-autopilot', 149);
+    assert.strictEqual(cap.floorUsd, 119.2);
+    assert.strictEqual(cap.netAtFloorUsd, 95.36);
+    assert.strictEqual(cap.maxVariableCostUsd, 38.14);
 
     const ok = costGuard.checkSubscriberBudget(
-      { skuId: 'instant-content-autopilot', subscriberId: 'sub_1', listPriceUsd: 99, nextCallEstUsd: 0.5 },
-      { getMonthlySpendUsd: () => 24.0 },
+      { skuId: 'instant-content-autopilot', subscriberId: 'sub_1', listPriceUsd: 149, nextCallEstUsd: 0.5 },
+      { getMonthlySpendUsd: () => 37.0 },
     );
     assert.strictEqual(ok.allowed, true);
     assert.strictEqual(ok.mode, 'llm_allowed');
-    assert.strictEqual(ok.remainingUsd, 1.34);
+    assert.strictEqual(ok.remainingUsd, 0.64);
 
     const over = costGuard.checkSubscriberBudget(
-      { skuId: 'instant-content-autopilot', subscriberId: 'sub_1', listPriceUsd: 99, nextCallEstUsd: 2.0 },
-      { getMonthlySpendUsd: () => 24.0 },
+      { skuId: 'instant-content-autopilot', subscriberId: 'sub_1', listPriceUsd: 149, nextCallEstUsd: 2.0 },
+      { getMonthlySpendUsd: () => 37.0 },
     );
     assert.strictEqual(over.allowed, false);
     assert.strictEqual(over.mode, 'deterministic_only');
     assert.strictEqual(over.reason, 'cap_exceeded');
 
     const failClosed = costGuard.checkSubscriberBudget(
-      { skuId: 'instant-content-autopilot', subscriberId: 'sub_1', listPriceUsd: 99, nextCallEstUsd: 0.01 },
+      { skuId: 'instant-content-autopilot', subscriberId: 'sub_1', listPriceUsd: 149, nextCallEstUsd: 0.01 },
       { getMonthlySpendUsd: () => { throw new Error('disk_err'); } },
     );
     assert.strictEqual(failClosed.allowed, false);
@@ -136,7 +136,7 @@ async function main() {
     assert.strictEqual(failClosed.reason, 'ledger_unavailable');
 
     const badSpend = costGuard.checkSubscriberBudget(
-      { skuId: 'instant-content-autopilot', subscriberId: 'sub_1', listPriceUsd: 99 },
+      { skuId: 'instant-content-autopilot', subscriberId: 'sub_1', listPriceUsd: 149 },
       { getMonthlySpendUsd: () => NaN },
     );
     assert.strictEqual(badSpend.allowed, false);
