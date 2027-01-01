@@ -1675,6 +1675,8 @@ class UniversalMcpA2aMesh {
         mcpManifest: `${DOMAIN}/.well-known/mcp.json`,
         mcpServerCard: `${DOMAIN}/.well-known/mcp/server-card.json`,
         aiCatalog: `${DOMAIN}/.well-known/ai-catalog.json`,
+        agentFitManifest: `${DOMAIN}/.well-known/agent-fit.json`,
+        agentFitCheck: `${DOMAIN}/api/agent-fit/check`,
         openApi31: `${DOMAIN}/.well-known/openapi.json`,
         proofBeforePayAudit: `${DOMAIN}/api/magnet/instant-audit-teaser`,
         referralBounty: `${DOMAIN}/api/magnet/referral`,

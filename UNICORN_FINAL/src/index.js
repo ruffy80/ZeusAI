@@ -1425,6 +1425,34 @@ app.get(['/.well-known/service-fit.json', '/api/service-fit'], (req, res) => {
     return res.json(require('./commerce/service-fit-manifest').buildServiceFitManifest());
   } catch (e) { return res.status(500).json({ ok: false, error: 'service_fit_unavailable' }); }
 });
+// AGENT-FIT/1.0 (WP-170, Lane R): the agent-actionable fit manifest — per-SKU
+// qualification rules an AI agent can self-check against a free scan, honest
+// delivery mode, and machine entry points, generated from the same sources
+// as SERVICE-FIT (billing-semantics + public-shelf + evidence-catalog + atlas).
+app.get(['/.well-known/agent-fit.json', '/api/agent-fit'], (req, res) => {
+  try {
+    const isWellKnown = String(req.path || '').startsWith('/.well-known/');
+    res.set('Cache-Control', isWellKnown ? 'public, max-age=300' : 'no-store');
+    return res.json(require('./commerce/agent-fit-manifest').buildAgentFitManifest());
+  } catch (e) { return res.status(500).json({ ok: false, error: 'agent_fit_unavailable' }); }
+});
+// AGENT-FIT self-check: given a domain's measured gap classes, return exactly
+// the manifest entries that qualify — qualification reuses the evidence path
+// (selectOffers cross-check inside qualifyByGaps); prices resolved live.
+app.get('/api/agent-fit/check', (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    const q = req.query || {};
+    const gaps = String(q.gaps || q.findings || '')
+      .split(',')
+      .map((g) => g.trim())
+      .filter(Boolean)
+      .slice(0, 64);
+    return res.json(require('./commerce/agent-fit-manifest').qualifyByGaps(gaps, {
+      domain: q.domain || q.host || '',
+    }));
+  } catch (e) { return res.status(500).json({ ok: false, error: 'agent_fit_check_unavailable' }); }
+});
 // REGIONAL-EAA/1.0: EN/DE/FR/ES/RO localized copy for instant-eaa-wcag-fix-kit (live price).
 app.get('/api/service-fit/regional', (req, res) => {
   try {

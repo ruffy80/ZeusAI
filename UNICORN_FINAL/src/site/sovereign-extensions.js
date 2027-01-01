@@ -989,6 +989,7 @@ async function handle(req, res, ctx) {
       `- Autonomous Post-Payment Service Provisioning Capabilities (ASPE/1.0): ${OWNER.domain}/.well-known/autonomous-services.json`,
       `- Self-Healing Multi-LLM Frontier Swarm & Ollama Cascade (NSC/1.0): ${OWNER.domain}/.well-known/llm-swarm.json`,
       ...require('./module-registry-public').llmsLines(OWNER.domain),
+      ...(() => { try { return require('../commerce/agent-fit-manifest').llmsLines(OWNER.domain); } catch (_) { return []; } })(),
       ...require('./quantum-research-public').llmsLines(OWNER.domain),
       ...require('./agency-tenant-isolation').llmsLines(OWNER.domain),
       ...require('./llm-routing-benchmark-public').llmsLines(OWNER.domain),
