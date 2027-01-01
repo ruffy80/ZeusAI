@@ -56,6 +56,7 @@ const QUARANTINE = {
   'platform-foundation-os': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'pnl-time-machine': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'profit-autopilot': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
+  'pricing-truth-contract': 'WP-147 pricing-truth contract (worst-case net vs floor over all 87 SKUs + #1469 margin pins); new suite — quarantine explicitly, wire into test:chain after a green isolated run',
   'revenue-acquisition-engine': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'singularity-innovations': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',
   'site-deepseek-cockpit': 'experimental/OS bundle overlapping chained coverage; not yet proven deterministic in CI — quarantine explicitly, wire after a green isolated run',

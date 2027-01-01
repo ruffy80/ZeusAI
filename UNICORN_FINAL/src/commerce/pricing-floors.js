@@ -12,6 +12,7 @@
 //   recurring (monitor / subscription)       70%
 //   agency / done-for-you                    75%
 //   hosted / RAG / credits                   80%, minimum $5
+//   any LLM- or manual-work SKU             80% (capability registry below)
 //   default (anything else)                  60%  (= 40% total discount cap)
 // Non-preorder orders additionally cap the total discount at 40% of list.
 // Preorder is excluded from the cap/floor (it is a reservation deposit on
@@ -52,14 +53,64 @@ const MIN_NET_AFTER_REFERRAL_USD = Object.freeze({
   'instant-ai-fix-pack': 10, // $10 net @ 20% ref -> $12.50 min payable when stacked
 });
 
+// Per-SKU delivery-capability flags of record (Finch #1469 general rule;
+// pricing-truth audit 2027-01-01, WP-147). The shelf rows themselves carry
+// no usesLlm / manualWork fields (instant-catalog has none) and checkout
+// does not forward flags into the payable-floor items, so without this map
+// the 80% LLM/manual rule silently never fired for these SKUs: the
+// LLM-backed citation monitors resolved to the 70% recurring floor and
+// stayed coupon-stackable, and the human-fulfilled professional builds
+// resolved to the 60% default. Keyed by SKU id so EVERY pricing-floors
+// consumer (checkout payable floor, checkout coupon block, evidence
+// catalog, dynamic-pricing quotes) resolves the same truth; explicit
+// flags passed on the item still win.
+const SKU_CAPABILITY_FLAGS = Object.freeze({
+  // LLM-backed delivery: four-engine citation checks (EVIDENCE-CATALOG/1.0
+  // registry marks the family usesLlm), the hosted-agent runtime, the
+  // content-autopilot generation class, and hosted RAG (LLM + operator-run
+  // refresh, so manualWork as well).
+  'instant-citation-monitor-starter': Object.freeze({ usesLlm: true }),
+  'instant-citation-monitor-growth': Object.freeze({ usesLlm: true }),
+  'instant-citation-monitor-scale': Object.freeze({ usesLlm: true }),
+  'instant-content-autopilot': Object.freeze({ usesLlm: true }),
+  'instant-hosted-agent-starter': Object.freeze({ usesLlm: true }),
+  'instant-hosted-agent-growth': Object.freeze({ usesLlm: true }),
+  'instant-hosted-agent-scale': Object.freeze({ usesLlm: true }),
+  'instant-rag-hosted-starter': Object.freeze({ usesLlm: true, manualWork: true }),
+  'instant-rag-hosted-growth': Object.freeze({ usesLlm: true, manualWork: true }),
+  'instant-rag-hosted-scale': Object.freeze({ usesLlm: true, manualWork: true }),
+  // Human-fulfilled project builds (BILLSEM/1.0 registry: "human
+  // fulfillment declared on the SKU") plus the enterprise kickoff.
+  'professional-saas-mvp': Object.freeze({ manualWork: true }),
+  'professional-ai-agent': Object.freeze({ manualWork: true }),
+  'professional-mobile-app': Object.freeze({ manualWork: true }),
+  'professional-ecommerce-store': Object.freeze({ manualWork: true }),
+  'professional-ai-chatbot': Object.freeze({ manualWork: true }),
+  'professional-data-pipeline': Object.freeze({ manualWork: true }),
+  'professional-ai-marketing': Object.freeze({ manualWork: true }),
+  'professional-investor-package': Object.freeze({ manualWork: true }),
+  'ent-engagement-kickoff': Object.freeze({ manualWork: true }),
+});
+
+// Effective delivery-capability flags for an item: explicit flags on the
+// item win; the registry above fills the gaps the shelf never declares.
+function capabilityFor(item) {
+  const svc = item || {};
+  const mapped = SKU_CAPABILITY_FLAGS[_idOf(item)] || {};
+  return {
+    usesLlm: svc.usesLlm === true || mapped.usesLlm === true,
+    manualWork: svc.manualWork === true || mapped.manualWork === true,
+  };
+}
+
 function _idOf(item) {
   return String((item && (item.id || item.serviceId)) || '').trim().toLowerCase();
 }
 
 function isCouponStackBlocked(item) {
   const id = _idOf(item);
-  const svc = item || {};
-  return NO_COUPON_STACK_IDS.has(id) || svc.usesLlm === true || svc.manualWork === true;
+  const cap = capabilityFor(item);
+  return NO_COUPON_STACK_IDS.has(id) || cap.usesLlm === true || cap.manualWork === true;
 }
 
 function categoryFor(item) {
@@ -67,8 +118,11 @@ function categoryFor(item) {
   const svc = item || {};
   if (HERO_AUDIT_IDS.has(id)) return 'hero_audit';
   // General rule (#1469): any SKU that can touch LLM or manual work carries
-  // the 80% floor regardless of category.
-  if (svc.usesLlm === true || svc.manualWork === true) return 'hosted_rag_credits';
+  // the 80% floor regardless of category. Flags resolve through
+  // capabilityFor so SKUs whose shelf rows declare no flags (citation
+  // monitors, professional builds, RAG) still land in the 80% bucket.
+  const cap = capabilityFor(item);
+  if (cap.usesLlm === true || cap.manualWork === true) return 'hosted_rag_credits';
   // Agency/DFY and hosted/RAG/credits win over recurring: agency monitors
   // and hosted runtimes are monthly-billed but carry the stricter floor.
   if (/(^|[-:])(agency|dfy|done-for-you)([-:]|$)/.test(id)
@@ -177,6 +231,7 @@ function variableCostCapFor(item, listUsd, { payoutPct = 20, ratio = 0.4 } = {})
 
 module.exports = {
   categoryFor,
+  capabilityFor,
   floorFor,
   couponStackFloorFor,
   isCouponStackBlocked,
@@ -185,6 +240,7 @@ module.exports = {
   variableCostCapFor,
   CATEGORY_FLOOR_PCT,
   EXACT_FLOOR_PCT,
+  SKU_CAPABILITY_FLAGS,
   NO_COUPON_STACK_IDS,
   MIN_NET_AFTER_REFERRAL_USD,
   HERO_AUDIT_FLOOR_USD,
