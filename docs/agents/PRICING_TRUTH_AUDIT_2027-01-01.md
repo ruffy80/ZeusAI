@@ -294,7 +294,7 @@ snapshot and is superseded for the 13 repriced SKUs by the table below.
 | instant-brand-monitor-scale | $1299 | **$999** | TOO HIGH without a takedown-assist path; the managed band it sat under includes takedowns + SOC. |
 | instant-hosted-agent-starter | $149 | **$99** | TOO HIGH per unit — $1.49/run at the 100-run cap vs Relevance/Chatbase unit prices. Cap stays 100 runs: the price was corrected, not the volume, while per-run LLM cost is not yet cap-gated in service. Growth ($0.40/run) and Scale ($0.26/run) are CORRECT, unchanged. |
 | instant-content-autopilot | $99 | **$149** | TOO LOW — 4 pages/cycle = $24.75/page vs ≈$90 (Verblio AI+human) to $110–240/page market; even at half the market's per-page value $99 underpriced it. |
-| instant-agency-audit-50 | $699 | **$799** | TOO LOW (judgment) — $13.98/site/mo for a weekly full re-audit vs $50+/site agency resale. Agency 5 ($29.80/site) and 20 ($14.95/site) CORRECT, unchanged. |
+| instant-agency-audit-50 | $699 | **$745** | TOO LOW (judgment) — $13.98/site/mo for a weekly full re-audit vs $50+/site agency resale. $799 was first chosen, but it breaks the WP-091 per-site monotonicity contract ($15.98/site > the 20-tier $14.95/site); $745 ($14.90/site) is the highest round price preserving the volume-discount ladder. Agency 5 ($29.80/site) and 20 ($14.95/site) CORRECT, unchanged. |
 | instant-website-audit-monitor | $49 | $49 | CORRECT (evidence-strong) — DIY tool band starts at $41/mo for dashboards alone; $49 buys the done-for-you weekly re-audit + drift report at ≈$0 variable cost. Unchanged. |
 
 ### Recomputed unit economics at the new prices (same worst-case model as §6)
@@ -306,7 +306,7 @@ the new list prices (caps are computed, never carried).
 
 | SKU | List | Floor | Worst-case payable | Worst-case net | Net@floor | COST-CAP (40% of net@floor) |
 |---|---|---|---|---|---|---|
-| instant-agency-audit-50 | $799 | $599.25 | $599.25 | $479.40 | $479.40 | n/a (deterministic) |
+| instant-agency-audit-50 | $745 | $558.75 | $558.75 | $447.00 | $447.00 | n/a (deterministic) |
 | instant-citation-monitor-starter | $59 | $47.20 | $53.10 | $42.48 | $37.76 | $15.10 |
 | instant-citation-monitor-growth | $99 | $79.20 | $89.10 | $71.28 | $63.36 | $25.34 |
 | instant-citation-monitor-scale | $179 | $143.20 | $161.10 | $128.88 | $114.56 | $45.82 |

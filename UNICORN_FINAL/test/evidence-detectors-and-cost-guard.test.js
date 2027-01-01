@@ -117,7 +117,11 @@ async function main() {
     );
     assert.strictEqual(ok.allowed, true);
     assert.strictEqual(ok.mode, 'llm_allowed');
-    assert.strictEqual(ok.remainingUsd, 0.64);
+    // remainingUsd is cap - spent by definition in subscriber-cost-guard
+    // (the next-call estimate gates admission, it is not subtracted from
+    // the remainder): 38.14 - 37.0 = 1.14. The first WP-151 edit asserted
+    // 0.64 (cap - spent - nextCall), which contradicts the guard.
+    assert.strictEqual(ok.remainingUsd, 1.14);
 
     const over = costGuard.checkSubscriberBudget(
       { skuId: 'instant-content-autopilot', subscriberId: 'sub_1', listPriceUsd: 149, nextCallEstUsd: 2.0 },

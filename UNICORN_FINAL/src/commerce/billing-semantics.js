@@ -228,7 +228,7 @@ const SKUS = Object.freeze({
   'instant-website-audit-monitor': { archetype: 'subscription_monthly', priceUSD: 49, enforcement: 'MONBILL', cadence: 'weekly re-audit + drift report (MONSCHED)', note: 'Reference MONBILL family (WP-117).' },
   'instant-agency-audit-5': { archetype: 'subscription_monthly', priceUSD: 149, enforcement: 'MONBILL', cadence: 'weekly re-audit per client domain (MONSCHED)', note: 'Bundle rides the same MONSCHED enrollment and MONBILL term as Monitor.' },
   'instant-agency-audit-20': { archetype: 'subscription_monthly', priceUSD: 299, enforcement: 'MONBILL', cadence: 'weekly re-audit per client domain (MONSCHED)' },
-  'instant-agency-audit-50': { archetype: 'subscription_monthly', priceUSD: 799, enforcement: 'MONBILL', cadence: 'weekly re-audit per client domain (MONSCHED)' },
+  'instant-agency-audit-50': { archetype: 'subscription_monthly', priceUSD: 745, enforcement: 'MONBILL', cadence: 'weekly re-audit per client domain (MONSCHED)' },
   'instant-citation-monitor-starter': { archetype: 'subscription_monthly', priceUSD: 59, enforcement: 'CITRUN_TERM', cadence: 'scheduled citation-readiness checks (CITRUN)', note: 'Term machine landed via PR #1476 (WP-117b); before it, CITRUN enrollments ran with no paid-through bound.' },
   'instant-citation-monitor-growth': { archetype: 'subscription_monthly', priceUSD: 99, enforcement: 'CITRUN_TERM', cadence: 'scheduled citation-readiness checks (CITRUN)' },
   'instant-citation-monitor-scale': { archetype: 'subscription_monthly', priceUSD: 179, enforcement: 'CITRUN_TERM', cadence: 'scheduled citation-readiness checks (CITRUN)' },

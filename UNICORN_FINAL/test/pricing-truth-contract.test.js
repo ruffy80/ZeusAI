@@ -165,7 +165,7 @@ check('SUBSCRIPTION-REPRICE/1.0 (WP-151): benchmarked subscription list prices a
     'instant-website-audit-monitor': 49,   // benchmark verdict: CORRECT, unchanged
     'instant-agency-audit-5': 149,         // unchanged
     'instant-agency-audit-20': 299,        // unchanged
-    'instant-agency-audit-50': 799,        // was 699 — per-site price below agency resale band
+    'instant-agency-audit-50': 745,        // was 699 — per-site price below agency resale band; $799 first chosen broke the WP-091 per-site monotonicity contract ($15.98/site > $14.95 for the 20-tier), $745 = $14.90/site is the highest round price preserving it
     'instant-citation-monitor-starter': 59,  // was 99 — readiness (not measured citations) vs Peec/Otterly per-prompt
     'instant-citation-monitor-growth': 99,   // was 149
     'instant-citation-monitor-scale': 179,   // was 249

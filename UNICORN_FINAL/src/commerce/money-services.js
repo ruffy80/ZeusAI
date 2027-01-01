@@ -31,7 +31,7 @@ const AUDIT_MONITOR_TIERS = Object.freeze({
 const AGENCY_TIERS = Object.freeze({
   'instant-agency-audit-5': { sites: 5, priceUSD: 149 },
   'instant-agency-audit-20': { sites: 20, priceUSD: 299 },
-  'instant-agency-audit-50': { sites: 50, priceUSD: 799 },
+  'instant-agency-audit-50': { sites: 50, priceUSD: 745 },
 });
 const DFY_TIERS = Object.freeze({
   'instant-dfy-fix-starter': { priceUSD: 299, scope: 'single site, up to 5 audit gaps' },

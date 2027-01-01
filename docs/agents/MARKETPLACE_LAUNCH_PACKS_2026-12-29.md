@@ -39,7 +39,7 @@ Every claim, price, and URL below matches live `zeusai.pro` (`main` after `#1430
   > Flat white-label agency pricing (no hourly creep):
   > - **5 client sites:** `$149/mo`
   > - **20 client sites:** `$299/mo`
-  > - **50 client sites:** `$799/mo`
+  > - **50 client sites:** `$745/mo`
   > (Or start with a single `$49` pilot audit on one client domain.)
   >
   > No passwords requested; `/llms.txt` is framed honestly as optional agent readiness (never guaranteed citations). Send one domain and I'll reply with the free baseline snapshot first.

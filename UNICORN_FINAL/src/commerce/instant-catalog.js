@@ -431,11 +431,11 @@ const SEED = [
     id: 'instant-agency-audit-50',
     title: 'Agency White-Label Audit + Monitor — 50 Client Sites',
     tier: 'instant',
-    priceUSD: 799,
+    priceUSD: 745,
     billing: 'monthly',
     deliveryMinutes: 5,
     when: 'White-label bundle + monitor enrollment in ~5 min · weekly re-scans',
-    description: 'White-label AI-search audit + monitor for agencies: your agency name, logo and brand color on client-ready audit reports for up to 50 client sites, weekly re-scans with the 12-check engine across a prepaid 30-day Monitor window, permanent report per client, and score-drop / engine-blocked alerts. $799 for the first prepaid 30-day term; no auto-charge — renewal is manual by emailed invoice before the term ends, with a 7-day grace period, and monitoring pauses if a term is unpaid. First bundle and enrollment record delivered immediately after payment. Fixed gaps earn Signed Proof-of-Fix Receipts (Ed25519, POF/1.0), publicly verifiable at https://zeusai.pro/witness/proof-of-fix/verify .',
+    description: 'White-label AI-search audit + monitor for agencies: your agency name, logo and brand color on client-ready audit reports for up to 50 client sites, weekly re-scans with the 12-check engine across a prepaid 30-day Monitor window, permanent report per client, and score-drop / engine-blocked alerts. $745 for the first prepaid 30-day term; no auto-charge — renewal is manual by emailed invoice before the term ends, with a 7-day grace period, and monitoring pauses if a term is unpaid. First bundle and enrollment record delivered immediately after payment. Fixed gaps earn Signed Proof-of-Fix Receipts (Ed25519, POF/1.0), publicly verifiable at https://zeusai.pro/witness/proof-of-fix/verify .',
     inputs: [
       { key: 'agencyName', label: 'Agency name (shown on client reports)', required: true, type: 'text' },
       { key: 'logoUrl', label: 'Logo URL (https, optional)', required: false, type: 'url' },

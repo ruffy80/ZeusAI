@@ -95,8 +95,11 @@ const deps = {
   alerts = await sup.supervise({ deps });
   assert.strictEqual(alerts.length, 0, 'alerts dedupe per workspace+type+month');
 
-  // Cap: 40 more runs -> 100 total = cap reached.
-  for (let i = 0; i < 40; i++) {
+  // Cap: 65 more runs -> 140 recorded (3 + 32 + 65), past the 100-run cap.
+  // (The WP-151 margin re-base cut the expensive block from 57 to 32 runs;
+  // this block grows by the same 25 so the cumulative total still crosses
+  // the cap — with the original 40 the total stalled at 75.)
+  for (let i = 0; i < 65; i++) {
     sup.recordRun({ workspaceId: ws.workspaceId, provider: 'openai', model: 'gpt-4o-mini', tokens: 1000 }, deps);
   }
   alerts = await sup.supervise({ deps });
