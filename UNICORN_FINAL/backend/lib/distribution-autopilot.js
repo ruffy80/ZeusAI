@@ -116,6 +116,82 @@ function weeklyCapForRecommendation(rec) {
   return WEEKLY_CAP_BY_ACTION[rec.action] != null ? WEEKLY_CAP_BY_ACTION[rec.action] : 1;
 }
 
+const RANKED_PLAN_ARTIFACT = 'WP-162-RANKED-PLAN/1.0';
+
+/**
+ * WP-163 (Atlas F-3): DA-QUEUE consumes the WP-162 ranked-plan JSON
+ * (report.rankedServicePlans, artifact WP-162-RANKED-PLAN/1.0) as its
+ * per-service work source. For every atlas service the queue entry is
+ * the plan's top-ranked channel action FOR THAT SERVICE: the first
+ * ranked channel whose kill threshold is not crossed (WP-162 demotes
+ * crossed channels to the bottom of their own service's ranking, so
+ * the first live entry is the current one; a service whose channels
+ * are ALL crossed is blocked, never queued). Every entry carries
+ * serviceId + atlasPlanVersion — the queue is rebuilt from the
+ * CURRENT report on every cycle, so no action ever executes against
+ * a superseded plan version — and the WP-098 MLL intent row for its
+ * channel (WP-111 conformance: no intent row, no queue entry).
+ * Weekly caps are the same WP-098 recommendation rows the channel
+ * plan already enforces.
+ */
+function buildServiceWorkQueue(report, recByChannel) {
+  const queue = [];
+  const blocked = [];
+  const ranked = report && report.rankedServicePlans && typeof report.rankedServicePlans === 'object'
+    ? report.rankedServicePlans : null;
+  const plans = ranked && Array.isArray(ranked.plans) ? ranked.plans : [];
+  const atlasVersion = ranked ? (ranked.atlasVersion || null) : null;
+  for (const plan of plans) {
+    if (!plan || !plan.serviceId) continue;
+    if (plan.atlasPlanVersion && atlasVersion && plan.atlasPlanVersion !== atlasVersion) {
+      blocked.push({ serviceId: plan.serviceId, atlasPlanVersion: plan.atlasPlanVersion, reason: 'superseded_atlas_plan_version' });
+      continue;
+    }
+    const planVersion = atlasVersion || plan.atlasPlanVersion || null;
+    const channels = Array.isArray(plan.rankedChannels) ? plan.rankedChannels : [];
+    const top = channels.find((c) => c && c.killThresholdCrossed !== true) || null;
+    if (!top) {
+      blocked.push({ serviceId: plan.serviceId, atlasPlanVersion: planVersion, reason: 'all_plan_channels_kill_threshold_crossed' });
+      continue;
+    }
+    const chInfo = recByChannel ? recByChannel[top.mllChannel] : null;
+    if (!chInfo) {
+      blocked.push({ serviceId: plan.serviceId, atlasPlanVersion: planVersion, channel: top.mllChannel, reason: 'missing_mll_intent_row' });
+      continue;
+    }
+    if (chInfo.weeklyRemaining <= 0) {
+      blocked.push({
+        serviceId: plan.serviceId,
+        atlasPlanVersion: planVersion,
+        channel: top.mllChannel,
+        reason: chInfo.weeklyCap === 0 ? `channel_paused:${chInfo.action}` : 'weekly_allocation_cap_reached',
+      });
+      continue;
+    }
+    queue.push({
+      serviceId: plan.serviceId,
+      atlasPlanVersion: planVersion,
+      channel: top.mllChannel,
+      atlasChannel: top.atlasChannel,
+      planRank: top.rank != null ? top.rank : null,
+      evidenceTier: top.evidenceTier != null ? top.evidenceTier : 0,
+      hasData: top.hasData === true,
+      coldOutreachAllowed: plan.coldOutreachAllowed !== false,
+      weeklyCap: chInfo.weeklyCap,
+      weeklyRemaining: chInfo.weeklyRemaining,
+      effectivePriority: chInfo.effectivePriority,
+      mllIntentRow: {
+        channel: chInfo.channel,
+        action: chInfo.action,
+        basePriority: chInfo.basePriority,
+        weeklyCap: chInfo.weeklyCap,
+      },
+    });
+  }
+  queue.sort((a, b) => (b.effectivePriority - a.effectivePriority) || a.serviceId.localeCompare(b.serviceId));
+  return { queue, blocked, atlasVersion };
+}
+
 /**
  * Parses real approved items directly from the committed launch packs.
  * Never invents copy, SKUs, prices, or draft IDs.
@@ -357,6 +433,10 @@ function buildDistributionPlan(opts) {
       canonicalCounts: CANONICAL_COUNTS,
       planned: [],
       blocked: [],
+      serviceWorkQueue: [],
+      serviceWorkBlocked: [],
+      rankedPlanArtifact: RANKED_PLAN_ARTIFACT,
+      rankedPlanVersion: null,
     };
   }
 
@@ -409,6 +489,24 @@ function buildDistributionPlan(opts) {
     return entry;
   }).sort((a, b) => b.effectivePriority - a.effectivePriority || a.channel.localeCompare(b.channel));
 
+  // WP-163 (Atlas F-3): the per-service work queue is consumed from
+  // THIS cycle's WP-162 ranked plan; the same plan also governs the
+  // pack candidates below — a channel the plan has killed for a
+  // service (kill threshold crossed) never executes for that service.
+  const serviceWork = buildServiceWorkQueue(report, recByChannel);
+  const planByService = new Map();
+  const rankedPlans = report.rankedServicePlans && Array.isArray(report.rankedServicePlans.plans)
+    ? report.rankedServicePlans.plans : [];
+  for (const plan of rankedPlans) {
+    if (!plan || !plan.serviceId) continue;
+    const killedChannels = new Set(
+      (Array.isArray(plan.rankedChannels) ? plan.rankedChannels : [])
+        .filter((c) => c && c.killThresholdCrossed === true)
+        .map((c) => c.mllChannel)
+    );
+    planByService.set(plan.serviceId, { topChannel: plan.topChannel || null, killedChannels });
+  }
+
   const packItems = Array.isArray(o.packItems) ? o.packItems : loadApprovedPackItems(o);
   const blocked = [];
   const candidates = [];
@@ -454,6 +552,11 @@ function buildDistributionPlan(opts) {
       blocked.push({ packId: item.packId, channel: item.channel, serviceId: itemServiceId, reason: 'atlas_cold_outreach_disallowed' });
       continue;
     }
+    const svcPlan = itemServiceId ? planByService.get(itemServiceId) : null;
+    if (svcPlan && svcPlan.killedChannels.has(item.channel)) {
+      blocked.push({ packId: item.packId, channel: item.channel, serviceId: itemServiceId, reason: 'plan_channel_kill_threshold_crossed' });
+      continue;
+    }
     const chInfo = recByChannel[item.channel];
     if (!chInfo) {
       blocked.push({ packId: item.packId, channel: item.channel, reason: 'missing_mll_intent_row' });
@@ -470,6 +573,7 @@ function buildDistributionPlan(opts) {
     candidates.push({
       ...item,
       atlasRow,
+      planTopChannel: svcPlan ? svcPlan.topChannel : null,
       atlasPlanVersion: atlas ? atlas.ATLAS_VERSION : null,
       effectivePriority: chInfo.effectivePriority,
       channelAction: chInfo.action,
@@ -511,6 +615,7 @@ function buildDistributionPlan(opts) {
       sku: cand.sku,
       serviceId: cand.serviceId || cand.sku || null,
       atlasPlanVersion: cand.atlasPlanVersion || null,
+      planTopChannel: cand.planTopChannel || null,
       atlasReadiness: cand.atlasRow ? cand.atlasRow.readiness : null,
       atlasChannels: cand.atlasRow ? cand.atlasRow.channels : null,
       targetUrl: cand.targetUrl,
@@ -553,6 +658,10 @@ function buildDistributionPlan(opts) {
     rankedChannels,
     planned,
     blocked,
+    serviceWorkQueue: serviceWork.queue,
+    serviceWorkBlocked: serviceWork.blocked,
+    rankedPlanArtifact: RANKED_PLAN_ARTIFACT,
+    rankedPlanVersion: serviceWork.atlasVersion,
     honesty: {
       zeroFabricatedMetrics: true,
       autoPublishesWithoutApproval: false,
@@ -693,6 +802,8 @@ async function getStatusAsync(opts) {
 
 module.exports = {
   PROTOCOL,
+  RANKED_PLAN_ARTIFACT,
+  buildServiceWorkQueue,
   SECURITY_KIT_IDS,
   CANONICAL_COUNTS,
   WEEKLY_CAP_BY_ACTION,
