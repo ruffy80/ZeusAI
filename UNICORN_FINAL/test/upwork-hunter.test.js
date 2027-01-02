@@ -8,7 +8,8 @@
  * VALUE-COMPARE module is injected as a stub with the real totals
  * shape. Covers need extraction, the hard fit filters, the
  * BORDERLINE rating rule, Fix-Pack-first draft composition, the
- * no-invented-findings law, and the decision ledger fold.
+ * no-invented-findings law, the decision ledger fold, and budget
+ * anchoring in both regimes (anchored + under-budget).
  */
 
 const assert = require('node:assert/strict');
