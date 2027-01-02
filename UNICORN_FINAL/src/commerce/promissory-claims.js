@@ -411,6 +411,20 @@ const ENTRIES = [
     },
     note: 'AGENT-FIT/1.0 (WP-170): the machine-readable fit manifest at /.well-known/agent-fit.json claims, per buyable SKU, the measured gap classes the service resolves, a qualification rule an agent can self-check against a free scan, the live price and BILLSEM archetype, the honest delivery mode (assisted SKUs are labelled assisted), and the machine entry points to act. Every value is generated at build time by buildAgentFitManifest from billing-semantics + public-shelf + evidence-catalog + service-client-atlas — no hand-maintained copy — and checkAgentFitParity is the drift guard that fails on a missing entry or a price/archetype disagreement. The self-check (qualifyByGaps) returns only entries whose registered gap classes were measured (or whose registered gap-count threshold was met); the offer-grade subset is cross-checked through the existing EVIDENCE-CATALOG selectOffers, which stays the one offer engine.',
   },
+  {
+    skus: [
+      'instant-ai-fix-pack', 'instant-website-audit', 'instant-llms-express',
+      'instant-seo-content-pack', 'instant-eaa-wcag-fix-kit',
+      'instant-security-headers-pqc-kit', 'instant-citation-monitor-starter',
+      'instant-brand-monitor-starter',
+    ],
+    claims: {
+      direct_outreach_autonomous_choice: { module: 'src/commerce/direct-outreach.js', symbol: 'DIRECT_OUTREACH_FRAMING_LINE' },
+      direct_outreach_measured_findings: { module: 'src/commerce/direct-outreach.js', symbol: 'evaluateProspect' },
+      direct_outreach_opt_out_honoured: { module: 'src/commerce/direct-outreach.js', symbol: 'recordOutcome' },
+    },
+    note: 'DIRECT-OUTREACH/1.0 (WP-174, owner decision 2027-01-02): the direct scan-and-offer lane\'s emails are sales copy too, and their three standing claims are registered here against the lane module that generates every one of them. direct_outreach_autonomous_choice: the framing line states ZeusAI is an autonomous system that scanned the recipient\'s site, measured the findings in the email, and chose to write — true by construction, because composeDirectOfferEmail is only reachable through evaluateProspect, which returns ineligible unless a dated audit record for that domain exists with at least one measured gap and a catalog-matched offer; the recipient address is the public contact the business itself publishes (site or directory listing), never an Upwork-sourced lead — every domain with an active Upwork relationship is excluded, so the lane never circumvents a platform relationship. direct_outreach_measured_findings: the email carries the diagnosis only (score, gap classes, measured issue lines); remediation content stays sealed until payment under the PAYDISC discipline — the composer renders finding.issue and never finding.remediation. direct_outreach_opt_out_honoured: the opt-out line promises permanent exclusion, and recordOutcome makes it mechanical — an opt_out (or bounce) outcome lands on the append-only lane ledger, folds into the exclusion join for every later cycle, and is emitted as an MLL/1.0 event keyed by serviceId on the WP-161 outcome path. These claim ids are lane-scope only; they do not alter any shelf-copy claim for these SKUs.',
+  },
 ];
 
 /** claimId -> backing for one SKU (later entries win per claim). */
