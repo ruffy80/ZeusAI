@@ -201,6 +201,10 @@ function defaultDeps() {
     const catalog = require('./unified-catalog');
     d.catalogById = (id) => catalog.byId(id);
   } catch (_) { d.catalogById = () => null; }
+  try {
+    const pf = require('./proof-first');
+    d.getProofFirst = (domain) => pf.findSealedForDomain(domain);
+  } catch (_) { d.getProofFirst = () => null; }
   if (companionMemory) d.getAuditHistory = (domain) => companionMemory.readAuditHistory(domain);
   else d.getAuditHistory = () => [];
   return d;
@@ -208,7 +212,7 @@ function defaultDeps() {
 
 function resolveDeps(injected) {
   const d = Object.assign({}, injected || {});
-  const need = ['getAudit', 'getAuditHistory', 'listDfyEnrollments', 'listMonitorEnrollments', 'listAcceptance', 'catalogById', 'signalUrlFor'];
+  const need = ['getAudit', 'getAuditHistory', 'listDfyEnrollments', 'listMonitorEnrollments', 'listAcceptance', 'catalogById', 'signalUrlFor', 'getProofFirst'];
   if (need.some((k) => typeof d[k] !== 'function')) {
     const def = defaultDeps();
     for (const k of need) if (typeof d[k] !== 'function') d[k] = def[k];
@@ -474,7 +478,7 @@ function buildOffers(domain, audit, findings, purchases, deps, memory) {
   if (!audit || !evidenceCatalog) return [];
   const ownedFixActive = purchases.some((p) => p.kind === 'fix' && ACTIVE_FIX_STATUSES.includes(p.status));
   const ownedMonitor = purchases.some((p) => p.kind === 'monitor' && p.status === 'enrolled');
-  return evidenceCatalog.selectOffers({
+  const offers = evidenceCatalog.selectOffers({
     domain,
     audit,
     findings,
@@ -484,6 +488,25 @@ function buildOffers(domain, audit, findings, purchases, deps, memory) {
     ownedMonitor,
     catalogById: (id) => safeCatalog(deps, id),
   });
+  // PROOF-FIRST/1.0 (WP-172): when a sealed pack exists for this
+  // domain, annotate the Fix Pack offer with it — the fingerprint
+  // and the exact checks the pack turns green on the verification
+  // re-scan. An annotation on an existing offer, never a new one:
+  // the max-3 cap is untouched. Fail-soft like every section here.
+  const fixOffer = offers.find((x) => x && x.serviceId === FIX_PACK_CATALOG_ID);
+  if (fixOffer && typeof deps.getProofFirst === 'function') {
+    const rec = safeCall(() => deps.getProofFirst(domain));
+    if (rec && rec.domain === domain && rec.fingerprint
+      && Array.isArray(rec.projectedGreenChecks) && rec.projectedGreenChecks.length) {
+      fixOffer.proofFirst = {
+        fingerprint: rec.fingerprint,
+        fingerprintShort: rec.fingerprintShort || String(rec.fingerprint).slice(0, 16),
+        projectedGreenChecks: rec.projectedGreenChecks.slice(),
+        guarantee: true,
+      };
+    }
+  }
+  return offers;
 }
 
 /**

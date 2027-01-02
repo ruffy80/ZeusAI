@@ -98,6 +98,19 @@
  * ascending as the stable tie-break. A NO_FIT job never enters the
  * ranked list, whatever budget it states. The fit filters
  * themselves are unchanged by the ranking.
+ *
+ * PROOF-FIRST/1.0 (WP-172, owner innovation directive 2027-01-02):
+ * when a real scan was supplied for the job's domain AND a sealed
+ * pack record exists for it (proof-first.js — the Fix Pack's
+ * file-type fixes pre-built from that scan and SHA-256
+ * fingerprinted, contents undelivered), the draft annotates the
+ * Fix Pack offer with the sealed-pack block: the fingerprint, the
+ * exact checks the pack turns green on the verification re-scan,
+ * and the fix-or-refund guarantee the FULFIL/1.0 acceptance gate
+ * enforces. The block appears only when the ladder carries the
+ * Fix Pack and every projected check was measured in the supplied
+ * scan. A NEEDS_SCAN draft NEVER carries a fingerprint: no scan,
+ * no pack, no claim.
  */
 
 const fs = require('fs');
@@ -638,6 +651,36 @@ function ladderServicesFor(job, analysis, scan, subOffer, opts) {
 }
 
 /**
+ * PROOF-FIRST/1.0 (WP-172): resolve the sealed pack that annotates
+ * this draft's Fix Pack offer, or null. Sources, in order: the
+ * record the session passes in (opts.proofFirst — sealed from this
+ * very scan), then the proof-first store's latest record for the
+ * domain. A record qualifies only when every check it projects was
+ * measured in the supplied scan — a stale pack from an older scan
+ * never annotates a draft built on newer evidence. Fail-soft: any
+ * error reads as "no pack", never as a broken draft.
+ */
+function _proofFirstBlock(o, scan, domain, lookup) {
+  try {
+    let pf = o.proofFirstMod || null;
+    if (!pf) { try { pf = require('./proof-first'); } catch (_) { pf = null; } }
+    if (!pf || typeof pf.offerBlockFor !== 'function') return null;
+    let rec = (o.proofFirst && typeof o.proofFirst === 'object') ? o.proofFirst : null;
+    if (!rec && typeof pf.findSealedForDomain === 'function') rec = pf.findSealedForDomain(domain);
+    if (!rec || rec.domain !== domain) return null;
+    const scanIds = new Set((Array.isArray(scan.findings) ? scan.findings : [])
+      .map((f) => String((f && (f.gapId || f.id)) || '')));
+    const projected = Array.isArray(rec.projectedGreenChecks) ? rec.projectedGreenChecks : [];
+    if (!projected.length || !projected.every((id) => scanIds.has(id))) return null;
+    const block = pf.offerBlockFor(rec, { catalogById: lookup });
+    if (!block) return null;
+    return { record: rec, block };
+  } catch (_) {
+    return null;
+  }
+}
+
+/**
  * Compose the proposal draft for a FIT / BORDERLINE analysis.
  * opts.scan (optional): { domain, score, scannedAt, findings: [{gapId,
  * issue}] } — a REAL scan the session already ran. Without it, a job
@@ -717,6 +760,26 @@ function buildProposalDraft(job, analysis, opts) {
     lines.push(block.join('\n'));
   }
 
+  // PROOF-FIRST/1.0 (WP-172): the sealed-pack block annotates the
+  // Fix Pack offer — only on a scan-backed draft whose ladder
+  // carries the Fix Pack. It is an annotation of that offer, never
+  // an additional service line, and it never appears in a
+  // NEEDS_SCAN draft (no scan -> no pack -> no fingerprint).
+  let proofFirst = null;
+  if (scan && domain && services.some((s) => s.serviceId === FIX_PACK_ID)) {
+    const lookup = typeof o.catalogById === 'function' ? o.catalogById : _defaultCatalogLookup;
+    const pf = _proofFirstBlock(o, scan, domain, lookup);
+    if (pf) {
+      lines.push(pf.block.lines.join('\n'));
+      proofFirst = {
+        fingerprint: pf.record.fingerprint,
+        fingerprintShort: pf.block.fingerprintShort,
+        projectedGreenChecks: pf.block.projectedGreenChecks,
+        guarantee: pf.block.guarantee,
+      };
+    }
+  }
+
   if (subOffer) {
     lines.push(
       'So the problems do not come back: ' + subOffer.title + ' — ' + _money(subOffer.priceUsd)
@@ -737,6 +800,7 @@ function buildProposalDraft(job, analysis, opts) {
     scanUrl,
     domain,
     serviceIds: services.map((s) => s.serviceId),
+    proofFirst,
     subscriptionOffer: subOffer,
     ladder: {
       classes: ladder.classes,
