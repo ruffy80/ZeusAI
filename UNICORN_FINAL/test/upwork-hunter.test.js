@@ -33,6 +33,11 @@ const CATALOG = {
   'instant-security-headers-pqc-kit': { id: 'instant-security-headers-pqc-kit', title: 'HTTP Security Headers & PQC TLS Readiness Hardening Kit', priceUSD: 99 },
   'instant-citation-monitor-starter': { id: 'instant-citation-monitor-starter', title: 'AI Citation & Competitor Monitor — Starter', priceUSD: 99, billing: 'monthly' },
   'instant-brand-monitor-starter': { id: 'instant-brand-monitor-starter', title: 'Brand Impersonation & Phishing Monitor — Starter', priceUSD: 349, billing: 'monthly' },
+  'instant-website-audit-monitor': { id: 'instant-website-audit-monitor', title: 'Instant Website Audit Monitor', priceUSD: 49, billing: 'monthly' },
+  'instant-content-autopilot': { id: 'instant-content-autopilot', title: 'Content Autopilot', priceUSD: 149, billing: 'monthly' },
+  'instant-dfy-fix-starter': { id: 'instant-dfy-fix-starter', title: 'Done-For-You Fix — Starter', priceUSD: 299 },
+  'instant-dfy-fix-growth': { id: 'instant-dfy-fix-growth', title: 'Done-For-You Fix — Growth', priceUSD: 599 },
+  'instant-dfy-fix-scale': { id: 'instant-dfy-fix-scale', title: 'Done-For-You Fix — Scale', priceUSD: 999 },
 };
 const catalogById = (id) => CATALOG[id] || null;
 const NOW = () => '2027-01-01T09:00:00.000Z';
@@ -232,6 +237,150 @@ const beachBohoJob = {
     assert.ok(a.draft.text.includes('specially trained in the specific domains this job requires'), 'statement (a) present');
     assert.ok(a.draft.text.includes('deep scan'), 'statement (b) present');
     assert.ok(a.draft.text.includes('92/100'), 'measured findings still come only from the real scan');
+  });
+
+  await check('subscription element: a declared ongoing need names the fitting subscription at its live price, prevention-framed', async () => {
+    const brandJob = {
+      title: 'Brand monitoring: watch for typosquat domains impersonating our brand',
+      description: 'Impersonation and typosquat domains keep appearing against our brand. We need them caught early, every time one shows up.',
+      budgetType: 'fixed',
+      budgetAmount: 500,
+      client: { paymentVerified: true, rating: 4.9, totalSpent: 8000, hireRate: 0.9 },
+    };
+    const a = hunter.analyzeJob(brandJob, { catalogById, now: NOW });
+    assert.equal(a.verdict, 'FIT');
+    assert.deepEqual(a.classes, ['brand']);
+    assert.ok(a.draft.subscriptionOffer, 'a fit signal produces a subscription offer');
+    assert.equal(a.draft.subscriptionOffer.serviceId, 'instant-brand-monitor-starter');
+    const prevention = a.draft.text.split('\n').find((l) => l.includes('do not come back'));
+    assert.ok(prevention, 'prevention-framed subscription line present');
+    assert.ok(prevention.includes('Brand Impersonation & Phishing Monitor — Starter'), 'the fitting subscription is named');
+    assert.ok(prevention.includes('$349/month'), 'live catalog price on the line');
+    assert.ok(prevention.includes('prepaid 30-day term'), 'BILLSEM prepaid terms on the line');
+    assert.ok(a.draft.text.includes("whenever ZeusAI's checks find something new"), 'CLIENT-SIGNAL closing line present');
+  });
+
+  await check('subscription element: ongoing local/SEO work fits the Monitor; no fit signals -> no subscription line', async () => {
+    const localJob = {
+      title: 'Local SEO & website updates needed',
+      description: 'Our two sites need local SEO and ongoing monthly website updates — pages change every month and rankings slip when they do.',
+      budgetType: 'fixed',
+      budgetAmount: 400,
+      client: { paymentVerified: true, rating: 5.0, totalSpent: 24000, hireRate: 0.95 },
+    };
+    const a = hunter.analyzeJob(localJob, { catalogById, now: NOW });
+    assert.ok(a.draft.subscriptionOffer, 'ongoing declared work is a fit signal');
+    assert.equal(a.draft.subscriptionOffer.serviceId, 'instant-website-audit-monitor');
+    const prevention = a.draft.text.split('\n').find((l) => l.includes('do not come back'));
+    assert.ok(prevention && prevention.includes('$49/month'), 'Monitor named at its live price');
+
+    const schemaJob = {
+      title: 'Fix our structured data and schema.org markup',
+      description: 'Our product pages lost their rich results; the JSON-LD is split across two blocks and the breadcrumbs are missing.',
+      budgetType: 'fixed',
+      budgetAmount: 500,
+      client: { paymentVerified: true, rating: 4.8, totalSpent: 4200, hireRate: 0.9 },
+    };
+    const b = hunter.analyzeJob(schemaJob, { catalogById, now: NOW });
+    assert.equal(b.draft.subscriptionOffer, null, 'no fit signals -> no subscription offer');
+    assert.ok(!b.draft.text.includes('do not come back'), 'no subscription line without fit signals');
+    assert.ok(b.draft.text.includes("whenever ZeusAI's checks find something new"), 'CLIENT-SIGNAL closing line is in every draft');
+  });
+
+  await check('subscription element: a SUBFIT offerable fit is named at its live price; a gated fit is never offered', async () => {
+    const scan = {
+      domain: 'beachboho.com.au',
+      score: 92,
+      scannedAt: '2027-01-01T06:53:00.000Z',
+      findings: [{ gapId: 'single_h1', issue: 'Single Semantic H1 — use exactly one semantic <h1> matching primary buyer intent' }],
+    };
+    const subscriptionFit = {
+      assessSubscriptionFit: () => ({
+        protocol: 'SUBFIT/1.0', domain: 'beachboho.com.au', assessed: true,
+        fits: [{
+          serviceId: 'instant-citation-monitor-starter', family: 'citation_monitor', status: 'offerable',
+          title: 'AI Citation & Competitor Monitor — Starter', priceUSD: 59,
+          reasons: ['AI-citation surface gaps measured open on the 2027-01-01 scan: llms_txt_present.'],
+        }],
+      }),
+    };
+    const a = hunter.analyzeJob(beachBohoJob, { catalogById, now: NOW, scan, subscriptionFit });
+    assert.equal(a.draft.subscriptionOffer.source, 'subfit');
+    const prevention = a.draft.text.split('\n').find((l) => l.includes('do not come back'));
+    assert.ok(prevention && prevention.includes('AI Citation & Competitor Monitor — Starter'), 'SUBFIT fit named');
+    assert.ok(prevention.includes('$59/month'), 'SUBFIT live price carried into the draft');
+
+    const gatedFit = {
+      assessSubscriptionFit: () => ({
+        protocol: 'SUBFIT/1.0', domain: 'beachboho.com.au', assessed: true,
+        fits: [{
+          serviceId: 'instant-citation-monitor-starter', family: 'citation_monitor', status: 'gated_cost_cap',
+          title: 'AI Citation & Competitor Monitor — Starter', priceUSD: 59, reasons: ['gated'],
+        }],
+      }),
+    };
+    const b = hunter.analyzeJob(beachBohoJob, { catalogById, now: NOW, scan, subscriptionFit: gatedFit });
+    assert.equal(b.draft.subscriptionOffer, null, 'a cost-cap-gated fit is never offered');
+    assert.ok(!b.draft.text.includes('do not come back'), 'no subscription line for a gated fit');
+  });
+
+  await check('ladder: a multi-gap scan lists every gap-matched priced service plus the DFY tier, in ladder order', async () => {
+    const job = {
+      title: 'Website audit for our online store',
+      description: 'Please run a full website audit of our store and tell us what is wrong.',
+      budgetType: 'fixed',
+      budgetAmount: 1000,
+      client: { paymentVerified: true, rating: 4.9, totalSpent: 5000, hireRate: 0.9 },
+      domain: 'example-store.com',
+    };
+    const scan = {
+      domain: 'example-store.com',
+      score: 61,
+      scannedAt: '2027-01-02T08:00:00.000Z',
+      findings: [
+        { gapId: 'llms_txt_present', issue: 'No /llms.txt file for AI crawlers' },
+        { gapId: 'schema_product_split', issue: 'Product structured data split across two entities' },
+        { gapId: 'thin_content_no_faq', issue: 'Thin visible copy and no FAQ block' },
+        { gapId: 'faq_absent', issue: 'No FAQ section or FAQPage schema' },
+        { gapId: 'wcag_empty_alt_content_image', issue: 'Content images with empty alt text' },
+        { gapId: 'security_headers_missing', issue: 'Security headers missing' },
+      ],
+    };
+    const a = hunter.analyzeJob(job, { catalogById, now: NOW, scan });
+    assert.equal(a.verdict, 'FIT');
+    assert.deepEqual(a.classes, ['audit'], 'the job text alone matches only the audit need');
+    assert.deepEqual(a.draft.ladder.scanClasses, ['schema', 'llms', 'content', 'accessibility', 'security'],
+      'every measured gap class is traced from the scan');
+    const priced = [
+      ['Express /llms.txt + AI-Crawler robots.txt Starter Pack', '$9'],
+      ['AI-Readiness Drop-In Fix Pack', '$19'],
+      ['Instant Website SEO, AI-Search & Security Audit', '$49'],
+      ['Publish-Ready SEO, AEO & AI-Search Content Pack', '$79'],
+      ['EAA / BFSG & WCAG 2.2 AA Quick-Fix CLI Kit', '$79'],
+      ['HTTP Security Headers & PQC TLS Readiness Hardening Kit', '$99'],
+      ['Done-For-You Fix — Starter', '$299'],
+    ];
+    for (const [title, price] of priced) {
+      const line = a.draft.text.split('\n').find((l) => l.includes(title));
+      assert.ok(line, 'ladder lists ' + title);
+      assert.ok(line.includes(price), title + ' carries its live price ' + price);
+    }
+    assert.ok(a.draft.serviceIds.length >= 7, 'more than one priced service in the ladder');
+    assert.equal(a.draft.ladder.dfyServiceId, 'instant-dfy-fix-starter', 'six measured gaps earn the DFY tier');
+    assert.equal(a.draft.ladder.gapCount, 6);
+    const idx = (t) => a.draft.text.indexOf(t);
+    assert.ok(idx('AI-Readiness Drop-In Fix Pack') < idx('Instant Website SEO, AI-Search & Security Audit'), 'entry fix before audit');
+    assert.ok(idx('Instant Website SEO, AI-Search & Security Audit') < idx('Done-For-You Fix — Starter'), 'audit before the DFY tier');
+    assert.ok(!a.draft.text.includes('Brand Impersonation'), 'no service without a measured gap or stated need behind it');
+  });
+
+  await check('ladder: a NEEDS_SCAN draft ladders only the stated-need services — no DFY, no scan classes', async () => {
+    const a = hunter.analyzeJob(beachBohoJob, { catalogById, now: NOW });
+    assert.equal(a.draft.state, 'needs_scan');
+    assert.deepEqual(a.draft.serviceIds, ['instant-ai-fix-pack', 'instant-website-audit']);
+    assert.equal(a.draft.ladder.dfyServiceId, null);
+    assert.deepEqual(a.draft.ladder.scanClasses, []);
+    assert.equal(a.draft.ladder.gapCount, 0);
   });
 
   console.log('\nupwork-hunter: ' + passed + ' checks passed');

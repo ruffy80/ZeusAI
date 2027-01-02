@@ -64,6 +64,27 @@
  * (PROPOSAL_DEEP_SCAN_LINE; the behaviour DEEP-SCAN/1.0 implements).
  * The deep-scan line promises scan behaviour only — it never claims
  * a finding; findings still enter a draft solely through a real scan.
+ *
+ * Same directive, extended 2027-01-02: every draft also carries the
+ * subscription-offer element (subscriptionOfferFor) — when SUBFIT-
+ * style fit signals fire, the draft names the fitting subscription
+ * at its live catalog price on BILLSEM prepaid 30-day terms, framed
+ * as prevention ("so the problems do not come back"); with no fit
+ * signals there is NO subscription line (the evidence rule stands —
+ * never a generic laundry list). And every draft closes with the
+ * CLIENT-SIGNAL line (PROPOSAL_CLIENT_SIGNAL_LINE): anything further
+ * the checks find is offered to the client as measured, at extra
+ * cost — the behaviour CLIENT-SIGNAL/1.0 implements, stated up front.
+ *
+ * Same directive, extended again 2027-01-02: the draft presents the
+ * FULL evidence-matched ladder (ladderServicesFor), not a single
+ * service — entry fix → audit → the fixes for every measured gap
+ * class in the scan (or, for NEEDS_SCAN drafts, the services matched
+ * to the job's stated needs) → the fitting subscription → the DFY
+ * tier when the measured gap set is large. Services the client did
+ * not know they needed appear only where a measured finding proves
+ * the need: a service with no measured gap or stated need behind it
+ * never appears (the no-invented-findings law, applied to offers).
  */
 
 const fs = require('fs');
@@ -182,6 +203,45 @@ const FIXABLE_CLASSES = Object.freeze(CLASS_ORDER.filter((c) => NEED_CLASSES[c].
 
 const PROPOSAL_PROOF_LINE = 'Everything ZeusAI delivers is automated, measured and receipted — no promised rankings, only verified changes, with a signed Proof-of-Fix for every gap that closes.';
 const PROPOSAL_DEEP_SCAN_LINE = "ZeusAI's first scan is a deep scan: beyond the work you asked for, it also hunts for hidden problems you do not know about yet — and every problem it reports is measured on your live site, never guessed.";
+const PROPOSAL_CLIENT_SIGNAL_LINE = "One standing rule: whenever ZeusAI's checks find something new on your site, you get the measured evidence and the exact price to fix it — offered openly, at extra cost, never bundled silently into what you already paid for.";
+// The client's own words declaring recurring work — a fit signal for
+// the subscription element (the need is stated, not inferred).
+const ONGOING_WORK_RE = /\b(ongoing|recurring|monthly|weekly|regular(ly)?|maintenance|content calendar|every (week|month)|long[- ]term)\b/i;
+
+/**
+ * Measured gap id -> need class, for the ladder: a scan finding earns
+ * its class's services a place in the draft. Ids are the EVIDENCE-
+ * CATALOG / DEEP-SCAN gap vocabulary; null = measured but carries no
+ * gap-fix service (informational or surface findings) — the gap still
+ * counts toward the DFY threshold, it just adds no service line.
+ * Unknown ids add nothing: no service without a proven need.
+ */
+const GAP_CLASS_BY_ID = Object.freeze({
+  llms_txt_present: 'llms',
+  llms_stub_no_product_links: 'llms',
+  robots_txt_ai_crawlers: 'llms',
+  schema_product_split: 'schema',
+  schema_breadcrumb_missing: 'schema',
+  schema_product_incomplete: 'schema',
+  single_h1: 'schema',
+  h1_no_text_bearing: 'schema',
+  thin_content_no_faq: 'content',
+  faq_absent: 'content',
+  collection_description_empty: 'content',
+  security_headers_missing: 'security',
+  agentic_manifest_present: null,
+  lang_locale_mismatch: null,
+});
+
+// The DFY tier joins the ladder when the measured gap set is large;
+// the tier is sized by the gap count and priced live from the catalog.
+const DFY_MIN_GAPS = 5;
+const DFY_TIERS = Object.freeze([
+  { serviceId: 'instant-dfy-fix-starter', minGaps: DFY_MIN_GAPS },
+  { serviceId: 'instant-dfy-fix-growth', minGaps: 10 },
+  { serviceId: 'instant-dfy-fix-scale', minGaps: 20 },
+]);
+const DFY_LINE = 'the done-for-you tier: ZeusAI applies the full measured fix set for you through the bundle route and verifies every gap by re-scan, with a signed Proof-of-Fix';
 const MONBILL_DRAFT_NOTE = 'Subscription prices are prepaid 30-day terms: they renew only when paid and pause automatically when not — nothing runs or charges forever on a single payment.';
 
 /* ------------------------------------------------------------------ */
@@ -371,6 +431,144 @@ function expertiseLineFor(classes) {
     + labels.join('; ') + '.';
 }
 
+/** Need classes earned by a scan's measured findings (ladder input). */
+function scanClassesFor(findings) {
+  const found = new Set();
+  for (const f of Array.isArray(findings) ? findings : []) {
+    const id = String((f && (f.gapId || f.id)) || '');
+    if (!id) continue;
+    let cls = Object.prototype.hasOwnProperty.call(GAP_CLASS_BY_ID, id) ? GAP_CLASS_BY_ID[id] : null;
+    if (!cls && id.startsWith('wcag_')) cls = 'accessibility';
+    if (!cls && id.startsWith('schema_')) cls = 'schema';
+    if (!cls && id.startsWith('security_')) cls = 'security';
+    if (cls) found.add(cls);
+  }
+  return CLASS_ORDER.filter((c) => found.has(c));
+}
+
+function _subCandidate(id, lookup, signal) {
+  const svc = _resolveService(id, lookup);
+  if (!svc || svc.billing !== 'monthly' || svc.companionGate) return null;
+  return { serviceId: svc.serviceId, title: svc.title, priceUsd: svc.priceUsd, source: 'job_signal', signal };
+}
+
+/**
+ * The subscription-offer element (owner directive 2027-01-02): the
+ * ONE fitting subscription for this job, or null. Evidence order:
+ * (1) a real SUBFIT/1.0 offerable fit over the scan the session
+ * already ran — SUBFIT's own BILLSEM + cost-cap gates are its
+ * verdicts, never re-derived here; (2) the client's declared need
+ * (matched brand/citation classes; ongoing work in the client's own
+ * words), resolved at live catalog prices through the hunter's own
+ * gate surface — a cost-cap-gated family is never offered. No
+ * signals -> null -> no subscription line in the draft.
+ */
+function subscriptionOfferFor(job, analysis, scan, opts) {
+  const o = opts || {};
+  const lookup = typeof o.catalogById === 'function' ? o.catalogById : _defaultCatalogLookup;
+  const classes = Array.isArray(analysis.classes) ? analysis.classes : [];
+  const domain = analysis.domain || (scan && scan.domain) || null;
+
+  if (scan && domain) {
+    let subfit = o.subscriptionFit || null;
+    if (!subfit) { try { subfit = require('./subscription-fit'); } catch (_) { subfit = null; } }
+    if (subfit && typeof subfit.assessSubscriptionFit === 'function') {
+      try {
+        const out = subfit.assessSubscriptionFit({
+          domain,
+          audit: scan,
+          findings: Array.isArray(scan.findings) ? scan.findings : [],
+          memory: null,
+          purchases: [],
+          catalogById: lookup,
+        });
+        const fit = ((out && out.fits) || []).find((f) => f && f.status === 'offerable');
+        if (fit) {
+          return {
+            serviceId: fit.serviceId,
+            title: fit.title,
+            priceUsd: fit.priceUSD,
+            source: 'subfit',
+            signal: Array.isArray(fit.reasons) && fit.reasons.length
+              ? fit.reasons[0]
+              : 'Measured fit on your own scan (SUBFIT/1.0).',
+          };
+        }
+      } catch (_) { /* fall through to the declared-need rules */ }
+    }
+  }
+
+  const text = [job && job.title, job && job.description].filter(Boolean).join('\n');
+  const ongoing = ONGOING_WORK_RE.test(text);
+  const candidates = [];
+  if (classes.includes('brand')) {
+    candidates.push(['instant-brand-monitor-starter',
+      'Your job is about an exposure that does not end when a report lands — impersonating and lookalike domains appear on their own schedule, which is why this one is a watch, not a one-off.']);
+  }
+  if (classes.includes('citation')) {
+    candidates.push(['instant-citation-monitor-starter',
+      'AI answers about your brand shift as models and sources change — this re-measures that surface on a cadence instead of leaving it to a one-off check.']);
+  }
+  if (classes.includes('content') && ongoing) {
+    candidates.push(['instant-content-autopilot',
+      'You are asking for publishing that keeps going — a monthly cycle keeps the new pages coming and re-measures what they fix, instead of a single pack that ages.']);
+  }
+  if (classes.includes('audit') && ongoing) {
+    candidates.push(['instant-website-audit-monitor',
+      'You are asking for work that keeps going — weekly re-scans watch the site as it changes, so a fix that later breaks is caught as a measured regression, not discovered by a customer.']);
+  }
+  for (const [id, signal] of candidates) {
+    const offer = _subCandidate(id, lookup, signal);
+    if (offer) return offer;
+  }
+  return null;
+}
+
+/**
+ * The full evidence-matched ladder for a draft (owner directive
+ * 2027-01-02): the job-matched services, plus the services earned by
+ * the scan's measured gap classes, plus the fitting subscription,
+ * plus the DFY tier when the measured gap set is large — deduped and
+ * ordered entry fix -> audit -> gap fixes -> subscription -> DFY.
+ * A service with no measured gap or stated need behind it never
+ * enters the ladder.
+ */
+function ladderServicesFor(job, analysis, scan, subOffer, opts) {
+  const o = opts || {};
+  const lookup = typeof o.catalogById === 'function' ? o.catalogById : _defaultCatalogLookup;
+  const byId = new Map();
+  const add = (svc) => { if (svc && !byId.has(svc.serviceId)) byId.set(svc.serviceId, svc); };
+  for (const svc of analysis.services || []) add(svc);
+  const scanClasses = scan ? scanClassesFor(scan.findings) : [];
+  for (const svc of matchServices(scanClasses, lookup)) add(svc);
+  if (subOffer) {
+    add({ serviceId: subOffer.serviceId, title: subOffer.title, priceUsd: subOffer.priceUsd, billing: 'monthly' });
+  }
+  const gapCount = scan && Array.isArray(scan.findings) ? scan.findings.length : 0;
+  let dfyServiceId = null;
+  if (gapCount >= DFY_MIN_GAPS) {
+    let tier = DFY_TIERS[0];
+    for (const t of DFY_TIERS) if (gapCount >= t.minGaps) tier = t;
+    const dfy = _resolveService(tier.serviceId, lookup);
+    if (dfy) { add(dfy); dfyServiceId = dfy.serviceId; }
+  }
+  const rank = (svc) => {
+    if (svc.serviceId === FIX_PACK_ID) return 0;
+    if (svc.serviceId === AUDIT_ID) return 1;
+    if (dfyServiceId && svc.serviceId === dfyServiceId) return 4;
+    if (svc.billing === 'monthly') return 3;
+    return 2;
+  };
+  const services = Array.from(byId.values())
+    .map((svc, i) => [rank(svc), i, svc])
+    .sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]))
+    .map((x) => x[2]);
+  const classes = CLASS_ORDER.filter(
+    (c) => (analysis.classes || []).includes(c) || scanClasses.includes(c),
+  );
+  return { services, classes, scanClasses, gapCount, dfyServiceId };
+}
+
 /**
  * Compose the proposal draft for a FIT / BORDERLINE analysis.
  * opts.scan (optional): { domain, score, scannedAt, findings: [{gapId,
@@ -383,7 +581,9 @@ function buildProposalDraft(job, analysis, opts) {
   const scan = o.scan && typeof o.scan === 'object' ? o.scan : null;
   const domain = analysis.domain || (scan && scan.domain) || null;
   const scanUrl = analysis.scanUrl || scanUrlFor(domain);
-  const services = analysis.services || [];
+  const subOffer = subscriptionOfferFor(job, analysis, scan, o);
+  const ladder = ladderServicesFor(job, analysis, scan, subOffer, o);
+  const services = ladder.services;
   const firstName = job.clientName ? String(job.clientName).trim().split(/\s+/)[0] : null;
   const lines = [];
 
@@ -393,7 +593,7 @@ function buildProposalDraft(job, analysis, opts) {
     + _excerpt(job.title, 120) + '" — is exactly the kind of work it measures and fixes.',
   );
 
-  const expertiseLine = expertiseLineFor(analysis.classes);
+  const expertiseLine = expertiseLineFor(ladder.classes);
   if (expertiseLine) lines.push(expertiseLine);
 
   const ask = _excerpt(job.description, 240);
@@ -428,12 +628,14 @@ function buildProposalDraft(job, analysis, opts) {
   }
 
   if (services.length) {
-    const block = ['What ZeusAI can do for this, at public prices (zeusai.pro):'];
+    const block = ['What ZeusAI can do for this, at public prices (zeusai.pro) — the full evidence-matched ladder, entry step first:'];
     const fixPack = services.find((s) => s.serviceId === FIX_PACK_ID);
     const audit = services.find((s) => s.serviceId === AUDIT_ID);
     for (const svc of services) {
       const cls = CLASS_ORDER.find((c) => NEED_CLASSES[c].lead === svc.serviceId);
-      const line = cls ? NEED_CLASSES[cls].line : 'delivered by the ZeusAI engine, measured before and after';
+      const line = svc.serviceId === ladder.dfyServiceId
+        ? DFY_LINE
+        : (cls ? NEED_CLASSES[cls].line : 'delivered by the ZeusAI engine, measured before and after');
       block.push('• ' + svc.title + ' — ' + _money(svc.priceUsd) + (svc.billing === 'monthly' ? '/month' : '') + ': ' + line + '.');
     }
     if (fixPack && audit) {
@@ -447,8 +649,17 @@ function buildProposalDraft(job, analysis, opts) {
     lines.push(block.join('\n'));
   }
 
+  if (subOffer) {
+    lines.push(
+      'So the problems do not come back: ' + subOffer.title + ' — ' + _money(subOffer.priceUsd)
+      + '/month on a prepaid 30-day term (renews only when paid, pauses when not — nothing runs forever on a single payment). '
+      + subOffer.signal,
+    );
+  }
+
   lines.push(PROPOSAL_DEEP_SCAN_LINE);
   lines.push(PROPOSAL_PROOF_LINE);
+  lines.push(PROPOSAL_CLIENT_SIGNAL_LINE);
   lines.push('— ZeusAI — Autonomous AI Visibility Engine (it found your job, checked the fit against its live catalog, and wrote this itself).');
 
   return {
@@ -458,6 +669,13 @@ function buildProposalDraft(job, analysis, opts) {
     scanUrl,
     domain,
     serviceIds: services.map((s) => s.serviceId),
+    subscriptionOffer: subOffer,
+    ladder: {
+      classes: ladder.classes,
+      scanClasses: ladder.scanClasses,
+      gapCount: ladder.gapCount,
+      dfyServiceId: ladder.dfyServiceId,
+    },
   };
 }
 
@@ -869,6 +1087,10 @@ module.exports = {
   FIXABLE_CLASSES,
   PROPOSAL_PROOF_LINE,
   PROPOSAL_DEEP_SCAN_LINE,
+  PROPOSAL_CLIENT_SIGNAL_LINE,
+  GAP_CLASS_BY_ID,
+  DFY_MIN_GAPS,
+  DFY_TIERS,
   MONBILL_DRAFT_NOTE,
   OUTCOMES,
   DEFAULT_CHANNEL,
@@ -881,6 +1103,9 @@ module.exports = {
   matchServices,
   scoreFit,
   expertiseLineFor,
+  scanClassesFor,
+  subscriptionOfferFor,
+  ladderServicesFor,
   buildProposalDraft,
   analyzeJob,
   processJob,
