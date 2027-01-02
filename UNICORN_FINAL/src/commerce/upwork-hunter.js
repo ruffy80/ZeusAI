@@ -650,6 +650,74 @@ function ladderServicesFor(job, analysis, scan, subOffer, opts) {
   return { services, classes, scanClasses, gapCount, dfyServiceId };
 }
 
+/* ------------------------------------------------------------------ */
+/* Budget anchoring (owner directive 2027-01-02)                       */
+/*                                                                     */
+/* A draft never proposes less than the client offers. When the job   */
+/* states a fixed budget, the draft's headline offer anchors to that  */
+/* budget: the offer is composed from the evidence-matched ladder at  */
+/* live catalog prices, and when the budget exceeds the core          */
+/* composition the scope expands with further evidence-matched        */
+/* deliverables — the DFY tier for the measured fix set (scan-backed  */
+/* drafts only; a DFY package always rests on measured gaps) — up to  */
+/* the budget level. No deliverable is invented, no service is        */
+/* discounted below its catalog price, and the headline offer never   */
+/* falls below the stated budget. A job with no stated fixed budget   */
+/* (hourly, or no amount) composes from the catalog exactly as        */
+/* before and carries no budget block.                                */
+/* ------------------------------------------------------------------ */
+
+function budgetCompositionFor(job, analysis, scan, ladder, opts) {
+  const o = opts || {};
+  const lookup = typeof o.catalogById === 'function' ? o.catalogById : _defaultCatalogLookup;
+  const ev = expectedValueFor(job, analysis);
+  if (!ev || ev.basis !== 'job_fixed_budget') return null;
+  const budgetUsd = ev.valueUsd;
+  const ladderServices = (ladder && ladder.services) || [];
+  if (!ladderServices.length) return null;
+  const items = [];
+  const seen = new Set();
+  const addItem = (svc, expanded) => {
+    if (!svc || seen.has(svc.serviceId)) return false;
+    const price = Number(svc.priceUsd);
+    if (!Number.isFinite(price) || price <= 0) return false;
+    seen.add(svc.serviceId);
+    items.push({
+      serviceId: svc.serviceId,
+      title: svc.title,
+      priceUsd: price,
+      billing: svc.billing === 'monthly' ? 'monthly' : 'one_time',
+      expanded: Boolean(expanded),
+    });
+    return true;
+  };
+  for (const svc of ladderServices) addItem(svc, false);
+  const total = () => items.reduce((sum, i) => sum + i.priceUsd, 0);
+  const expandedServiceIds = [];
+  if (total() < budgetUsd && scan && !(ladder && ladder.dfyServiceId)) {
+    const gapCount = Array.isArray(scan.findings) ? scan.findings.length : 0;
+    if (gapCount > 0) {
+      let tier = DFY_TIERS[0];
+      for (const t of DFY_TIERS) if (gapCount >= t.minGaps) tier = t;
+      const dfy = _resolveService(tier.serviceId, lookup);
+      if (dfy && addItem(dfy, true)) expandedServiceIds.push(dfy.serviceId);
+    }
+  }
+  const totalCatalogUsd = total();
+  return {
+    budgetUsd,
+    totalCatalogUsd,
+    // The headline offer IS the client's stated budget: the composed
+    // services are the scope delivered for that price, itemized at
+    // full catalog prices alongside (their sum is the disclosed
+    // catalog value, grown toward the budget by the expansion above
+    // — never trimmed, and no single service is repriced).
+    offerUsd: budgetUsd,
+    items,
+    expandedServiceIds,
+  };
+}
+
 /**
  * PROOF-FIRST/1.0 (WP-172): resolve the sealed pack that annotates
  * this draft's Fix Pack offer, or null. Sources, in order: the
@@ -760,6 +828,37 @@ function buildProposalDraft(job, analysis, opts) {
     lines.push(block.join('\n'));
   }
 
+  // Budget anchoring (owner directive 2027-01-02): when the job
+  // states a fixed budget, the headline offer anchors to it — the
+  // composed scope is stated at the budget level, never as the
+  // cheapest ladder step alone.
+  let budgetComposition = null;
+  if (services.length) {
+    budgetComposition = budgetCompositionFor(job, analysis, scan, ladder, o);
+    if (budgetComposition) {
+      const bc = budgetComposition;
+      const itemList = bc.items
+        .map((i) => i.title + ' ' + _money(i.priceUsd) + (i.billing === 'monthly' ? '/month (first term)' : ''))
+        .join(' · ');
+      const block = [
+        'Headline offer — anchored to your stated budget of ' + _money(bc.budgetUsd)
+        + ': ZeusAI proposes the full matched scope for ' + _money(bc.offerUsd)
+        + ', composed from its public catalog: ' + itemList
+        + ' — ' + _money(bc.totalCatalogUsd) + ' at catalog prices.',
+      ];
+      const expandedTitles = bc.items.filter((i) => i.expanded).map((i) => i.title);
+      if (expandedTitles.length) {
+        block.push(
+          'Because your budget exceeds the core composition, the scope is expanded with '
+          + expandedTitles.join(', ')
+          + ' — real catalog deliverables matched to the measured evidence, up to your budget level.',
+        );
+      }
+      block.push('No service is ever discounted below its catalog price, and ZeusAI never bids under the budget a client states for the full matched scope.');
+      lines.push(block.join('\n'));
+    }
+  }
+
   // PROOF-FIRST/1.0 (WP-172): the sealed-pack block annotates the
   // Fix Pack offer — only on a scan-backed draft whose ladder
   // carries the Fix Pack. It is an annotation of that offer, never
@@ -800,6 +899,7 @@ function buildProposalDraft(job, analysis, opts) {
     scanUrl,
     domain,
     serviceIds: services.map((s) => s.serviceId),
+    budgetComposition,
     proofFirst,
     subscriptionOffer: subOffer,
     ladder: {
@@ -1246,6 +1346,7 @@ module.exports = {
   scanClassesFor,
   subscriptionOfferFor,
   ladderServicesFor,
+  budgetCompositionFor,
   buildProposalDraft,
   analyzeJob,
   processJob,

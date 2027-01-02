@@ -458,5 +458,65 @@ const beachBohoJob = {
     assert.equal(list[0].rank, 1);
   });
 
+  await check('budget anchor: a $500-budget scan-backed job headlines the $500 budget with an expanded composition, not the $49 audit', async () => {
+    const job = {
+      title: 'Website audit for our online store',
+      description: 'Please run a full website audit of our store and tell us what is wrong.',
+      budgetType: 'fixed',
+      budgetAmount: 500,
+      client: { paymentVerified: true, rating: 4.9, totalSpent: 5000, hireRate: 0.9 },
+      domain: 'example-store.com',
+    };
+    const scan = {
+      domain: 'example-store.com',
+      score: 61,
+      scannedAt: '2027-01-02T08:00:00.000Z',
+      findings: [
+        { gapId: 'llms_txt_present', issue: 'No /llms.txt file for AI crawlers' },
+        { gapId: 'schema_product_split', issue: 'Product structured data split across two entities' },
+        { gapId: 'thin_content_no_faq', issue: 'Thin visible copy and no FAQ block' },
+        { gapId: 'security_headers_missing', issue: 'Security headers missing' },
+      ],
+    };
+    const a = hunter.analyzeJob(job, { catalogById, now: NOW, scan });
+    assert.equal(a.verdict, 'FIT');
+    const bc = a.draft.budgetComposition;
+    assert.ok(bc, 'a stated fixed budget composes a budget-anchored offer');
+    assert.equal(bc.budgetUsd, 500, 'the anchor is the stated budget');
+    assert.equal(bc.offerUsd, 500, 'the headline offer equals the stated budget — not the $49 audit step');
+    assert.deepEqual(bc.expandedServiceIds, ['instant-dfy-fix-starter'],
+      'the budget exceeds the core ladder ($255), so the scope expands with the DFY tier for the measured fix set');
+    assert.equal(bc.totalCatalogUsd, 554, 'core ladder $255 + DFY starter $299, every service at its catalog price');
+    assert.ok(a.draft.text.includes('stated budget of $500'), 'the draft headlines the stated budget');
+    assert.ok(a.draft.text.includes('$554 at catalog prices'), 'the composed catalog value is disclosed');
+    assert.ok(a.draft.text.includes('expanded'), 'the expansion is stated, not hidden');
+  });
+
+  await check('budget anchor: a job with no stated fixed budget falls back to the catalog composition — no budget block', async () => {
+    const a = hunter.analyzeJob({
+      title: 'Fix our structured data and schema.org markup',
+      description: 'Our product pages lost their rich results; the JSON-LD is split across two blocks.',
+      budgetType: 'hourly', budgetAmount: 19,
+      client: { paymentVerified: true, rating: 4.9, totalSpent: 3000, hireRate: 0.67 },
+    }, { catalogById, now: NOW });
+    assert.equal(a.draft.budgetComposition, null, 'an hourly job carries no budget composition');
+    assert.ok(!a.draft.text.includes('stated budget'), 'no budget-anchor block without a stated fixed budget');
+    assert.deepEqual(a.draft.serviceIds, ['instant-ai-fix-pack', 'instant-website-audit'],
+      'the catalog composition is exactly as before');
+  });
+
+  await check('budget anchor: no service is ever discounted below its catalog price, and a NEEDS_SCAN draft composes no DFY expansion', async () => {
+    const b = hunter.analyzeJob(beachBohoJob, { catalogById, now: NOW });
+    const bc = b.draft.budgetComposition;
+    assert.ok(bc, 'the $200 stated budget anchors the draft');
+    assert.equal(bc.offerUsd, 200);
+    assert.equal(bc.totalCatalogUsd, 68, 'the core composition is the two stated-need services at catalog prices');
+    assert.deepEqual(bc.expandedServiceIds, [], 'no scan -> no DFY expansion: a DFY package always rests on measured gaps');
+    for (const item of bc.items) {
+      assert.equal(item.priceUsd, CATALOG[item.serviceId].priceUSD, item.serviceId + ' is composed at its full catalog price');
+    }
+    assert.ok(bc.offerUsd >= bc.budgetUsd, 'the offer never falls below the stated budget');
+  });
+
   console.log('\nupwork-hunter: ' + passed + ' checks passed');
 })().catch((e) => { console.error(e); process.exit(1); });
