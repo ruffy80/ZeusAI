@@ -8,7 +8,8 @@
  * VALUE-COMPARE module is injected as a stub with the real totals
  * shape. Covers need extraction, the hard fit filters, the
  * BORDERLINE rating rule, Fix-Pack-first draft composition, the
- * no-invented-findings law, and the decision ledger fold.
+ * no-invented-findings law, the decision ledger fold, and budget
+ * anchoring in both regimes (anchored + under-budget).
  */
 
 const assert = require('node:assert/strict');
@@ -456,6 +457,137 @@ const beachBohoJob = {
     assert.deepEqual(list.map((r) => r.jobId), [beachBohoJob.id], 'the ledger-backed ranked list carries only the applicable candidate');
     assert.equal(list[0].expectedValueUsd, 200);
     assert.equal(list[0].rank, 1);
+  });
+
+  await check('budget anchor: a $500-budget scan-backed job headlines the $500 budget with an expanded composition, not the $49 audit', async () => {
+    const job = {
+      title: 'Website audit for our online store',
+      description: 'Please run a full website audit of our store and tell us what is wrong.',
+      budgetType: 'fixed',
+      budgetAmount: 500,
+      client: { paymentVerified: true, rating: 4.9, totalSpent: 5000, hireRate: 0.9 },
+      domain: 'example-store.com',
+    };
+    const scan = {
+      domain: 'example-store.com',
+      score: 61,
+      scannedAt: '2027-01-02T08:00:00.000Z',
+      findings: [
+        { gapId: 'llms_txt_present', issue: 'No /llms.txt file for AI crawlers' },
+        { gapId: 'schema_product_split', issue: 'Product structured data split across two entities' },
+        { gapId: 'thin_content_no_faq', issue: 'Thin visible copy and no FAQ block' },
+        { gapId: 'security_headers_missing', issue: 'Security headers missing' },
+      ],
+    };
+    const noFit = { assessSubscriptionFit: () => ({ fits: [] }) };
+    const a = hunter.analyzeJob(job, { catalogById, now: NOW, scan, subscriptionFit: noFit });
+    assert.equal(a.verdict, 'FIT');
+    const bc = a.draft.budgetComposition;
+    assert.ok(bc, 'a stated fixed budget composes a budget-anchored offer');
+    assert.equal(bc.budgetUsd, 500, 'the anchor is the stated budget');
+    assert.equal(bc.offerUsd, 500, 'the headline offer equals the stated budget — not the $49 audit step');
+    assert.deepEqual(bc.expandedServiceIds, ['instant-dfy-fix-starter'],
+      'the budget exceeds the core ladder ($255), so the scope expands with the DFY tier for the measured fix set');
+    assert.equal(bc.totalCatalogUsd, 554, 'core ladder $255 + DFY starter $299, every service at its catalog price; actual composition: '
+      + JSON.stringify({ regime: bc.regime, core: bc.coreTotalUsd, items: bc.items.map((i) => [i.serviceId, i.priceUsd, i.expanded]) }));
+    assert.ok(a.draft.text.includes('stated budget of $500'), 'the draft headlines the stated budget');
+    assert.ok(a.draft.text.includes('$554 at catalog prices'), 'the composed catalog value is disclosed');
+    assert.ok(a.draft.text.includes('expanded'), 'the expansion is stated, not hidden');
+  });
+
+  await check('budget anchor: a job with no stated fixed budget falls back to the catalog composition — no budget block', async () => {
+    const a = hunter.analyzeJob({
+      title: 'Fix our structured data and schema.org markup',
+      description: 'Our product pages lost their rich results; the JSON-LD is split across two blocks.',
+      budgetType: 'hourly', budgetAmount: 19,
+      client: { paymentVerified: true, rating: 4.9, totalSpent: 3000, hireRate: 0.67 },
+    }, { catalogById, now: NOW });
+    assert.equal(a.draft.budgetComposition, null, 'an hourly job carries no budget composition');
+    assert.ok(!a.draft.text.includes('stated budget'), 'no budget-anchor block without a stated fixed budget');
+    assert.deepEqual(a.draft.serviceIds, ['instant-ai-fix-pack', 'instant-website-audit'],
+      'the catalog composition is exactly as before');
+  });
+
+  await check('budget anchor: no service is ever discounted below its catalog price, and a NEEDS_SCAN draft composes no DFY expansion', async () => {
+    const b = hunter.analyzeJob(beachBohoJob, { catalogById, now: NOW });
+    const bc = b.draft.budgetComposition;
+    assert.ok(bc, 'the $200 stated budget anchors the draft');
+    assert.equal(bc.offerUsd, 200);
+    assert.equal(bc.totalCatalogUsd, 68, 'the core composition is the two stated-need services at catalog prices');
+    assert.deepEqual(bc.expandedServiceIds, [], 'no scan -> no DFY expansion: a DFY package always rests on measured gaps');
+    for (const item of bc.items) {
+      assert.equal(item.priceUsd, CATALOG[item.serviceId].priceUSD, item.serviceId + ' is composed at its full catalog price');
+    }
+    assert.ok(bc.offerUsd >= bc.budgetUsd, 'the offer never falls below the stated budget');
+  });
+
+  await check('budget anchor: an under-budget scan-backed job proposes the composed correct price, justified by findings + VALUE-COMPARE', async () => {
+    const job = {
+      title: 'Website audit for our online store',
+      description: 'Please run a full website audit of our store and tell us what is wrong.',
+      budgetType: 'fixed',
+      budgetAmount: 100,
+      client: { paymentVerified: true, rating: 4.9, totalSpent: 5000, hireRate: 0.9 },
+      domain: 'example-store.com',
+    };
+    const scan = {
+      domain: 'example-store.com',
+      score: 61,
+      scannedAt: '2027-01-02T08:00:00.000Z',
+      findings: [
+        { gapId: 'llms_txt_present', issue: 'No /llms.txt file for AI crawlers' },
+        { gapId: 'schema_product_split', issue: 'Product structured data split across two entities' },
+        { gapId: 'thin_content_no_faq', issue: 'Thin visible copy and no FAQ block' },
+        { gapId: 'faq_absent', issue: 'No FAQ section or FAQPage schema' },
+        { gapId: 'wcag_empty_alt_content_image', issue: 'Content images with empty alt text' },
+        { gapId: 'security_headers_missing', issue: 'Security headers missing' },
+      ],
+    };
+    const valueCompare = {
+      buildValueComparison: () => ({
+        totals: {
+          humanPriceLowUsd: 1200, humanPriceHighUsd: 3900,
+          humanElapsedDaysLow: 9, humanElapsedDaysHigh: 23,
+          humanHoursComplete: true, zeusPriceUsd: 304,
+        },
+      }),
+    };
+    const noFit = { assessSubscriptionFit: () => ({ fits: [] }) };
+    const a = hunter.analyzeJob(job, { catalogById, now: NOW, scan, valueCompare, subscriptionFit: noFit });
+    assert.equal(a.verdict, 'FIT', 'a $100 budget still clears the cheapest matched service — the draft, not the filter, handles it');
+    const bc = a.draft.budgetComposition;
+    assert.ok(bc, 'a stated fixed budget composes an offer');
+    assert.equal(bc.regime, 'under_budget', 'the $100 budget is below the composed correct price');
+    assert.equal(bc.offerUsd, 633, 'the draft proposes the composed correct price — the full ladder at catalog prices — never a discount to $100');
+    assert.equal(bc.totalCatalogUsd, 633);
+    assert.deepEqual(bc.expandedServiceIds, [], 'no expansion in the under-budget regime');
+    assert.ok(a.draft.text.includes('no discounting'), 'the no-discount stance is stated');
+    assert.ok(a.draft.text.includes('correct price: $633'), 'the headline is the composed correct price');
+    assert.ok(a.draft.text.includes('found 6 concrete gap(s)'), 'the justification cites the measured findings');
+    assert.ok(a.draft.text.includes('$1200') && a.draft.text.includes('$3900'), 'the VALUE-COMPARE human price range justifies the price');
+    assert.ok(a.draft.text.includes('9–23 days elapsed'), 'the human elapsed time comes from the same registered totals');
+    assert.ok(a.draft.text.includes('$304'), 'the ZeusAI total for the measured set is shown');
+    assert.ok(!a.draft.text.includes('For scale:'), 'the generic scale line yields to the justification block — no duplicated comparison');
+    assert.equal(bc.justification.valueCompare.zeusPriceUsd, 304, 'the justification figures are the VALUE-COMPARE totals, not invented numbers');
+    assert.equal(bc.justification.scanBacked, true);
+  });
+
+  await check('budget anchor: an under-budget NEEDS_SCAN draft justifies from stated needs + the price comparison only — no findings, no benchmark figures', async () => {
+    const job = Object.assign({}, beachBohoJob, { budgetAmount: 30 });
+    const a = hunter.analyzeJob(job, { catalogById, now: NOW });
+    assert.equal(a.draft.state, 'needs_scan');
+    const bc = a.draft.budgetComposition;
+    assert.ok(bc);
+    assert.equal(bc.regime, 'under_budget', 'the $30 budget is below the $68 composed price of the stated-need scope');
+    assert.equal(bc.offerUsd, 68, 'the correct price is proposed, not the $30 budget');
+    assert.ok(a.draft.text.includes('correct price: $68'));
+    assert.ok(a.draft.text.includes('scope you stated'), 'the justification rests on the stated needs');
+    assert.ok(!/\b\d{1,3}\s?\/\s?100\b/.test(a.draft.text), 'no scan score is claimed without a scan');
+    assert.ok(!/found \d+ concrete gap/.test(a.draft.text), 'no findings are claimed without a scan');
+    assert.ok(!a.draft.text.includes('human route') && !a.draft.text.includes('VALUE-COMPARE'),
+      'no benchmark figures are invented for an unmeasured site');
+    assert.equal(bc.justification.scanBacked, false);
+    assert.equal(bc.justification.valueCompare, null);
   });
 
   console.log('\nupwork-hunter: ' + passed + ' checks passed');
