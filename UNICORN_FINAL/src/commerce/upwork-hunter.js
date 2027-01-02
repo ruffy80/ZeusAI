@@ -653,16 +653,30 @@ function ladderServicesFor(job, analysis, scan, subOffer, opts) {
 /* ------------------------------------------------------------------ */
 /* Budget anchoring (owner directive 2027-01-02)                       */
 /*                                                                     */
-/* A draft never proposes less than the client offers. When the job   */
-/* states a fixed budget, the draft's headline offer anchors to that  */
-/* budget: the offer is composed from the evidence-matched ladder at  */
-/* live catalog prices, and when the budget exceeds the core          */
-/* composition the scope expands with further evidence-matched        */
-/* deliverables — the DFY tier for the measured fix set (scan-backed  */
-/* drafts only; a DFY package always rests on measured gaps) — up to  */
-/* the budget level. No deliverable is invented, no service is        */
-/* discounted below its catalog price, and the headline offer never   */
-/* falls below the stated budget. A job with no stated fixed budget   */
+/* A draft never proposes less than the client offers, and never      */
+/* discounts to a budget that is too small. When the job states a     */
+/* fixed budget, the draft's headline offer anchors to it in one of   */
+/* two regimes:                                                       */
+/*                                                                     */
+/* - anchored (budget >= the composed price of the matched scope):    */
+/*   the headline offer IS the stated budget, composed from the       */
+/*   evidence-matched ladder at live catalog prices; when the budget  */
+/*   exceeds the core composition the scope expands with further      */
+/*   evidence-matched deliverables — the DFY tier for the measured    */
+/*   fix set (scan-backed drafts only; a DFY package always rests     */
+/*   on measured gaps) — up to the budget level, and the composed     */
+/*   catalog value is disclosed alongside.                           */
+/* - under_budget (budget < the composed correct price): the matched  */
+/*   scope is never discounted to fit the budget — the draft proposes */
+/*   the composed correct price and justifies it with evidence: the   */
+/*   measured scan findings when a scan exists, plus the              */
+/*   VALUE-COMPARE/1.0 human-vs-ZeusAI figures from the registered    */
+/*   benchmark table (never invented; absent when the table yields    */
+/*   none). The no-scan variant justifies from the job's stated       */
+/*   needs and the price comparison only, claiming no site findings.  */
+/*                                                                     */
+/* No deliverable is invented and no service is discounted below its  */
+/* catalog price in either regime. A job with no stated fixed budget  */
 /* (hourly, or no amount) composes from the catalog exactly as        */
 /* before and carries no budget block.                                */
 /* ------------------------------------------------------------------ */
@@ -693,6 +707,21 @@ function budgetCompositionFor(job, analysis, scan, ladder, opts) {
   };
   for (const svc of ladderServices) addItem(svc, false);
   const total = () => items.reduce((sum, i) => sum + i.priceUsd, 0);
+  const coreTotalUsd = total();
+  if (budgetUsd < coreTotalUsd) {
+    // Under-budget: no expansion, no discount — the composed correct
+    // price is the offer; buildProposalDraft renders the evidence
+    // justification for it.
+    return {
+      budgetUsd,
+      coreTotalUsd,
+      totalCatalogUsd: coreTotalUsd,
+      offerUsd: coreTotalUsd,
+      regime: 'under_budget',
+      items,
+      expandedServiceIds: [],
+    };
+  }
   const expandedServiceIds = [];
   if (total() < budgetUsd && scan && !(ladder && ladder.dfyServiceId)) {
     const gapCount = Array.isArray(scan.findings) ? scan.findings.length : 0;
@@ -706,6 +735,7 @@ function budgetCompositionFor(job, analysis, scan, ladder, opts) {
   const totalCatalogUsd = total();
   return {
     budgetUsd,
+    coreTotalUsd,
     totalCatalogUsd,
     // The headline offer IS the client's stated budget: the composed
     // services are the scope delivered for that price, itemized at
@@ -713,6 +743,7 @@ function budgetCompositionFor(job, analysis, scan, ladder, opts) {
     // catalog value, grown toward the budget by the expansion above
     // — never trimmed, and no single service is repriced).
     offerUsd: budgetUsd,
+    regime: 'anchored',
     items,
     expandedServiceIds,
   };
@@ -763,6 +794,12 @@ function buildProposalDraft(job, analysis, opts) {
   const subOffer = subscriptionOfferFor(job, analysis, scan, o);
   const ladder = ladderServicesFor(job, analysis, scan, subOffer, o);
   const services = ladder.services;
+  // Budget anchoring is computed up front: the under-budget regime
+  // changes how the scan paragraph presents the VALUE-COMPARE totals
+  // (the justification block below carries them instead).
+  let budgetComposition = null;
+  if (services.length) budgetComposition = budgetCompositionFor(job, analysis, scan, ladder, o);
+  const vcTotals = scan ? _valueCompareTotals(o, scan) : null;
   const firstName = job.clientName ? String(job.clientName).trim().split(/\s+/)[0] : null;
   const lines = [];
 
@@ -789,8 +826,9 @@ function buildProposalDraft(job, analysis, opts) {
       + ' concrete gap(s)' + (top.length ? ', including ' + top.join('; ') : '')
       + '. The full report is public, so you can check every claim before you decide: ' + scanUrl,
     );
-    const totals = _valueCompareTotals(o, scan);
-    if (totals && totals.humanPriceLowUsd != null && totals.zeusPriceUsd != null) {
+    const totals = vcTotals;
+    if (totals && totals.humanPriceLowUsd != null && totals.zeusPriceUsd != null
+      && !(budgetComposition && budgetComposition.regime === 'under_budget')) {
       lines.push(
         'For scale: the human route for the same measured set typically runs '
         + _money(totals.humanPriceLowUsd) + '–' + _money(totals.humanPriceHighUsd)
@@ -829,14 +867,50 @@ function buildProposalDraft(job, analysis, opts) {
   }
 
   // Budget anchoring (owner directive 2027-01-02): when the job
-  // states a fixed budget, the headline offer anchors to it — the
-  // composed scope is stated at the budget level, never as the
-  // cheapest ladder step alone.
-  let budgetComposition = null;
-  if (services.length) {
-    budgetComposition = budgetCompositionFor(job, analysis, scan, ladder, o);
-    if (budgetComposition) {
-      const bc = budgetComposition;
+  // states a fixed budget, the headline offer anchors to it — never
+  // the cheapest ladder step alone, and never a discount to a
+  // too-small budget.
+  if (budgetComposition) {
+    const bc = budgetComposition;
+    if (bc.regime === 'under_budget') {
+      const block = [
+        'On price — no discounting: your stated budget of ' + _money(bc.budgetUsd)
+        + ' is below the correct price for the full matched scope, so ZeusAI proposes the correct price: '
+        + _money(bc.offerUsd) + ' — the composed scope above at public catalog prices.',
+      ];
+      const justification = { scanBacked: Boolean(scan && domain), valueCompare: null };
+      if (scan && domain) {
+        const findings = Array.isArray(scan.findings) ? scan.findings : [];
+        const top = findings.slice(0, 3).map((f) => String(f.issue || f.gapId || '')).filter(Boolean);
+        let s = 'The price is set by measured evidence: the scan of ' + domain + ' scored '
+          + String(scan.score) + '/100 and found ' + findings.length + ' concrete gap(s)'
+          + (top.length ? ' — ' + top.join('; ') : '') + '.';
+        if (vcTotals && vcTotals.humanPriceLowUsd != null && vcTotals.humanPriceHighUsd != null && vcTotals.zeusPriceUsd != null) {
+          justification.valueCompare = {
+            humanPriceLowUsd: vcTotals.humanPriceLowUsd,
+            humanPriceHighUsd: vcTotals.humanPriceHighUsd,
+            humanElapsedDaysLow: Number.isFinite(vcTotals.humanElapsedDaysLow) ? vcTotals.humanElapsedDaysLow : null,
+            humanElapsedDaysHigh: Number.isFinite(vcTotals.humanElapsedDaysHigh) ? vcTotals.humanElapsedDaysHigh : null,
+            zeusPriceUsd: vcTotals.zeusPriceUsd,
+          };
+          const days = justification.valueCompare.humanElapsedDaysLow != null
+            ? ' and ' + justification.valueCompare.humanElapsedDaysLow + '–' + justification.valueCompare.humanElapsedDaysHigh + ' days elapsed'
+            : '';
+          s += ' On the human route, the same measured set typically runs '
+            + _money(vcTotals.humanPriceLowUsd) + '–' + _money(vcTotals.humanPriceHighUsd)
+            + days + ' across separate hires (VALUE-COMPARE/1.0, registered market benchmarks);'
+            + ' the ZeusAI services covering that measured set total ' + _money(vcTotals.zeusPriceUsd) + '.';
+        }
+        block.push(s);
+      } else {
+        block.push(
+          'The price is set by the scope you stated: the services above are the matched set for the needs in your job post, each at its public catalog price — ZeusAI does not discount the matched scope to fit a budget.'
+          + (domain ? ' When the free scan of ' + domain + ' runs, the price is re-checked against the measured findings, in the open.' : ''),
+        );
+      }
+      bc.justification = justification;
+      lines.push(block.join('\n'));
+    } else {
       const itemList = bc.items
         .map((i) => i.title + ' ' + _money(i.priceUsd) + (i.billing === 'monthly' ? '/month (first term)' : ''))
         .join(' · ');

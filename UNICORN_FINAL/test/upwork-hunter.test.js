@@ -518,5 +518,73 @@ const beachBohoJob = {
     assert.ok(bc.offerUsd >= bc.budgetUsd, 'the offer never falls below the stated budget');
   });
 
+  await check('budget anchor: an under-budget scan-backed job proposes the composed correct price, justified by findings + VALUE-COMPARE', async () => {
+    const job = {
+      title: 'Website audit for our online store',
+      description: 'Please run a full website audit of our store and tell us what is wrong.',
+      budgetType: 'fixed',
+      budgetAmount: 100,
+      client: { paymentVerified: true, rating: 4.9, totalSpent: 5000, hireRate: 0.9 },
+      domain: 'example-store.com',
+    };
+    const scan = {
+      domain: 'example-store.com',
+      score: 61,
+      scannedAt: '2027-01-02T08:00:00.000Z',
+      findings: [
+        { gapId: 'llms_txt_present', issue: 'No /llms.txt file for AI crawlers' },
+        { gapId: 'schema_product_split', issue: 'Product structured data split across two entities' },
+        { gapId: 'thin_content_no_faq', issue: 'Thin visible copy and no FAQ block' },
+        { gapId: 'faq_absent', issue: 'No FAQ section or FAQPage schema' },
+        { gapId: 'wcag_empty_alt_content_image', issue: 'Content images with empty alt text' },
+        { gapId: 'security_headers_missing', issue: 'Security headers missing' },
+      ],
+    };
+    const valueCompare = {
+      buildValueComparison: () => ({
+        totals: {
+          humanPriceLowUsd: 1200, humanPriceHighUsd: 3900,
+          humanElapsedDaysLow: 9, humanElapsedDaysHigh: 23,
+          humanHoursComplete: true, zeusPriceUsd: 304,
+        },
+      }),
+    };
+    const a = hunter.analyzeJob(job, { catalogById, now: NOW, scan, valueCompare });
+    assert.equal(a.verdict, 'FIT', 'a $100 budget still clears the cheapest matched service — the draft, not the filter, handles it');
+    const bc = a.draft.budgetComposition;
+    assert.ok(bc, 'a stated fixed budget composes an offer');
+    assert.equal(bc.regime, 'under_budget', 'the $100 budget is below the composed correct price');
+    assert.equal(bc.offerUsd, 633, 'the draft proposes the composed correct price — the full ladder at catalog prices — never a discount to $100');
+    assert.equal(bc.totalCatalogUsd, 633);
+    assert.deepEqual(bc.expandedServiceIds, [], 'no expansion in the under-budget regime');
+    assert.ok(a.draft.text.includes('no discounting'), 'the no-discount stance is stated');
+    assert.ok(a.draft.text.includes('correct price: $633'), 'the headline is the composed correct price');
+    assert.ok(a.draft.text.includes('found 6 concrete gap(s)'), 'the justification cites the measured findings');
+    assert.ok(a.draft.text.includes('$1200') && a.draft.text.includes('$3900'), 'the VALUE-COMPARE human price range justifies the price');
+    assert.ok(a.draft.text.includes('9–23 days elapsed'), 'the human elapsed time comes from the same registered totals');
+    assert.ok(a.draft.text.includes('$304'), 'the ZeusAI total for the measured set is shown');
+    assert.ok(!a.draft.text.includes('For scale:'), 'the generic scale line yields to the justification block — no duplicated comparison');
+    assert.equal(bc.justification.valueCompare.zeusPriceUsd, 304, 'the justification figures are the VALUE-COMPARE totals, not invented numbers');
+    assert.equal(bc.justification.scanBacked, true);
+  });
+
+  await check('budget anchor: an under-budget NEEDS_SCAN draft justifies from stated needs + the price comparison only — no findings, no benchmark figures', async () => {
+    const job = Object.assign({}, beachBohoJob, { budgetAmount: 30 });
+    const a = hunter.analyzeJob(job, { catalogById, now: NOW });
+    assert.equal(a.draft.state, 'needs_scan');
+    const bc = a.draft.budgetComposition;
+    assert.ok(bc);
+    assert.equal(bc.regime, 'under_budget', 'the $30 budget is below the $68 composed price of the stated-need scope');
+    assert.equal(bc.offerUsd, 68, 'the correct price is proposed, not the $30 budget');
+    assert.ok(a.draft.text.includes('correct price: $68'));
+    assert.ok(a.draft.text.includes('scope you stated'), 'the justification rests on the stated needs');
+    assert.ok(!/\b\d{1,3}\s?\/\s?100\b/.test(a.draft.text), 'no scan score is claimed without a scan');
+    assert.ok(!/found \d+ concrete gap/.test(a.draft.text), 'no findings are claimed without a scan');
+    assert.ok(!a.draft.text.includes('human route') && !a.draft.text.includes('VALUE-COMPARE'),
+      'no benchmark figures are invented for an unmeasured site');
+    assert.equal(bc.justification.scanBacked, false);
+    assert.equal(bc.justification.valueCompare, null);
+  });
+
   console.log('\nupwork-hunter: ' + passed + ' checks passed');
 })().catch((e) => { console.error(e); process.exit(1); });
