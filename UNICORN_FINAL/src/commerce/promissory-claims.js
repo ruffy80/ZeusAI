@@ -326,6 +326,18 @@ const ENTRIES = [
   },
   {
     skus: [
+      'instant-ai-fix-pack',
+      'instant-dfy-fix-starter', 'instant-dfy-fix-growth', 'instant-dfy-fix-scale',
+    ],
+    claims: {
+      proof_first_pack_exists: { module: 'src/commerce/proof-first.js', symbol: 'buildSealedPack' },
+      proof_first_projected_checks: { module: 'src/commerce/proof-first.js', symbol: 'projectedGreenChecksFor' },
+      fix_or_refund_gate: { module: 'src/commerce/fulfil-acceptance.js', symbol: 'evaluateAcceptance' },
+    },
+    note: 'PROOF-FIRST/1.0 (WP-172, owner innovation directive 2027-01-02): for a scanned prospect domain, the Fix Pack\u2019s file-type fixes are pre-built and sealed before payment, and the offer shows only the pack\u2019s SHA-256 fingerprint and its projected checks. proof_first_pack_exists: the pack is rendered by buildSealedPack from the domain\u2019s measured scan findings through the delivery machinery itself (money-services FIX_FILES rendered via dfy-automation extractFileContent + FILE_PATHS \u2014 byte-identical to what buildDeployBundle ships), fingerprinted over the canonical file set, persisted append-only via jsonl-store, and NEVER delivered or content-leaked before payment (the record carries titles, byte counts and hashes only). proof_first_projected_checks: the offer names exactly the checks projectedGreenChecksFor derives \u2014 only the six canonical checks whose pass condition is the presence/content of a delivered file (llms_txt_present, robots_txt_ai_crawlers, sitemap_present, structured_jsonld, security_hsts, security_csp); theme-edit, copy and schema-merge gaps are never in a pack and never projected. fix_or_refund_gate: the guarantee line is emitted only for the DFYWATCH/1.0 enrollment set the FULFIL/1.0 acceptance gate actually judges (the Fix Pack + the DFY Fix tiers); the gate renders its verdict from the post-install dated re-scan (evaluateAcceptance / recordAcceptance over DFYWATCH re-scans), and a fix that does not verify is a deliverable materially not as described under the standing site fix-or-refund policy (14 days, /refund) \u2014 no gate coverage, no guarantee line. These claim ids are offer-scope only; they do not alter any shelf-copy claim for these SKUs.',
+  },
+  {
+    skus: [
       'instant-ai-fix-pack', 'instant-website-audit', 'instant-llms-express',
       'instant-seo-content-pack', 'instant-eaa-wcag-fix-kit',
       'instant-security-headers-pqc-kit', 'instant-citation-monitor-starter',
