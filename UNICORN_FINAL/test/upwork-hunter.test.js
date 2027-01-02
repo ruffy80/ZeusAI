@@ -479,7 +479,8 @@ const beachBohoJob = {
         { gapId: 'security_headers_missing', issue: 'Security headers missing' },
       ],
     };
-    const a = hunter.analyzeJob(job, { catalogById, now: NOW, scan });
+    const noFit = { assessSubscriptionFit: () => ({ fits: [] }) };
+    const a = hunter.analyzeJob(job, { catalogById, now: NOW, scan, subscriptionFit: noFit });
     assert.equal(a.verdict, 'FIT');
     const bc = a.draft.budgetComposition;
     assert.ok(bc, 'a stated fixed budget composes a budget-anchored offer');
@@ -487,7 +488,8 @@ const beachBohoJob = {
     assert.equal(bc.offerUsd, 500, 'the headline offer equals the stated budget — not the $49 audit step');
     assert.deepEqual(bc.expandedServiceIds, ['instant-dfy-fix-starter'],
       'the budget exceeds the core ladder ($255), so the scope expands with the DFY tier for the measured fix set');
-    assert.equal(bc.totalCatalogUsd, 554, 'core ladder $255 + DFY starter $299, every service at its catalog price');
+    assert.equal(bc.totalCatalogUsd, 554, 'core ladder $255 + DFY starter $299, every service at its catalog price; actual composition: '
+      + JSON.stringify({ regime: bc.regime, core: bc.coreTotalUsd, items: bc.items.map((i) => [i.serviceId, i.priceUsd, i.expanded]) }));
     assert.ok(a.draft.text.includes('stated budget of $500'), 'the draft headlines the stated budget');
     assert.ok(a.draft.text.includes('$554 at catalog prices'), 'the composed catalog value is disclosed');
     assert.ok(a.draft.text.includes('expanded'), 'the expansion is stated, not hidden');
@@ -550,7 +552,8 @@ const beachBohoJob = {
         },
       }),
     };
-    const a = hunter.analyzeJob(job, { catalogById, now: NOW, scan, valueCompare });
+    const noFit = { assessSubscriptionFit: () => ({ fits: [] }) };
+    const a = hunter.analyzeJob(job, { catalogById, now: NOW, scan, valueCompare, subscriptionFit: noFit });
     assert.equal(a.verdict, 'FIT', 'a $100 budget still clears the cheapest matched service — the draft, not the filter, handles it');
     const bc = a.draft.budgetComposition;
     assert.ok(bc, 'a stated fixed budget composes an offer');
