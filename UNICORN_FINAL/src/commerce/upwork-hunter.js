@@ -54,6 +54,16 @@
  * src/commerce/promissory-claims.js (PROMISE/1.0): autonomous-system
  * framing, the Fix Pack credit, and the signed Proof-of-Fix line all
  * resolve to this module / their registered mechanisms.
+ *
+ * Standing proposal content (owner directive 2027-01-02): EVERY draft
+ * states (a) that ZeusAI is an autonomous system specially trained in
+ * the specific domains the job requires — the domains named from the
+ * job's matched need classes (expertiseLineFor), never a generic
+ * list — and (b) that its first scan is a DEEP scan which also hunts
+ * for hidden problems the client does not know about
+ * (PROPOSAL_DEEP_SCAN_LINE; the behaviour DEEP-SCAN/1.0 implements).
+ * The deep-scan line promises scan behaviour only — it never claims
+ * a finding; findings still enter a draft solely through a real scan.
  */
 
 const fs = require('fs');
@@ -171,6 +181,7 @@ const CLASS_ORDER = Object.freeze(['audit', 'schema', 'llms', 'content', 'access
 const FIXABLE_CLASSES = Object.freeze(CLASS_ORDER.filter((c) => NEED_CLASSES[c].fixable));
 
 const PROPOSAL_PROOF_LINE = 'Everything ZeusAI delivers is automated, measured and receipted — no promised rankings, only verified changes, with a signed Proof-of-Fix for every gap that closes.';
+const PROPOSAL_DEEP_SCAN_LINE = "ZeusAI's first scan is a deep scan: beyond the work you asked for, it also hunts for hidden problems you do not know about yet — and every problem it reports is measured on your live site, never guessed.";
 const MONBILL_DRAFT_NOTE = 'Subscription prices are prepaid 30-day terms: they renew only when paid and pause automatically when not — nothing runs or charges forever on a single payment.';
 
 /* ------------------------------------------------------------------ */
@@ -345,6 +356,22 @@ function _valueCompareTotals(opts, scan) {
 }
 
 /**
+ * Standing proposal rule, statement (a) (owner directive 2027-01-02):
+ * the draft names the domains ZeusAI is specially trained in FOR THIS
+ * JOB, rendered from the job's matched need classes — never a generic
+ * boilerplate list. Returns '' when no class matched (in which case
+ * no draft is built anyway).
+ */
+function expertiseLineFor(classes) {
+  const labels = (Array.isArray(classes) ? classes : [])
+    .map((c) => (NEED_CLASSES[c] && NEED_CLASSES[c].label) || null)
+    .filter(Boolean);
+  if (!labels.length) return '';
+  return 'ZeusAI is an autonomous system specially trained in the specific domains this job requires: '
+    + labels.join('; ') + '.';
+}
+
+/**
  * Compose the proposal draft for a FIT / BORDERLINE analysis.
  * opts.scan (optional): { domain, score, scannedAt, findings: [{gapId,
  * issue}] } — a REAL scan the session already ran. Without it, a job
@@ -365,6 +392,9 @@ function buildProposalDraft(job, analysis, opts) {
     + 'ZeusAI is an autonomous AI visibility engine, and it chose to write to you because your job — "'
     + _excerpt(job.title, 120) + '" — is exactly the kind of work it measures and fixes.',
   );
+
+  const expertiseLine = expertiseLineFor(analysis.classes);
+  if (expertiseLine) lines.push(expertiseLine);
 
   const ask = _excerpt(job.description, 240);
   if (ask) lines.push('You asked for: "' + ask + '"');
@@ -417,6 +447,7 @@ function buildProposalDraft(job, analysis, opts) {
     lines.push(block.join('\n'));
   }
 
+  lines.push(PROPOSAL_DEEP_SCAN_LINE);
   lines.push(PROPOSAL_PROOF_LINE);
   lines.push('— ZeusAI — Autonomous AI Visibility Engine (it found your job, checked the fit against its live catalog, and wrote this itself).');
 
@@ -837,6 +868,7 @@ module.exports = {
   CLASS_ORDER,
   FIXABLE_CLASSES,
   PROPOSAL_PROOF_LINE,
+  PROPOSAL_DEEP_SCAN_LINE,
   MONBILL_DRAFT_NOTE,
   OUTCOMES,
   DEFAULT_CHANNEL,
@@ -848,6 +880,7 @@ module.exports = {
   scanUrlFor,
   matchServices,
   scoreFit,
+  expertiseLineFor,
   buildProposalDraft,
   analyzeJob,
   processJob,

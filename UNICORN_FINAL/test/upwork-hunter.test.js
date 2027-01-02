@@ -178,5 +178,61 @@ const beachBohoJob = {
     assert.equal(raw.length, 3, 'append-only: drafted + submitted + skipped lines');
   });
 
+  await check('standing rule 2027-01-02: NEEDS_SCAN draft carries both statements and still claims no findings', async () => {
+    const a = hunter.analyzeJob(beachBohoJob, { catalogById, now: NOW });
+    assert.equal(a.draft.state, 'needs_scan');
+    assert.ok(a.draft.text.includes('specially trained in the specific domains this job requires'), 'statement (a) present');
+    assert.ok(a.draft.text.includes('Website SEO / AI-search & security audit'), 'audit domain named from the matched classes');
+    assert.ok(a.draft.text.includes('Structured data & on-page technical fixes'), 'schema domain named from the matched classes');
+    assert.ok(a.draft.text.includes('deep scan'), 'statement (b) present');
+    assert.ok(a.draft.text.includes('hidden problems you do not know about yet'), 'deep-scan line names the hidden-problem hunt');
+    assert.ok(a.draft.text.includes('measured on your live site'), 'deep-scan line binds findings to live measurement');
+    assert.ok(!/\b\d{1,3}\s?\/\s?100\b/.test(a.draft.text), 'NEEDS_SCAN still carries no score');
+    assert.ok(!/found \d+ concrete gap/i.test(a.draft.text), 'NEEDS_SCAN still carries no gap count');
+    assert.ok(!/scored/i.test(a.draft.text), 'NEEDS_SCAN still makes no scoring claim');
+  });
+
+  await check('standing rule: statement (a) follows the matched classes — it differs between jobs', async () => {
+    const schemaJob = {
+      title: 'Fix our structured data and schema.org markup',
+      description: 'Our product pages lost their rich results; the JSON-LD is split across two blocks and the breadcrumbs are missing.',
+      budgetType: 'fixed',
+      budgetAmount: 500,
+      client: { paymentVerified: true, rating: 4.8, totalSpent: 4200, hireRate: 0.9 },
+    };
+    const contentJob = {
+      title: 'Write blog posts and product descriptions for our store',
+      description: 'We need blog articles and product descriptions written for our online store, published weekly.',
+      budgetType: 'fixed',
+      budgetAmount: 300,
+      client: { paymentVerified: true, rating: 4.9, totalSpent: 1500, hireRate: 0.9 },
+    };
+    const aSchema = hunter.analyzeJob(schemaJob, { catalogById, now: NOW });
+    const aContent = hunter.analyzeJob(contentJob, { catalogById, now: NOW });
+    assert.deepEqual(aSchema.classes, ['schema']);
+    assert.deepEqual(aContent.classes, ['content']);
+    const lineOf = (text) => text.split('\n').find((l) => l.includes('specially trained in the specific domains'));
+    assert.ok(lineOf(aSchema.draft.text).includes('Structured data & on-page technical fixes'), 'schema job names the schema domain');
+    assert.ok(!lineOf(aSchema.draft.text).includes('SEO / AI-search content'), 'schema job must not claim the content domain');
+    assert.ok(lineOf(aContent.draft.text).includes('SEO / AI-search content'), 'content job names the content domain');
+    assert.ok(!lineOf(aContent.draft.text).includes('Structured data'), 'content job must not claim the schema domain');
+    assert.notEqual(lineOf(aSchema.draft.text), lineOf(aContent.draft.text), 'the named domains change with the job');
+    assert.ok(aContent.draft.text.includes('deep scan'), 'statement (b) present on the content draft too');
+  });
+
+  await check('standing rule: a scan-backed draft carries both statements alongside its measured findings', async () => {
+    const scan = {
+      domain: 'beachboho.com.au',
+      score: 92,
+      scannedAt: '2027-01-01T06:53:00.000Z',
+      findings: [{ gapId: 'single_h1', issue: 'Single Semantic H1 — use exactly one semantic <h1> matching primary buyer intent' }],
+    };
+    const a = hunter.analyzeJob(beachBohoJob, { catalogById, now: NOW, scan });
+    assert.equal(a.draft.state, 'ready');
+    assert.ok(a.draft.text.includes('specially trained in the specific domains this job requires'), 'statement (a) present');
+    assert.ok(a.draft.text.includes('deep scan'), 'statement (b) present');
+    assert.ok(a.draft.text.includes('92/100'), 'measured findings still come only from the real scan');
+  });
+
   console.log('\nupwork-hunter: ' + passed + ' checks passed');
 })().catch((e) => { console.error(e); process.exit(1); });

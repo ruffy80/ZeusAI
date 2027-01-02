@@ -312,12 +312,14 @@ const ENTRIES = [
     ],
     claims: {
       proposal_autonomous_framing: { module: 'src/commerce/upwork-hunter.js', symbol: 'buildProposalDraft' },
+      proposal_trained_domains: { module: 'src/commerce/upwork-hunter.js', symbol: 'expertiseLineFor' },
+      proposal_deep_scan: { module: 'src/commerce/upwork-hunter.js', symbol: 'PROPOSAL_DEEP_SCAN_LINE' },
       proposal_proof_of_fix: { module: 'src/commerce/upwork-hunter.js', symbol: 'PROPOSAL_PROOF_LINE' },
       proposal_fix_pack_credit: {
         declaration: 'standing commercial rule (council decision 2026-12-30, applied in live Upwork proposals since 2027-01-01): the Fix Pack price is credited in full toward the full audit when the client continues; UPWORK-HUNTER states it only when both SKUs are in the same matched set, priced from the live catalog at draft time',
       },
     },
-    note: 'UPWORK-HUNTER/1.0 (WP-154): the Upwork proposal template is sales copy too. Its three claims — the autonomous-system framing, the signed Proof-of-Fix line, and the Fix Pack credit — are registered here against the hunter module that generates every draft, so no draft can word a claim this registry does not back. These claim ids are proposal-scope only; they do not alter any shelf-copy claim for these SKUs.',
+    note: 'UPWORK-HUNTER/1.0 (WP-154): the Upwork proposal template is sales copy too. Its claims — the autonomous-system framing, the signed Proof-of-Fix line, and the Fix Pack credit — are registered here against the hunter module that generates every draft, so no draft can word a claim this registry does not back. Standing addendum 2027-01-02 (owner directive): every draft also states (a) the specific domains ZeusAI is specially trained in for that job, rendered by expertiseLineFor from the job\'s matched need classes only — never a generic list (proposal_trained_domains) — and (b) the deep-scan line (proposal_deep_scan): the first scan is a deep scan that also hunts for hidden problems the client does not know about, every reported finding measured on the client\'s live site; the line promises the scan behaviour DEEP-SCAN/1.0 (WP-158) implements and never a finding, so a NEEDS_SCAN draft still claims nothing. These claim ids are proposal-scope only; they do not alter any shelf-copy claim for these SKUs.',
   },
   {
     skus: [
