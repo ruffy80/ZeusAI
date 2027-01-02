@@ -383,5 +383,80 @@ const beachBohoJob = {
     assert.equal(a.draft.ladder.gapCount, 0);
   });
 
+  await check('hunting priority: FIT/BORDERLINE candidates rank by expected value descending, ties by jobId', async () => {
+    const bigAudit = hunter.analyzeJob({
+      id: '~02bigjob',
+      title: 'Website audit for our online store',
+      description: 'Please run a full website audit of our store and tell us what is wrong.',
+      budgetType: 'fixed', budgetAmount: 1000,
+      client: { paymentVerified: true, rating: 4.9, totalSpent: 5000, hireRate: 0.9 },
+    }, { catalogById, now: NOW });
+    const schema500 = hunter.analyzeJob({
+      id: '~02schemajob',
+      title: 'Fix our structured data and schema.org markup',
+      description: 'Our product pages lost their rich results; the JSON-LD is split across two blocks.',
+      budgetType: 'fixed', budgetAmount: 500,
+      client: { paymentVerified: true, rating: 4.8, totalSpent: 4200, hireRate: 0.9 },
+    }, { catalogById, now: NOW });
+    const beach = hunter.analyzeJob(beachBohoJob, { catalogById, now: NOW });
+    const hourly = hunter.analyzeJob({
+      id: '~02hourlyjob',
+      title: 'Fix our structured data and schema.org markup',
+      description: 'Our product pages lost their rich results; the JSON-LD is split across two blocks.',
+      budgetType: 'hourly', budgetAmount: 19,
+      client: { paymentVerified: true, rating: 4.9, totalSpent: 3000, hireRate: 0.67 },
+    }, { catalogById, now: NOW });
+    assert.equal(bigAudit.expectedValueUsd, 1000, 'a stated fixed budget is the expected value');
+    assert.equal(bigAudit.expectedValueBasis, 'job_fixed_budget');
+    assert.equal(hourly.expectedValueUsd, 68, 'an hourly job is priced at the matched offer (Fix Pack $19 + Audit $49)');
+    assert.equal(hourly.expectedValueBasis, 'matched_offer');
+    const ranked = hunter.rankCandidates([hourly, beach, schema500, bigAudit]);
+    assert.deepEqual(ranked.map((r) => r.jobId),
+      ['~02bigjob', '~02schemajob', beach.jobId, '~02hourlyjob'],
+      'most profitable first, top-down by price');
+    assert.deepEqual(ranked.map((r) => r.rank), [1, 2, 3, 4]);
+    for (let i = 1; i < ranked.length; i += 1) {
+      assert.ok(ranked[i - 1].expectedValueUsd > ranked[i].expectedValueUsd, 'strictly descending expected value');
+    }
+    assert.equal(ranked[2].verdict, 'BORDERLINE', 'BORDERLINE candidates rank alongside FIT');
+    const tieB = hunter.analyzeJob({
+      id: '~02bbbjob',
+      title: 'Fix our structured data and schema.org markup',
+      description: 'Our product pages lost their rich results; the JSON-LD is split across two blocks.',
+      budgetType: 'fixed', budgetAmount: 500,
+      client: { paymentVerified: true, rating: 4.8, totalSpent: 4200, hireRate: 0.9 },
+    }, { catalogById, now: NOW });
+    const tieA = hunter.analyzeJob({
+      id: '~02aaajob',
+      title: 'Fix our structured data and schema.org markup',
+      description: 'Our product pages lost their rich results; the JSON-LD is split across two blocks.',
+      budgetType: 'fixed', budgetAmount: 500,
+      client: { paymentVerified: true, rating: 4.8, totalSpent: 4200, hireRate: 0.9 },
+    }, { catalogById, now: NOW });
+    const tied = hunter.rankCandidates([tieB, tieA]);
+    assert.deepEqual(tied.map((r) => r.jobId), ['~02aaajob', '~02bbbjob'], 'equal values tie-break by jobId ascending — total and stable');
+  });
+
+  await check('hunting priority: a NO_FIT job never enters the ranked list, whatever budget it states', async () => {
+    hunter._resetForTests();
+    const richNoFit = {
+      id: '~02richnofit',
+      title: 'SEO for our store',
+      description: 'We need SEO for our online store, AI search included.',
+      budgetType: 'fixed', budgetAmount: 50000,
+      client: { paymentVerified: false, rating: 5.0, totalSpent: 90000, hireRate: 1 },
+    };
+    const a = hunter.analyzeJob(richNoFit, { catalogById, now: NOW });
+    assert.equal(a.verdict, 'NO_FIT');
+    assert.equal(a.expectedValueUsd, 50000, 'the stated budget is recorded — and still never ranks');
+    assert.deepEqual(hunter.rankCandidates([a]), [], 'NO_FIT is excluded from the ranked application list');
+    hunter.processJob(richNoFit, { catalogById, now: NOW });
+    hunter.processJob(beachBohoJob, { catalogById, now: NOW });
+    const list = hunter.rankedApplicationList();
+    assert.deepEqual(list.map((r) => r.jobId), [beachBohoJob.id], 'the ledger-backed ranked list carries only the applicable candidate');
+    assert.equal(list[0].expectedValueUsd, 200);
+    assert.equal(list[0].rank, 1);
+  });
+
   console.log('\nupwork-hunter: ' + passed + ' checks passed');
 })().catch((e) => { console.error(e); process.exit(1); });

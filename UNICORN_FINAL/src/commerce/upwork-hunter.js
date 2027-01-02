@@ -85,6 +85,19 @@
  * not know they needed appear only where a measured finding proves
  * the need: a service with no measured gap or stated need behind it
  * never appears (the no-invented-findings law, applied to offers).
+ *
+ * Hunting priority (owner directive 2027-01-02): when a hunt
+ * evaluates several candidate jobs, the FIT / BORDERLINE candidates
+ * are applied to most-profitable-first, top-down by price.
+ * expectedValueFor prices each candidate at its expected contract
+ * value — the job's stated fixed budget where it has one, otherwise
+ * the matched-offer value (the matched services at live catalog
+ * prices, a monthly service counted at one month) — and
+ * rankCandidates / rankedApplicationList emit the deterministic
+ * ranked application list: expected value descending, jobId
+ * ascending as the stable tie-break. A NO_FIT job never enters the
+ * ranked list, whatever budget it states. The fit filters
+ * themselves are unchanged by the ranking.
  */
 
 const fs = require('fs');
@@ -380,6 +393,61 @@ function scoreFit(job, classes, services) {
     reasons.push('CLIENT_NO_RATING');
   }
   return { verdict, reasons, cheapestServiceUsd: cheapest };
+}
+
+/* ------------------------------------------------------------------ */
+/* Hunting priority (owner directive 2027-01-02)                       */
+/*                                                                     */
+/* Candidates are applied to most-profitable-first, top-down by       */
+/* price. The expected contract value of a candidate is the value     */
+/* ZeusAI would charge for that job: the job's stated fixed budget    */
+/* where it states one, otherwise the matched-offer value — the sum   */
+/* of the matched services at live catalog prices, a monthly service  */
+/* counted at one month. The ranking is deterministic and total:      */
+/* expected value descending, jobId ascending as the stable           */
+/* tie-break. NO_FIT never ranks, whatever budget it states.          */
+/* ------------------------------------------------------------------ */
+
+function expectedValueFor(job, analysis) {
+  const j = job && typeof job === 'object' ? job : {};
+  const services = (analysis && analysis.services) || [];
+  const matchedOfferUsd = services.reduce((sum, s) => sum + (Number(s && s.priceUsd) || 0), 0);
+  const amount = Number(j.budgetAmount);
+  if (j.budgetType !== 'hourly' && Number.isFinite(amount) && amount > 0) {
+    return { valueUsd: amount, basis: 'job_fixed_budget', matchedOfferUsd };
+  }
+  return { valueUsd: matchedOfferUsd, basis: 'matched_offer', matchedOfferUsd };
+}
+
+/**
+ * The ranked application list over analyses or decision records:
+ * FIT / BORDERLINE entries only, expected value descending, jobId
+ * ascending on ties. Pure — no store reads, no mutation of inputs.
+ */
+function rankCandidates(items) {
+  const rows = (Array.isArray(items) ? items : [])
+    .filter((it) => it && (it.verdict === 'FIT' || it.verdict === 'BORDERLINE'))
+    .map((it) => {
+      const v = Number(it.expectedValueUsd);
+      return {
+        jobId: it.jobId,
+        verdict: it.verdict,
+        title: it.title || null,
+        url: it.url || null,
+        expectedValueUsd: Number.isFinite(v) ? v : 0,
+        expectedValueBasis: it.expectedValueBasis || null,
+        state: it.state || null,
+        needsScan: Boolean(it.needsScan),
+      };
+    });
+  rows.sort((a, b) => (b.expectedValueUsd - a.expectedValueUsd)
+    || String(a.jobId).localeCompare(String(b.jobId)));
+  return rows.map((r, i) => Object.assign({ rank: i + 1 }, r));
+}
+
+/** The ranked application list over the folded decision ledger. */
+function rankedApplicationList() {
+  return rankCandidates(listDecisions());
 }
 
 /* ------------------------------------------------------------------ */
@@ -705,6 +773,7 @@ function analyzeJob(job, opts) {
   const classes = classifyNeeds(j);
   const services = matchServices(classes, lookup);
   const fit = scoreFit(j, classes, services);
+  const expected = expectedValueFor(j, { services });
   const domain = extractDomain(j);
   const analysis = {
     protocol: PROTOCOL,
@@ -718,6 +787,8 @@ function analyzeJob(job, opts) {
     cheapestServiceUsd: fit.cheapestServiceUsd != null
       ? fit.cheapestServiceUsd
       : (services.length ? Math.min(...services.map((s) => s.priceUsd)) : null),
+    expectedValueUsd: expected.valueUsd,
+    expectedValueBasis: expected.basis,
     domain,
     scanUrl: scanUrlFor(domain),
     needsScan: Boolean(domain) && !(o.scan && typeof o.scan === 'object'),
@@ -806,6 +877,8 @@ function recordDecision(analysis, opts) {
     classes: analysis.classes,
     matchedSkus: (analysis.services || []).map((s) => s.serviceId),
     cheapestServiceUsd: analysis.cheapestServiceUsd,
+    expectedValueUsd: analysis.expectedValueUsd != null ? analysis.expectedValueUsd : null,
+    expectedValueBasis: analysis.expectedValueBasis || null,
     domain: analysis.domain,
     scanUrl: analysis.scanUrl,
     needsScan: Boolean(analysis.needsScan),
@@ -1102,6 +1175,9 @@ module.exports = {
   scanUrlFor,
   matchServices,
   scoreFit,
+  expectedValueFor,
+  rankCandidates,
+  rankedApplicationList,
   expertiseLineFor,
   scanClassesFor,
   subscriptionOfferFor,
