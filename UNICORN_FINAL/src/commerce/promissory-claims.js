@@ -312,12 +312,17 @@ const ENTRIES = [
     ],
     claims: {
       proposal_autonomous_framing: { module: 'src/commerce/upwork-hunter.js', symbol: 'buildProposalDraft' },
+      proposal_trained_domains: { module: 'src/commerce/upwork-hunter.js', symbol: 'expertiseLineFor' },
+      proposal_deep_scan: { module: 'src/commerce/upwork-hunter.js', symbol: 'PROPOSAL_DEEP_SCAN_LINE' },
+      proposal_subscription_offer: { module: 'src/commerce/upwork-hunter.js', symbol: 'subscriptionOfferFor' },
+      proposal_client_signal_line: { module: 'src/commerce/upwork-hunter.js', symbol: 'PROPOSAL_CLIENT_SIGNAL_LINE' },
+      proposal_evidence_ladder: { module: 'src/commerce/upwork-hunter.js', symbol: 'ladderServicesFor' },
       proposal_proof_of_fix: { module: 'src/commerce/upwork-hunter.js', symbol: 'PROPOSAL_PROOF_LINE' },
       proposal_fix_pack_credit: {
         declaration: 'standing commercial rule (council decision 2026-12-30, applied in live Upwork proposals since 2027-01-01): the Fix Pack price is credited in full toward the full audit when the client continues; UPWORK-HUNTER states it only when both SKUs are in the same matched set, priced from the live catalog at draft time',
       },
     },
-    note: 'UPWORK-HUNTER/1.0 (WP-154): the Upwork proposal template is sales copy too. Its three claims — the autonomous-system framing, the signed Proof-of-Fix line, and the Fix Pack credit — are registered here against the hunter module that generates every draft, so no draft can word a claim this registry does not back. These claim ids are proposal-scope only; they do not alter any shelf-copy claim for these SKUs.',
+    note: 'UPWORK-HUNTER/1.0 (WP-154): the Upwork proposal template is sales copy too. Its claims — the autonomous-system framing, the signed Proof-of-Fix line, and the Fix Pack credit — are registered here against the hunter module that generates every draft, so no draft can word a claim this registry does not back. Standing addendum 2027-01-02 (owner directive): every draft also states (a) the specific domains ZeusAI is specially trained in for that job, rendered by expertiseLineFor from the job\'s matched need classes only — never a generic list (proposal_trained_domains) — and (b) the deep-scan line (proposal_deep_scan): the first scan is a deep scan that also hunts for hidden problems the client does not know about, every reported finding measured on the client\'s live site; the line promises the scan behaviour DEEP-SCAN/1.0 (WP-158) implements and never a finding, so a NEEDS_SCAN draft still claims nothing. Extended the same day: the draft presents the full evidence-matched ladder (proposal_evidence_ladder) — entry fix, audit, the fixes for every measured gap class in the scan, the fitting subscription, and the DFY tier when the measured gap set is large — where a service appears only with a measured gap or a stated need behind it; and when SUBFIT-style fit signals fire, the draft names the fitting subscription at its live price on BILLSEM prepaid 30-day terms, framed as prevention (proposal_subscription_offer — SUBFIT offerable fits over a real scan, or the client\'s declared ongoing/brand/citation need, cost-cap-gated families never offered; no signals, no subscription line), closing with the CLIENT-SIGNAL line (proposal_client_signal_line): anything further the checks find is offered as measured, at extra cost. These claim ids are proposal-scope only; they do not alter any shelf-copy claim for these SKUs.',
   },
   {
     skus: [
